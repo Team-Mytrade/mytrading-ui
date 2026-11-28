@@ -54,6 +54,27 @@ export const phoneProblem = (value: string | null | undefined): string | null =>
   return null;
 };
 
+const isIndia = (country?: string | null) => /^\s*(india|in)\s*$/i.test(country ?? "");
+
+/**
+ * {@link phoneProblem}, plus India's length: a number with +91 (or 0091), or with no country code when the company is
+ * in India, has 10 digits after the code or a leading 0.
+ */
+export const phoneProblemFor = (value: string | null | undefined, country?: string | null): string | null => {
+  const general = phoneProblem(value);
+  if (general) return general;
+  const v = (value ?? "").trim();
+  if (!v) return null;
+  const digits = v.replace(/\D/g, "");
+  const withIndiaCode = (v.startsWith("+") && digits.startsWith("91")) || digits.startsWith("0091");
+  if (!withIndiaCode && !(isIndia(country) && !v.startsWith("+"))) return null;
+  const national = withIndiaCode ? digits.replace(/^(00)?91/, "") : digits.replace(/^0/, "");
+  return national.length === 10 ? null : "Enter a 10-digit Indian number (mobile, or landline with its STD code)";
+};
+
+/** An example number for a phone box's placeholder in the company's country. */
+export const phonePlaceholder = (country?: string | null): string => (isIndia(country) ? "+91 98765 43210" : "+971 50 123 4567");
+
 /** Most digits a phone number can have (the international maximum); an international 00 prefix comes on top. */
 export const PHONE_MAX_DIGITS = 15;
 
