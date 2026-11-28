@@ -1151,6 +1151,10 @@ html:not(.dark) .app-content-tight :is(.rounded-lg, .rounded-xl, .rounded-2xl):i
    bar only shows for Super Admins, so 100vh formulas came out wrong for one group or the other. Below the
    48px breadcrumb that is calc(100cqh - 48px). */
 .app-content-scroll {
+  /* Positioned so absolutely placed children stay inside the content area: visually hidden file inputs (sr-only,
+     position: absolute) in a long page otherwise sat against the whole page, below the window, and made the page
+     itself scroll (an empty band below the app, the content scrolling on its own inside) */
+  position: relative;
   container-type: size;
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--brand-100, 178 235 242)) transparent;
