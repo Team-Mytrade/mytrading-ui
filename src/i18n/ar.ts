@@ -8886,6 +8886,7 @@ export const ar: Record<string, string> = {
   "Same basic % and HRA % for all designations": "نفس نسبة الراتب الأساسي وبدل السكن لكل المسميات الوظيفية",
   "Basic % for all": "نسبة الراتب الأساسي للجميع",
   "HRA % for all": "نسبة بدل السكن للجميع",
+  "Hide comparison": "إخفاء المقارنة",
   "A designation created here gets only its basic % and HRA %. If your designations file has the real split, import that file first: salaries are built from the split the designation has when they are imported.":
     "المسمى الوظيفي المُنشأ هنا يأخذ نسبة الراتب الأساسي وبدل السكن فقط. إذا كان ملف المسميات الوظيفية يحتوي على التوزيع الصحيح فاستورده أولًا: تُبنى الرواتب على توزيع المسمى الوظيفي وقت استيرادها.",
   // CRM 8.4 wave 2: stock-aware quoting, margin floor and price approval (8.4.7, 8.4.18, 8.4.19)

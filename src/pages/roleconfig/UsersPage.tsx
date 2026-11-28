@@ -14,6 +14,8 @@ import { AuthContext } from "../../context/AuthContext";
 import { usePermissions } from "../../access/usePermissions";
 import { ManagedUser, RoleAccess, UserForm, errorText, userAdminApi } from "../../access/accessApi";
 import { useBranches } from "../../company/branchesApi";
+import { useCompany } from "../../company/companyApi";
+import { limitPhoneInput, phonePlaceholder, phoneProblemFor } from "../../utils/phone";
 import {
   CARD, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON, STATS_ROW,
 } from "../Payroll/hrmsUi";
@@ -47,6 +49,9 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<ManagedUser | "new" | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm());
+  const { company } = useCompany();
+  // The mobile's problem for the company's country (India: 10 digits), shown under the box and blocking Save
+  const mobileProblem = phoneProblemFor(form.mobile, company?.country);
   const [saving, setSaving] = useState(false);
   // Employee records (Payroll), to link a login to the person's employee record; null when they can't be read
   const [employees, setEmployees] = useState<EmployeeOption[] | null>(null);
@@ -110,6 +115,10 @@ export default function UsersPage() {
     e.preventDefault();
     if (!form.email.trim() || !form.firstName.trim() || !form.lastName.trim() || (editing === "new" && !form.username?.trim())) {
       ToasterService.error("Username, email, first name and last name are required.");
+      return;
+    }
+    if (mobileProblem) {
+      ToasterService.error(t(mobileProblem));
       return;
     }
     setSaving(true);
@@ -339,8 +348,9 @@ export default function UsersPage() {
               </div>
               <div>
                 <label className={LABEL} htmlFor="user-mobile">{t("Mobile")}</label>
-                <input id="user-mobile" className={INPUT} type="tel" value={form.mobile ?? ""} maxLength={24} placeholder="+971 50 123 4567"
-                  onChange={(e) => setForm({ ...form, mobile: e.target.value })} />
+                <input id="user-mobile" className={INPUT} type="tel" value={form.mobile ?? ""} maxLength={24} placeholder={phonePlaceholder(company?.country)}
+                  aria-invalid={!!mobileProblem} onChange={(e) => setForm({ ...form, mobile: limitPhoneInput(e.target.value) })} />
+                {mobileProblem && <p className="mt-1 text-[11px] text-red-600">{t(mobileProblem)}</p>}
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400">{t("For SMS and WhatsApp alerts, if the company turns them on.")}</p>
               </div>
               {editing !== "new" && (

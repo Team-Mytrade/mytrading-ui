@@ -14,7 +14,8 @@ import { type Branch, type BranchNumbering, type BranchRequest, branchesApi, cle
 import { CARD, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON, STATS_ROW } from "../Payroll/hrmsUi";
 import { formatDateTime } from "../../company/format";
 import { countries } from "../../company/regional";
-import { INDIAN_STATES, findIndianState, validateGstin, validatePhone } from "../../utils/indiaValidators";
+import { INDIAN_STATES, findIndianState, validateGstin } from "../../utils/indiaValidators";
+import { phoneProblemFor } from "../../utils/phone";
 import { t } from "../../i18n/i18n";
 
 const GULF = ["united arab emirates", "uae", "saudi arabia", "ksa", "qatar", "oman", "bahrain", "kuwait"];
@@ -26,15 +27,8 @@ const branchCountryKind = (country?: string | null): "INDIA" | "GULF" | "OTHER" 
   return GULF.includes(c) ? "GULF" : "OTHER";
 };
 
-/** The phone's problem for the branch's country, or null: India 10 digits (after +91 / 0), elsewhere 7-15 digits. */
-const branchPhoneError = (phone?: string | null, country?: string | null): string | null => {
-  const value = (phone || "").trim();
-  if (!value) return null;
-  if (!/^\+?[0-9\s\-()]+$/.test(value)) return "Use digits only; spaces, dashes, brackets and a leading + are fine";
-  if (branchCountryKind(country) === "INDIA") return validatePhone(value);
-  const digits = value.replace(/\D/g, "").length;
-  return digits < 7 || digits > 15 ? "Use 7-15 digits; spaces, dashes, brackets and a leading + are fine" : null;
-};
+/** The phone's problem for the branch's country, or null (the shared rule: India 10 digits, UAE by its lengths, else 7-15). */
+const branchPhoneError = (phone?: string | null, country?: string | null): string | null => phoneProblemFor(phone, country);
 
 /** The GSTIN's problem for an Indian branch (format, and the state it is registered in), or null. */
 const branchGstinError = (gstin?: string | null, state?: string | null): string | null => {

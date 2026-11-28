@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Keyboard, Lock, Rocket, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Keyboard, Lock, Rocket, Upload, X } from "lucide-react";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { ToasterService } from "../../Services/ToasterService";
@@ -649,43 +649,46 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
           <div className={CARD_HEAD}>
             <h2 className={CARD_TITLE}>{t("Files uploaded")}</h2>
           </div>
-          {/* Its own scroll area: the sideways scrollbar stays in view instead of below a long list, and the headings stay put */}
-          <div className="max-h-[70vh] overflow-auto">
-            <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+          {/* Fits the card: fixed column widths, long text wraps, so every column and the buttons are always in view (no
+              sideways scrolling); the list scrolls in its own area with the headings kept on top */}
+          <div className="max-h-[70vh] overflow-y-auto">
+            <table className="w-full table-fixed divide-y divide-slate-100 dark:divide-gray-800">
+              <colgroup>
+                <col className="w-[24%]" /><col className="w-[16%]" /><col className="w-[15%]" /><col className="w-[20%]" /><col className="w-[25%]" />
+              </colgroup>
               <thead className={`${THEAD} sticky top-0 z-10`}>
                 <tr>
-                  <th className={TH}>{t("What")}</th>
-                  <th className={TH}>{t("File")}</th>
+                  <th className={TH}>{t("What")} / {t("File")}</th>
                   <th className={TH}>{t("Status")}</th>
-                  <th className={TH}>{t("Rows")}</th>
-                  <th className={TH}>{t("Result")}</th>
+                  <th className={TH}>{t("Rows")} / {t("Result")}</th>
                   <th className={TH}>{t("Control totals")}</th>
-                  {/* Pinned to the right: Import stays in view when the table is wider than the screen */}
-                  <th className={`${TH} sticky end-0 z-10 bg-slate-50 dark:bg-[#222222]`}>{t("Actions")}</th>
+                  <th className={`${TH} text-end`}>{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className={TBODY}>
                 {batches.length === 0 ? (
-                  <tr><td colSpan={7} className={`px-3 py-8 text-center ${EMPTY}`}>{t("No file has been uploaded yet.")}</td></tr>
+                  <tr><td colSpan={5} className={`px-3 py-8 text-center ${EMPTY}`}>{t("No file has been uploaded yet.")}</td></tr>
                 ) : batches.map((b) => (
                   <Fragment key={b.id}>
                     <tr className={openBatch?.id === b.id ? "bg-cyan-50/40 dark:bg-cyan-950/10" : ""}>
-                      <td className={`${TD} whitespace-nowrap font-medium`}>{t(b.title)}</td>
-                      <td className={TD}>{b.fileName ?? "—"}</td>
-                      <td className={TD}>
+                      <td className={`${TD} break-words`}>
+                        <div className="font-medium">{t(b.title)}</div>
+                        <div className="text-xs text-slate-500 dark:text-gray-400">{b.fileName ?? "—"}</div>
+                      </td>
+                      <td className={`${TD} break-words`}>
                         <Chip status={b.status} />
-                        {b.committedAt && b.status === "COMMITTED" && <div className="mt-1 text-xs text-slate-400 dark:text-gray-500">{b.committedBy} · {formatDateTime(b.committedAt)}</div>}
+                        {b.committedAt && b.status === "COMMITTED" && <div className="mt-1 break-all text-xs text-slate-400 dark:text-gray-500">{b.committedBy} · {formatDateTime(b.committedAt)}</div>}
                         {b.rowsDeletedAt && <div className="mt-1 text-xs text-slate-400 dark:text-gray-500">{t("Uploaded values deleted")} {formatDateTime(b.rowsDeletedAt)}</div>}
                       </td>
-                      <td className={TD}>{b.rows}</td>
-                      <td className={`${TD} whitespace-nowrap`}>
+                      <td className={TD}>
+                        <div>{b.rows} {t(b.rows === 1 ? "row" : "rows")}</div>
                         {b.status === "STAGED" && b.problemCount > 0
-                          ? <span className={BAD_TEXT}>{b.problemCount} {t(b.problemCount === 1 ? "problem" : "problems")}</span>
-                          : <>{b.newCount} {t("new")}, {b.updatedCount} {t("updated")}</>}
+                          ? <div className={BAD_TEXT}>{b.problemCount} {t(b.problemCount === 1 ? "problem" : "problems")}</div>
+                          : <div className="text-xs text-slate-500 dark:text-gray-400">{b.newCount} {t("new")}, {b.updatedCount} {t("updated")}</div>}
                       </td>
-                      <td className={`${TD} min-w-[200px] text-xs`}>{totalsText(b.totals)}</td>
-                      <td className={`${TD} sticky end-0 whitespace-nowrap bg-[#f3f8ec] text-end shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)] dark:bg-[#1a1a1a]`}>
-                        <div className="flex justify-end gap-1">
+                      <td className={`${TD} break-words text-xs`}>{totalsText(b.totals)}</td>
+                      <td className={`${TD} text-end`}>
+                        <div className="flex flex-wrap justify-end gap-1">
                           {b.status === "STAGED" && !live && (
                             <>
                               <button type="button" className={TOOL_BUTTON} onClick={() => (openBatch?.id === b.id ? setOpenBatch(null) : openRows(b))}>
@@ -712,7 +715,13 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
                     </tr>
                     {openBatch?.id === b.id && (
                       <tr>
-                        <td colSpan={7} className="bg-slate-50/60 px-3 py-3 dark:bg-[#151515]">
+                        <td colSpan={5} className="bg-slate-50/60 px-3 py-3 dark:bg-[#151515]">
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <p className="text-sm font-medium text-slate-800 dark:text-gray-100">{t(b.title)}: {b.fileName ?? ""}</p>
+                            <button type="button" className={TOOL_BUTTON} onClick={() => setOpenBatch(null)}>
+                              <X className="h-3.5 w-3.5" /> {t("Close")}
+                            </button>
+                          </div>
                           {rows.length === 0 ? (
                             <p className="text-sm text-slate-500 dark:text-gray-400">{busy?.startsWith("rows-") ? t("Loading...") : t("Every row is correct.")}</p>
                           ) : (
@@ -783,7 +792,7 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
                                           {u.column}: <strong>{u.value}</strong> <span className="text-xs text-slate-400 dark:text-gray-500">({u.rows} {t(u.rows === 1 ? "row" : "rows")})</span>
                                         </span>
                                         {u.choices.length > 0 ? (
-                                          <select aria-label={`${t("Meaning of")} ${u.value}`} className={TOOL_SELECT} value={meanings[valueKey(u)] ?? ""}
+                                          <select aria-label={`${t("Meaning of")} ${u.value}`} className={`${TOOL_SELECT} min-w-[9rem]`} value={meanings[valueKey(u)] ?? ""}
                                             onChange={(e) => setMeanings((m) => ({ ...m, [valueKey(u)]: e.target.value }))}>
                                             <option value="">{t("Means...")}</option>
                                             {u.choices.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -803,7 +812,7 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
                                 </div>
                               )}
                               <p className={NOTE}>{t("Fix the cells below and save the row; the file is checked again at once.")}</p>
-                              <div className={`${TABLE_BOX} max-h-[480px] bg-white dark:bg-[#191919]`}>
+                              <div className={`${TABLE_BOX} max-h-[480px] max-w-full bg-white dark:bg-[#191919]`}>
                                 <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                                   <thead className={`sticky top-0 ${THEAD}`}>
                                     <tr>
@@ -867,13 +876,18 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
               <div className="flex flex-wrap items-end gap-2">
                 <label className={NOTE}>
                   {t("Month")}
-                  <select className={`${TOOL_SELECT} mt-1 block`} value={runMonth} onChange={(e) => { setRunMonth(e.target.value); setRunReport(null); }}>
+                  <select className={`${TOOL_SELECT} mt-1 block min-w-[8.5rem]`} value={runMonth} onChange={(e) => { setRunMonth(e.target.value); setRunReport(null); }}>
                     {runMonths.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                 </label>
                 <button type="button" className={PRIMARY_BUTTON} disabled={busy !== null || !runMonth} onClick={compare}>
                   {busy === "parallel" ? t("Working out...") : t("Compare")}
                 </button>
+                {runReport && (
+                  <button type="button" className={SECONDARY_BUTTON} onClick={() => setRunReport(null)}>
+                    <X className="h-4 w-4" /> {t("Hide comparison")}
+                  </button>
+                )}
               </div>
             </div>
             {runReport && (
