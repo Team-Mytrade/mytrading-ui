@@ -52,6 +52,7 @@ import {
   isOverdue,
 } from "./crmShared";
 import { formatDate as companyFormatDate, formatDateTime } from "../../company/format";
+import TasksCalendar from "./TasksCalendar";
 
 import { t } from "../../i18n/i18n";
 const API_BASE = "/v1/api/crm/activities";
@@ -121,6 +122,22 @@ const Tasks: React.FC = () => {
   const { users: directoryUsers } = useUserDirectory();
   const me = useMyUsername();
   const [mineOnly, setMineOnly] = useMineOnly("tasks");
+  // List or calendar (8.4.4), remembered on this browser
+  const [view, setViewState] = useState<"list" | "calendar">(() => {
+    try {
+      return localStorage.getItem("crm.tasksView") === "calendar" ? "calendar" : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const setView = (next: "list" | "calendar") => {
+    setViewState(next);
+    try {
+      localStorage.setItem("crm.tasksView", next);
+    } catch {
+      // storage unavailable: the choice lasts for this page only
+    }
+  };
   // Mine: the tasks assigned to the signed-in person
   const shownActivities = useMemo(
     () => (mineOnly ? activities.filter((a) => isMine(a.assignedTo, me)) : activities),
@@ -323,7 +340,25 @@ const Tasks: React.FC = () => {
     }
   };
 
- 
+  // Calendar: a task dragged to another day keeps its time of day (none: 10:00)
+  const handleReschedule = async (activity: Activity, day: string) => {
+    const time = toDateTimeInput(activity.scheduledTime).slice(11, 16) || "10:00";
+    const next = { ...activity, scheduledTime: `${day}T${time}:00` };
+    const previous = activities;
+    setActivities((cur) => cur.map((item) => (item.id === activity.id ? next : item)));
+    try {
+      setStatusUpdatingId(activity.id);
+      await axios.put(`${API_BASE}/${activity.id}${getLinkQuery(next)}`, getActivityPayload(next));
+      ToasterService.success(t("Task moved to {date}", { date: companyFormatDate(day) }));
+      await fetchAll();
+    } catch (err) {
+      setActivities(previous);
+      ToasterService.error(apiError(err, "Failed to move the task"));
+    } finally {
+      setStatusUpdatingId(null);
+    }
+  };
+
   const getPriorityIcon = (priority?: string) => {
     switch (priority) {
       case "HIGH":
@@ -596,6 +631,46 @@ const Tasks: React.FC = () => {
             />
           </div>
 
+          {/* List or calendar (8.4.4) */}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 dark:border-gray-700" role="group" aria-label={t("Tasks view")}>
+              {(["list", "calendar"] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                  className={`inline-flex h-8 items-center gap-1.5 px-3 text-xs font-semibold ${view === v ? "bg-cyan-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-transparent dark:text-gray-300"}`}>
+                  {v === "calendar" && <CalendarIcon className="h-3.5 w-3.5" />}
+                  {t(v === "list" ? "List" : "Calendar")}
+                </button>
+              ))}
+            </div>
+            {view === "calendar" && <MineAllToggle mineOnly={mineOnly} onChange={setMineOnly} mineLabel="My tasks" />}
+          </div>
+
+          {view === "calendar" ? (
+            <TasksCalendar
+              tasks={filteredActivities}
+              people={userOptions(directoryUsers, "").filter((o) => o.id !== "").map((o) => ({ id: String(o.id), name: o.name }))}
+              canUpdate={canUpdate}
+              canCreate={canCreate}
+              onMove={(task, day) => {
+                const full = activities.find((a) => a.id === task.id);
+                if (full) handleReschedule(full, day);
+              }}
+              onOpen={(task) => {
+                const full = activities.find((a) => a.id === task.id);
+                if (!full) return;
+                if (canUpdate) {
+                  handleEdit(full);
+                } else {
+                  setSelectedActivity(full);
+                  setShowViewModal(true);
+                }
+              }}
+              onNew={(day) => {
+                setForm({ activityType: "TASK", priority: "MEDIUM", status: "PENDING", scheduledTime: `${day}T10:00:00`, assignedTo: me || undefined });
+                setShowFormModal(true);
+              }}
+            />
+          ) : (
           <ReusableTable
             data={filteredActivities}
             columns={tableColumns}
@@ -642,6 +717,7 @@ const Tasks: React.FC = () => {
               </div>
             }
           />
+          )}
         </div>
         
 

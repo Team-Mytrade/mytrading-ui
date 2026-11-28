@@ -30,6 +30,7 @@ import { addressStyle, regionalAddressErrors, regionalAddressLines } from "../..
 import RegionalAddressFields from "../../components/common/RegionalAddressFields";
 
 import { language, t } from "../../i18n/i18n";
+import { tb } from "../../sales/batchSuggestApi";
 import { limitPhoneInput, phoneProblem } from "../../utils/phone";
 import {
   CUSTOM_PAYMENT_TERM,
@@ -121,6 +122,8 @@ interface CustomerForm {
   currencyCode: string;
   // Blank = no credit limit (Sales skips the credit check); 0 would block every order
   creditLimit: string;
+  // INV-3: days a batch must still have before expiry to go to this customer (blank = no minimum)
+  minShelfLifeDays: string;
   addresses: Address[];
 }
 
@@ -160,6 +163,7 @@ const EMPTY_FORM: CustomerForm = {
     return companyCurrency();
   },
   creditLimit: "",
+  minShelfLifeDays: "",
   addresses: [],
 };
 
@@ -231,6 +235,8 @@ const validate = (form: CustomerForm, options: CustomerFormOptions, companyCount
     errors.paymentTerms = `Keep the payment terms to ${PAYMENT_TERM_MAX_LENGTH} characters`;
   if (form.paymentMode === "CREDIT" && form.creditLimit !== "" && (Number.isNaN(Number(form.creditLimit)) || Number(form.creditLimit) < 0))
     errors.creditLimit = "Credit limit can't be negative";
+  if (form.minShelfLifeDays !== "" && !(Number(form.minShelfLifeDays) >= 0 && Number(form.minShelfLifeDays) <= 3650))
+    errors.minShelfLifeDays = "Enter 0 to 3650 days";
   return errors;
 };
 
@@ -419,6 +425,7 @@ const CustomerFormPage: React.FC = () => {
           paymentTerms: text(data.paymentTerms),
           currencyCode: text(data.currencyCode) || companyCurrency(),
           creditLimit: text(data.creditLimit),
+          minShelfLifeDays: text(data.minShelfLifeDays),
           addresses: (data.addresses ?? []).map((a: Address) => ({
             ...EMPTY_ADDRESS,
             ...a,
@@ -547,6 +554,8 @@ const CustomerFormPage: React.FC = () => {
       currencyCode: form.currencyCode || companyCurrency(),
       // Cash customers don't buy on account
       creditLimit: form.paymentMode === "CASH" || form.creditLimit === "" ? null : Number(form.creditLimit),
+      // Blank clears the minimum (0); null would keep the saved one
+      minShelfLifeDays: form.minShelfLifeDays === "" ? 0 : Math.max(0, Math.round(Number(form.minShelfLifeDays))),
       currentCredit: salesFigures.currentCredit,
       outstandingBalance: salesFigures.outstandingBalance,
       addresses: form.addresses,
@@ -1029,6 +1038,20 @@ const CustomerFormPage: React.FC = () => {
                     </Hint>
                   </>
                 )}
+                <FloatingInput
+                  label={tb("Minimum shelf life (days)")}
+                  name="minShelfLifeDays"
+                  type="number"
+                  min={0}
+                  value={form.minShelfLifeDays}
+                  error={errors.minShelfLifeDays}
+                  onChange={(e) => update("minShelfLifeDays", e.target.value)}
+                />
+                <Hint>
+                  {form.minShelfLifeDays === "" || Number(form.minShelfLifeDays) === 0
+                    ? tb("Blank: any batch that hasn't expired can go to this customer.")
+                    : tb("Only batches with at least {days} days left before they expire are dispatched to this customer.", { days: Number(form.minShelfLifeDays) })}
+                </Hint>
               </Section>
 
               {isEditing ? (

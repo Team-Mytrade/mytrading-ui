@@ -31,6 +31,8 @@ export type QuotationLine = {
   priceAuto?: boolean;
   priceSource?: PriceSource;
   priceListName?: string;
+  /** SAL-1: the trade scheme that made this line (free goods) or gave its discount; saving works it out again. */
+  schemeCode?: string;
 };
 
 export type QuotationProduct = {
@@ -137,7 +139,7 @@ export const lineError = (line: QuotationLine): string | null => {
   if (line.itemType === "PRODUCT" && !line.productId) return "Choose a product";
   if (line.itemType === "SERVICE" && !line.productName.trim()) return "Enter the service name";
   if (num(line.quantity) <= 0) return "Quantity must be more than 0";
-  if (num(line.unitPrice) <= 0) return "Enter the rate";
+  if (num(line.unitPrice) <= 0 && !line.schemeCode) return "Enter the rate";
   if (num(line.discountPercentage) > 100 || num(line.taxRate) > 100) return "Discount and tax are % (0 to 100)";
   return null;
 };
@@ -414,6 +416,11 @@ export default function QuotationItemsEditor({
                           ))}
                       </select>
                     ) : null}
+                    {line.schemeCode && (
+                      <div className="mt-0.5 px-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400" data-scheme={line.schemeCode}>
+                        {num(line.unitPrice) === 0 ? t("Free: scheme {code}", { code: line.schemeCode }) : t("Scheme discount: {code}", { code: line.schemeCode })}
+                      </div>
+                    )}
                     {!isService && line.priceAuto && line.priceSource && line.priceSource !== "CATALOGUE" && (
                       <div className="mt-0.5 px-0.5 text-[11px] font-medium text-cyan-700 dark:text-cyan-400">
                         {line.priceSource === "CUSTOMER" ? t("Customer price") : `${t("Price list")}: ${line.priceListName ?? ""}`}
@@ -484,7 +491,7 @@ export default function QuotationItemsEditor({
                       label={t("Discount %")}
                       value={line.discountPercentage}
                       decimals={2}
-                      onValue={(discountPercentage) => update(index, { discountPercentage: Math.min(100, discountPercentage) })}
+                      onValue={(discountPercentage) => update(index, { discountPercentage: Math.min(100, discountPercentage), schemeCode: undefined })}
                     />
                   </label>
                   <label className="block">

@@ -54,7 +54,8 @@ export const COMMON_TOPICS: HelpTopic[] = [
       {
         title: "See everything about a customer",
         steps: [
-          "Open the customer: the tabs at the bottom show its Timeline (interactions, tasks, deals opened and closed), Deals, Quotations, Sales Orders, Invoices & payments and Contacts.",
+          "Open the customer: the tabs at the bottom show its Timeline (interactions, tasks, deals opened and closed, deliveries), Deals, Quotations, Sales Orders, Deliveries, Invoices & payments and Contacts.",
+          "Deliveries lists each delivery order with its status, vehicle and who received it; below it, the proof of delivery (signature, photos, the place and whether the one-time code was checked). The timeline shows when each delivery was planned, went out, was delivered or came back.",
           "Each tab shows only for people who may open that module; click a deal to open it.",
         ],
       },
@@ -66,6 +67,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       { name: "Payment terms", meaning: "How many days the customer has to pay. Sets the due date on invoices." },
       { name: "Currency", meaning: "The currency quotations, orders and invoices for this customer are made in." },
       { name: "Credit limit", meaning: "How much the customer may owe. Empty = no limit. An order that would take them over it goes on credit hold until a manager releases it." },
+      { name: "Minimum shelf life (days)", meaning: "Batches sent to this customer must have at least this many days left before they expire (e.g. 180 for a hospital). Dispatch skips shorter-dated batches and refuses one chosen by hand. Blank = any batch that hasn't expired." },
       { name: "Sales person", meaning: "Who looks after the customer; used for targets and commission." },
     ],
     statuses: [

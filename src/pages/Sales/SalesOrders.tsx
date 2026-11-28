@@ -37,6 +37,7 @@ import { formatAmount, companyCurrency } from "../../company/format";
 import { useCompany } from "../../company/companyApi";
 import DocumentEmailDialog from "../../components/common/DocumentEmailDialog";
 import { createProformaPdf } from "./proformaPdf";
+import { batchApi, LineBatches, pickLabel, tb } from "../../sales/batchSuggestApi";
 
 import { t } from "../../i18n/i18n";
 import { ShieldCheckIcon as ProofIcon } from "lucide-react";
@@ -85,6 +86,7 @@ type SalesOrderItem = {
   lineTotal: number;
   deliveredQuantity: number;
   pendingQuantity: number;
+  schemeCode?: string | null;
 };
 
 type WarehouseOption = {
@@ -234,6 +236,7 @@ type QuotationItemOption = {
   taxRate?: number;
   taxCode?: string;
   remarks?: string;
+  schemeCode?: string | null;
 };
 
 type QuotationOption = {
@@ -283,6 +286,7 @@ type OrderItemForm = {
   status: string;
   deliveredQuantity: string;
   pendingQuantity: string;
+  schemeCode?: string | null;
 };
 
 type OrderForm = {
@@ -408,6 +412,8 @@ function itemFromQuotationItem(qItem: QuotationItemOption): OrderItemForm {
     taxRate: String(qItem.taxRate ?? 0),
     taxCode: qItem.taxCode || "",
     remarks: qItem.remarks || "",
+    // SAL-1: a trade scheme's line (its free goods or discount); saving works it out again
+    schemeCode: qItem.schemeCode || undefined,
     status: "NEW",
     deliveredQuantity: "0",
     pendingQuantity: String(qItem.quantity ?? 1),
@@ -434,6 +440,7 @@ function itemFromOrderItem(item: SalesOrderItem): OrderItemForm {
     taxRate: String(item.taxRate || 0),
     taxCode: item.taxCode || "",
     remarks: item.remarks || "",
+    schemeCode: item.schemeCode || undefined,
     status: item.status || "NEW",
     deliveredQuantity: String(item.deliveredQuantity || 0),
     pendingQuantity: String(item.pendingQuantity ?? item.quantity ?? 0),
@@ -657,6 +664,7 @@ function buildOrderItemPayload(item: OrderItemForm): SalesOrderItem {
     taxRate: totals.taxRate,
     taxCode: item.taxCode,
     remarks: item.remarks,
+    schemeCode: item.schemeCode || null,
     status: item.status || "NEW",
     grossAmount: totals.grossAmount,
     taxableAmount: totals.taxableAmount,
@@ -705,6 +713,27 @@ const SalesOrders: React.FC = () => {
   const { company } = useCompany();
   const [dispatchableItems, setDispatchableItems] = useState<DispatchableItem[]>([]);
   const [dispatchQuantities, setDispatchQuantities] = useState<Record<number, string>>({});
+  // INV-3: the first-expiring batches each line would take (batch-tracked products only)
+  const [dispatchBatches, setDispatchBatches] = useState<Record<number, LineBatches>>({});
+  useEffect(() => {
+    if (!dispatchOrder?.id || dispatchableItems.length === 0) {
+      setDispatchBatches({});
+      return;
+    }
+    const lines = dispatchableItems.filter((item) => !isServiceLine(item.itemType) && Number(dispatchQuantities[item.salesOrderItemId]) > 0)
+      .map((item) => ({ salesOrderItemId: item.salesOrderItemId, quantity: Number(dispatchQuantities[item.salesOrderItemId]) }));
+    if (lines.length === 0) {
+      setDispatchBatches({});
+      return;
+    }
+    let stale = false;
+    const timer = window.setTimeout(() => {
+      batchApi.forOrder(Number(dispatchOrder.id), lines)
+        .then((found) => { if (!stale) setDispatchBatches(Object.fromEntries(found.filter((f) => f.batchTracked).map((f) => [f.salesOrderItemId, f]))); })
+        .catch(() => { if (!stale) setDispatchBatches({}); });
+    }, 400);
+    return () => { stale = true; window.clearTimeout(timer); };
+  }, [dispatchOrder?.id, dispatchableItems, dispatchQuantities]);
   const [dispatchDetails, setDispatchDetails] = useState<DispatchDetails>(emptyDispatchDetails);
   const [orderDispatches, setOrderDispatches] = useState<SalesDispatch[]>([]);
   const [confirmDispatchNow, setConfirmDispatchNow] = useState(true);
@@ -985,7 +1014,8 @@ const SalesOrders: React.FC = () => {
   const updateItemField = (index: number, patch: Partial<OrderItemForm>) => {
     setForm((current) => ({
       ...current,
-      items: current.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+      // A discount changed by hand takes the line off its trade scheme (SAL-1)
+      items: current.items.map((item, i) => (i === index ? { ...item, ...patch, ...("discountPercentage" in patch ? { schemeCode: undefined } : {}) } : item)),
     }));
   };
 
@@ -1083,7 +1113,7 @@ const SalesOrders: React.FC = () => {
       if (
         !isPositiveNumber(item.productId) ||
         !isPositiveNumber(item.quantity) ||
-        !isPositiveNumber(item.unitPrice)
+        (!isPositiveNumber(item.unitPrice) && !item.schemeCode)
       ) {
         ToasterService.error(
           "Line item incomplete",
@@ -2765,6 +2795,16 @@ const SalesOrders: React.FC = () => {
                               {isServiceLine(item.itemType) && (
                                 <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
                                   {t("Service")}
+                                </span>
+                              )}
+                              {dispatchBatches[item.salesOrderItemId] && (
+                                <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+                                  {tb("Batches")}: {dispatchBatches[item.salesOrderItemId].picks.map(pickLabel).join(", ") || "—"}
+                                  {dispatchBatches[item.salesOrderItemId].shortBy > 0 && (
+                                    <span className="ml-1 text-amber-600">
+                                      · {tb("{count} more than the unexpired batches hold", { count: dispatchBatches[item.salesOrderItemId].shortBy })}
+                                    </span>
+                                  )}
                                 </span>
                               )}
                             </td>

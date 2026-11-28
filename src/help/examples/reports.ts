@@ -147,6 +147,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Purchasing looks for a second supplier with shorter lead times.",
   },
+  "crm-activity": {
+    story: "How the sales team worked this month, against 20 calls and 5 meetings a week each.",
+    data: [
+      { label: "Fatima Khan", value: "92 calls · 107% · 21 meetings · 98%" },
+      { label: "Joseph Haddad", value: "41 calls · 48% · 6 overdue tasks" },
+      { label: "Busiest week", value: "Week of 9 Nov: 64 calls, 15 meetings" },
+    ],
+    result: "The sales manager sits with Joseph to clear his overdue follow-ups.",
+  },
   "day-book": {
     story: "Everything posted on 14 November.",
     data: [
@@ -245,6 +254,14 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
       { label: "Fatima Khan", value: "Annual 8 · sick 12" },
     ],
     result: "HR reminds Fatima to plan her leave before carry-forward limits apply.",
+  },
+  "near-expiry": {
+    story: "A pharmacy distributor checks which batches expire before they sell.",
+    data: [
+      { label: "Nitrile Gloves M, batch B-2611", value: "40 boxes, expires in 18 days" },
+      { label: "Expired stock", value: "AED 1,260" },
+    ],
+    result: "The gloves go to the next hospital order first; the expired batch is written off.",
   },
   "stock-aging": {
     story: "How long stock has been sitting.",

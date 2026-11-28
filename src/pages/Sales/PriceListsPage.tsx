@@ -13,6 +13,8 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { t } from "../../i18n/i18n";
 import { tu } from "../product-catalogue/productUnits";
 import PricingRulesCard from "./PricingRulesCard";
+import TradeSchemesPanel from "./TradeSchemesPanel";
+import TradeRebatesPanel from "./TradeRebatesPanel";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -55,7 +57,7 @@ const asArray = <T,>(data: unknown): T[] =>
  */
 export default function PriceListsPage() {
   const { canCreate, canUpdate, canDelete } = usePermissions("SALES");
-  const [tab, setTab] = useState<"lists" | "customer">("lists");
+  const [tab, setTab] = useState<"lists" | "customer" | "schemes">("lists");
   const [lists, setLists] = useState<PriceList[] | null>(null);
   const [prices, setPrices] = useState<CustomerPrice[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -192,13 +194,18 @@ export default function PriceListsPage() {
         <PricingRulesCard />
 
         <div className="flex gap-2" role="tablist">
-          {(["lists", "customer"] as const).map((key) => (
+          {(["lists", "customer", "schemes"] as const).map((key) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={tab === key ? PRIMARY_BUTTON : SECONDARY_BUTTON}>
-              {t(key === "lists" ? "Price lists" : "Customer prices")}
+              {t(key === "lists" ? "Price lists" : key === "customer" ? "Customer prices" : "Trade schemes")}
             </button>
           ))}
         </div>
+
+        {tab === "schemes" && (
+          <TradeSchemesPanel products={products} customers={customers} canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} />
+        )}
+        {tab === "schemes" && <TradeRebatesPanel />}
 
         {tab === "lists" && !form && (
           <div className={`${CARD} overflow-hidden`}>

@@ -10,6 +10,7 @@ import { companyAddressLines, loadCompany } from "../../company/companyApi";
 import { companyCurrency, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { currencies } from "../../company/regional";
 import { pricingApi } from "../../sales/pricingApi";
+import { batchApi } from "../../sales/batchSuggestApi";
 import { taxRateFromCode } from "../Purchase/LineItemsEditor";
 import { tu } from "../product-catalogue/productUnits";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
@@ -209,6 +210,11 @@ export default function PointOfSale() {
     const catalogue = catalogueNet(product, unit);
     const price = catalogue != null ? shown(catalogue) : "";
     setCart((c) => [...c, { key, product, unitCode: unit?.unitCode ?? null, quantity: "1", unitPrice: price, listPrice: price, discount: "", batchNumber: "", serials: "" }]);
+    // INV-3: a batch-tracked product starts on its first-expiring batch in the till's warehouse (the cashier can change it)
+    if ((product.batchTracking || product.expiryTracking) && till?.warehouseId) {
+      void batchApi.first(till.warehouseId, product.id, Number(unit?.factor ?? 1), Number(customerId) || null)
+        .then((batch) => { if (batch) setCart((c) => c.map((l) => (l.key === key && !l.batchNumber ? { ...l, batchNumber: batch } : l))); });
+    }
     // The customer's or price list's price, when there is one
     const customer = Number(customerId) || till?.walkInCustomerId || null;
     try {

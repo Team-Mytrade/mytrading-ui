@@ -650,6 +650,40 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "crm-activity",
+    route: "/reports/crm-activity",
+    module: "Reports",
+    title: "Activity by Sales Person",
+    summary: "What each sales person did in a period: calls, meetings, emails and messages logged, tasks completed and promises to pay taken, with the tasks overdue for them now, against the weekly targets in CRM Settings.",
+    who: crmReader,
+    tasks: [
+      {
+        title: "See who is doing the work",
+        steps: [
+          "Choose the Period (it opens on this month) and, if you like, one Sales person.",
+          "The cards show the calls, meetings and tasks done with their targets for the period, and the tasks overdue now.",
+          "The chart shows the activity day by day (week by week for periods longer than a month); the table shows each person against their targets.",
+        ],
+      },
+      { title: "Set the targets", steps: ["In CRM Settings → Weekly activity targets, enter the calls, meetings and tasks each person should do in a week.", "Click Save."], who: "CRM admin" },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+    ],
+    fields: [
+      { name: "Calls / Meetings / Emails / Messages", meaning: "Interactions the person logged in the period (a video call counts as a meeting; chat, SMS and social media as messages)." },
+      { name: "Tasks done", meaning: "Tasks assigned to the person and completed in the period." },
+      { name: "% next to a number", meaning: "Against the weekly target × the weeks in the period: green at 100%, amber from 60%, red below." },
+    ],
+    rules: [
+      "An interaction counts for whoever logged it; a task for whoever it is assigned to.",
+      "Only the records you can see count, as on the CRM pages.",
+    ],
+    related: [
+      { route: "/activities", label: "Tasks" },
+      { route: "/communication-history", label: "Interactions" },
+      { route: "/crm-settings", label: "CRM Settings" },
+    ],
+  },
+  {
     id: "day-book",
     route: "/reports/day-book",
     module: "Reports",
@@ -969,6 +1003,33 @@ export const REPORT_TOPICS: HelpTopic[] = [
     related: [
       { route: "/att_attendanceApproval", label: "Leave Approvals" },
       { route: "/att_leaveType", label: "Leave Types" },
+    ],
+  },
+  {
+    id: "near-expiry",
+    route: "/reports/near-expiry",
+    module: "Reports",
+    title: "Near-Expiry Stock",
+    summary: "Batch stock that has expired or expires within 30, 60, 90, 180 or 365 days, by warehouse, first-expiring first, with its value.",
+    who: [{ role: "Anyone with Inventory access", can: "Read the report. Excel, PDF and Print need the Inventory export right." }],
+    tasks: [
+      {
+        title: "Act on stock before it expires",
+        steps: [
+          "Choose Expiring within (90 days at first) and, if you need to, one warehouse.",
+          "The cards show the batch stock at risk, what has already expired and what expires in 30 days.",
+          "Sell or move stock expiring soon first; write expired stock off with a stock adjustment (reason Expired) or return it to the vendor.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+    ],
+    rules: [
+      "Only batch-tracked products with an expiry date, in your own warehouses (not vendors' consignment stock). Values are at the warehouse's average cost.",
+      "Expired batches can't be dispatched or sold at the till. Dispatch takes the first-expiring batches, so the stock listed first goes out first.",
+    ],
+    related: [
+      { route: "/batch", label: "Batches" },
+      { route: "/stock-adjustment", label: "Stock Adjustments" },
     ],
   },
   {

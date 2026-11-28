@@ -262,11 +262,13 @@ const PayrollRegisterReport = lazy(() => import("./pages/reports/center/PayrollR
 const TdsRegisterReport = lazy(() => import("./pages/reports/center/TdsRegister"));
 const LeaveBalancesReport = lazy(() => import("./pages/reports/center/LeaveBalances"));
 const StockAgingReport = lazy(() => import("./pages/reports/center/StockAging"));
+const NearExpiryReport = lazy(() => import("./pages/reports/center/NearExpiry"));
 const AbcAnalysisReport = lazy(() => import("./pages/reports/center/AbcAnalysis"));
 const CrmForecastReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmForecast })));
 const CrmByOwnerReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByOwner })));
 const CrmBySourceReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmBySource })));
 const CrmWinLossReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmWinLoss })));
+const CrmActivityReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmActivity })));
 const Reports = lazy(() => import("./pages/CRM/Reports"));
 export default function AppRouter() {
   return (
@@ -471,6 +473,7 @@ export default function AppRouter() {
           <Route path="/reports/sales-team" element={<CrmByOwnerReport />} />
           <Route path="/reports/lead-sources" element={<CrmBySourceReport />} />
           <Route path="/reports/win-loss" element={<CrmWinLossReport />} />
+          <Route path="/reports/crm-activity" element={<CrmActivityReport />} />
           <Route path="/reports/day-book" element={<DayBookReport />} />
           <Route path="/reports/cash-bank-book" element={<CashBankBookReport />} />
           <Route path="/reports/receipts-payments" element={<ReceiptsPaymentsReport />} />
@@ -482,6 +485,7 @@ export default function AppRouter() {
           <Route path="/reports/tds-register" element={<TdsRegisterReport />} />
           <Route path="/reports/leave-balances" element={<LeaveBalancesReport />} />
           <Route path="/reports/stock-aging" element={<StockAgingReport />} />
+          <Route path="/reports/near-expiry" element={<NearExpiryReport />} />
           <Route path="/reports/abc-analysis" element={<AbcAnalysisReport />} />
 
           <Route path="/deliveryOrder" element={<DeliveryOrderPage />} />

@@ -95,6 +95,8 @@ type QuotationItem = {
   taxCode: string;
   remarks: string;
   additionalDiscount: number;
+  // SAL-1: the trade scheme that made the line or gave its discount
+  schemeCode?: string | null;
 };
 
 type QuotationItemPayload = Omit<QuotationItem, "categoryId" | "productId" | "serviceItemId"> & {
@@ -360,7 +362,8 @@ function lineCheckRequest(lines: QuotationLine[], form: QuotationForm, additiona
     date: form.quoteDate || null,
     additionalDiscount,
     lines: lines.map((line) => ({
-      productId: line.itemType === "PRODUCT" && line.productId ? Number(line.productId) : (null as unknown as number),
+      // A trade scheme's free goods aren't judged against the margin floor (the company gave them)
+      productId: line.itemType === "PRODUCT" && line.productId && !(line.schemeCode && !Number(line.unitPrice)) ? Number(line.productId) : (null as unknown as number),
       quantity: Number(line.quantity) || 0,
       unitPrice: Number(line.unitPrice) || 0,
       discountPercentage: Number(line.discountPercentage) || 0,
@@ -621,6 +624,7 @@ const toLine = (item: QuotationItem): QuotationLine => ({
   taxRate: Number(item.taxRate) || 0,
   taxCode: item.taxCode || "",
   remarks: item.remarks || "",
+  schemeCode: item.schemeCode || undefined,
 });
 
 const ADDRESS_FIELDS = [
@@ -656,6 +660,35 @@ const Quotations: React.FC = () => {
   // Stock, promise date, price list and margin for each line as it is typed (8.4.18 / 8.4.19); all lines go, in order,
   // so the answer's line numbers match (services count towards sharing the additional discount)
   const checkBody = lineCheckRequest(lines, form, toNumber(form.quotationAdditionalDiscount), products);
+  // Trade schemes (SAL-1): what saving would do to these lines (free goods, slab discounts), a moment after typing
+  const [schemePreview, setSchemePreview] = useState<{ code: string; name: string; effect: string }[]>([]);
+  const schemeKey = JSON.stringify({ showForm, c: form.customerId, cur: form.currencyCode, d: form.quoteDate,
+    l: lines.map((l) => [l.itemType, l.productId, l.quantity, l.unitPrice, l.discountPercentage, l.schemeCode]) });
+  useEffect(() => {
+    if (!showForm || !form.customerId || !lines.some((l) => l.productId)) {
+      setSchemePreview([]);
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data } = await axios.post<{ applied: { code: string; name: string; effect: string }[] }>("/v1/api/sales/schemes/preview", {
+          customerId: Number(form.customerId), currencyCode: form.currencyCode || null, quoteDate: form.quoteDate || null,
+          items: lines.map((l) => ({ itemType: l.itemType, productId: l.itemType === "PRODUCT" ? l.productId : null, quantity: l.quantity,
+            unitPrice: l.unitPrice, discountPercentage: l.discountPercentage, schemeCode: l.schemeCode || null, taxRate: l.taxRate })),
+        });
+        if (alive) setSchemePreview(data?.applied ?? []);
+      } catch {
+        if (alive) setSchemePreview([]);
+      }
+    }, 500);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schemeKey]);
+
   const lineCheck = useLineCheck(JSON.stringify({ showForm, checkBody }),
     showForm && checkBody.lines.some((l) => l.productId) ? () => quoteCheckApi.quote(checkBody) : null);
   const [loading, setLoading] = useState(false);
@@ -875,6 +908,8 @@ const Quotations: React.FC = () => {
         taxRate: line.taxRate,
         taxCode: line.taxCode,
         remarks: line.remarks,
+        // SAL-1: the server takes scheme lines back out and works the schemes out again
+        schemeCode: line.schemeCode || null,
         additionalDiscount: 0,
       })),
       quoteNumber: form.quoteNumber,
@@ -1733,6 +1768,12 @@ const Quotations: React.FC = () => {
               onCreateProduct={() => navigate("/purchase-products")}
               insightFor={(index) => lineAt(lineCheck, index + 1)}
             />
+            {schemePreview.length > 0 && (
+              <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" data-scheme-preview>
+                <span className="font-semibold">{t("Trade schemes on save:")}</span>{" "}
+                {schemePreview.map((s) => `${s.code} (${s.name}): ${s.effect}`).join(" · ")}
+              </div>
+            )}
             {lineCheck?.needsApproval && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100" data-needs-approval>
                 {t("These prices need a sales approver: saving asks for approval, and the quotation can't be sent until it is given.")}

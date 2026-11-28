@@ -29,6 +29,8 @@ import {
 import { DialogFooter } from "./invoiceUi";
 import { companyCurrency } from "../../company/format";
 import { useMyBranches } from "../../company/branchesApi";
+import RecurringJournals from "./RecurringJournals";
+import SpreadSchedules from "./SpreadSchedules";
 
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/journal-entries`;
@@ -45,7 +47,11 @@ interface LineForm {
 const blankLine = (): LineForm => ({ generalAccountId: "", debit: "", credit: "", narration: "", costCentreId: "" });
 
 // branchId "": a new entry goes to the person's default branch, an edited one keeps its own (BR-1)
-const emptyForm = () => ({ entryDate: todayInput(), description: "", sourceModule: "OTHER", sourceId: "", branchId: "" });
+// reverseOn: FIN-2, the date an accrual reverses itself ("" = it stays)
+const emptyForm = () => ({ entryDate: todayInput(), description: "", sourceModule: "OTHER", sourceId: "", branchId: "", reverseOn: "" });
+
+// A reversed entry stands with its reversal: a correction is a new entry
+const locked = (entry: JournalEntry) => !!entry.automatic || !!entry.reversedByNumber;
 
 const totalOf = (entry: JournalEntry) => (entry.entries ?? []).reduce((sum, line) => sum + Number(line.debit || 0), 0);
 
@@ -70,6 +76,8 @@ const JournalEntries: React.FC = () => {
   const [lines, setLines] = useState<LineForm[]>([blankLine(), blankLine()]);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<JournalEntry | null>(null);
+  // FIN-2: the entries, or the recurring journals that post them
+  const [tab, setTab] = useState<"entries" | "recurring" | "schedules">("entries");
 
   const fetchAll = useCallback(async () => {
     try {
@@ -138,6 +146,7 @@ const JournalEntries: React.FC = () => {
       sourceModule: entry.sourceModule ?? "OTHER",
       sourceId: entry.sourceId != null ? String(entry.sourceId) : "",
       branchId: entry.branchId != null ? String(entry.branchId) : "",
+      reverseOn: entry.reverseOn ?? "",
     });
     setLines(
       (entry.entries ?? []).map((line) => ({
@@ -170,6 +179,7 @@ const JournalEntries: React.FC = () => {
       sourceModule: form.sourceModule || null,
       sourceId: form.sourceId ? Number(form.sourceId) : null,
       branchId: form.branchId ? Number(form.branchId) : null,
+      reverseOn: form.reverseOn || null,
       entries: filled.map((line) => ({
         generalAccountId: Number(line.generalAccountId),
         debit: Number(line.debit) || 0,
@@ -247,6 +257,24 @@ const JournalEntries: React.FC = () => {
             {(row.entries ?? []).map((line) => line.accountName).filter(Boolean).slice(0, 3).join(", ")}
             {(row.entries ?? []).length > 3 ? "…" : ""}
           </span>
+          {(row.reverseOn || row.recurringJournalId != null || row.spreadScheduleId != null) && (
+            <span className="mt-0.5 flex flex-wrap gap-1">
+              {row.recurringJournalId != null && (
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{t("Recurring")}</span>
+              )}
+              {row.spreadScheduleId != null && (
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{t("Spread")}</span>
+              )}
+              {row.reverseOn && (row.reversedByNumber ? (
+                <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">{t("Reversed by {number}", { number: row.reversedByNumber })}</span>
+              ) : (
+                <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">{t("Reverses {date}", { date: dateLabel(row.reverseOn) })}</span>
+              ))}
+            </span>
+          )}
+          {row.reversalError && !row.reversedByNumber && (
+            <span className="block max-w-[260px] truncate text-xs text-red-600" title={row.reversalError}>{row.reversalError}</span>
+          )}
         </span>
       ),
     },
@@ -283,17 +311,17 @@ const JournalEntries: React.FC = () => {
       className: "text-right",
       render: (row) => (
         <div className="flex justify-end gap-0.5" onClick={(event) => event.stopPropagation()}>
-          {row.automatic && (
-            <span className="p-1.5 text-slate-300" title={t("Posted automatically: correct or cancel the document instead")}>
+          {locked(row) && (
+            <span className="p-1.5 text-slate-300" title={t(row.automatic ? "Posted automatically: correct or cancel the document instead" : "Reversed: post a new entry to correct it")}>
               <LockClosedIcon className="h-4 w-4" />
             </span>
           )}
-          {canUpdate && !row.automatic && (
+          {canUpdate && !locked(row) && (
             <button type="button" onClick={() => openEdit(row)} className="rounded-lg p-1.5 text-slate-400 hover:bg-cyan-50 hover:text-cyan-600" title={t("Edit entry")}>
               <PencilSquareIcon className="h-4 w-4" />
             </button>
           )}
-          {canDelete && !row.automatic && (
+          {canDelete && !locked(row) && (
             <button type="button" onClick={() => setDeleting(row)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title={t("Delete entry")}>
               <TrashIcon className="h-4 w-4" />
             </button>
@@ -306,7 +334,7 @@ const JournalEntries: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Journal Entries")} description="Double-entry postings to the general ledger" />
-      <PageBreadcrumb pageTitle="Journal Entries" actions={canCreate ? <AddButton onClick={openCreate} label={t("New journal entry")} /> : undefined} />
+      <PageBreadcrumb pageTitle="Journal Entries" actions={canCreate && tab === "entries" ? <AddButton onClick={openCreate} label={t("New journal entry")} /> : undefined} />
 
       <div className="w-full max-w-none space-y-4 py-4">
 
@@ -317,6 +345,21 @@ const JournalEntries: React.FC = () => {
           <StatsCard label={t("Active accounts")} value={stats.accounts} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" />
         </div>
 
+        <div className="flex gap-1 border-b border-slate-200">
+          {([["entries", "Entries"], ["recurring", "Recurring journals"], ["schedules", "Spread schedules"]] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setTab(id)}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === id ? "border-cyan-600 text-cyan-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}>
+              {t(label)}
+            </button>
+          ))}
+        </div>
+
+        {tab === "recurring" ? (
+          <RecurringJournals accounts={accounts} centres={centres} onPosted={() => void fetchAll()} />
+        ) : tab === "schedules" ? (
+          <SpreadSchedules accounts={accounts} centres={centres} onPosted={() => void fetchAll()} />
+        ) : (
+        <>
         <div className="flex flex-wrap gap-2">
           {[{ id: "ALL", name: "All sources" }, ...SOURCE_MODULE_OPTIONS, ...AUTOMATIC_SOURCE_OPTIONS].map((option) => (
             <button
@@ -344,6 +387,8 @@ const JournalEntries: React.FC = () => {
             </div>
           }
         />
+        </>
+        )}
       </div>
 
       <PaginatedPopup
@@ -402,13 +447,21 @@ const JournalEntries: React.FC = () => {
                   it, correct, cancel or reverse the document.
                 </p>
               )}
+              {viewing.reverseOn && (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  {viewing.reversedByNumber
+                    ? t("Reversed on {date} by {number}. A correction is a new entry.", { date: dateLabel(viewing.reverseOn), number: viewing.reversedByNumber })
+                    : t("Reverses itself on {date} (checked every hour).", { date: dateLabel(viewing.reverseOn) })}
+                  {viewing.reversalError && !viewing.reversedByNumber && <span className="block text-red-700">{viewing.reversalError}</span>}
+                </p>
+              )}
               <div className="flex justify-end gap-2">
-                {canDelete && !viewing.automatic && (
+                {canDelete && !locked(viewing) && (
                   <button type="button" onClick={() => setDeleting(viewing)} className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
                     {t("Delete")}
                   </button>
                 )}
-                {canUpdate && !viewing.automatic && (
+                {canUpdate && !locked(viewing) && (
                   <button type="button" onClick={() => openEdit(viewing)} className="rounded-lg bg-cyan-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cyan-700">
                     {t("Edit")}
                   </button>
@@ -438,15 +491,18 @@ const JournalEntries: React.FC = () => {
               </div>
               <FloatingTextarea label={t("Description")} name="description" rows={2} value={form.description}
                 onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
-              {branches.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-3">
+                {branches.length > 0 && (
                   <FloatingSelect1 label={t("Branch")} name="branchId" value={form.branchId}
                     options={[{ id: "", name: t(editing ? "Keep its branch" : "My default branch") },
                       ...branches.filter((b) => b.active || String(b.id) === form.branchId).map((b) => ({ id: String(b.id), name: `${b.code} · ${b.name}` }))]}
                     includeEmptyOption={false}
                     onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value }))} />
-                </div>
-              )}
+                )}
+                {/* FIN-2: an accrual reverses itself, e.g. on the 1st of next month */}
+                <FloatingInput label={t("Reverse on (optional)")} name="reverseOn" type="date" value={form.reverseOn}
+                  onChange={(event) => setForm((current) => ({ ...current, reverseOn: event.target.value }))} />
+              </div>
 
               <div className="space-y-2">
                 <div className="hidden grid-cols-[2fr_1fr_1fr_1.5fr_1.5fr_auto] gap-2 px-1 text-xs font-medium uppercase tracking-wide text-slate-500 sm:grid">

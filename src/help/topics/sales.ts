@@ -163,6 +163,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "Only drafts can be edited; only drafts and cancelled orders can be deleted.",
       "Dispatch goods only from this page. A draft dispatch doesn't count as delivered until it is confirmed.",
       "Services are dispatched too (as delivered), without stock.",
+      "Batch-tracked goods leave from the first-expiring batches of the order's warehouse; Dispatch Goods shows which ones (B-1 × 30, expires in 9 days). Expired batches never go out.",
       "A line sold in a larger unit (CARTON of 24) keeps that unit from its quotation: the order, dispatch and invoice count cartons at the carton price, while stock is reserved and taken out in pieces (2 cartons = 48 pieces).",
       "A customer with no credit limit is never held; the limit is set on the customer.",
     ],
@@ -190,7 +191,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         title: "Make a sale",
         steps: [
           "Scan a barcode, or search by code or name, and pick the product.",
-          "Change the quantity with − and +; enter the batch number or serial numbers when the product needs them.",
+          "Change the quantity with − and +; enter the batch number or serial numbers when the product needs them (the batch starts on the first-expiring one in the till's warehouse).",
           "Leave the customer as Walk-in or choose one.",
           "Take the payment: Cash received, Card (with the card reference), Exact cash or All on card.",
           "Complete the sale; the change and the invoice number are shown. Print receipt from the shift's sales.",
@@ -292,11 +293,31 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
         who: "Sales administrator",
       },
+      {
+        title: "Run a trade scheme",
+        steps: [
+          "Open the Trade schemes tab and click New scheme; give it a code (e.g. BUY10GET1), a name and the period.",
+          "Free goods: choose the product to buy, how many, how many go free and which product (empty = the same); tick Repeat so 25 bought gives 2 free.",
+          "Slab discount: slabs by quantity or by value (in one currency), the products it covers (none = all), and the % from each slab.",
+          "Give it to all customers or tick the ones it is for, then Save. Untick Active to pause it.",
+        ],
+      },
+      {
+        title: "Give a period rebate and settle it",
+        steps: [
+          "New scheme → Period rebate: set From and To (both needed), whether targets go by quantity or value, the products (none = all), and each target with its rebate %.",
+          "Under Rebates earned (finance), each customer shows what it reached, the next target, the rebate earned so far and what is accrued.",
+          "After each month ends, choose the month and click Accrue month: the rebate earned since the last accrual is booked (Dr 4120 Sales rebates, Cr 2550 Customer rebates accrued).",
+          "Once the period is over, click Settle on a customer: credit notes go against the period's invoices, newest first, with their VAT, and the accrual is released.",
+        ],
+        who: "Finance",
+      },
     ],
     rules: [
       "Quotation lines take the customer's own price, else their price list's (the quantity break the quantity reaches), else the catalogue price.",
       "A rate typed on the line always stays.",
       "With no price lists, every customer gets the catalogue price.",
+      "Trade schemes are put on quotations and sales orders entered by hand when they are saved: free goods as their own lines at no price (marked Free: scheme …), a slab discount on each covered line that has no discount typed. Saving again works them out again; a discount you type takes the line off the scheme. Several slab schemes on one line: the best one applies. Free goods aren't judged against the margin floor.",
       "A line in another unit (a CARTON of 24) takes the list's carton price at the cartons' quantity break; with no carton price, the base price at the break its 24 pieces reach × 24. A customer's own price is per base unit (× 24 for a carton).",
     ],
     related: [

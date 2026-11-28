@@ -185,6 +185,14 @@ export const CRM_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Close a task", steps: ["Edit it, set the status to Completed and the completed time.", "Or set Cancelled if it is no longer needed."] },
+      {
+        title: "See and move tasks on a calendar",
+        steps: [
+          "Click Calendar above the list, then Month, Week or Day; Today, the arrows and the person list pick what you see.",
+          "Drag a pending task to another day to move it; it keeps its time of day.",
+          "Click a task to open it, or click an empty part of a day to add a task at 10:00 that day.",
+        ],
+      },
     ],
     statuses: [
       { name: "Pending", meaning: "Still to do." },
