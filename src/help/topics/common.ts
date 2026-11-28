@@ -54,8 +54,9 @@ export const COMMON_TOPICS: HelpTopic[] = [
       {
         title: "See everything about a customer",
         steps: [
-          "Open the customer: the tabs at the bottom show its Timeline (interactions, tasks, deals opened and closed, deliveries), Deals, Quotations, Sales Orders, Deliveries, Invoices & payments and Contacts.",
+          "Open the customer: the tabs at the bottom show its Timeline (interactions, tasks, deals opened and closed, deliveries), Deals, Quotations, Sales Orders, Deliveries, Invoices & payments, Documents and Contacts.",
           "Deliveries lists each delivery order with its status, vehicle and who received it; below it, the proof of delivery (signature, photos, the place and whether the one-time code was checked). The timeline shows when each delivery was planned, went out, was delivered or came back.",
+          "Documents keeps the customer's trade licence, VAT certificate, contracts and the like, with their numbers, dates and files; one with an expiry date reminds whoever added it and the CRM admins before it expires.",
           "Each tab shows only for people who may open that module; click a deal to open it.",
         ],
       },

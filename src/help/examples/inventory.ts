@@ -53,6 +53,16 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Stock becomes 12 and AED 190 is written off; the adjustment can't be edited afterwards.",
   },
+  "stock-count": {
+    story: "The Jebel Ali store is counted with a handheld scanner on the last Friday of the month.",
+    data: [
+      { label: "Warehouse", value: "JAFZ · Jebel Ali store" },
+      { label: "Scanned", value: "Anker 65W charger × 12 · USB-C cable: 2 cartons of 24" },
+      { label: "On hand", value: "charger 14 · cable 50" },
+      { label: "Differences", value: "charger −2 · cable −2" },
+    ],
+    result: "Post differences books two physical-count adjustments dated the count day; the other items are left as they are.",
+  },
   "bins-putaway": {
     story: "Received laptops are put on a shelf so pickers can find them.",
     data: [

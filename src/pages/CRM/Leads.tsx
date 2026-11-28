@@ -41,6 +41,7 @@ import {
   fieldErrorOf,
 } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
+import { CrmDocuments } from "./crmDocuments";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMineOnly, useMyUsername } from "./crmOwnership";
 import { countries } from "../../company/regional";
@@ -925,6 +926,8 @@ const Leads: React.FC = () => {
             defaultSortOrder="asc"
             toolbar={<MineAllToggle mineOnly={mineOnly} onChange={setMineOnly} mineLabel="My leads" />}
             enableRowDetails={true}
+            // 8.4.3: the lead's documents (they move to its customer when it converts)
+            rowDetailsExtra={(l) => <CrmDocuments ownerType="LEAD" ownerId={l.id} variant="drawer" />}
             detailLabels={{ consent: t("Consent"), consentNotice: t("What they agreed to") }}
            hiddenDetailKeys={[
               "id",

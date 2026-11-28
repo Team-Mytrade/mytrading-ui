@@ -146,7 +146,7 @@ export default function CrmSettings() {
   const [saving, setSaving] = useState(false);
 
   const put = async (change: Partial<Pick<Settings, "ownRecordsOnly" | "leadSources" | "lostReasons" | "idleDays" | "stageProbabilities"
-    | "creditRule" | "creditOverdueDays" | "reserveOnNegotiation" | "activityTargets">>) => {
+    | "creditRule" | "creditOverdueDays" | "reserveOnNegotiation" | "activityTargets" | "documentAlertDays">>) => {
     const res = await axios.put<Settings>(CRM_SETTINGS_API, change);
     setSettings(res.data);
     rememberCrmSettings(res.data);
@@ -239,6 +239,27 @@ export default function CrmSettings() {
       setSaving(true);
       await put({ activityTargets: Object.fromEntries(TARGET_KINDS.map((k) => [k, Number(targetDraft[k])])) });
       ToasterService.success(t("Activity targets saved"));
+    } catch (err) {
+      const message = apiError(err, "Failed to save the CRM settings");
+      ToasterService.error(Object.values(fieldErrorOf(message))[0] || message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Reminders before a document expires (8.4.3): days before, e.g. "60, 30, 7"; empty = no reminders
+  const documentDaysText = (days?: number[]) => (days ?? [60, 30, 7]).join(", ");
+  const [documentDaysDraft, setDocumentDaysDraft] = useState("60, 30, 7");
+  useEffect(() => setDocumentDaysDraft(documentDaysText(settings.documentAlertDays)), [settings.documentAlertDays]);
+  const documentDays = documentDaysDraft.split(/[,،\s]+/).filter(Boolean).map(Number);
+  const documentDaysProblem = documentDays.length > 5 || documentDays.some((d) => !Number.isInteger(d) || d < 1 || d > 365);
+  const documentDaysChanged = [...documentDays].sort((a, b) => b - a).join(",") !== (settings.documentAlertDays ?? [60, 30, 7]).join(",");
+  const saveDocumentDays = async () => {
+    if (documentDaysProblem) return;
+    try {
+      setSaving(true);
+      await put({ documentAlertDays: documentDays });
+      ToasterService.success(t(documentDays.length === 0 ? "Document reminders are off" : "Document reminders saved"));
     } catch (err) {
       const message = apiError(err, "Failed to save the CRM settings");
       ToasterService.error(Object.values(fieldErrorOf(message))[0] || message);
@@ -480,6 +501,32 @@ export default function CrmSettings() {
             )}
           </div>
           {targetProblem && <p className="mt-1 text-xs text-rose-600">{t("Enter whole numbers from 0 to 1000")}</p>}
+        </section>
+
+        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Document reminders")}</h2>
+          <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+            {t("How many days before a lead's, deal's or customer's document expires (a trade licence, a VAT certificate…) its people get a bell reminder, and again once it has expired. Leave empty for no reminders.")}
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300">{t("Days before expiry")}</span>
+              <input
+                value={documentDaysDraft}
+                disabled={loading || saving || !settings.canChange}
+                onChange={(e) => setDocumentDaysDraft(e.target.value)}
+                placeholder="60, 30, 7"
+                className="h-9 w-48 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-cyan-500 disabled:bg-slate-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              />
+            </label>
+            {settings.canChange && (
+              <button type="button" disabled={documentDaysProblem || saving || !documentDaysChanged} onClick={saveDocumentDays}
+                className="h-9 rounded-lg bg-cyan-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50">
+                {saving ? t("Saving…") : t("Save")}
+              </button>
+            )}
+          </div>
+          {documentDaysProblem && <p className="mt-1 text-xs text-rose-600">{t("Up to 5 numbers of days, each from 1 to 365, separated by commas")}</p>}
         </section>
 
         <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">

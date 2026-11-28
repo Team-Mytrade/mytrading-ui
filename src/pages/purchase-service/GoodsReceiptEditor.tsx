@@ -4,6 +4,8 @@ import axios from "axios";
 import { PurchaseRecord, SelectOption } from "../Purchase/PurchaseResourcePage";
 import { ToasterService } from "../../Services/ToasterService";
 import { t } from "../../i18n/i18n";
+import { matchScan, type ScanProduct, useBarcodeScanner } from "../../scan/scan";
+import { CameraScanButton } from "../../scan/CameraScan";
 import "../../styles/GoodsReceiptEditor.css";
 
 type GrnItem = {
@@ -60,12 +62,22 @@ const PRODUCTS_API = "/v1/api/common/products";
 /** Product Catalogue lookup by id, used when the PO line comes back without a product name or code. */
 type ProductInfo = { name: string; code: string; tracking: Tracking };
 let productCache: Promise<Record<string, ProductInfo>> | null = null;
+// The catalogue as it came, for barcode scans too (9.1.3): one GET per page load, shared by every GRN form
+let productListCache: Promise<PurchaseRecord[]> | null = null;
+const loadProductList = () => {
+  productListCache ??= axios
+    .get(PRODUCTS_API)
+    .then((response) => (Array.isArray(response.data) ? response.data : response.data?.content || response.data?.data || []) as PurchaseRecord[])
+    .catch(() => {
+      productListCache = null; // try again next time
+      return [] as PurchaseRecord[];
+    });
+  return productListCache;
+};
 const loadProductLookup = () => {
   // One GET per page load, shared by every GRN form opened afterwards.
-  productCache ??= axios
-    .get(PRODUCTS_API)
-    .then((response) => {
-      const list = Array.isArray(response.data) ? response.data : response.data?.content || response.data?.data || [];
+  productCache ??= loadProductList()
+    .then((list) => {
       return Object.fromEntries(
         list.map((p: PurchaseRecord) => [
           String(p.id),
@@ -503,6 +515,37 @@ export default function GoodsReceiptEditor({
     updateItem(index, changes);
   };
 
+  // 9.1.3: a barcode scan adds one of the unit scanned to its line, in the line's unit (a carton's barcode on a line
+  // kept in pieces adds its pieces); never past what's still to receive
+  const [scanProducts, setScanProducts] = useState<ScanProduct[]>([]);
+  const [scanCode, setScanCode] = useState("");
+  useEffect(() => {
+    loadProductList().then((list) => setScanProducts(list as unknown as ScanProduct[]));
+  }, []);
+  const receiveScan = (raw: string) => {
+    const code = raw.trim();
+    if (!code) return;
+    const found = matchScan(scanProducts, code);
+    if (!found) return ToasterService.error(t("No product with the barcode or code {code}", { code }));
+    const index = items.findIndex((item) => String(item.productId ?? "") === String(found.product.id)
+      || (!!item.productCode && item.productCode === found.product.productCode));
+    if (index < 0) return ToasterService.error(t("{name} isn't on this purchase order", { name: found.product.productName ?? code }));
+    const item = items[index];
+    const lineFactor = Number(item.unitFactor) || 1;
+    const increment = found.factor / lineFactor;
+    if (!Number.isInteger(increment)) {
+      return ToasterService.error(t("{name} is received in packs of {n} on this line: scan the pack's barcode", { name: item.productName ?? code, n: lineFactor }));
+    }
+    const received = num(item.receivedQuantity) + increment;
+    const maximum = maxFor(item, isEditing);
+    if (maximum != null && received > maximum) {
+      return ToasterService.error(t("{name}: only {n} left to receive", { name: item.productName ?? code, n: maximum }));
+    }
+    const accepted = item.acceptedQuantity === "" || num(item.acceptedQuantity) === num(item.receivedQuantity) ? received : num(item.acceptedQuantity);
+    updateItem(index, { receivedQuantity: received, acceptedQuantity: accepted, rejectedQuantity: Math.max(0, received - accepted) });
+  };
+  useBarcodeScanner(receiveScan, items.length > 0);
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     const error = validateItems(items, isEditing);
     if (error) {
@@ -656,6 +699,22 @@ export default function GoodsReceiptEditor({
           </span>
         </div>
         {loadingItems && <p className="goods-receipt-editor__empty">{t("Loading purchase order items…")}</p>}
+        {items.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <input className="h-9 min-w-[240px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white"
+              value={scanCode} onChange={(event) => setScanCode(event.target.value)} autoComplete="off"
+              placeholder={t("Scan a barcode, or type it and press Enter: each scan adds one received")} aria-label={t("Scan a barcode")}
+              onKeyDown={(event) => {
+                // Enter here receives the scan; it must not submit the form
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  receiveScan(scanCode);
+                  setScanCode("");
+                }
+              }} />
+            <CameraScanButton onScan={receiveScan} />
+          </div>
+        )}
         {!loadingItems && !items.length && (
           <p className="goods-receipt-editor__empty">
             {form.purchaseOrderId

@@ -46,6 +46,7 @@ const StockMovement = lazy(() => import("./pages/Inventory/stock-movement"));
 const InventoryReservation = lazy(() => import("./pages/Inventory/inventory-reservation"));
 const InventoryReport = lazy(() => import("./pages/reports/inventory-report"));
 const StockAdjustment = lazy(() => import("./pages/Inventory/stock-adjustment"));
+const StockCount = lazy(() => import("./pages/Inventory/StockCount"));
 const PurchaseRequisitions = lazy(() => import("./pages/purchase-service/PurchaseRequisitions"));
 const RequisitionLineItems = lazy(() => import("./pages/Purchase/RequisitionLineItems"));
 const PurchaseOrders = lazy(() => import("./pages/purchase-service/PurchaseOrders"));
@@ -269,6 +270,7 @@ const CrmByOwnerReport = lazy(() => import("./pages/reports/center/CrmTeamReport
 const CrmBySourceReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmBySource })));
 const CrmWinLossReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmWinLoss })));
 const CrmActivityReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmActivity })));
+const CrmExpiringDocuments = lazy(() => import("./pages/reports/center/CrmDocumentsReport"));
 const Reports = lazy(() => import("./pages/CRM/Reports"));
 export default function AppRouter() {
   return (
@@ -364,6 +366,7 @@ export default function AppRouter() {
           <Route path="/stock-movement" element={<StockMovement />} />
           <Route path="/stock-level" element={<StockLevel />} />
           <Route path="/stock-adjustment" element={<StockAdjustment />} />
+          <Route path="/stock-count" element={<StockCount />} />
           <Route path="/serial-number" element={<SerialNumber />} />
           <Route path="/quality-inspection" element={<QualityInspection />} />
           <Route path="/inventory-reservation" element={<InventoryReservation />} />
@@ -474,6 +477,7 @@ export default function AppRouter() {
           <Route path="/reports/lead-sources" element={<CrmBySourceReport />} />
           <Route path="/reports/win-loss" element={<CrmWinLossReport />} />
           <Route path="/reports/crm-activity" element={<CrmActivityReport />} />
+          <Route path="/reports/crm-documents" element={<CrmExpiringDocuments />} />
           <Route path="/reports/day-book" element={<DayBookReport />} />
           <Route path="/reports/cash-bank-book" element={<CashBankBookReport />} />
           <Route path="/reports/receipts-payments" element={<ReceiptsPaymentsReport />} />

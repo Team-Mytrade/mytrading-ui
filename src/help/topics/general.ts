@@ -684,6 +684,50 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "crm-documents",
+    route: "/reports/crm-documents",
+    module: "Reports",
+    title: "Expiring Customer Documents",
+    summary: "The trade licences, VAT certificates, contracts and other documents kept with customers, leads and deals that expire soon or have already expired, soonest first, so the renewed copies are asked for in time.",
+    who: crmReader,
+    tasks: [
+      {
+        title: "See what needs renewing",
+        steps: [
+          "Choose Expiring within (it opens on 60 days) and, if you like, one Kind of document or what it Belongs to.",
+          "The cards count the documents already expired and those expiring within 30 days.",
+          "Click the name under Belongs to to open that customer, lead or deal; Download opens the file.",
+        ],
+      },
+      {
+        title: "Keep a document",
+        steps: [
+          "Customers: open the customer, then the Documents tab. Leads and deals: click the row in the list; the details panel has Documents.",
+          "Click Add document, choose the kind, enter the number and the issue and expiry dates, and attach the file (PDF, picture, Word or Excel, up to 10 MB).",
+          "When the renewed copy arrives, add it as a new document of the same kind with its new expiry date: the old one leaves this list and its reminder closes.",
+        ],
+      },
+      { title: "Choose the reminder days", steps: ["In CRM Settings → Document reminders, enter the days before expiry, e.g. 60, 30, 7.", "Click Save."], who: "CRM admin" },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+    ],
+    fields: [
+      { name: "Expires", meaning: "The document's expiry date, and how many days are left (or how long ago it expired)." },
+      { name: "Status", meaning: "Expired (red), expiring within 30 days (amber), or valid." },
+      { name: "Belongs to", meaning: "The customer, lead or deal the document is kept with." },
+    ],
+    rules: [
+      "A lead's or deal's owner gets the bell reminders; for a customer's document, whoever added it and the CRM admins.",
+      "A lead's documents move to its customer when the lead is converted.",
+      "A customer, lead or deal with documents can't be deleted until its documents are.",
+      "Only the records you can see are listed, as on the CRM pages.",
+    ],
+    related: [
+      { route: "/opportunities", label: "Deals" },
+      { route: "/leads", label: "Leads" },
+      { route: "/crm-settings", label: "CRM Settings" },
+    ],
+  },
+  {
     id: "day-book",
     route: "/reports/day-book",
     module: "Reports",

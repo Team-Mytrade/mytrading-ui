@@ -1,18 +1,19 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { CalendarCheck, FileText, Handshake, History, MessageSquare, Receipt, ShoppingCart, Truck, Users } from "lucide-react";
+import { CalendarCheck, FileBadge, FileText, Handshake, History, MessageSquare, Receipt, ShoppingCart, Truck, Users } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath } from "../../access/access";
 import { formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { DeliveryProof, ProofOfDelivery } from "../Delivery/proofOfDelivery";
+import { CrmDocuments } from "../CRM/crmDocuments";
 
 // Customer 360 (backlog 8.4.2 / F1): everything about one customer on its view, each part only for those who may open
 // its module: a timeline of interactions, tasks and deals; its deals, quotations, orders, invoices and payments; and
 // the people you deal with there.
 
-type TabId = "timeline" | "deals" | "quotations" | "orders" | "deliveries" | "invoices" | "contacts";
+type TabId = "timeline" | "deals" | "quotations" | "orders" | "deliveries" | "invoices" | "documents" | "contacts";
 
 interface Deal { id: number; dealName: string; stage: string; amount?: number | null; currencyCode?: string | null; probability?: number | null;
   expectedCloseDate?: string | null; closedOn?: string | null; ownerName?: string | null; createdDate?: string | null }
@@ -40,6 +41,8 @@ const TABS: { id: TabId; label: string; icon: React.ElementType; path: string }[
   { id: "orders", label: "Sales Orders", icon: ShoppingCart, path: "/sales-orders" },
   { id: "deliveries", label: "Deliveries", icon: Truck, path: "/deliveryOrder" },
   { id: "invoices", label: "Invoices & payments", icon: Receipt, path: "/invoices" },
+  // 8.4.3: trade licence, VAT certificate, contracts… with expiry reminders (CRM:VIEW, like the expiring list)
+  { id: "documents", label: "Documents", icon: FileBadge, path: "/reports/crm-documents" },
   { id: "contacts", label: "Contacts", icon: Users, path: "/contactPerson" },
 ];
 
@@ -317,6 +320,8 @@ export default function CustomerActivity({ customerId }: { customerId: number })
             )}
           </div>
         ))}
+
+        {shown === "documents" && <CrmDocuments ownerType="CUSTOMER" ownerId={customerId} />}
 
         {shown === "contacts" && (contacts === null ? loading : contacts === "denied" ? denied : contacts.length === 0 ? <Empty text="No contacts." /> : (
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">

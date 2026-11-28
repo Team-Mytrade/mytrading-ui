@@ -156,6 +156,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The sales manager sits with Joseph to clear his overdue follow-ups.",
   },
+  "crm-documents": {
+    story: "Which customer documents need renewing in the next 60 days.",
+    data: [
+      { label: "Trade licence · Gulf Steel Trading", value: "Expired 3 days ago" },
+      { label: "VAT certificate · Emirates IT Mart", value: "Expires in 21 days" },
+      { label: "Contract · Bluewave Telecom (deal)", value: "Expires in 54 days" },
+    ],
+    result: "Sales asks Gulf Steel for the renewed licence before the next order is invoiced.",
+  },
   "day-book": {
     story: "Everything posted on 14 November.",
     data: [

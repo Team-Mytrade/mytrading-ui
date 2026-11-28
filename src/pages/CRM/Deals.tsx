@@ -28,6 +28,8 @@ import {
 } from "@heroicons/react/24/outline";
 import DealsBoard from "./DealsBoard";
 import { CreditChip, CreditDialog, CustomerCredit, releaseActive, useCustomerCredit } from "./dealCredit";
+import { DealStageHistory } from "./dealStageHistory";
+import { CrmDocuments } from "./crmDocuments";
 import { useNavigate, useLocation } from "react-router-dom";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
@@ -1020,6 +1022,13 @@ export default function Deals() {
           enableRowDetails={true}
           rowDetailsTitle={(o) => o.dealName || "Deal details"}
           rowDetailsSubtitle={t("Opportunity details")}
+          // 8.4.21: each stage move with who, when and how long the deal stayed; 8.4.3: the deal's documents
+          rowDetailsExtra={(o) => (
+            <>
+              <DealStageHistory dealId={o.id} />
+              <CrmDocuments ownerType="DEAL" ownerId={o.id} variant="drawer" />
+            </>
+          )}
            hiddenDetailKeys={[
              "id",
              "owner",
