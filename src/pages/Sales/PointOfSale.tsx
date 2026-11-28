@@ -10,7 +10,9 @@ import { companyAddressLines, loadCompany } from "../../company/companyApi";
 import { companyCurrency, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { currencies } from "../../company/regional";
 import { pricingApi } from "../../sales/pricingApi";
+import { batchApi } from "../../sales/batchSuggestApi";
 import { taxRateFromCode } from "../Purchase/LineItemsEditor";
+import { tu } from "../product-catalogue/productUnits";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
@@ -36,6 +38,8 @@ interface Shift {
 interface ReturnableLine {
   saleLineId: number; productCode: string | null; productName: string | null; quantity: number; lineTotal: number; returnable: number;
   taxRate?: number | null; taxAmount?: number | null; batchNumber?: string | null; serialNumbers?: string[];
+  /** COM-2: the unit it was sold in (CARTON); quantities are in it. */
+  unitCode?: string | null;
 }
 interface ReturnableSale {
   id: number; saleNumber: string; invoiceNumber: string | null; soldAt: string; customerName: string | null; currencyCode: string; status: string;
@@ -51,7 +55,7 @@ interface PosReturn {
 type ReturnForm = { number: string; sale: ReturnableSale | null; quantities: Record<number, string>; serials: Record<number, string[]>; reason: string; restock: boolean; method: RefundMethod; reference: string };
 const blankReturn = (number = ""): ReturnForm => ({ number, sale: null, quantities: {}, serials: {}, reason: "", restock: true, method: "CASH", reference: newReference() });
 const methodLabel = (method: string) => (method === "CASH" ? "Cash" : method === "CARD" ? "Card" : "Exchange");
-interface SaleLine { productCode: string | null; productName: string | null; quantity: number; unitPrice: number; discountAmount: number | null; taxRate: number | null; taxAmount: number | null; lineTotal: number }
+interface SaleLine { productCode: string | null; productName: string | null; quantity: number; unitCode?: string | null; unitPrice: number; discountAmount: number | null; taxRate: number | null; taxAmount: number | null; lineTotal: number }
 interface Sale {
   id: number; saleNumber: string; soldAt: string; soldBy: string | null; customerName: string | null; currencyCode: string; invoiceNumber: string | null; status: string; invoiceError: string | null;
   subTotal: number; taxAmount: number; grandTotal: number; cashAmount: number; cardAmount: number; cashTendered: number; changeGiven: number; cardReference: string | null; lines: SaleLine[];
@@ -60,10 +64,13 @@ interface Sale {
   // The tax invoice QR (PNG data URI) for the receipt; none outside VAT
   receiptQr?: string | null;
 }
-interface Product { id: number; productCode?: string; productName?: string; barcode?: string | null; sellingPrice?: number | null; taxCode?: string | null; stockItem?: boolean; active?: boolean; batchTracking?: boolean; serialTracking?: boolean; expiryTracking?: boolean }
+// COM-2: the product's other units (CARTON of 24, own barcode and price); uom is the base unit
+interface ProductUnit { unitCode: string; factor: number; barcode?: string | null; sellingPrice?: number | null }
+interface Product { id: number; productCode?: string; productName?: string; barcode?: string | null; uom?: string | null; units?: ProductUnit[] | null; sellingPrice?: number | null; taxCode?: string | null; stockItem?: boolean; active?: boolean; batchTracking?: boolean; serialTracking?: boolean; expiryTracking?: boolean }
 interface Named { id: number; name?: string; accountName?: string; customerName?: string; customerCode?: string; active?: boolean }
 // listPrice: the price the till filled in (the customer's, price list's or catalogue's); below it, or a discount, needs a supervisor
-type CartLine = { key: string; product: Product; quantity: string; unitPrice: string; listPrice: string; discount: string; batchNumber: string; serials: string };
+// unitCode: the unit sold (null = the base unit); quantity and price are per it
+type CartLine = { key: string; product: Product; unitCode: string | null; quantity: string; unitPrice: string; listPrice: string; discount: string; batchNumber: string; serials: string };
 type TillForm = { id: number | null; code: string; name: string; warehouseId: string; walkInCustomerId: string; currencyCode: string; cashAccountId: string; cardAccountId: string; active: boolean; pricesIncludeTax: boolean; returnApprovalLimit: string };
 
 let seq = 0;
@@ -77,6 +84,14 @@ const decimalsOf = (currency: string) => {
     return 2;
   }
 };
+/** COM-2: the product's unit by code (null for its base unit or a code it hasn't). */
+const unitOf = (product: Product, unitCode: string | null) =>
+  unitCode ? (product.units ?? []).find((u) => u.unitCode.toUpperCase() === unitCode.toUpperCase()) ?? null : null;
+/** The catalogue's net price of one of the unit: its own price, else the product's × its size. */
+const catalogueNet = (product: Product, unit: ProductUnit | null): number | null =>
+  unit?.sellingPrice != null ? Number(unit.sellingPrice) : product.sellingPrice != null ? Number(product.sellingPrice) * (unit ? Number(unit.factor) : 1) : null;
+/** Base pieces in one of the line's unit. */
+const sizeOf = (line: CartLine) => Number(unitOf(line.product, line.unitCode)?.factor ?? 1);
 const escapeHtml = (value: unknown) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
@@ -172,13 +187,15 @@ export default function PointOfSale() {
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
-    return products.filter((p) => [p.productCode, p.productName, p.barcode].some((v) => String(v ?? "").toLowerCase().includes(q))).slice(0, 8);
+    return products.filter((p) => [p.productCode, p.productName, p.barcode, ...(p.units ?? []).map((u) => u.barcode)]
+      .some((v) => String(v ?? "").toLowerCase().includes(q))).slice(0, 8);
   }, [search, products]);
 
-  const addProduct = async (product: Product) => {
+  const addProduct = async (product: Product, unitCode: string | null = null) => {
     setSearch("");
     searchRef.current?.focus();
-    const existing = cart.find((l) => l.product.id === product.id);
+    const unit = unitOf(product, unitCode);
+    const existing = cart.find((l) => l.product.id === product.id && l.unitCode === (unit?.unitCode ?? null));
     if (existing && !product.serialTracking) {
       setCart((c) => c.map((l) => (l.key === existing.key ? { ...l, quantity: String(Number(l.quantity) + 1) } : l)));
       return;
@@ -190,12 +207,18 @@ export default function PointOfSale() {
     const key = `c${seq++}`;
     // Prices are kept net; a tax-inclusive till shows and takes them with the tax in
     const shown = (net: number) => String(till?.pricesIncludeTax ? round(net * (1 + (taxRateFromCode(product.taxCode) ?? 0) / 100)) : net);
-    const price = product.sellingPrice != null ? shown(Number(product.sellingPrice)) : "";
-    setCart((c) => [...c, { key, product, quantity: "1", unitPrice: price, listPrice: price, discount: "", batchNumber: "", serials: "" }]);
+    const catalogue = catalogueNet(product, unit);
+    const price = catalogue != null ? shown(catalogue) : "";
+    setCart((c) => [...c, { key, product, unitCode: unit?.unitCode ?? null, quantity: "1", unitPrice: price, listPrice: price, discount: "", batchNumber: "", serials: "" }]);
+    // INV-3: a batch-tracked product starts on its first-expiring batch in the till's warehouse (the cashier can change it)
+    if ((product.batchTracking || product.expiryTracking) && till?.warehouseId) {
+      void batchApi.first(till.warehouseId, product.id, Number(unit?.factor ?? 1), Number(customerId) || null)
+        .then((batch) => { if (batch) setCart((c) => c.map((l) => (l.key === key && !l.batchNumber ? { ...l, batchNumber: batch } : l))); });
+    }
     // The customer's or price list's price, when there is one
     const customer = Number(customerId) || till?.walkInCustomerId || null;
     try {
-      const [line] = await pricingApi.prices(customer, currency, todayIso(), [{ productId: product.id, quantity: 1 }]);
+      const [line] = await pricingApi.prices(customer, currency, todayIso(), [{ productId: product.id, quantity: 1, unitCode: unit?.unitCode ?? null }]);
       if (line?.unitPrice != null) {
         const listed = shown(Number(line.unitPrice));
         setCart((c) => c.map((l) => (l.key === key ? { ...l, unitPrice: listed, listPrice: listed } : l)));
@@ -209,12 +232,32 @@ export default function PointOfSale() {
     event.preventDefault();
     const q = search.trim().toLowerCase();
     const exact = products.find((p) => [p.barcode, p.productCode].some((v) => String(v ?? "").toLowerCase() === q));
+    // A unit's own barcode (the carton's) adds one of that unit
+    const byUnit = exact ? null : products.find((p) => (p.units ?? []).some((u) => String(u.barcode ?? "").toLowerCase() === q));
     if (exact) void addProduct(exact);
+    else if (byUnit) void addProduct(byUnit, (byUnit.units ?? []).find((u) => String(u.barcode ?? "").toLowerCase() === q)?.unitCode ?? null);
     else if (matches.length === 1) void addProduct(matches[0]);
     else if (q) ToasterService.error("No product with that barcode or code.");
   };
 
   const setLine = (key: string, patch: Partial<CartLine>) => setCart((c) => c.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+
+  // Another unit on a line: priced again for it (the customer's, list's or catalogue's price per that unit)
+  const changeUnit = async (line: CartLine, unitCode: string | null) => {
+    const unit = unitOf(line.product, unitCode);
+    const shown = (net: number) => String(till?.pricesIncludeTax ? round(net * (1 + (taxRateFromCode(line.product.taxCode) ?? 0) / 100)) : net);
+    const catalogue = catalogueNet(line.product, unit);
+    const fallback = catalogue != null ? shown(catalogue) : "";
+    setLine(line.key, { unitCode: unit?.unitCode ?? null, unitPrice: fallback, listPrice: fallback });
+    const customer = Number(customerId) || till?.walkInCustomerId || null;
+    try {
+      const [price] = await pricingApi.prices(customer, currency, todayIso(), [{ productId: line.product.id, quantity: Number(line.quantity) || 1, unitCode: unit?.unitCode ?? null }]);
+      if (price?.unitPrice != null) {
+        const listed = shown(Number(price.unitPrice));
+        setLine(line.key, { unitPrice: listed, listPrice: listed });
+      }
+    } catch { /* the catalogue price stays */ }
+  };
 
   const inclusive = !!till?.pricesIncludeTax;
   const lineAmounts = useCallback((line: CartLine) => {
@@ -269,7 +312,8 @@ export default function PointOfSale() {
       ToasterService.error(t("{product}: only a supervisor can sell below the price or give a discount.", { product: lowered.product.productCode ?? "" }));
       return;
     }
-    const noSerials = cart.find((l) => l.product.serialTracking && l.serials.split(/[\s,]+/).filter(Boolean).length !== Number(l.quantity));
+    // One serial number per piece (a carton of 24 has 24)
+    const noSerials = cart.find((l) => l.product.serialTracking && l.serials.split(/[\s,]+/).filter(Boolean).length !== Number(l.quantity) * sizeOf(l));
     if (noSerials) {
       ToasterService.error(t("{product}: enter one serial number per unit.", { product: noSerials.product.productCode ?? "" }));
       return;
@@ -296,7 +340,7 @@ export default function PointOfSale() {
         lines: cart.map((l) => ({
           productId: l.product.id, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice), discountAmount: Number(l.discount) || null,
           taxCode: l.product.taxCode ?? null, taxRate: lineAmounts(l).rate, batchNumber: l.batchNumber.trim() || null,
-          serialNumbers: l.serials.split(/[\s,]+/).filter(Boolean),
+          serialNumbers: l.serials.split(/[\s,]+/).filter(Boolean), unitCode: l.unitCode,
         })),
       });
       setLastSale(data);
@@ -556,7 +600,7 @@ export default function PointOfSale() {
       <p>${escapeHtml(sale.invoiceNumber ?? sale.saleNumber)} · ${escapeHtml(formatDateTime(sale.soldAt))}</p>
       <p>${escapeHtml(sale.saleNumber)}${sale.soldBy ? ` · ${escapeHtml(sale.soldBy)}` : ""}</p>
       <table>${sale.lines.map((l) => `<tr><td colspan="2">${escapeHtml(l.productName ?? l.productCode)}</td></tr>
-        <tr><td>${Number(l.quantity)} x ${escapeHtml(amount(l.unitPrice))}${Number(l.discountAmount) ? ` - ${escapeHtml(amount(l.discountAmount))}` : ""}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}</td><td class="r">${escapeHtml(amount(l.lineTotal))}</td></tr>`).join("")}</table>
+        <tr><td>${Number(l.quantity)}${l.unitCode ? ` ${escapeHtml(l.unitCode)}` : ""} x ${escapeHtml(amount(l.unitPrice))}${Number(l.discountAmount) ? ` - ${escapeHtml(amount(l.discountAmount))}` : ""}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}</td><td class="r">${escapeHtml(amount(l.lineTotal))}</td></tr>`).join("")}</table>
       <table>${line("Subtotal", amount(sale.subTotal), true)}${line(company?.taxRegime === "GST" ? "GST" : "VAT", amount(sale.taxAmount))}${line("Total", amount(sale.grandTotal), true)}
       ${Number(sale.creditAmount) ? line(`Exchange credit ${sale.exchangeReturnNumber ?? ""}`, amount(sale.creditAmount ?? 0)) : ""}
       ${sale.cashAmount ? line("Cash", amount(sale.cashTendered)) : ""}${sale.cardAmount ? line("Card", amount(sale.cardAmount)) : ""}${sale.changeGiven ? line("Change", amount(sale.changeGiven)) : ""}</table>
@@ -766,7 +810,7 @@ export default function PointOfSale() {
                       {returning.sale.lines.map((l) => (
                         <tr key={l.saleLineId}>
                           <td className={TD}>{l.productCode} · {l.productName}</td>
-                          <td className={`${TD} text-end`}>{Number(l.quantity)}</td>
+                          <td className={`${TD} text-end`}>{Number(l.quantity)}{l.unitCode ? ` ${l.unitCode}` : ""}</td>
                           <td className={`${TD} text-end`}>{l.returnable}</td>
                           <td className={`${TD} text-end`}>{money(l.lineTotal)}</td>
                           <td className={TD}>
@@ -881,6 +925,12 @@ export default function PointOfSale() {
                           <td className={TD}>
                             <div className="font-medium">{l.product.productName}</div>
                             <div className="text-xs text-slate-500">{l.product.productCode}{l.product.stockItem === false ? ` · ${t("Service")}` : ""}</div>
+                            {(l.product.units?.length ?? 0) > 0 && (
+                              <select className={`${INPUT} mt-1`} aria-label={tu("Unit")} value={l.unitCode ?? ""} onChange={(e) => void changeUnit(l, e.target.value || null)}>
+                                <option value="">{l.product.uom ?? tu("Base unit")}</option>
+                                {(l.product.units ?? []).map((u) => <option key={u.unitCode} value={u.unitCode}>{u.unitCode} ({tu("{count} each", { count: Number(u.factor) })})</option>)}
+                              </select>
+                            )}
                             {(l.product.batchTracking || l.product.expiryTracking) && (
                               <input className={`${INPUT} mt-1`} placeholder={t("Batch number")} aria-label={t("Batch number")} value={l.batchNumber} onChange={(e) => setLine(l.key, { batchNumber: e.target.value })} />
                             )}

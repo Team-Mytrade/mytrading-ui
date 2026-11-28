@@ -225,6 +225,14 @@ export interface JournalEntry {
   exchangeRate?: number | null;
   // The company branch of the whole entry (BR-1); null = no branch
   branchId?: number | null;
+  // FIN-2: the date it reverses itself (an accrual), the entry that did once posted, and why it couldn't yet
+  reverseOn?: string | null;
+  reversedByNumber?: string | null;
+  reversalError?: string | null;
+  // The recurring journal that posted it, if any
+  recurringJournalId?: number | null;
+  // The spread schedule (prepaid / accrual) that posted it, if any
+  spreadScheduleId?: number | null;
 }
 
 export const ACCOUNT_TYPE_OPTIONS: Option[] = [

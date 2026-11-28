@@ -11,6 +11,10 @@ import { currencyChoices, companyCurrency, formatDate, formatMoney } from "../..
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { tu } from "../product-catalogue/productUnits";
+import PricingRulesCard from "./PricingRulesCard";
+import TradeSchemesPanel from "./TradeSchemesPanel";
+import TradeRebatesPanel from "./TradeRebatesPanel";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -18,17 +22,27 @@ const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-30
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
 
-interface Product { id: number; productCode?: string; productName?: string; sellingPrice?: number; active?: boolean }
+// COM-2: uom is the base unit; units the others (CARTON of 24, with its own price or none)
+interface Product { id: number; productCode?: string; productName?: string; sellingPrice?: number; active?: boolean; uom?: string | null;
+  units?: { unitCode: string; factor: number; sellingPrice?: number | null }[] | null }
 interface Customer { id: number; customerCode?: string; customerName?: string }
 
-type ItemRow = { key: string; productId: string; minQuantity: string; unitPrice: string };
+// unitCode: the unit the price and from-quantity are for ("" = the base unit)
+type ItemRow = { key: string; productId: string; minQuantity: string; unitPrice: string; unitCode: string };
 type ListForm = {
   id: number | null; name: string; currencyCode: string; validFrom: string; validTo: string; active: boolean;
   defaultList: boolean; notes: string; items: ItemRow[]; customerIds: number[];
 };
 
 let rowSeq = 0;
-const row = (productId = "", minQuantity = "1", unitPrice = ""): ItemRow => ({ key: `r${rowSeq++}`, productId, minQuantity, unitPrice });
+const row = (productId = "", minQuantity = "1", unitPrice = "", unitCode = ""): ItemRow => ({ key: `r${rowSeq++}`, productId, minQuantity, unitPrice, unitCode });
+/** The catalogue price of one of the unit: its own, else the product's × its size. */
+const cataloguePrice = (product: Product | undefined, unitCode: string): number | null => {
+  if (!product) return null;
+  const unit = unitCode ? (product.units ?? []).find((u) => u.unitCode === unitCode) : undefined;
+  if (unit?.sellingPrice != null) return Number(unit.sellingPrice);
+  return product.sellingPrice != null ? Number(product.sellingPrice) * (unit ? Number(unit.factor) : 1) : null;
+};
 const emptyList = (): ListForm => ({
   id: null, name: "", currencyCode: companyCurrency(), validFrom: "", validTo: "", active: true, defaultList: false,
   notes: "", items: [row()], customerIds: [],
@@ -43,7 +57,7 @@ const asArray = <T,>(data: unknown): T[] =>
  */
 export default function PriceListsPage() {
   const { canCreate, canUpdate, canDelete } = usePermissions("SALES");
-  const [tab, setTab] = useState<"lists" | "customer">("lists");
+  const [tab, setTab] = useState<"lists" | "customer" | "schemes">("lists");
   const [lists, setLists] = useState<PriceList[] | null>(null);
   const [prices, setPrices] = useState<CustomerPrice[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -81,7 +95,7 @@ export default function PriceListsPage() {
   const edit = (list: PriceList) => setForm({
     id: list.id, name: list.name, currencyCode: list.currencyCode, validFrom: list.validFrom ?? "", validTo: list.validTo ?? "",
     active: list.active, defaultList: list.defaultList, notes: list.notes ?? "",
-    items: list.items.length ? list.items.map((i) => row(String(i.productId), String(i.minQuantity), String(i.unitPrice))) : [row()],
+    items: list.items.length ? list.items.map((i) => row(String(i.productId), String(i.minQuantity), String(i.unitPrice), i.unitCode ?? "")) : [row()],
     customerIds: [...list.customerIds],
   });
 
@@ -104,7 +118,7 @@ export default function PriceListsPage() {
       await pricingApi.saveList(form.id, {
         name: form.name.trim(), currencyCode: form.currencyCode, validFrom: form.validFrom || null, validTo: form.validTo || null,
         active: form.active, defaultList: form.defaultList, notes: form.notes || null, customerIds: form.customerIds,
-        items: items.map((i) => ({ productId: Number(i.productId), minQuantity: Number(i.minQuantity || 1), unitPrice: Number(i.unitPrice) })),
+        items: items.map((i) => ({ productId: Number(i.productId), minQuantity: Number(i.minQuantity || 1), unitPrice: Number(i.unitPrice), unitCode: i.unitCode || null })),
       });
       ToasterService.success(form.id ? "Price list saved." : "Price list added.");
       setForm(null);
@@ -177,15 +191,21 @@ export default function PriceListsPage() {
         <div className={`${CARD} p-4 text-sm text-slate-600 dark:text-gray-300`}>
           {t("Quotation lines take the customer's own price, else their price list's (the quantity break the quantity reaches), else the catalogue price. A rate typed on the line always stays.")}
         </div>
+        <PricingRulesCard />
 
         <div className="flex gap-2" role="tablist">
-          {(["lists", "customer"] as const).map((key) => (
+          {(["lists", "customer", "schemes"] as const).map((key) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={tab === key ? PRIMARY_BUTTON : SECONDARY_BUTTON}>
-              {t(key === "lists" ? "Price lists" : "Customer prices")}
+              {t(key === "lists" ? "Price lists" : key === "customer" ? "Customer prices" : "Trade schemes")}
             </button>
           ))}
         </div>
+
+        {tab === "schemes" && (
+          <TradeSchemesPanel products={products} customers={customers} canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} />
+        )}
+        {tab === "schemes" && <TradeRebatesPanel />}
 
         {tab === "lists" && !form && (
           <div className={`${CARD} overflow-hidden`}>
@@ -296,11 +316,13 @@ export default function PriceListsPage() {
                 </button>
               </div>
               <p className="mb-2 text-xs text-slate-500">{t("Add a product again with a higher from-quantity for a quantity break (e.g. 1 → 40, 100 → 35).")}</p>
+              <p className="mb-2 text-xs text-slate-500">{tu("A price can be for another unit (a CARTON): its from-quantity counts cartons. A carton line with no carton price takes the base price × its size, at the break the pieces reach.")}</p>
               <div className="overflow-x-auto rounded-lg border border-slate-100 dark:border-gray-800">
                 <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                   <thead className="bg-slate-50 dark:bg-[#222222]">
                     <tr>
                       <th className={TH}>{t("Product")}</th>
+                      <th className={`${TH} w-36`}>{tu("Unit")}</th>
                       <th className={`${TH} w-32`}>{t("From quantity")}</th>
                       <th className={`${TH} w-40`}>{t("Price")} ({form.currencyCode})</th>
                       <th className={`${TH} w-32`}>{t("Catalogue")}</th>
@@ -316,13 +338,26 @@ export default function PriceListsPage() {
                             <select className={INPUT} value={item.productId} aria-label={t("Product")}
                               onChange={(e) => {
                                 const picked = products.find((p) => String(p.id) === e.target.value);
-                                setItem(item.key, { productId: e.target.value, unitPrice: item.unitPrice || String(picked?.sellingPrice ?? "") });
+                                setItem(item.key, { productId: e.target.value, unitCode: "", unitPrice: item.unitPrice || String(picked?.sellingPrice ?? "") });
                               }}>
                               <option value="">{t("Select product")}</option>
                               {item.productId && !activeProducts.some((p) => String(p.id) === item.productId) && (
                                 <option value={item.productId}>{productName.get(Number(item.productId)) || `#${item.productId}`}</option>
                               )}
                               {activeProducts.map((p) => <option key={p.id} value={String(p.id)}>{`${p.productCode ?? ""} ${p.productName ?? ""}`.trim()}</option>)}
+                            </select>
+                          </td>
+                          <td className={TD}>
+                            <select className={INPUT} value={item.unitCode} aria-label={tu("Unit")} disabled={!(product?.units?.length)}
+                              onChange={(e) => {
+                                const before = cataloguePrice(product, item.unitCode);
+                                // Still the catalogue price: follow the unit; a typed price stays
+                                const follow = item.unitPrice === "" || (before != null && Number(item.unitPrice) === before);
+                                const after = cataloguePrice(product, e.target.value);
+                                setItem(item.key, { unitCode: e.target.value, unitPrice: follow && after != null ? String(after) : item.unitPrice });
+                              }}>
+                              <option value="">{product?.uom ?? tu("Base unit")}</option>
+                              {(product?.units ?? []).map((u) => <option key={u.unitCode} value={u.unitCode}>{u.unitCode} ({tu("{count} each", { count: Number(u.factor) })})</option>)}
                             </select>
                           </td>
                           <td className={TD}>
@@ -333,7 +368,7 @@ export default function PriceListsPage() {
                             <input type="number" min="0" step="any" className={INPUT} value={item.unitPrice} aria-label={t("Price")}
                               onChange={(e) => setItem(item.key, { unitPrice: e.target.value })} />
                           </td>
-                          <td className={`${TD} text-slate-500`}>{product?.sellingPrice != null ? formatMoney(product.sellingPrice) : "—"}</td>
+                          <td className={`${TD} text-slate-500`}>{cataloguePrice(product, item.unitCode) != null ? formatMoney(cataloguePrice(product, item.unitCode) as number) : "—"}</td>
                           <td className={TD}>
                             <button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Remove")} aria-label={t("Remove")}
                               onClick={() => setForm({ ...form, items: form.items.filter((i) => i.key !== item.key) })}>

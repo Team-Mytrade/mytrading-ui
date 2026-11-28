@@ -25,6 +25,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatNumber, formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { tu } from "../product-catalogue/productUnits";
 // ========================== ENUM OPTION TYPE ==========================
 interface EnumOption {
   id: string;
@@ -37,6 +38,9 @@ interface Product {
   productName: string;
   productCode?: string;
   currentStock?: number;
+  // COM-2: the base unit stock is kept in, and the other units (CARTON of 24) a count can be entered in
+  uom?: string | null;
+  units?: { unitCode: string; factor: number }[] | null;
 }
 
 interface Warehouse {
@@ -104,6 +108,9 @@ interface StockAdjustment {
   adjustmentDate: string;
   reason: string;
   quantity: number;
+  // COM-2: entered as unitQuantity of unitCode (2 CARTON); quantity is then the base units (48)
+  unitCode?: string | null;
+  unitQuantity?: number | null;
   adjustmentType: AdjustmentType;
   productId?: number;
   product?: Product;
@@ -116,6 +123,8 @@ type StockAdjustmentForm = {
   adjustmentDate: string;
   reason: string;
   quantity: string;
+  // COM-2: the unit the quantity is in ("" = the base unit)
+  unitCode: string;
   adjustmentType: AdjustmentType;
   productId: string;
   warehouseId: string;
@@ -136,6 +145,7 @@ const emptyForm: StockAdjustmentForm = {
   adjustmentDate: todayIso(),
   reason: "",
   quantity: "",
+  unitCode: "",
   adjustmentType: AdjustmentType.POSITIVE,
   productId: "",
   warehouseId: "",
@@ -433,7 +443,7 @@ const StockAdjustmentManager: React.FC = () => {
     serialNumbers.filter((sn) => sn.productId === Number(productId));
 
   const handleProductChange = (productId: string) => {
-    setForm((prev) => ({ ...prev, productId, batchId: "", serialNumberId: "" }));
+    setForm((prev) => ({ ...prev, productId, unitCode: "", batchId: "", serialNumberId: "" }));
     if (productId) {
       const filtered = batches.filter((b) => b.productId === Number(productId));
       setFilteredBatches(filtered);
@@ -485,7 +495,10 @@ const StockAdjustmentManager: React.FC = () => {
     const payload: Record<string, any> = {
       adjustmentDate: form.adjustmentDate,
       reason: form.reason,
-      quantity: Number(form.quantity),
+      quantity: Number(form.quantity) * unitSize,
+      // In another unit the server turns it into base units (and keeps how it was counted)
+      unitCode: form.unitCode || null,
+      unitQuantity: form.unitCode ? Number(form.quantity) : null,
       adjustmentType: form.adjustmentType,
       productId: Number(form.productId),
       warehouse: selectedWarehouse ? { id: selectedWarehouse.id } : null,
@@ -590,6 +603,12 @@ const StockAdjustmentManager: React.FC = () => {
   );
 
   const netChange = stats.totalAdded - stats.totalRemoved;
+
+  // COM-2: the chosen product's units, and the size of the one the quantity is in
+  const formProduct = products.find((p) => String(p.id) === form.productId);
+  const unitChoices = formProduct?.units ?? [];
+  const unitSize = Number(unitChoices.find((u) => u.unitCode === form.unitCode)?.factor ?? 1);
+  const unitOptions = [...unitChoices.map((u) => ({ id: u.unitCode, name: `${u.unitCode} (${tu("{count} each", { count: Number(u.factor) })})` }))];
 
   const productOptions = useMemo(() => {
     return products.map((product) => ({
@@ -727,6 +746,7 @@ const StockAdjustmentManager: React.FC = () => {
           >
             {adjustment.adjustmentType === "POSITIVE" ? "+" : "-"}
             {adjustment.quantity}
+            {adjustment.unitCode ? ` (${adjustment.unitQuantity} ${adjustment.unitCode})` : ""}
           </span>
         </Field>
         <Field label={t("Reason")}>{getReasonLabel(adjustment.reason)}</Field>
@@ -892,6 +912,7 @@ const StockAdjustmentManager: React.FC = () => {
         >
           {adjustment.adjustmentType === "POSITIVE" ? "+" : "-"}
           {adjustment.quantity}
+          {adjustment.unitCode ? <span className="ms-1 text-xs font-normal text-slate-500">({adjustment.unitQuantity} {adjustment.unitCode})</span> : null}
         </span>
       ),
     },
@@ -1058,6 +1079,17 @@ const StockAdjustmentManager: React.FC = () => {
                 onChange={handleChange}
                 required
               />,
+              ...(unitChoices.length > 0 ? [
+                <FloatingSelect
+                  key="unitCode"
+                  label={tu("Unit")}
+                  name="unitCode"
+                  value={form.unitCode}
+                  onChange={handleChange}
+                  options={unitOptions}
+                  emptyOptionLabel={formProduct?.uom ?? tu("Base unit")}
+                />,
+              ] : []),
             ],
           },
           {

@@ -444,3 +444,117 @@ export const CrmWinLoss: React.FC = () => {
     </>
   );
 };
+
+/* ================= Activity by sales person (8.4.13) ================= */
+
+interface ActivityRow {
+  person: string | null;
+  personName: string | null;
+  calls: number;
+  meetings: number;
+  emails: number;
+  messages: number;
+  other: number;
+  tasksDone: number;
+  overdueNow: number;
+  promises: number;
+  callsPercent: number | null;
+  meetingsPercent: number | null;
+  tasksPercent: number | null;
+}
+interface ActivityBucket { start: string; calls: number; meetings: number; emails: number; messages: number; other: number; tasksDone: number }
+interface ActivityReport {
+  from: string;
+  to: string;
+  grouping: "DAY" | "WEEK";
+  weeks: number;
+  weeklyTargets: Record<string, number>;
+  periodTargets: Record<string, number>;
+  rows: ActivityRow[];
+  totals: ActivityRow;
+  series: ActivityBucket[];
+}
+
+// Done / target, coloured: green at 100%, amber from 60%, red below
+const vsTarget = (done: number, percent: number | null) => (
+  <span className="text-sm">
+    {done}
+    {percent != null && (
+      <span className={`ms-1.5 text-[11px] font-semibold ${percent >= 100 ? "text-green-700" : percent >= 60 ? "text-amber-700" : "text-red-600"}`}>
+        {pct(percent)}
+      </span>
+    )}
+  </span>
+);
+
+export const CrmActivity: React.FC = () => {
+  const { period, setPeriod, owner, setOwner, report, loading } = useReport<ActivityReport>("activity", "this-month", true, "Failed to load the activity report");
+  const owners = useOwnerOptions().filter((o) => o.value !== UNASSIGNED);
+  const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.person ?? "" })), [report]);
+  type Row = (typeof rows)[number];
+  const totals = report?.totals;
+  const targets = report?.periodTargets ?? {};
+  const hasTargets = Object.values(report?.weeklyTargets ?? {}).some((v) => v > 0);
+  const bucketLabel = (start: string) => {
+    const d = new Date(`${start}T00:00:00`);
+    return report?.grouping === "WEEK"
+      ? t("Week of {date}", { date: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) })
+      : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  };
+  const chart = (report?.series ?? []).map((b) => {
+    const done = b.calls + b.meetings + b.emails + b.messages + b.other + b.tasksDone;
+    return { key: b.start, label: bucketLabel(b.start), value: done,
+      display: `${done} · ${t("{calls} calls, {meetings} meetings, {tasks} tasks", { calls: String(b.calls), meetings: String(b.meetings), tasks: String(b.tasksDone) })}` };
+  });
+  const columns: ColumnDef<Row>[] = [
+    { key: "personName", label: "Sales person", sortable: true, render: (r) => <span className="text-sm font-medium text-slate-900">{ownerLabel(r.person, r.personName)}</span> },
+    { key: "calls", label: "Calls", ...right, render: (r) => vsTarget(r.calls, r.callsPercent) },
+    { key: "meetings", label: "Meetings", ...right, render: (r) => vsTarget(r.meetings, r.meetingsPercent) },
+    { key: "emails", label: "Emails", ...right, render: (r) => <span className="text-sm">{r.emails}</span> },
+    { key: "messages", label: "Messages", ...right, render: (r) => <span className="text-sm">{r.messages}</span> },
+    { key: "tasksDone", label: "Tasks done", ...right, render: (r) => vsTarget(r.tasksDone, r.tasksPercent) },
+    { key: "overdueNow", label: "Overdue now", ...right, render: (r) => <span className={`text-sm ${r.overdueNow > 0 ? "font-semibold text-red-600" : ""}`}>{r.overdueNow}</span> },
+    { key: "promises", label: "Promises to pay", ...right, render: (r) => <span className="text-sm">{r.promises}</span> },
+  ];
+  const exportColumns: ReportColumn<Row>[] = [
+    { label: "Sales person", value: (r) => ownerLabel(r.person, r.personName) },
+    { label: "Calls", value: (r) => r.calls, format: "number" },
+    { label: "Calls vs target", value: (r) => (r.callsPercent == null ? "" : num(r.callsPercent)), format: "percent" },
+    { label: "Meetings", value: (r) => r.meetings, format: "number" },
+    { label: "Meetings vs target", value: (r) => (r.meetingsPercent == null ? "" : num(r.meetingsPercent)), format: "percent" },
+    { label: "Emails", value: (r) => r.emails, format: "number" },
+    { label: "Messages", value: (r) => r.messages, format: "number" },
+    { label: "Other", value: (r) => r.other, format: "number" },
+    { label: "Tasks done", value: (r) => r.tasksDone, format: "number" },
+    { label: "Tasks vs target", value: (r) => (r.tasksPercent == null ? "" : num(r.tasksPercent)), format: "percent" },
+    { label: "Overdue now", value: (r) => r.overdueNow, format: "number" },
+    { label: "Promises to pay", value: (r) => r.promises, format: "number" },
+  ];
+  const details = owner ? [{ label: "Sales person", value: owners.find((o) => o.value === owner)?.label ?? owner }] : [];
+  const targetHint = (kind: string) => (targets[kind] ? t("Target {n} each", { n: String(targets[kind]) }) : t("No target set"));
+
+  return (
+    <>
+      <PageMeta title={t("Activity by Sales Person")} description="Calls, meetings and tasks per sales person against targets" />
+      <PageBreadcrumb pageTitle="Activity by Sales Person" />
+      <div className="w-full max-w-none space-y-4 py-4">
+        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Activity by Sales Person", period, columns: exportColumns, rows, details }} />}>
+          <PeriodPicker value={period} onChange={setPeriod} />
+          <SelectField label="Sales person" value={owner} options={owners} allLabel="Everyone" onChange={setOwner} />
+        </FilterBar>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <TotalCard label="Calls" tone="cyan" value={String(totals?.calls ?? 0)} hint={targetHint("CALL")} />
+          <TotalCard label="Meetings" tone="green" value={String(totals?.meetings ?? 0)} hint={targetHint("MEETING")} />
+          <TotalCard label="Tasks done" value={String(totals?.tasksDone ?? 0)} hint={targetHint("TASK")} />
+          <TotalCard label="Overdue now" tone="red" value={String(totals?.overdueNow ?? 0)} hint={t("Pending tasks past their time")} />
+        </div>
+        <BarList title={report?.grouping === "WEEK" ? "Activity week by week" : "Activity day by day"} rows={chart}
+          empty={loading ? "Loading…" : "Nothing in this period"} />
+        <Note text={hasTargets
+          ? "Calls, meetings, emails and messages are the interactions each person logged; tasks done are the tasks assigned to them and completed in the period. Targets are each person's weekly targets (CRM Settings) for the length of the period."
+          : "Calls, meetings, emails and messages are the interactions each person logged; tasks done are the tasks assigned to them and completed in the period. Set weekly targets in CRM Settings to see each person against them."} />
+        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="calls" defaultSortOrder="desc" emptyState={<Empty />} />
+      </div>
+    </>
+  );
+};

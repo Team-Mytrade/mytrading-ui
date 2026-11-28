@@ -28,6 +28,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatAmount, formatMoney, formatNumber } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { inUnit, SHOW_IN, ShowIn, tu } from "../product-catalogue/productUnits";
 // ---------- Type Definitions ----------
 interface Product {
   id: number;
@@ -35,6 +36,11 @@ interface Product {
   sku?: string;
   // Batch-tracked: its stock is held in batches (Inventory → Batches)
   batchTracking?: boolean;
+  // COM-2: the base unit, other units and the usual buying / selling unit (stock figures can be shown in them)
+  uom?: string | null;
+  units?: { unitCode: string; factor: number }[] | null;
+  purchaseUnit?: string | null;
+  salesUnit?: string | null;
 }
 
 interface Warehouse {
@@ -206,6 +212,14 @@ const StockLevelsManager: React.FC = () => {
 
   const [stockLevels, setStockLevels] = useState<StockLevel[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  // COM-2: the unit stock figures are also shown in (remembered on this device)
+  const [showIn, setShowIn] = useState<ShowIn>(() => {
+    try { return (localStorage.getItem("stock.showIn") as ShowIn) || "BASE"; } catch { return "BASE"; }
+  });
+  const chooseShowIn = (value: ShowIn) => {
+    setShowIn(value);
+    try { localStorage.setItem("stock.showIn", value); } catch { /* only a convenience */ }
+  };
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [form, setForm] = useState<StockLevelForm>(emptyForm);
   const [showFormModal, setShowFormModal] = useState(false);
@@ -442,6 +456,11 @@ const StockLevelsManager: React.FC = () => {
   }, []);
 
   // ---------- Table columns ----------
+  // COM-2: a figure (in the base unit) also in the chosen unit, e.g. 53 → 2 CARTON + 5 PCS
+  const alsoIn = (stock: StockLevel, quantity: number) => {
+    const shown = inUnit(quantity, products.find((p) => p.id === getProductId(stock)), showIn);
+    return shown ? <span className="block text-xs font-normal text-slate-500 dark:text-gray-400">{shown}</span> : null;
+  };
   const columns: ColumnDef<StockLevel>[] = [
     {
       key: "product",
@@ -531,21 +550,21 @@ const StockLevelsManager: React.FC = () => {
       label: "Total Qty",
       sortable: true,
       render: (stock) => (
-        <span className="text-sm font-medium text-slate-900 dark:text-white">{stock.quantity}</span>
+        <span className="text-sm font-medium text-slate-900 dark:text-white">{stock.quantity}{alsoIn(stock, stock.quantity)}</span>
       ),
     },
     {
       key: "reserved",
       label: "Reserved",
       sortable: true,
-      render: (stock) => <span className="text-sm text-yellow-600 dark:text-amber-400">{stock.reserved}</span>,
+      render: (stock) => <span className="text-sm text-yellow-600 dark:text-amber-400">{stock.reserved}{alsoIn(stock, stock.reserved)}</span>,
     },
     {
       key: "available",
       label: "Available",
       sortable: true,
       render: (stock) => (
-        <span className="text-sm font-bold text-green-600 dark:text-emerald-400">{stock.available}</span>
+        <span className="text-sm font-bold text-green-600 dark:text-emerald-400">{stock.available}{alsoIn(stock, stock.available)}</span>
       ),
     },
     {
@@ -671,6 +690,15 @@ const StockLevelsManager: React.FC = () => {
           - Added enableRowDetails={true} and rowDetailsTitle 
           This makes it use the standard right-side drawer like other modules.
         */}
+        {products.some((p) => (p.units?.length ?? 0) > 0) && (
+          <div className="flex items-center justify-end gap-2 text-sm text-slate-600 dark:text-gray-300">
+            <label htmlFor="stock-show-in">{tu("Show in")}</label>
+            <select id="stock-show-in" value={showIn} onChange={(e) => chooseShowIn(e.target.value as ShowIn)}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-[#222222] dark:text-white">
+              {SHOW_IN.map((o) => <option key={o.id} value={o.id}>{tu(o.label)}</option>)}
+            </select>
+          </div>
+        )}
         <ReusableTable
           data={stockLevels}
           columns={columns}

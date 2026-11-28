@@ -1,17 +1,18 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { CalendarCheck, FileText, Handshake, History, MessageSquare, Receipt, ShoppingCart, Users } from "lucide-react";
+import { CalendarCheck, FileText, Handshake, History, MessageSquare, Receipt, ShoppingCart, Truck, Users } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath } from "../../access/access";
 import { formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import { DeliveryProof, ProofOfDelivery } from "../Delivery/proofOfDelivery";
 
 // Customer 360 (backlog 8.4.2 / F1): everything about one customer on its view, each part only for those who may open
 // its module: a timeline of interactions, tasks and deals; its deals, quotations, orders, invoices and payments; and
 // the people you deal with there.
 
-type TabId = "timeline" | "deals" | "quotations" | "orders" | "invoices" | "contacts";
+type TabId = "timeline" | "deals" | "quotations" | "orders" | "deliveries" | "invoices" | "contacts";
 
 interface Deal { id: number; dealName: string; stage: string; amount?: number | null; currencyCode?: string | null; probability?: number | null;
   expectedCloseDate?: string | null; closedOn?: string | null; ownerName?: string | null; createdDate?: string | null }
@@ -25,6 +26,10 @@ interface Order { id: number; orderNumber?: string; orderDate?: string; status?:
 interface RegisterRow { date: string; type: string; documentId: number; number: string; currency?: string; total: number; status?: string }
 interface ReceiptRow { id: number; receiptNumber?: string; paymentDate?: string; totalAmountReceived?: number; currency?: string;
   paymentMethod?: string; chequeStatus?: string | null }
+// A delivery order with where it stands and its proof of delivery (8.4.20 / V6)
+interface Delivery { id: number; deliveryOrderNumber?: string; salesOrderId?: number | null; salesDispatchNumber?: string | null;
+  deliveryDate?: string | null; createdAt?: string | null; status?: string | null; vehiclePlate?: string | null; statusAt?: string | null;
+  statusRemarks?: string | null; failureReason?: string | null; proof?: DeliveryProof | null }
 interface Contact { id: number; fullName?: string; designation?: string | null; email?: string | null; phone?: string | null;
   role?: string | null; primaryContact?: boolean | null }
 
@@ -33,6 +38,7 @@ const TABS: { id: TabId; label: string; icon: React.ElementType; path: string }[
   { id: "deals", label: "Deals", icon: Handshake, path: "/opportunities" },
   { id: "quotations", label: "Quotations", icon: FileText, path: "/quotations" },
   { id: "orders", label: "Sales Orders", icon: ShoppingCart, path: "/sales-orders" },
+  { id: "deliveries", label: "Deliveries", icon: Truck, path: "/deliveryOrder" },
   { id: "invoices", label: "Invoices & payments", icon: Receipt, path: "/invoices" },
   { id: "contacts", label: "Contacts", icon: Users, path: "/contactPerson" },
 ];
@@ -111,6 +117,9 @@ export default function CustomerActivity({ customerId }: { customerId: number })
     ? `/v1/api/invoice/reports/sales/register?from=${from}&to=${todayIso()}&customerId=${customerId}` : null, registerRowsOf);
   const receipts = useList<ReceiptRow>(want("invoices") && canAccessPath(access, "/paymentReceipts")
     ? `/v1/api/invoice/receipts/customer/${customerId}` : null);
+  const canSeeDeliveries = canAccessPath(access, "/deliveryOrder");
+  const deliveries = useList<Delivery>((want("timeline") || want("deliveries")) && canSeeDeliveries
+    ? `/v1/api/delivery/customer-deliveries/${customerId}` : null);
   const contacts = useList<Contact>(want("contacts") ? `/v1/api/crm/contacts/customer/${customerId}` : null);
 
   // Timeline: interactions, tasks and deals (opened, won, lost), newest first
@@ -145,8 +154,31 @@ export default function CustomerActivity({ customerId }: { customerId: number })
           tone: d.stage === "WON" ? "text-emerald-700" : "text-rose-600" });
       });
     }
+    // Deliveries (8.4.20): planned, out for delivery, delivered (with who received it) or not
+    if (deliveries && deliveries !== "denied") {
+      deliveries.forEach((d) => {
+        const number = d.deliveryOrderNumber ?? `#${d.id}`;
+        const planned = d.createdAt || d.deliveryDate;
+        if (planned) items.push({ at: planned, icon: Truck, title: t("Delivery planned: {number}", { number }),
+          detail: [d.salesDispatchNumber, d.deliveryDate ? t("for {date}", { date: formatDate(d.deliveryDate) }) : null].filter(Boolean).join(" · ") || undefined });
+        if (d.proof) {
+          items.push({ at: d.proof.capturedAt, icon: Truck,
+            title: t(d.proof.status === "PARTIAL" ? "Partly delivered: {number}" : "Delivered: {number}", { number }),
+            detail: [t("received by {name}", { name: d.proof.receiverName }), d.proof.codeVerified ? t("code checked") : null,
+              d.proof.signature ? t("signed") : null, d.proof.photos.length ? t("{count} photos", { count: String(d.proof.photos.length) }) : null]
+              .filter(Boolean).join(" · "),
+            tone: "text-emerald-700" });
+        } else if (d.status === "IN_TRANSIT" && d.statusAt) {
+          items.push({ at: d.statusAt, icon: Truck, title: t("Out for delivery: {number}", { number }), detail: d.vehiclePlate ?? undefined });
+        } else if ((d.status === "RETURNED" || d.status === "CANCELLED") && (d.statusAt || planned)) {
+          items.push({ at: (d.statusAt || planned)!, icon: Truck,
+            title: t(d.status === "RETURNED" ? "Delivery returned: {number}" : "Delivery cancelled: {number}", { number }),
+            detail: d.failureReason || d.statusRemarks || undefined, tone: "text-rose-600" });
+        }
+      });
+    }
     return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
-  }, [interactions, activities, deals]);
+  }, [interactions, activities, deals, deliveries]);
 
   if (tabs.length === 0) return null;
 
@@ -220,6 +252,33 @@ export default function CustomerActivity({ customerId }: { customerId: number })
               </tr>
             ))}
           </Table>
+        ))}
+
+        {shown === "deliveries" && (deliveries === null ? loading : deliveries === "denied" ? denied : deliveries.length === 0 ? <Empty text="No deliveries." /> : (
+          <div className="space-y-4">
+            <Table head={["Delivery", "Date", "Status", "Vehicle", "Received by"]}>
+              {deliveries.map((d) => (
+                <tr key={d.id} className="border-b border-slate-50 last:border-0 dark:border-[#2a2a2a]">
+                  <td className={`${TD} font-medium`}>{d.deliveryOrderNumber}{d.salesDispatchNumber ? <span className="block text-[11px] text-slate-400">{d.salesDispatchNumber}</span> : null}</td>
+                  <td className={TD}>{d.deliveryDate ? formatDate(d.deliveryDate) : "—"}</td>
+                  <td className={TD}>
+                    {t(words(d.status))}
+                    {d.failureReason ? <span className="block text-[11px] text-rose-600">{d.failureReason}</span> : null}
+                  </td>
+                  <td className={TD}>{d.vehiclePlate || "—"}</td>
+                  <td className={`${TD} text-end`}>
+                    {d.proof ? <>{d.proof.receiverName}<span className="block text-[11px] text-slate-400">{formatDateTime(d.proof.capturedAt)}{d.proof.codeVerified ? ` · ${t("code checked")}` : ""}</span></> : "—"}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            {deliveries.some((d) => d.proof) && (
+              <div>
+                <h3 className="mb-1.5 text-xs font-semibold text-slate-700 dark:text-gray-200">{t("Proof of delivery")}</h3>
+                <ProofOfDelivery proofs={deliveries.filter((d) => d.proof).slice(0, 5).map((d) => d.proof!)} />
+              </div>
+            )}
+          </div>
         ))}
 
         {shown === "invoices" && (register === null ? loading : register === "denied" ? denied : (

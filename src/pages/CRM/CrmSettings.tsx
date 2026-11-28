@@ -146,7 +146,7 @@ export default function CrmSettings() {
   const [saving, setSaving] = useState(false);
 
   const put = async (change: Partial<Pick<Settings, "ownRecordsOnly" | "leadSources" | "lostReasons" | "idleDays" | "stageProbabilities"
-    | "creditRule" | "creditOverdueDays">>) => {
+    | "creditRule" | "creditOverdueDays" | "reserveOnNegotiation" | "activityTargets">>) => {
     const res = await axios.put<Settings>(CRM_SETTINGS_API, change);
     setSettings(res.data);
     rememberCrmSettings(res.data);
@@ -216,6 +216,46 @@ export default function CrmSettings() {
     } catch (err) {
       const message = apiError(err, "Failed to save the CRM settings");
       ToasterService.error(Object.values(fieldErrorOf(message))[0] || message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Each sales person's weekly activity targets (8.4.13): calls, meetings, tasks done; 0 = none
+  const TARGET_KINDS = ["CALL", "MEETING", "TASK"] as const;
+  const [targetDraft, setTargetDraft] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setTargetDraft(Object.fromEntries(TARGET_KINDS.map((k) => [k, String(settings.activityTargets?.[k] ?? 0)])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.activityTargets]);
+  const targetProblem = TARGET_KINDS.some((k) => {
+    const v = Number(targetDraft[k]);
+    return (targetDraft[k] ?? "").trim() === "" || !Number.isInteger(v) || v < 0 || v > 1000;
+  });
+  const targetsChanged = TARGET_KINDS.some((k) => Number(targetDraft[k]) !== (settings.activityTargets?.[k] ?? 0));
+  const saveTargets = async () => {
+    if (targetProblem) return;
+    try {
+      setSaving(true);
+      await put({ activityTargets: Object.fromEntries(TARGET_KINDS.map((k) => [k, Number(targetDraft[k])])) });
+      ToasterService.success(t("Activity targets saved"));
+    } catch (err) {
+      const message = apiError(err, "Failed to save the CRM settings");
+      ToasterService.error(Object.values(fieldErrorOf(message))[0] || message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Holding a deal's stock at Negotiation (8.4.18)
+  const setReserve = async (reserveOnNegotiation: boolean) => {
+    if (!settings.canChange || saving) return;
+    try {
+      setSaving(true);
+      await put({ reserveOnNegotiation });
+      ToasterService.success(t(reserveOnNegotiation ? "Deals at Negotiation now hold their free stock" : "Deals at Negotiation no longer hold stock"));
+    } catch (err) {
+      ToasterService.error(apiError(err, "Failed to save the CRM settings"));
     } finally {
       setSaving(false);
     }
@@ -391,6 +431,55 @@ export default function CrmSettings() {
             {t("0 days counts any overdue invoice. A blocked deal can be released by someone with the sales, finance or CRM approval right (not its owner), with a reason; \"Ask finance to release\" sends them an alert. A customer with no credit limit is checked for overdue invoices only.")}
           </p>
           {!creditDaysValid && <p className="mt-1 text-xs text-rose-600">{t("Enter 0 to 365 days")}</p>}
+        </section>
+
+        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Hold stock for deals at Negotiation")}</h2>
+          <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+            {t("Deal and quotation lines always show free stock per warehouse, goods coming from purchase orders and shipments, and the date the quantity can be promised. Switched on, a deal that reaches Negotiation also reserves what is free, so nobody else sells it; it is given back when the deal is lost, won (its sales order reserves for itself) or moves back.")}
+          </p>
+          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+            <input
+              type="checkbox"
+              checked={!!settings.reserveOnNegotiation}
+              disabled={loading || saving || !settings.canChange}
+              onChange={(e) => setReserve(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 text-cyan-600"
+            />
+            {t("Reserve free stock when a deal reaches Negotiation")}
+          </label>
+        </section>
+
+        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Weekly activity targets")}</h2>
+          <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+            {t("What each sales person should do in a week. Report Center → Activity by Sales Person shows everyone against these, for the length of the period chosen. 0 = no target.")}
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            {TARGET_KINDS.map((kind) => (
+              <label key={kind} className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300">
+                  {t(kind === "CALL" ? "Calls a week" : kind === "MEETING" ? "Meetings a week" : "Tasks done a week")}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={targetDraft[kind] ?? "0"}
+                  disabled={loading || saving || !settings.canChange}
+                  onChange={(e) => setTargetDraft({ ...targetDraft, [kind]: e.target.value })}
+                  className="h-9 w-32 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-cyan-500 disabled:bg-slate-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+              </label>
+            ))}
+            {settings.canChange && (
+              <button type="button" disabled={targetProblem || saving || !targetsChanged} onClick={saveTargets}
+                className="h-9 rounded-lg bg-cyan-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50">
+                {saving ? t("Saving…") : t("Save")}
+              </button>
+            )}
+          </div>
+          {targetProblem && <p className="mt-1 text-xs text-rose-600">{t("Enter whole numbers from 0 to 1000")}</p>}
         </section>
 
         <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">

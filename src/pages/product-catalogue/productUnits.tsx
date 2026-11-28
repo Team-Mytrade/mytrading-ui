@@ -42,6 +42,41 @@ const AR: Record<string, string> = {
   "Only one unit can be the usual buying unit": "يمكن لوحدة واحدة فقط أن تكون وحدة الشراء المعتادة",
   "Only one unit can be the usual selling unit": "يمكن لوحدة واحدة فقط أن تكون وحدة البيع المعتادة",
   "At most 10 units": "10 وحدات كحد أقصى",
+  "Base unit": "الوحدة الأساسية",
+  "Buying unit": "وحدة الشراء",
+  "Selling unit": "وحدة البيع",
+  "Largest unit": "أكبر وحدة",
+  "Show in": "العرض بـ",
+  "{count} each": "{count} لكل واحدة",
+  "A price can be for another unit (a CARTON): its from-quantity counts cartons. A carton line with no carton price takes the base price × its size, at the break the pieces reach.":
+    "يمكن أن يكون السعر لوحدة أخرى (CARTON): وتُعدّ الكمية الدنيا فيه بالكراتين. وبند الكرتون بلا سعر كرتون يأخذ السعر الأساسي × حجمه، عند الشريحة التي تبلغها القطع.",
+};
+
+/** COM-2 step 4: which unit stock figures are shown in. */
+export type ShowIn = "BASE" | "BUY" | "SELL" | "LARGEST";
+export const SHOW_IN: { id: ShowIn; label: string }[] = [
+  { id: "BASE", label: "Base unit" }, { id: "BUY", label: "Buying unit" }, { id: "SELL", label: "Selling unit" }, { id: "LARGEST", label: "Largest unit" },
+];
+interface UnitsOf { uom?: string | null; units?: { unitCode: string; factor: number | string }[] | null; purchaseUnit?: string | null; salesUnit?: string | null }
+
+/** The product's unit to show figures in (null: the base unit). */
+export const unitToShow = (product: UnitsOf | undefined, show: ShowIn) => {
+  const units = product?.units ?? [];
+  if (!product || show === "BASE" || units.length === 0) return null;
+  if (show === "LARGEST") return [...units].sort((a, b) => Number(b.factor) - Number(a.factor))[0] ?? null;
+  const code = show === "BUY" ? product.purchaseUnit : product.salesUnit;
+  return units.find((u) => u.unitCode === code) ?? null;
+};
+
+/** A base quantity in the unit: 53 PCS in CARTONs of 24 → "2 CARTON + 5 PCS"; null when shown in the base unit. */
+export const inUnit = (quantity: number, product: UnitsOf | undefined, show: ShowIn): string | null => {
+  const unit = unitToShow(product, show);
+  const factor = Number(unit?.factor);
+  if (!unit || !(factor > 0) || factor === 1) return null;
+  if (factor < 1) return `${Math.round((quantity / factor) * 1000) / 1000} ${unit.unitCode}`;
+  const whole = Math.trunc(quantity / factor);
+  const rest = Math.round((quantity - whole * factor) * 1000) / 1000;
+  return rest === 0 ? `${whole} ${unit.unitCode}` : `${whole} ${unit.unitCode} + ${rest} ${product?.uom ?? ""}`.trim();
 };
 
 /** The text in the screen language (this module's Arabic first, then the shared dictionary). */

@@ -47,7 +47,10 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       { title: "Correct a stock level", steps: ["Click Adjust Stock on the row and choose the operation: Add Stock, Remove Stock, Reserve, Release or Complete Sale.", "Enter the quantity and save."] },
     ],
     fields: [{ name: "Unit cost", meaning: "What one unit cost, for opening stock; the stock's value comes from it." }],
-    rules: ["Prefer Stock Adjustments for counted differences: they keep a reason for each change."],
+    rules: [
+      "Prefer Stock Adjustments for counted differences: they keep a reason for each change.",
+      "Stock is kept in each product's base unit. Show in (above the table) also shows the figures in the buying, selling or largest unit: 53 pieces in cartons of 24 is 2 CARTON + 5.",
+    ],
     related: [
       { route: "/inventory", label: "Stock on Hand" },
       { route: "/stock-adjustment", label: "Stock Adjustments" },
@@ -120,7 +123,10 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       },
     ],
     fields: [{ name: "Net Change", meaning: "Stock in minus stock out across the adjustments shown." }],
-    rules: ["Adjustments can't be changed or deleted afterwards: make another adjustment to correct one."],
+    rules: [
+      "Adjustments can't be changed or deleted afterwards: make another adjustment to correct one.",
+      "A product with other units can be counted in one of them: choose the Unit (e.g. 2 CARTON of 24) and stock moves by its pieces (48). The adjustment keeps how it was counted; a unit with a part size must come to whole pieces.",
+    ],
     related: [
       { route: "/stock-movement", label: "Stock Movements" },
       { route: "/quality-inspection", label: "Quality Inspection" },

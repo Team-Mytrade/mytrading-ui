@@ -169,7 +169,10 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       { name: "Stock position", meaning: "Available + on order + in draft orders." },
       { name: "Suggested quantity", meaning: "Brings the stock up to the reorder point plus some days of sales." },
     ],
-    rules: ["Products that sold nothing in the period get no suggestion."],
+    rules: [
+      "Products that sold nothing in the period get no suggestion.",
+      "Figures are in the product's base unit (orders in cartons count their pieces). A product bought in cartons is suggested in whole cartons, rounded up, at the last price per carton; the unit list on the row switches to pieces.",
+    ],
     related: [
       { route: "/purchase-service/orders", label: "Purchase Orders" },
       { route: "/inventory", label: "Stock on Hand", why: "Set reorder levels." },

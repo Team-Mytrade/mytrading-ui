@@ -616,6 +616,22 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Save once debits equal credits.",
         ],
       },
+      {
+        title: "Accrue a cost that reverses itself",
+        steps: [
+          "In the entry, set Reverse on (e.g. the 1st of next month).",
+          "On that date its reversal is posted (checked every hour), so the real bill booked later isn't counted twice.",
+        ],
+      },
+      {
+        title: "Post the same entry every period",
+        steps: [
+          "Open the Recurring journals tab and click New recurring journal.",
+          "Enter the Name, Every (monthly, quarterly, half-yearly or yearly), the First entry on date and, if it ends, the Last entry by date.",
+          "Add the lines as on a journal entry; tick Reverse each entry the next day for an accrual.",
+          "Each entry is posted on its date (checked every hour); Post due entries now does it at once. Pause, Resume, Edit or Delete it from the list.",
+        ],
+      },
     ],
     rules: [
       "An entry needs at least one debit and one credit line, and its debits and credits must be equal.",
@@ -623,6 +639,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "An entry matched in a bank reconciliation must be unmatched before it changes.",
       "Nothing can be posted, changed or deleted on or before the lock date.",
       "Once the company has branches, a manual entry belongs to one Branch (all its lines): the one chosen, else your default branch. Entries from documents take the document's branch; stock takes its warehouse's.",
+      "Once an entry has reversed itself, it and its reversal stand together: it can't be edited or deleted, so post a new entry to correct it. Until then it can change, and the reversal copies it as it is on the day.",
+      "A recurring journal catches up the periods it missed (up to 12 at a time) and moves on; its entries are ordinary manual entries in its branch. If one can't be posted (a closed period, an account switched off), the reason shows on the template and it is tried again every hour. Resuming a paused one skips the periods that passed.",
     ],
     related: [
       { route: "/generalLedger", label: "General Ledger" },

@@ -155,6 +155,8 @@ export const CRM_TOPICS: HelpTopic[] = [
       "When CRM Settings shows sales people only their own, you see the deals you own and the unassigned ones; CRM admins see all.",
       "Money on the cards is in the company's currency: a deal in another currency counts at the latest exchange rate in Finance. One whose currency has no rate yet is named under the cards and left out.",
       "Reopening a Won or Lost deal clears its closing day and lost reason.",
+      "Each product line shows free stock per warehouse, goods due from purchase orders and shipments, and when the quantity can be promised. People who may see cost (finance viewers, sales approvers) also see the line's cost after landed costs and its margin; everyone sees when a price will need approval on the quotation.",
+      "When CRM Settings holds stock for deals at Negotiation, a deal reaching Negotiation reserves what is free (the form shows how much); it is given back when the deal is lost, won or moves back.",
     ],
     related: [
       { route: "/leads", label: "Leads" },
@@ -183,6 +185,14 @@ export const CRM_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Close a task", steps: ["Edit it, set the status to Completed and the completed time.", "Or set Cancelled if it is no longer needed."] },
+      {
+        title: "See and move tasks on a calendar",
+        steps: [
+          "Click Calendar above the list, then Month, Week or Day; Today, the arrows and the person list pick what you see.",
+          "Drag a pending task to another day to move it; it keeps its time of day.",
+          "Click a task to open it, or click an empty part of a day to add a task at 10:00 that day.",
+        ],
+      },
     ],
     statuses: [
       { name: "Pending", meaning: "Still to do." },

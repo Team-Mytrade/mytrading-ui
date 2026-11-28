@@ -357,6 +357,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/sales-team", "CRM:VIEW"],
   ["/reports/lead-sources", "CRM:VIEW"],
   ["/reports/win-loss", "CRM:VIEW"],
+  ["/reports/crm-activity", "CRM:VIEW"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],
@@ -374,6 +375,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/tds-register", "HRM:APPROVE|INVOICE:APPROVE"],
   ["/reports/leave-balances", "ATTENDANCE:APPROVE"],
   ["/reports/stock-aging", "INVENTORY:VIEW"],
+  ["/reports/near-expiry", "INVENTORY:VIEW"],
   ["/reports/abc-analysis", "INVENTORY:VIEW"],
   // Everyone's employee records and the department list: HR and approvers (common-service shows Staff only their own)
   ["/employeeRecords", "HRM:APPROVE|HRM:ADMIN|ATTENDANCE:APPROVE"],

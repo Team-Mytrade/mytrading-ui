@@ -24,7 +24,7 @@ export interface ProformaOrder {
   termsAndConditions?: string;
   billingAddress?: { customerName?: string; addressLine1?: string; addressLine2?: string; street?: string; city?: string; state?: string; country?: string; postalCode?: string } | null;
   shippingAddress?: ProformaOrder["billingAddress"];
-  items?: { productName?: string; productCode?: string; description?: string; uom?: string; quantity?: number; unitPrice?: number;
+  items?: { productName?: string; productCode?: string; description?: string; uom?: string; unitCode?: string | null; quantity?: number; unitPrice?: number;
     discountPercentage?: number; taxRate?: number; taxAmount?: number; lineTotal?: number }[];
 }
 
@@ -95,7 +95,7 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   autoTable(doc, { ...table, startY: y, head: [["#", "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "TAX", "AMOUNT"]],
     body: (order.items || []).map((item, index) => [
       String(index + 1),
-      [item.productName || item.description || "Item", [item.productCode, item.uom].filter(Boolean).join(" | "),
+      [item.productName || item.description || "Item", [item.productCode, item.unitCode || item.uom].filter(Boolean).join(" | "),
         item.description && item.description !== item.productName ? item.description : ""].filter(Boolean).join("\n"),
       String(item.quantity ?? 0), `${currency} ${amount(item.unitPrice)}`, `${Number(item.discountPercentage || 0)}%`,
       `${Number(item.taxRate || 0)}%`, `${currency} ${amount(item.lineTotal)}`,

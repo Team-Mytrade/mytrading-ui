@@ -510,6 +510,7 @@ const Reports: React.FC = () => {
                 ["/reports/sales-team", "Sales Team Performance"],
                 ["/reports/lead-sources", "Lead Sources"],
                 ["/reports/win-loss", "Win / Loss Reasons"],
+                ["/reports/crm-activity", "Activity by Sales Person"],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="font-semibold text-cyan-700 hover:underline">
                   {t(label)}

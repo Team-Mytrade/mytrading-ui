@@ -13,6 +13,7 @@ export const approvalReasonText = (reason: string): string => {
   if (floor) return t("Line {line} is below the company's margin floor of {percent}%", { line: floor[1], percent: floor[2] });
   const list = reason.match(/^Line (\d+) is priced ([\d.]+), below its price-list price of ([\d.]+)$/);
   if (list) return t("Line {line} is priced {price}, below its price-list price of {list}", { line: list[1], price: list[2], list: list[3] });
+  if (reason.startsWith("The margin couldn't be checked (no exchange rate")) return t("The margin couldn't be checked (no exchange rate from finance), so an approver must look at the prices");
   if (reason.startsWith("The margin couldn't be checked")) return t("The margin couldn't be checked (inventory can't be reached), so an approver must look at the prices");
   return reason;
 };
