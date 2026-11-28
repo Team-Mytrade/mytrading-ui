@@ -358,6 +358,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/lead-sources", "CRM:VIEW"],
   ["/reports/win-loss", "CRM:VIEW"],
   ["/reports/crm-activity", "CRM:VIEW"],
+  ["/reports/crm-documents", "CRM:VIEW"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],

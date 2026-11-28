@@ -29,6 +29,8 @@ export interface CrmSettings {
   reserveOnNegotiation?: boolean;
   // 8.4.13: what each sales person should do in a week (CALL, MEETING, TASK; 0 = no target)
   activityTargets?: Record<string, number>;
+  // 8.4.3: days before a document expires that its people are reminded (largest first; empty = never)
+  documentAlertDays?: number[];
 }
 
 const DEFAULTS: CrmSettings = {

@@ -122,6 +122,13 @@ export const REPORTS: ReportEntry[] = [
     module: "sales",
     center: true,
   },
+  {
+    path: "/reports/crm-documents",
+    title: "Expiring Customer Documents",
+    description: "Trade licences, VAT certificates and contracts of customers, leads and deals that expire soon or have expired.",
+    module: "sales",
+    center: true,
+  },
   { path: "/sales-dashboard", title: "Sales Dashboard", description: "Orders, dispatches and the pipeline at a glance.", module: "sales" },
   { path: "/crm-reports", title: "CRM Reports", description: "Leads, opportunities, won and lost deals and activities.", module: "sales" },
   { path: "/salesCommission", title: "Sales Commission", description: "Commission earned by each sales person, month by month.", module: "sales" },

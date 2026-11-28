@@ -260,6 +260,7 @@ export const navItems: NavItem[] = [
       { name: "Reservations", path: "/inventory-reservation", icon: BookmarkCheck, section: "Stock" },
       { name: "Stock Movements", path: "/stock-movement", icon: ArrowLeftRight, section: "Movements" },
       { name: "Stock Adjustments", path: "/stock-adjustment", icon: SlidersHorizontal, section: "Movements" },
+      { name: "Stock Count", path: "/stock-count", icon: ClipboardCheck, section: "Movements" },
       { name: "Bins & Putaway", path: "/bins", icon: Grid3x3, section: "Movements" },
       { name: "Pick & Pack", path: "/pick-pack", icon: PackageOpen, section: "Movements" },
       { name: "Consignment", path: "/consignment", icon: Handshake, section: "Movements" },

@@ -57,6 +57,37 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "stock-count",
+    route: "/stock-count",
+    module: "Inventory",
+    title: "Stock Count",
+    summary: "Count a warehouse by scanning or typing codes, compare with the stock on hand, and post every difference at once.",
+    who: INVENTORY_WHO,
+    tasks: [
+      {
+        title: "Count a warehouse",
+        steps: [
+          "Choose the Warehouse and the date it was Counted on.",
+          "Scan each item with a barcode scanner (or Camera on a phone), or type its barcode or product code and press Enter. Each scan adds one of what was scanned: a carton's own barcode adds a carton.",
+          "Type a quantity to change it; remove a line that was scanned by mistake.",
+          "Check the differences against On hand, then click Post differences.",
+        ],
+      },
+    ],
+    rules: [
+      "Each difference is booked as a physical-count adjustment dated the count date, all at once: if one item can't be posted, none is.",
+      "Only the items counted change; items not scanned stay as they are.",
+      "Items tracked by batch or serial are counted per batch or serial on Stock Adjustments.",
+      "Stock reserved for orders can't be counted away: release or dispatch it first.",
+      "The count is kept on this device until it's posted, so a reload doesn't lose it.",
+      "The camera reads barcodes in Chrome on Android when the app is opened over https; elsewhere use a scanner or type the code.",
+    ],
+    related: [
+      { route: "/stock-adjustment", label: "Stock Adjustments" },
+      { route: "/inventory", label: "Stock on Hand" },
+    ],
+  },
+  {
     id: "inventory-reservations",
     route: "/inventory-reservation",
     module: "Inventory",

@@ -632,6 +632,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Each entry is posted on its date (checked every hour); Post due entries now does it at once. Pause, Resume, Edit or Delete it from the list.",
         ],
       },
+      {
+        title: "Spread a prepaid cost, an accrual or income received in advance",
+        steps: [
+          "Open the Spread schedules tab and click New spread schedule.",
+          "Enter the Name, the Amount to spread, Over how many months and the First month on date.",
+          "Choose the account debited and the one credited each month: a year's rent paid upfront is rent expense ← prepaid rent; a bonus built up monthly is bonus expense → accrued bonus; a contract billed upfront is deferred income → revenue.",
+          "One entry a month is posted on its date (checked every hour), the last one taking the rounding. Post the rest now ends it early with what's left in one entry.",
+        ],
+      },
     ],
     rules: [
       "An entry needs at least one debit and one credit line, and its debits and credits must be equal.",
@@ -641,6 +650,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Once the company has branches, a manual entry belongs to one Branch (all its lines): the one chosen, else your default branch. Entries from documents take the document's branch; stock takes its warehouse's.",
       "Once an entry has reversed itself, it and its reversal stand together: it can't be edited or deleted, so post a new entry to correct it. Until then it can change, and the reversal copies it as it is on the day.",
       "A recurring journal catches up the periods it missed (up to 12 at a time) and moves on; its entries are ordinary manual entries in its branch. If one can't be posted (a closed period, an account switched off), the reason shows on the template and it is tried again every hour. Resuming a paused one skips the periods that passed.",
+      "A spread schedule's months add up to its amount exactly: each is the amount ÷ months, the last takes the rest. Once a month is posted only its name and description can change; resuming a paused schedule catches up the months passed, since the amount is owed. Deleting it keeps the entries posted; what's left stays in its account.",
     ],
     related: [
       { route: "/generalLedger", label: "General Ledger" },
@@ -678,6 +688,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Choose the Range (this month, last month, this quarter, financial year to date, last financial year or custom).",
           "For a part of the business, choose the Cost centre.",
           "For one branch, choose it instead of All branches (No branch: entries made before branches, and company-wide ones).",
+          "For a week's or a fortnight's profit, tick Spread monthly costs by day: rent, salaries and depreciation then count their share of the month.",
           "Click PDF to print it (needs the export right).",
         ],
       },
@@ -686,6 +697,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Profit to date is income less expenses since the last year-end close, which moves them to retained earnings.",
       "Accounts without a statement type are listed separately: give them a type on Chart of Accounts.",
       "A branch's statements read its own entries: invoices, bills, receipts, payments, expenses and journals in that branch, and stock moved in its warehouses. An invoice from a dispatch takes the branch of the warehouse the goods left from, and a bill from a goods receipt the receiving warehouse's, so sales and their cost land in the same branch. Stock transferred to another branch's warehouse moves its value through Inter-branch balances (1590): what the receiving branch owes the sending one, which nets to zero for the company. Each entry stays in one branch, so a branch's balance sheet balances. Opening balances typed on accounts, payroll and depreciation are under No branch for now.",
+      "Spread monthly costs by day: an account spread counts each month's amount × the period's days in that month ÷ the month's days, wherever in the month it was posted. Which accounts: Chart of Accounts → an expense account → On a short-period P&L (Automatic spreads salaries, employer contributions, gratuity and depreciation; Spread by day for rent and other monthly costs; As posted). A month not over with nothing posted yet uses last month's amount, tagged as an estimate. Other accounts count as posted, and a whole month comes out the same either way.",
     ],
     related: [
       { route: "/generalLedger", label: "General Ledger" },

@@ -88,6 +88,8 @@ export interface ReusableTableProps<T extends { id?: number | string }> {
    * row-details drawer for the currently selected row.
    */
   rowDetailsActions?: (row: T) => React.ReactNode;
+  /** More of the record in the row-details drawer, under its fields (e.g. a deal's stage history). */
+  rowDetailsExtra?: (row: T) => React.ReactNode;
   /**
    * Set true to temporarily close/hide the row-details drawer without
    * losing the currently selected row — e.g. while an edit popup triggered
@@ -614,6 +616,7 @@ export function ReusableTable<T extends { id?: number | string }>({
   detailLabels,
   hiddenDetailKeys = [],
   rowDetailsActions,
+  rowDetailsExtra,
   suspendRowDetails = false,
   loading = false,
   emptyState,
@@ -1460,6 +1463,7 @@ export function ReusableTable<T extends { id?: number | string }>({
                 </dl>
               </section>
             )}
+            {rowDetailsExtra?.(selectedRow)}
           </div>
         )}
       </RecordDetailDrawer>

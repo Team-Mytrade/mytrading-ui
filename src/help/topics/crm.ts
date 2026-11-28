@@ -54,6 +54,14 @@ export const CRM_TOPICS: HelpTopic[] = [
           "If it is someone else, choose Save anyway.",
         ],
       },
+      {
+        title: "Keep the lead's documents",
+        steps: [
+          "Click the lead's row: in its details panel, Documents lists what is kept with it.",
+          "Click Add document: choose the kind (trade licence, VAT certificate…), enter its number and dates, and attach the file if you have it.",
+          "With an expiry date, the lead's owner gets bell reminders before it expires. When the lead becomes a customer, its documents move to the customer.",
+        ],
+      },
     ],
     fields: [
       { name: "Lead name", meaning: "The person or company; required." },
@@ -114,6 +122,24 @@ export const CRM_TOPICS: HelpTopic[] = [
           "In the Table view, change the stage straight from the list, or edit the deal and set the stage.",
           "Moving a deal to Won asks you to confirm: it closes at 100%, dated today.",
           "Setting Lost asks why: pick the reason and, if you like, add a note.",
+        ],
+      },
+      {
+        title: "See how a deal moved",
+        steps: [
+          "In the Table view, click the deal's row: its details open on the side.",
+          "Stage history lists every move, newest first: from which stage to which, when, who moved it, and the deal's value and probability then.",
+          "Moves made by Sales say so: a quotation made from the deal moves it to Negotiation, and the customer accepting the quotation wins it.",
+          "Each move shows how long the deal stayed in that stage, and the chips above add up the days spent in each open stage.",
+          "Deals from before stage history was kept show only their later moves.",
+        ],
+      },
+      {
+        title: "Keep the deal's documents",
+        steps: [
+          "In the Table view, click the deal's row: below Stage history, Documents lists what is kept with it (the customer's purchase order, the signed contract…).",
+          "Click Add document, choose the kind, enter its number and dates, and attach the file (PDF, picture, Word or Excel, up to 10 MB).",
+          "With an expiry date, the deal's owner gets bell reminders before it expires. A deal with documents can't be deleted until they are.",
         ],
       },
       {
@@ -389,6 +415,15 @@ export const CRM_TOPICS: HelpTopic[] = [
           "A blocked deal's owner clicks Ask finance to release; someone with the sales, finance or CRM approval right releases it with a reason.",
           "A release lasts 30 days, and only while the customer owes no more than it did then; after that the deal is checked again. Accepting the deal's quotation (which marks it Won) is checked the same way.",
           "Only people who may view finance see the amounts owed, the open invoices and the cheques; others see the warning and how many days late.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Choose when documents remind their people",
+        steps: [
+          "Under Document reminders, enter the days before expiry, separated by commas (60, 30, 7 to start with; up to 5).",
+          "Click Save. A reminder goes out at each of these and once the document has expired; leave the box empty for no reminders.",
+          "A lead's or deal's owner gets them; for a customer's document, whoever added it and the CRM admins. Report Center → Expiring Customer Documents lists them all.",
         ],
         who: "CRM admin",
       },

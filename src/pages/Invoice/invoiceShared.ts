@@ -182,6 +182,8 @@ export interface GeneralAccount {
   description?: string;
   currency?: string;
   openingBalance?: number;
+  // FIN-2 step 3: a monthly cost spread by day on short-period P&Ls; null = automatic (payroll and depreciation accounts)
+  spreadByDay?: boolean | null;
 }
 
 export interface JournalLine {

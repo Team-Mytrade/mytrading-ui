@@ -61,6 +61,8 @@ const emptyForm = () => ({
   description: "",
   isActive: true,
   allowTransactions: true,
+  // FIN-2 step 3: "" = automatic, "YES" / "NO"
+  spreadByDay: "",
 });
 
 const Toggle = ({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }) => (
@@ -119,6 +121,7 @@ const GeneralAccounts: React.FC = () => {
       description: account.description ?? "",
       isActive: account.isActive !== false,
       allowTransactions: account.allowTransactions !== false,
+      spreadByDay: account.spreadByDay == null ? "" : account.spreadByDay ? "YES" : "NO",
     });
     setFormOpen(true);
   };
@@ -137,6 +140,7 @@ const GeneralAccounts: React.FC = () => {
       description: form.description.trim() || null,
       isActive: form.isActive,
       allowTransactions: form.allowTransactions,
+      spreadByDay: form.accountType === "EXPENSE" && form.spreadByDay ? form.spreadByDay === "YES" : null,
     };
     setBusy(true);
     try {
@@ -362,6 +366,17 @@ const GeneralAccounts: React.FC = () => {
                 onChange={(isActive) => setForm((current) => ({ ...current, isActive }))} />
               <Toggle label={t("Accepts postings")} hint={t("Turn off for heading accounts that only group others")} checked={form.allowTransactions}
                 onChange={(allowTransactions) => setForm((current) => ({ ...current, allowTransactions }))} />
+              {form.accountType === "EXPENSE" && (
+                <div className="sm:col-span-2">
+                  <FloatingSelect1 label={t("On a short-period P&L (a week)")} name="spreadByDay" value={form.spreadByDay} includeEmptyOption={false}
+                    options={[
+                      { id: "", name: t("Automatic: spread payroll and depreciation by day") },
+                      { id: "YES", name: t("Spread by day (a monthly cost such as rent)") },
+                      { id: "NO", name: t("As posted") },
+                    ]}
+                    onChange={(event) => setForm((current) => ({ ...current, spreadByDay: event.target.value }))} />
+                </div>
+              )}
             </div>
             <DialogFooter onCancel={() => setFormOpen(false)} submitLabel={t(editing ? "Save changes" : "Add account")} busy={busy} />
           </form>

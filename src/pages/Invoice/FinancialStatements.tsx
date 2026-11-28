@@ -50,6 +50,10 @@ interface ProfitAndLoss {
   expenses: StatementLine[];
   totalExpenses: number;
   netProfit: number;
+  // FIN-2 step 3: monthly costs spread by day; which accounts were, and which borrowed last month's amount (an estimate)
+  spreadByDay?: boolean;
+  spreadAccountIds?: number[];
+  estimatedAccountIds?: number[];
 }
 
 interface BalanceSheet {
@@ -129,6 +133,8 @@ const FinancialStatements: React.FC = () => {
   // BR-1: "" = every branch, "0" = entries without a branch; the filter shows once the company has branches
   const { branches, limited: branchesLimited } = useMyBranches();
   const [branch, setBranch] = useState("");
+  // FIN-2 step 3: spread monthly costs (rent, salaries, depreciation) by day, for a week's or a fortnight's profit
+  const [spread, setSpread] = useState(false);
 
   useEffect(() => {
     axios.get<CostCentre[]>(`${INVOICE_API}/cost-centres`).then((r) => setCentres(Array.isArray(r.data) ? r.data : [])).catch(() => setCentres([]));
@@ -145,7 +151,7 @@ const FinancialStatements: React.FC = () => {
     try {
       setLoading(true);
       if (statement === "PNL") {
-        setPnl((await axios.get<ProfitAndLoss>(`${INVOICE_API}/financial-statements/profit-and-loss`, { params: { from, to, ...(centre ? { costCentreId: centre } : {}), ...branchParam } })).data);
+        setPnl((await axios.get<ProfitAndLoss>(`${INVOICE_API}/financial-statements/profit-and-loss`, { params: { from, to, ...(centre ? { costCentreId: centre } : {}), ...branchParam, ...(spread ? { spreadByDay: true } : {}) } })).data);
       } else if (statement === "BS") {
         setSheet((await axios.get<BalanceSheet>(`${INVOICE_API}/financial-statements/balance-sheet`, { params: { asOf: to, ...branchParam } })).data);
       } else {
@@ -156,7 +162,7 @@ const FinancialStatements: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [statement, from, to, centre, branch]);
+  }, [statement, from, to, centre, branch, spread]);
 
   useEffect(() => {
     load();
@@ -181,7 +187,8 @@ const FinancialStatements: React.FC = () => {
     const title = STATEMENTS.find((s) => s.id === statement)?.label ?? "Financial statement";
     const range = statement === "BS" ? `As at ${formatDate(to)}` : `${formatDate(from)} to ${formatDate(to)}`;
     const branchMeta = branch ? [{ label: "Branch", value: branch === "0" ? "No branch" : branchLabel(branches, Number(branch)) }] : [];
-    const common = { title, reportLabel: "Financial statement", includeSerialNumber: false, metadata: [{ label: "Range", value: range }, ...branchMeta] };
+    const spreadMeta = statement === "PNL" && pnl?.spreadByDay ? [{ label: "Monthly costs", value: "Spread by day" }] : [];
+    const common = { title, reportLabel: "Financial statement", includeSerialNumber: false, metadata: [{ label: "Range", value: range }, ...branchMeta, ...spreadMeta] };
     if (statement === "TB" && trial) {
       exportListingPdf<TrialBalanceLine>({
         ...common,
@@ -293,6 +300,13 @@ const FinancialStatements: React.FC = () => {
                 {centres.map((c) => <option key={c.id} value={String(c.id)}>{costCentreLabel(c)}</option>)}
               </select>
             )}
+            {statement === "PNL" && (
+              <label className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 dark:border-gray-700 dark:bg-[#1f1f1f] dark:text-gray-200"
+                title={t("Rent, salaries, depreciation and other accounts set to spread count each month's amount by the days of this period")}>
+                <input type="checkbox" checked={spread} onChange={(e) => setSpread(e.target.checked)} />
+                {t("Spread monthly costs by day")}
+              </label>
+            )}
             {branches.length > 0 && (
               <select className={INPUT} value={branch} onChange={(e) => setBranch(e.target.value)} aria-label={t("Branch")}>
                 <option value="">{branchesLimited ? t("All your branches") : t("All branches")}</option>
@@ -327,9 +341,15 @@ const FinancialStatements: React.FC = () => {
               <Section title={t("Revenue")} lines={pnl.revenue} totalLabel="Total revenue" total={pnl.totalRevenue} onOpen={openLedger} money={money} />
               <Section title={t("Cost of sales")} lines={pnl.costOfSales} totalLabel="Total cost of sales" total={pnl.totalCostOfSales} onOpen={openLedger} money={money} />
               <ResultRow label={t("Gross profit")} amount={money(pnl.grossProfit)} />
-              <Section title={t("Expenses")} lines={pnl.expenses} totalLabel="Total expenses" total={pnl.totalExpenses} onOpen={openLedger} money={money} />
+              <Section title={t("Expenses")} lines={pnl.expenses} totalLabel="Total expenses" total={pnl.totalExpenses} onOpen={openLedger} money={money}
+                tag={(id) => pnl.estimatedAccountIds?.includes(id) ? t("estimate: last month's") : pnl.spreadAccountIds?.includes(id) ? t("spread by day") : null} />
               <ResultRow label={t(pnl.netProfit < 0 ? "Net loss" : "Net profit")} amount={money(Math.abs(pnl.netProfit))} strong />
             </StatementTable>
+            {pnl.spreadByDay && (
+              <p className="text-xs text-slate-500 dark:text-gray-400">
+                {t("Monthly costs (accounts set to spread by day: by default salaries, employer contributions, gratuity and depreciation) count each month's amount × this period's days in the month ÷ the month's days. A month not over with nothing posted yet uses last month's amount, marked as an estimate.")}
+              </p>
+            )}
           </>
         )}
 
@@ -457,7 +477,9 @@ const Section: React.FC<{
   onOpen: (accountId: number) => void;
   money: (value?: number) => string;
   extra?: React.ReactNode;
-}> = ({ title, lines, totalLabel, total, onOpen, money, extra }) => (
+  // A small note after an account (FIN-2: spread by day, an estimate)
+  tag?: (accountId: number) => string | null;
+}> = ({ title, lines, totalLabel, total, onOpen, money, extra, tag }) => (
   <>
     <tr>
       <td colSpan={2} className="bg-slate-50/60 px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-[#1c1c1c] dark:text-gray-400">
@@ -471,7 +493,10 @@ const Section: React.FC<{
     )}
     {lines.map((line) => (
       <tr key={line.accountId} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-gray-800 dark:hover:bg-[#222]" onClick={() => onOpen(line.accountId)}>
-        <td className="px-4 py-2 pl-8 text-slate-700 dark:text-gray-200">{label(line)}</td>
+        <td className="px-4 py-2 pl-8 text-slate-700 dark:text-gray-200">
+          {label(line)}
+          {tag?.(line.accountId) && <span className="ml-2 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-gray-800 dark:text-gray-400">{tag(line.accountId)}</span>}
+        </td>
         <td className="px-4 py-2 text-right text-slate-700 dark:text-gray-200">{money(line.amount)}</td>
       </tr>
     ))}

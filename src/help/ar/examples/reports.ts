@@ -92,6 +92,11 @@ export const AR_REPORT_EXAMPLES: Record<string, ExampleText> = {
     labels: ["فاطمة خان", "جوزيف حداد", "الأسبوع الأكثر نشاطًا"],
     result: "يجلس مدير المبيعات مع جوزيف لإنهاء متابعاته المتأخرة.",
   },
+  "crm-documents": {
+    story: "أي مستندات العملاء تحتاج إلى تجديد خلال الستين يومًا القادمة.",
+    labels: ["الرخصة التجارية · Gulf Steel Trading", "شهادة ضريبة القيمة المضافة · Emirates IT Mart", "العقد · Bluewave Telecom (صفقة)"],
+    result: "تطلب المبيعات من Gulf Steel الرخصة المجددة قبل فوترة الطلب التالي.",
+  },
   "day-book": {
     story: "كل ما رُحِّل في 14 نوفمبر.",
     labels: ["INV-2026-00318", "RCPT-2026-0209", "قيود ذلك اليوم"],
