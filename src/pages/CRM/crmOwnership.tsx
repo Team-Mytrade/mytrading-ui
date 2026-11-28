@@ -25,6 +25,8 @@ export interface CrmSettings {
   // creditOverdueDays: OFF, WARN or BLOCK
   creditRule: "OFF" | "WARN" | "BLOCK";
   creditOverdueDays: number;
+  // 8.4.18: hold a deal's free stock while it is at Negotiation
+  reserveOnNegotiation?: boolean;
 }
 
 const DEFAULTS: CrmSettings = {

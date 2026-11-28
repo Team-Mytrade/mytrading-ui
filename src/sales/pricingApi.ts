@@ -11,6 +11,8 @@ export interface PriceListItem {
   /** The price applies from this quantity up. */
   minQuantity: number;
   unitPrice: number;
+  /** COM-2: the unit this price and its from-quantity are for (CARTON); null = the product's base unit. */
+  unitCode?: string | null;
 }
 
 export interface PriceList {
@@ -26,7 +28,7 @@ export interface PriceList {
   customerIds: number[];
 }
 
-export type PriceListRequest = Omit<PriceList, "id" | "items"> & { items: { productId: number; minQuantity: number; unitPrice: number }[] };
+export type PriceListRequest = Omit<PriceList, "id" | "items"> & { items: { productId: number; minQuantity: number; unitPrice: number; unitCode?: string | null }[] };
 
 export interface CustomerPrice {
   id: number;
@@ -64,7 +66,7 @@ export const pricingApi = {
   saveCustomerPrice: (id: number | null, body: CustomerPriceRequest) =>
     (id ? axios.put<CustomerPrice>(`${BASE}/customer-prices/${id}`, body) : axios.post<CustomerPrice>(`${BASE}/customer-prices`, body)).then((r) => r.data),
   deleteCustomerPrice: (id: number) => axios.delete(`${BASE}/customer-prices/${id}`),
-  /** Prices for a document's lines (customer price, else their list, else the catalogue). */
-  prices: (customerId: number | null, currencyCode: string | null, date: string | null, lines: { productId: number; quantity: number }[]) =>
+  /** Prices for a document's lines (customer price, else their list, else the catalogue); per the line's unit (COM-2). */
+  prices: (customerId: number | null, currencyCode: string | null, date: string | null, lines: { productId: number; quantity: number; unitCode?: string | null }[]) =>
     axios.post<LinePrice[]>(`${BASE}/pricing/prices`, { customerId, currencyCode, date, lines }).then((r) => r.data),
 };

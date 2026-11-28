@@ -213,15 +213,16 @@ export default function QuotationItemsEditor({
     if (targets.length === 0) return;
     try {
       const prices = await pricingApi.prices(customerId ?? null, currency ?? null, priceDate ?? null,
-        // Prices and quantity breaks are per base unit: a line of CARTONs asks for its pieces and pays 24 of them
-        targets.map((line) => ({ productId: Number(line.productId),
-          quantity: (num(line.quantity) || 1) * unitSize(products.find((p) => String(p.id) === String(line.productId)), line.uom) })));
+        // A line in another unit (CARTON) asks in that unit: the list's carton price, else its pieces' price × size (COM-2)
+        targets.map((line) => {
+          const size = unitSize(products.find((p) => String(p.id) === String(line.productId)), line.uom);
+          return { productId: Number(line.productId), quantity: num(line.quantity) || 1, unitCode: size !== 1 ? line.uom ?? null : null };
+        }));
       const byKey = new Map(targets.map((line, i) => [line.key, prices[i]]));
       change(latest.current.map((line) => {
         const price = byKey.get(line.key);
         if (!price || !line.priceAuto || Number(line.productId) !== Number(price.productId) || price.unitPrice == null) return line;
-        const size = unitSize(products.find((p) => String(p.id) === String(line.productId)), line.uom);
-        return { ...line, unitPrice: Math.round(Number(price.unitPrice) * size * 1000) / 1000, priceSource: price.source, priceListName: price.priceListName ?? undefined };
+        return { ...line, unitPrice: Math.round(Number(price.unitPrice) * 1000) / 1000, priceSource: price.source, priceListName: price.priceListName ?? undefined };
       }));
     } catch {
       // Pricing not reachable: the catalogue price stays

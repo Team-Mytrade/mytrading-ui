@@ -11,6 +11,7 @@ import { hasPermission } from "../../access/access";
 import { formatDate, formatMoney, formatNumber } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { tu } from "../product-catalogue/productUnits";
 
 const BASE = "/v1/api/purchase/reorder";
 const INPUT =
@@ -29,13 +30,19 @@ interface Suggestion {
   suggestedQuantity: number; daysOfCover: number | null; stockOutDate: string | null; status: Status; vendorId: number | null;
   vendorName: string | null; currency: string | null; lastUnitPrice: number | null; lastOrderDate: string | null; lastPoNumber: string | null;
   warehouses: WarehouseStock[]; weekly: number[];
+  // COM-2: the usual buying unit (CARTON of 24), the suggestion in it (rounded up) and the last price per it; figures above are in uom
+  buyUnit?: string | null; buyUnitFactor?: number | null; suggestedInBuyUnit?: number; buyUnitPrice?: number | null;
 }
 interface Report {
   asOf: string; salesFrom: string; settings: { days: number; coverDays: number; serviceLevel: number; defaultLeadDays: number };
   summary: { orderNow: number; orderSoon: number; ok: number; noSales: number }; suggestions: Suggestion[];
 }
 interface Vendor { id: number; name: string; currency?: string | null; active?: boolean }
-interface Draft { pick: boolean; quantity: string; vendorId: string; unitPrice: string; currency: string }
+// unit: the unit quantity and price are in ("" = the base unit)
+interface Draft { pick: boolean; quantity: string; vendorId: string; unitPrice: string; currency: string; unit: string }
+/** The suggestion's buying unit when it is not the base unit (factor above 1). */
+const buyUnitOf = (s: Suggestion) => (s.buyUnit && Number(s.buyUnitFactor) > 0 && Number(s.buyUnitFactor) !== 1 ? s.buyUnit : "");
+const sizeIn = (s: Suggestion, unit: string) => (unit && unit === buyUnitOf(s) ? Number(s.buyUnitFactor) : 1);
 interface Created { id: number; poNumber: string; vendorName: string | null; currency: string | null; lines: number; totalAmount: number }
 
 const STATUS: Record<Status, { label: string; tone: string }> = {
@@ -91,12 +98,17 @@ export default function ReorderSuggestionsPage() {
         setReport(r.data);
         const next: Record<number, Draft> = {};
         for (const s of r.data.suggestions ?? []) {
+          // In the usual buying unit when it has one (3 CARTON rather than 71 pieces)
+          const unit = buyUnitOf(s);
+          const quantity = unit ? s.suggestedInBuyUnit ?? 0 : s.suggestedQuantity;
+          const price = unit ? s.buyUnitPrice : s.lastUnitPrice;
           next[s.productId] = {
             pick: s.status === "ORDER_NOW" && s.suggestedQuantity > 0 && s.vendorId != null && s.lastUnitPrice != null,
-            quantity: s.suggestedQuantity > 0 ? String(s.suggestedQuantity) : "",
+            quantity: quantity > 0 ? String(quantity) : "",
             vendorId: s.vendorId != null ? String(s.vendorId) : "",
-            unitPrice: s.lastUnitPrice != null ? String(s.lastUnitPrice) : "",
+            unitPrice: price != null ? String(price) : "",
             currency: s.currency ?? "",
+            unit,
           };
         }
         setDrafts(next);
@@ -128,7 +140,22 @@ export default function ReorderSuggestionsPage() {
     set(s.productId, {
       vendorId,
       currency: same ? s.currency ?? "" : vendor?.currency ?? "",
-      unitPrice: same && s.lastUnitPrice != null ? String(s.lastUnitPrice) : drafts[s.productId]?.unitPrice ?? "",
+      unitPrice: same && s.lastUnitPrice != null
+        ? String(drafts[s.productId]?.unit ? s.buyUnitPrice ?? s.lastUnitPrice * sizeIn(s, drafts[s.productId].unit) : s.lastUnitPrice)
+        : drafts[s.productId]?.unitPrice ?? "",
+    });
+  };
+
+  // Ordering in the other unit: the quantity (rounded up to whole cartons) and the price follow
+  const chooseUnit = (s: Suggestion, unit: string) => {
+    const d = drafts[s.productId];
+    const from = sizeIn(s, d?.unit ?? "");
+    const to = sizeIn(s, unit);
+    const pieces = (Number(d?.quantity) || 0) * from;
+    set(s.productId, {
+      unit,
+      quantity: pieces > 0 ? String(Math.ceil(pieces / to)) : d?.quantity ?? "",
+      unitPrice: d?.unitPrice === "" || d?.unitPrice == null ? "" : String(Math.round((Number(d.unitPrice) / from) * to * 1000) / 1000),
     });
   };
 
@@ -136,7 +163,7 @@ export default function ReorderSuggestionsPage() {
     const lines = picked.map((s) => {
       const d = drafts[s.productId];
       return { productId: s.productId, vendorId: d.vendorId ? Number(d.vendorId) : null, quantity: Number(d.quantity),
-        unitPrice: d.unitPrice === "" ? null : Number(d.unitPrice), currency: d.currency || null, name: s.productName };
+        unitPrice: d.unitPrice === "" ? null : Number(d.unitPrice), currency: d.currency || null, unitCode: d.unit || null, name: s.productName };
     });
     const missing = lines.find((l) => !l.vendorId || !(l.quantity >= 1) || !(Number(l.unitPrice) > 0));
     if (missing) {
@@ -266,7 +293,7 @@ export default function ReorderSuggestionsPage() {
                   {view === "TO_ORDER" ? t("Nothing needs ordering now.") : t("No stock products with sales or stock yet.")}
                 </td></tr>
               ) : rows.map((s) => {
-                const d = drafts[s.productId] ?? { pick: false, quantity: "", vendorId: "", unitPrice: "", currency: "" };
+                const d = drafts[s.productId] ?? { pick: false, quantity: "", vendorId: "", unitPrice: "", currency: "", unit: "" };
                 const open = why === s.productId;
                 const orderable = s.status !== "NO_SALES";
                 return (
@@ -275,7 +302,7 @@ export default function ReorderSuggestionsPage() {
                       <td className={TD}>
                         {orderable && canCreate && (
                           <input type="checkbox" aria-label={t("Order {name}", { name: s.productName })} checked={d.pick}
-                            onChange={(e) => set(s.productId, { pick: e.target.checked, quantity: d.quantity || String(Math.max(1, s.suggestedQuantity)) })} />
+                            onChange={(e) => set(s.productId, { pick: e.target.checked, quantity: d.quantity || String(Math.max(1, d.unit ? s.suggestedInBuyUnit ?? 1 : s.suggestedQuantity)) })} />
                         )}
                       </td>
                       <td className={TD}>
@@ -321,6 +348,13 @@ export default function ReorderSuggestionsPage() {
                             aria-label={t("Quantity for {name}", { name: s.productName })}
                             onChange={(e) => set(s.productId, { quantity: e.target.value })} />
                         ) : "—"}
+                        {orderable && buyUnitOf(s) && (
+                          <select className={`${CELL_INPUT} mt-1`} value={d.unit} disabled={!canCreate} aria-label={tu("Unit")}
+                            onChange={(e) => chooseUnit(s, e.target.value)}>
+                            <option value={buyUnitOf(s)}>{buyUnitOf(s)} ({tu("{count} each", { count: Number(s.buyUnitFactor) })})</option>
+                            <option value="">{s.uom ?? tu("Base unit")}</option>
+                          </select>
+                        )}
                       </td>
                       <td className={TD}>
                         {orderable ? (
@@ -345,7 +379,7 @@ export default function ReorderSuggestionsPage() {
                       </td>
                       <td className={TD}>
                         <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS[s.status].tone}`}>{t(STATUS[s.status].label)}</span>
-                        {s.suggestedQuantity > 0 && <span className="mt-1 block text-xs text-slate-500">{t("suggested {n}", { n: s.suggestedQuantity })}</span>}
+                        {s.suggestedQuantity > 0 && <span className="mt-1 block text-xs text-slate-500">{t("suggested {n}", { n: s.suggestedQuantity })}{buyUnitOf(s) ? ` (${s.suggestedInBuyUnit} ${buyUnitOf(s)})` : ""}</span>}
                       </td>
                     </tr>
                     {open && (

@@ -54,6 +54,23 @@ export const SALES_TOPICS: HelpTopic[] = [
       },
       { title: "Record the customer's answer", steps: ["A Sales Manager sets the status to Accepted or Rejected."], who: "Sales Manager" },
       { title: "Turn it into an order", steps: ["On an accepted quotation click Convert to sales order.", "The order opens in Sales Orders as a Draft with the same customer and lines."] },
+      {
+        title: "See stock, promise date and margin as you type",
+        steps: [
+          "Under each product line: Free (stock not reserved, per warehouse), what is due from purchase orders and inbound shipments with dates, and the promise for the quantity: Can deliver now, Can promise <date>, or Short by.",
+          "If you may see cost (finance viewers and sales approvers), the line also shows its cost after freight, duty and landed costs, the margin % and the floor price.",
+          "A red Below the margin floor or Below the price list chip means saving will ask a sales approver.",
+        ],
+      },
+      {
+        title: "Approve or reject prices",
+        steps: [
+          "The bell shows Quotation … needs price approval; click it to open the draft.",
+          "Read the reasons, type why, then click Approve prices or Reject prices.",
+          "Approved: the quotation can be sent. Rejected: the rep changes the prices and saves to ask again.",
+        ],
+        who: "Sales Manager",
+      },
     ],
     fields: [
       { name: "Customer Reference", meaning: "The customer's PO or enquiry number; printed on the quotation." },
@@ -73,6 +90,9 @@ export const SALES_TOPICS: HelpTopic[] = [
       "A price typed on a line stays; otherwise the line takes the customer price, the price list price, or the catalogue price.",
       "A product with other units (Products → Units) can be quoted in any of them, e.g. CARTON: the quantity and rate are per carton, the product's usual selling unit comes first, and a list or catalogue price per piece is multiplied by the carton's size.",
       "The chat icon sends the quotation PDF to the customer's WhatsApp, from your company's WhatsApp number (Notification Settings → Alert channels → WhatsApp, with a document template); a draft becomes Sent.",
+      "Pricing rules (Price Lists → Pricing rules): a line under the company's margin floor, or below its price-list price when the company asks for that, makes the quotation wait for price approval. While it waits, or after a rejection, it can't be sent (by hand, email or WhatsApp) or accepted.",
+      "Prices are approved by someone with the sales approval right other than whoever saved them, always with a reason, and it is in the audit log. Saving the same prices keeps the approval; changing them asks again; prices back within the rules need none.",
+      "Cost and margin are shown only to finance viewers (INVOICE:VIEW) and sales approvers (SALES:APPROVE). Free stock already leaves out confirmed orders' reservations, which cover their draft dispatches.",
     ],
     related: [
       { route: "/opportunities", label: "Deals", why: "Quotations can start from a deal." },
@@ -192,6 +212,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     ],
     fields: [
       { name: "Prices", meaning: "Till prices can include tax (shelf prices); the invoice shows them net plus tax." },
+      { name: "Unit", meaning: "Scanning a unit's own barcode (a carton's) adds one carton at the carton price; a product with other units shows a unit list on its line. Stock moves in pieces: a carton of 24 takes 24 off the shelf, and a carton returned puts 24 back." },
       { name: "Float at the start", meaning: "The cash in the till when the shift opened." },
       { name: "Returns a cashier may make alone, up to", meaning: "Till settings: returns up to this amount need no supervisor; empty means every return needs one." },
       { name: "Credit note", meaning: "Each return is a credit note against the original tax invoice, with the VAT of the returned lines reversed (and sent for e-invoicing like any credit note)." },
@@ -262,11 +283,21 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Give one customer a price", steps: ["Under customer prices, search the customer, choose the product and enter the price.", "Save."] },
+      {
+        title: "Set the pricing rules for quotations",
+        steps: [
+          "Under Pricing rules for quotations, enter the Margin floor (%) (empty = no floor), e.g. 15.",
+          "Tick A price below the price list needs approval if discounts off the list must be approved too.",
+          "Save. From now on a quotation saved under these rules waits for a sales approver before it can be sent.",
+        ],
+        who: "Sales administrator",
+      },
     ],
     rules: [
       "Quotation lines take the customer's own price, else their price list's (the quantity break the quantity reaches), else the catalogue price.",
       "A rate typed on the line always stays.",
       "With no price lists, every customer gets the catalogue price.",
+      "A line in another unit (a CARTON of 24) takes the list's carton price at the cartons' quantity break; with no carton price, the base price at the break its 24 pieces reach × 24. A customer's own price is per base unit (× 24 for a carton).",
     ],
     related: [
       { route: "/quotations", label: "Quotations" },

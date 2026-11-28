@@ -479,7 +479,7 @@ const drawQuotationPdf = (
   reportY = Math.max(subjectTableEnd, tableEnd()) + 6;
   autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["#", "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "ADD. DISC.", "TAX", "AMOUNT"]], body: (quotation.items || []).map((item, index) => [
     String(index + 1),
-    [item.productName || item.description || "Quotation item", [item.productCode, item.categoryName, item.uom].filter(Boolean).join(" | "), item.description && item.description !== item.productName ? item.description : "", item.remarks ? `Remarks: ${item.remarks}` : ""].filter(Boolean).join("\n"),
+    [item.productName || item.description || "Quotation item", [item.productCode, item.categoryName, item.unitCode || item.uom].filter(Boolean).join(" | "), item.description && item.description !== item.productName ? item.description : "", item.remarks ? `Remarks: ${item.remarks}` : ""].filter(Boolean).join("\n"),
     String(item.quantity || 0), `${reportCurrency} ${money(item.unitPrice)}`, `${Number(item.discountPercentage || 0)}%`, `${reportCurrency} ${money(item.additionalDiscount)}`, `${Number(item.taxRate || 0)}%`, `${reportCurrency} ${money(quotationItemAmount(item))}`
   ]), columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 55 }, 2: { cellWidth: 11, halign: "right" }, 3: { cellWidth: 22, halign: "right" }, 4: { cellWidth: 13, halign: "right" }, 5: { cellWidth: 20, halign: "right" }, 6: { cellWidth: 11, halign: "right" }, 7: { cellWidth: 27, halign: "right" } }, didDrawPage: drawReportHeader });
   reportY = tableEnd() + 6;
@@ -1092,6 +1092,28 @@ const Quotations: React.FC = () => {
     }
   };
 
+  // From the approvers' bell alert (/quotations?approval=<id>): open that draft, where its prices can be approved
+  const approvalParam = searchParams.get("approval");
+  useEffect(() => {
+    if (!approvalParam || !customersLoaded || !productsLoaded || !salesPersonsLoaded || directoryLoading) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("approval");
+    setSearchParams(next, { replace: true });
+    (async () => {
+      try {
+        const { data } = await axios.get<Quotation>(`${API_URL}/${approvalParam}`, { headers });
+        if (getQuotationStatus(data.status) === "DRAFT") {
+          openEdit(data);
+        } else {
+          ToasterService.info(t("Quotation {number} is no longer a draft", { number: data.quoteNumber || "" }));
+        }
+      } catch (error) {
+        ToasterService.error("Failed to load quotation", getErrorMessage(error, "Please try again."));
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [approvalParam, customersLoaded, productsLoaded, salesPersonsLoaded, directoryLoading]);
+
   /** The draft's price approval after an approver decided (and the list row with it). */
   const reloadApproval = async (id: number) => {
     try {
@@ -1387,6 +1409,29 @@ const Quotations: React.FC = () => {
         const choices = statusOptions.filter(
           (status) => status === currentStatus || (next.includes(status) && canSetStatus(status))
         );
+        // Price approval (8.4.7): waiting or refused, shown by the status
+        const approval = quotation.priceApproval === "PENDING" || quotation.priceApproval === "REJECTED" ? (
+          <span
+            className={`ms-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              quotation.priceApproval === "PENDING"
+                ? "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+            }`}
+            title={(quotation.priceApprovalReasons || []).join("\n") || undefined}
+          >
+            {t(quotation.priceApproval === "PENDING" ? "Price approval pending" : "Prices rejected")}
+          </span>
+        ) : null;
+        if (approval) {
+          return (
+            <span className="inline-flex items-center">
+              <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+                {currentStatus}
+              </span>
+              {approval}
+            </span>
+          );
+        }
         if (choices.length <= 1) {
           return (
             <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">

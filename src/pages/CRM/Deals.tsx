@@ -5,7 +5,10 @@ import {
   ChangeEvent,
   FormEvent,
   useMemo,
+  Fragment,
 } from "react";
+import { quoteCheckApi } from "../../sales/quoteCheckApi";
+import { LineInsight, lineAt, useLineCheck } from "../../components/quoting/LineInsight";
 import axios from "axios";
 import { createPortal } from "react-dom";
 import {
@@ -97,6 +100,10 @@ interface Opportunity {
   companyAmount?: number | null;
   // 8.4.16: finance let the deal go ahead although its customer is over its credit limit or overdue
   creditReleasedAt?: string | null;
+  // Stock held at Negotiation (8.4.18, a company setting): how much of the lines inventory could reserve
+  stockHeldQuantity?: number | null;
+  stockAskedQuantity?: number | null;
+  stockHeldAt?: string | null;
   creditReleasedByName?: string | null;
   creditReleaseReason?: string | null;
 }
@@ -165,6 +172,19 @@ export default function Deals() {
   const [ownerType, setOwnerType] = useState<OwnerType>("LEAD");
   const [showForm, setShowForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Stock, promise date and margin for the deal's lines as they are typed (8.4.18 / 8.4.19); every line in order
+  const dealCheckBody = {
+    customerId: form.customer?.id ?? null,
+    currencyCode: form.currencyCode || form.customer?.currencyCode || null,
+    lines: (form.items || []).map((l) => ({
+      productId: l.productId ? Number(l.productId) : (null as unknown as number),
+      quantity: Number(l.quantity) || 0,
+      expectedPrice: l.expectedPrice == null || l.expectedPrice === ("" as unknown) ? null : Number(l.expectedPrice),
+    })),
+  };
+  const dealCheck = useLineCheck(JSON.stringify({ showForm, dealCheckBody }),
+    showForm && dealCheckBody.lines.some((l) => l.productId) ? () => quoteCheckApi.deal(dealCheckBody) : null);
   const [inlineUpdatingId, setInlineUpdatingId] = useState<number | null>(null);
   // Choosing Lost in the list asks why
   const [lostPrompt, setLostPrompt] = useState<{ deal: Opportunity; reason: string } | null>(null);
@@ -1178,7 +1198,8 @@ export default function Deals() {
                 </thead>
                 <tbody>
                   {(form.items || []).map((line, index) => (
-                    <tr key={index} className="align-top">
+                    <Fragment key={index}>
+                    <tr className="align-top">
                       <td className="px-1 py-1 space-y-1">
                         {products.length > 0 && (
                           <select
@@ -1225,10 +1246,31 @@ export default function Deals() {
                         </button>
                       </td>
                     </tr>
+                    {line.productId && lineAt(dealCheck, index + 1) && (
+                      <tr>
+                        <td colSpan={4} className="px-1 pb-2">
+                          <LineInsight line={lineAt(dealCheck, index + 1)} currency={dealCheckBody.currencyCode} compact />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
+          )}
+          {dealCheck?.needsApproval && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+              {t("At these prices the quotation will need a sales approver before it can be sent.")}
+            </p>
+          )}
+          {form.stockHeldAt && form.stockAskedQuantity != null && (
+            <p className="text-xs text-emerald-700 dark:text-emerald-300" data-stock-held>
+              {t("Holding {held} of {asked} in stock for this deal while it is at Negotiation", {
+                held: String(Number(form.stockHeldQuantity ?? 0)),
+                asked: String(Number(form.stockAskedQuantity)),
+              })}
+            </p>
           )}
           <button
             type="button"

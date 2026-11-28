@@ -186,7 +186,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { name: "Net sales", meaning: "Invoiced less credit notes, before tax." },
       { name: "Credit notes", meaning: "Issued in the period, split over the invoice's lines by their value, so each product and category gets its part." },
       { name: "Share", meaning: "The row's part of the period's net sales." },
-      { name: "Quantity", meaning: "By product only: the quantity invoiced." },
+      { name: "Quantity", meaning: "By product only: the quantity invoiced, in the product's base unit (a CARTON of 24 counts 24)." },
     ],
     rules: [
       "Invoices count on their invoice date, credit notes on theirs; drafts, cancelled and opening invoices are left out.",
@@ -422,7 +422,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
     fields: [
       { name: "Received", meaning: "Accepted quantity at the purchase order line's price after its discount, before tax, on the receipt date, in the company currency." },
       { name: "Sent back", meaning: "Goods returned to the vendor for a debit note, on the return date. Goods sent back for a replacement don't lower purchases." },
-      { name: "Quantity", meaning: "By product only: accepted less sent back." },
+      { name: "Quantity", meaning: "By product only: accepted less sent back, in the product's base unit (a CARTON of 24 counts 24)." },
     ],
     rules: [
       "Only accepted goods receipts count; drafts and cancelled receipts are left out.",
@@ -1482,6 +1482,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     rules: [
       "Nothing is saved until the whole file is right.",
       "Past imports lists what was imported, by whom.",
+      "Products: Other units lists each unit with how many base units it holds, optionally its barcode: CARTON=24@6291041500220; PACK=6. Buying unit and Selling unit name one of them (blank = the base unit).",
       "Leads (needs CRM create): the Source must be one of the lead sources in CRM Settings; Owner is a login's username or email (empty = unassigned); Status is New, Contacted or Qualified. A row whose email or phone is already on a lead, a customer or another row is a problem unless Allow duplicate is Yes. Owners get no bell alert for imported leads.",
     ],
     related: [{ route: "/getting-started", label: "Getting started" }, { route: "/leads", label: "Leads" }],

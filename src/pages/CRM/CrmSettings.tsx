@@ -146,7 +146,7 @@ export default function CrmSettings() {
   const [saving, setSaving] = useState(false);
 
   const put = async (change: Partial<Pick<Settings, "ownRecordsOnly" | "leadSources" | "lostReasons" | "idleDays" | "stageProbabilities"
-    | "creditRule" | "creditOverdueDays">>) => {
+    | "creditRule" | "creditOverdueDays" | "reserveOnNegotiation">>) => {
     const res = await axios.put<Settings>(CRM_SETTINGS_API, change);
     setSettings(res.data);
     rememberCrmSettings(res.data);
@@ -216,6 +216,20 @@ export default function CrmSettings() {
     } catch (err) {
       const message = apiError(err, "Failed to save the CRM settings");
       ToasterService.error(Object.values(fieldErrorOf(message))[0] || message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Holding a deal's stock at Negotiation (8.4.18)
+  const setReserve = async (reserveOnNegotiation: boolean) => {
+    if (!settings.canChange || saving) return;
+    try {
+      setSaving(true);
+      await put({ reserveOnNegotiation });
+      ToasterService.success(t(reserveOnNegotiation ? "Deals at Negotiation now hold their free stock" : "Deals at Negotiation no longer hold stock"));
+    } catch (err) {
+      ToasterService.error(apiError(err, "Failed to save the CRM settings"));
     } finally {
       setSaving(false);
     }
@@ -391,6 +405,23 @@ export default function CrmSettings() {
             {t("0 days counts any overdue invoice. A blocked deal can be released by someone with the sales, finance or CRM approval right (not its owner), with a reason; \"Ask finance to release\" sends them an alert. A customer with no credit limit is checked for overdue invoices only.")}
           </p>
           {!creditDaysValid && <p className="mt-1 text-xs text-rose-600">{t("Enter 0 to 365 days")}</p>}
+        </section>
+
+        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Hold stock for deals at Negotiation")}</h2>
+          <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+            {t("Deal and quotation lines always show free stock per warehouse, goods coming from purchase orders and shipments, and the date the quantity can be promised. Switched on, a deal that reaches Negotiation also reserves what is free, so nobody else sells it; it is given back when the deal is lost, won (its sales order reserves for itself) or moves back.")}
+          </p>
+          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+            <input
+              type="checkbox"
+              checked={!!settings.reserveOnNegotiation}
+              disabled={loading || saving || !settings.canChange}
+              onChange={(e) => setReserve(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 text-cyan-600"
+            />
+            {t("Reserve free stock when a deal reaches Negotiation")}
+          </label>
         </section>
 
         <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
