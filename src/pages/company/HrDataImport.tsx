@@ -660,7 +660,8 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
                   <th className={TH}>{t("Rows")}</th>
                   <th className={TH}>{t("Result")}</th>
                   <th className={TH}>{t("Control totals")}</th>
-                  <th className={TH}></th>
+                  {/* Pinned to the right: Import stays in view when the table is wider than the screen */}
+                  <th className={`${TH} sticky end-0 z-10 bg-slate-50 dark:bg-[#222222]`}>{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className={TBODY}>
@@ -683,7 +684,7 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
                           : <>{b.newCount} {t("new")}, {b.updatedCount} {t("updated")}</>}
                       </td>
                       <td className={`${TD} min-w-[200px] text-xs`}>{totalsText(b.totals)}</td>
-                      <td className={`${TD} whitespace-nowrap text-end`}>
+                      <td className={`${TD} sticky end-0 whitespace-nowrap bg-[#f3f8ec] text-end shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)] dark:bg-[#1a1a1a]`}>
                         <div className="flex justify-end gap-1">
                           {b.status === "STAGED" && !live && (
                             <>
