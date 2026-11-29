@@ -5,10 +5,11 @@ import { canAccessPath } from "../access/access";
 import NoAccess from "../access/NoAccess";
 import SignIn from "../pages/AuthPages/SignIn";
 import PageLoading from "../components/common/PageLoading";
+import PageLoadBoundary from "../pwa/PageLoadBoundary";
 import { saveReturnPath } from "../utils/sessionRecovery";
 import { useRegionalVersion } from "../company/companyApi";
 
-// Full-screen layout for the driver's phone: no sidebar or header, same sign-in and access rules as the app
+// Full-screen layout for the driver's and the sales rep's phone: no sidebar or header, same sign-in and access rules as the app
 const DriverLayout: React.FC = () => {
   const { isLoggedIn, loading, access } = useContext(AuthContext);
   const location = useLocation();
@@ -26,7 +27,7 @@ const DriverLayout: React.FC = () => {
 
   return (
     <Suspense key={regional.version} fallback={<PageLoading />}>
-      <Outlet />
+      <PageLoadBoundary><Outlet /></PageLoadBoundary>
     </Suspense>
   );
 };

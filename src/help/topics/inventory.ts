@@ -67,20 +67,33 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       {
         title: "Count a warehouse",
         steps: [
-          "Choose the Warehouse and the date it was Counted on.",
+          "Choose the Warehouse.",
           "Scan each item with a barcode scanner (or Camera on a phone), or type its barcode or product code and press Enter. Each scan adds one of what was scanned: a carton's own barcode adds a carton.",
           "Type a quantity to change it; remove a line that was scanned by mistake.",
-          "Check the differences against On hand, then click Post differences.",
+          "Check the differences against On hand when counted, then click Post differences.",
+        ],
+      },
+      {
+        title: "Count without a connection",
+        steps: [
+          "While connected, choose the warehouse and click Get ready for offline, just before you go out of reach.",
+          "Count as usual, against the stock as it was downloaded.",
+          "Back in reach, click Post differences. Items that moved meanwhile are marked: count those again; the rest can be posted.",
         ],
       },
     ],
     rules: [
-      "Each difference is booked as a physical-count adjustment dated the count date, all at once: if one item can't be posted, none is.",
+      "Each difference is booked as a physical-count adjustment dated today, all at once: if one item can't be posted, none is.",
+      "Post the count while the stock is as you counted it. If an item was sold, received or moved since, nothing is posted and that item is marked: Count it again. For an earlier day's count, enter the difference on Stock Adjustments instead.",
       "Only the items counted change; items not scanned stay as they are.",
       "Items tracked by batch or serial are counted per batch or serial on Stock Adjustments.",
       "Stock reserved for orders can't be counted away: release or dispatch it first.",
-      "The count is kept on this device until it's posted, so a reload doesn't lose it.",
+      "The count is kept on this device until it's posted, so a reload doesn't lose it. If no answer comes back when you post it, send it again: it's never posted twice.",
+      "An item that moved away and came back to the same quantity counts as moved too.",
+      "What Get ready for offline downloads (products, warehouses, stock on hand; no costs) is kept for 7 days and deleted when you sign out.",
+      "A scanner works while the cursor is in a quantity box too (the quantity is left as it was); in any other text box it types the code there.",
       "The camera reads barcodes in Chrome on Android when the app is opened over https; elsewhere use a scanner or type the code.",
+      "Posting a count needs the right to add Stock Adjustments.",
     ],
     related: [
       { route: "/stock-adjustment", label: "Stock Adjustments" },

@@ -62,6 +62,24 @@ export const CRM_TOPICS: HelpTopic[] = [
           "With an expiry date, the lead's owner gets bell reminders before it expires. When the lead becomes a customer, its documents move to the customer.",
         ],
       },
+      {
+        title: "Write a note and name a colleague",
+        steps: [
+          "Click the lead's row: in its details panel, Notes is above Documents.",
+          "Write the note and click Add note. To ask a colleague, type @ and pick them from the list; Attach files adds up to 5 files (10 MB together).",
+          "Each colleague you name gets a bell alert saying where the note is, not what it says. Someone who can't open the record isn't told, and you see who that is when you save.",
+          "Edit changes your own note; you or a CRM admin can delete it. A record with notes can't be deleted until they are.",
+        ],
+      },
+      {
+        title: "Change many leads at once",
+        steps: [
+          "Tick the leads in the list, or the box in the header for the rows on this page (up to 100 at once). Filtering the list drops the ones it hides.",
+          "Choose Give to…, Change status… or Delete in the bar above the list, and confirm.",
+          "Each lead follows the same rules as a single change. Those that can't change (already a customer, has deals, documents or notes…) are listed with the reason and stay selected.",
+          "The new owner gets one alert for all of them, and the audit log has an entry for each.",
+        ],
+      },
     ],
     fields: [
       { name: "Lead name", meaning: "The person or company; required." },
@@ -140,6 +158,24 @@ export const CRM_TOPICS: HelpTopic[] = [
           "In the Table view, click the deal's row: below Stage history, Documents lists what is kept with it (the customer's purchase order, the signed contract…).",
           "Click Add document, choose the kind, enter its number and dates, and attach the file (PDF, picture, Word or Excel, up to 10 MB).",
           "With an expiry date, the deal's owner gets bell reminders before it expires. A deal with documents can't be deleted until they are.",
+        ],
+      },
+      {
+        title: "Write a note and name a colleague",
+        steps: [
+          "In the Table view, click the deal's row: in its details panel, Notes is above Stage history.",
+          "Write the note and click Add note. To ask a colleague, type @ and pick them from the list; Attach files adds up to 5 files (10 MB together).",
+          "Each colleague you name gets a bell alert saying where the note is, not what it says. Someone who can't open the record isn't told, and you see who that is when you save.",
+          "Edit changes your own note; you or a CRM admin can delete it. A record with notes can't be deleted until they are.",
+        ],
+      },
+      {
+        title: "Change many deals at once",
+        steps: [
+          "In the Table view, tick the deals, or the box in the header for the rows on this page (up to 100 at once). Filtering the list drops the ones it hides.",
+          "Choose Give to…, Move to stage…, Change status… or Delete in the bar above the list, and confirm. Moving to Lost asks why, once for all.",
+          "Won and lost deals aren't moved, and a deal whose customer's credit warns or blocks is skipped with the reason: move it on its own. Deals are marked won one at a time.",
+          "Those that were skipped are listed and stay selected. The audit log has an entry for each deal.",
         ],
       },
       {
@@ -343,6 +379,158 @@ export const CRM_TOPICS: HelpTopic[] = [
     related: [
       { route: "/opportunities", label: "Deals" },
       { route: "/leads", label: "Leads" },
+    ],
+  },
+  {
+    id: "crm-territories",
+    route: "/crm-territories",
+    module: "CRM",
+    title: "Territories",
+    summary: "The areas your sales team divides its work by: each territory has places, reps and, if you like, customers by name. Every lead and deal falls in one, so you can filter the lists, compare results and let reps see their territory.",
+    who: [
+      { role: "CRM admin", can: "Add, change and delete territories, and choose whether reps see theirs." },
+      { role: "Everyone in the CRM", can: "See the territories and filter the lists by them." },
+    ],
+    tasks: [
+      {
+        title: "Add a territory",
+        steps: [
+          "Click Add territory and give it a name.",
+          "Add its areas: a country, or a country and a city. A city's own area wins over its country's.",
+          "Tick its reps and, for key accounts that belong here wherever they are, the customers by name.",
+          "Click Save: the leads and deals already there move into it at once.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Find places nobody covers",
+        steps: [
+          "Under Places no territory covers, see where leads come from that fall in no territory.",
+          "Click one to start a territory there.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Let reps see their territory",
+        steps: [
+          "If CRM Settings shows sales people only their own leads and deals, switch on Reps also see their territories' leads and deals.",
+          "A territory's reps then see, and can change, what falls in it, whoever owns it. Switch it off to take that back.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "See one territory's leads or deals",
+        steps: [
+          "In Leads, or Deals in the Table view, use the Territory column: sort by it, or filter the columns by it.",
+        ],
+      },
+      {
+        title: "After customers' addresses changed",
+        steps: [
+          "Click Work out again: every lead and deal is put where it belongs now.",
+        ],
+        who: "CRM admin",
+      },
+    ],
+    fields: [
+      { name: "Areas", meaning: "The places of the territory. A place belongs to one territory only." },
+      { name: "Reps", meaning: "The people who work it." },
+      { name: "Customers by name", meaning: "Customers that belong to the territory whatever their address is; a customer is in one territory only." },
+      { name: "Places no territory covers", meaning: "Where leads come from that fall in no territory, the most leads first. Shown to CRM admins." },
+    ],
+    rules: [
+      "A lead falls in the territory of its city, or else of its country.",
+      "A deal falls in its customer's territory: the one the customer is in by name, or else the one of its default address (then billing, then any other). A deal without a covered customer takes its lead's.",
+      "A country counts however it is written: United Arab Emirates, UAE or AE.",
+      "Territories never hide anything: without the setting, or when everyone sees all leads and deals, they change nothing about who sees what.",
+      "Deleting a territory deletes no lead, deal or customer.",
+    ],
+    related: [
+      { route: "/leads", label: "Leads" },
+      { route: "/opportunities", label: "Deals" },
+      { route: "/crm-settings", label: "CRM Settings" },
+      { route: "/crm-assignment", label: "Lead Assignment", why: "A rule can give leads to their territory's reps." },
+      { route: "/reports/crm-territories", label: "Results by Territory" },
+    ],
+  },
+  {
+    id: "crm-assignment",
+    route: "/crm-assignment",
+    module: "CRM",
+    title: "Lead Assignment",
+    summary: "Rules that give each lead that arrives without an owner to someone: people take turns, by where the lead comes from, its territory or what it asks for. A lead nobody follows up can go on to the next person.",
+    who: [{ role: "CRM admin", can: "See, add, change, order and delete the rules, try them, and choose when a lead is handed on." }],
+    tasks: [
+      {
+        title: "Give website leads to the team in turn",
+        steps: [
+          "In CRM Settings, set the website form's Leads go to to Unassigned.",
+          "Here, click Add rule and name it.",
+          "Leave the conditions empty, choose These people, in turn and tick the people. The turn goes round in the order you tick them.",
+          "Click Save.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Send some leads to the right people",
+        steps: [
+          "Click Add rule and choose what it takes: the sources, the territories, or words its Interest or Notes mention, such as a product. All that you fill in must hold.",
+          "Choose who gets them, and Save.",
+          "Move it up with the arrows until it stands before the rules that take every lead: the first rule that takes a lead decides.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Give leads to their territory's reps",
+        steps: [
+          "Add a rule and choose The reps of the lead's territory, in turn. Each territory has its own turn.",
+          "Add a last rule for everyone else: a lead in no territory, or in one without reps, goes on to the next rule.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Hand on leads nobody follows up",
+        steps: [
+          "Under When nobody follows a lead up, switch on Give it to the next person of its rule.",
+          "Enter the working hours, how often at most, and your working days and hours. Save.",
+          "The one who had it and the one who gets it are told under the bell. After the last time the lead stays where it is and the CRM admins get an alert.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Check the rules",
+        steps: [
+          "Under Try the rules, fill in a lead's source, place or interest and click Try: you see who would get it now, and by which rule. Nobody's turn is used.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Assign the leads that are unassigned now",
+        steps: ["In Leads, select them, click Assign by rules… and confirm. Those that have an owner are skipped."],
+        who: "CRM admin",
+      },
+    ],
+    fields: [
+      { name: "In use", meaning: "Untick it to switch a rule off without deleting it." },
+      { name: "The lead comes from", meaning: "The lead's Source. Several mean any of them." },
+      { name: "It falls in", meaning: "The lead's territory. Several mean any of them." },
+      { name: "Its Interest or Notes mention", meaning: "Words or products looked for in the lead's Interest and Notes. One of them is enough. What someone writes in your website form is in the Notes." },
+      { name: "After working hours", meaning: "How long a lead may wait for a follow-up, counting only your working days and hours." },
+      { name: "At most, times", meaning: "How often one lead is handed on." },
+    ],
+    rules: [
+      "The rules apply to leads that arrive without an owner: from the website form set to Unassigned, imported rows without an owner, and connected apps. A lead someone adds by hand is theirs, and one they leave Unassigned stays so.",
+      "Only people who can sign in and use the CRM get leads. Someone who has left, or has no CRM right, is passed over.",
+      "If who may have a lead can't be checked at that moment, the lead is saved unassigned and assigned within about ten minutes. Someone who takes it meanwhile keeps it.",
+      "A change to the lead, a task, an interaction or a note counts as a follow-up, and so does a task still planned ahead. Leads are handed on during your working hours only, about every ten minutes.",
+      "A lead whose owner someone changed by hand is never handed on.",
+      "An import gives each person one alert for all the leads they get.",
+      "Switching a rule off or deleting it takes no lead from its owner.",
+    ],
+    related: [
+      { route: "/leads", label: "Leads" },
+      { route: "/crm-territories", label: "Territories" },
+      { route: "/crm-settings", label: "CRM Settings", why: "The website form and whom its leads go to." },
     ],
   },
   {

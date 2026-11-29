@@ -38,6 +38,34 @@ export const HOME_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "approvals",
+    route: "/approvals",
+    module: "Home",
+    title: "Approvals",
+    summary: "Everything waiting for your decision on one page, made for a phone: credit holds, quotation prices, purchase orders and requisitions, vendor payments, leave and attendance requests.",
+    who: [{ role: "Anyone who approves something", can: "Decide what their rights cover. The same rules apply as on each thing's own page." }],
+    tasks: [
+      {
+        title: "Decide something",
+        steps: [
+          "Open it: the amount, who it is for and what is on it are shown.",
+          "Give a reason where one is asked for, then Approve (Release hold, Approve prices, Approve and pay), or Reject.",
+          "Open the page shows it with everything else on its own page, for changes or a closer look.",
+        ],
+      },
+    ],
+    rules: [
+      "What you raised yourself is marked as yours: someone else decides it. A large purchase order still needs its second person.",
+      "Without a connection nothing can be decided. If an answer doesn't come back the list is read again: what's gone from it went through.",
+      "Resignations and payroll are decided on their own pages, since they need more than yes or no.",
+    ],
+    related: [
+      { route: "/", label: "Command Center" },
+      { route: "/sales-orders", label: "Sales Orders" },
+      { route: "/purchase-service/orders", label: "Purchase Orders" },
+    ],
+  },
+  {
     id: "ask-mytrade",
     route: "/ask",
     module: "Home",
@@ -336,6 +364,40 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "till-report",
+    route: "/reports/till-report",
+    module: "Reports",
+    title: "Till Report",
+    summary: "What each till and each cashier did in a period: sales, discounts, prices a supervisor lowered, counter returns, each shift's cash difference and the margin.",
+    who: [{ role: "Supervisors (Sales Approve)", can: "Read the report, with the margin. Excel, PDF and Print need the Sales export right. Cashiers can't open it." }],
+    tasks: [
+      {
+        title: "Check the tills",
+        steps: [
+          "Choose the Period (this month at first) and, if you need to, one till.",
+          "The cards show the sales, the margin, the cash difference and the price overrides.",
+          "Tills, Cashiers, Shifts and Price overrides each show a table. A cashier with shortages on several shifts, or many overrides, is worth a word.",
+        ],
+      },
+      { title: "Export or print", steps: ["Pick the tab, then click Excel, PDF or Print: the export is that tab's table."] },
+    ],
+    fields: [
+      { name: "Overrides", meaning: "Lines a supervisor sold below the customer's price; Approved by names the supervisor." },
+      { name: "Returns", meaning: "Counter returns made in the till's shifts and what they refunded; rejected returns don't count, those awaiting a supervisor are shown." },
+      { name: "Cash difference", meaning: "Counted less expected cash when the shift closed; negative is a shortage. It counts on the day the shift opened." },
+      { name: "Margin", meaning: "Sales net of tax less what their goods cost when they left stock, and as a percentage of those sales." },
+    ],
+    rules: [
+      "A till sale is never voided: a mistake is put right with a counter return, so returns stand in for voids.",
+      "The margin is shown only for tills selling in the company's currency, and returns are not taken off it. If inventory can't be read, the report says so and shows no margin.",
+    ],
+    related: [
+      { route: "/sales-pos", label: "Point of Sale" },
+      { route: "/reports/returns-refunds", label: "Returns & Refunds" },
+      { route: "/reports/gross-margin", label: "Gross Margin" },
+    ],
+  },
+  {
     id: "gross-margin",
     route: "/reports/gross-margin",
     module: "Reports",
@@ -592,6 +654,43 @@ export const REPORT_TOPICS: HelpTopic[] = [
     related: [
       { route: "/crm-settings", label: "CRM Settings" },
       { route: "/reports/win-loss", label: "Win / Loss Reasons" },
+    ],
+  },
+  {
+    id: "crm-territory-results",
+    route: "/reports/crm-territories",
+    module: "Reports",
+    title: "Results by Territory",
+    summary: "Each territory's results: leads added and converted, deals won and their value, win rate, and the pipeline still open, with what falls in no territory last.",
+    who: crmReader,
+    tasks: [
+      {
+        title: "Compare territories",
+        steps: [
+          "Choose the Period (it opens on this quarter).",
+          "Each row is a territory, also one with nothing in it yet; No territory is what none covers.",
+        ],
+      },
+      {
+        title: "Export or print",
+        steps: [
+          "Click Excel, PDF or Print.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Conversion", meaning: "Of the leads added in the period, the share that are customers now." },
+      { name: "Win rate", meaning: "Deals won out of deals won and lost in the period." },
+      { name: "Open pipeline", meaning: "Every deal still open today, whatever the period, with its weighted value." },
+    ],
+    rules: [
+      "A lead or deal counts in the territory it falls in now.",
+      "Only the leads and deals you can see count, as on the CRM pages.",
+      "Money is in the company's currency at the latest exchange rate.",
+    ],
+    related: [
+      { route: "/crm-territories", label: "Territories" },
+      { route: "/reports/sales-team", label: "Sales Team Performance" },
     ],
   },
   {
@@ -1077,6 +1176,35 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "stock-loss",
+    route: "/reports/stock-loss",
+    module: "Reports",
+    title: "Stock Loss",
+    summary: "Stock written off or found in a period (damaged, lost, expired, count differences and corrections) with its value, by reason, product, warehouse and the person who entered it.",
+    who: [{ role: "Anyone with Inventory access", can: "Read the report. Excel, PDF and Print need the Inventory export right." }],
+    tasks: [
+      {
+        title: "See where stock is lost",
+        steps: [
+          "Choose the period (this month at first) and, if you need to, one warehouse or one reason.",
+          "The cards show the stock lost, the stock found and the net.",
+          "Click Reason, Product, Warehouse or Person to see who or what lost the most; the table lists every entry with its reference.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+    ],
+    rules: [
+      "Every stock adjustment counts under its reason; a stock count's differences count as Count difference with the count's reference. Damage issues count as Damaged, and stock added or removed on the Stock Level screen as Stock Level screen. Opening stock is not counted.",
+      "Values are at the average cost the stock had when it left or came in. Stock with no cost yet counts with no value, and the report says so.",
+      "Entered by is the person signed in when the entry was made.",
+    ],
+    related: [
+      { route: "/stock-adjustment", label: "Stock Adjustments" },
+      { route: "/stock-count", label: "Stock Count" },
+      { route: "/reports/near-expiry", label: "Near-Expiry Stock" },
+    ],
+  },
+  {
     id: "stock-aging",
     route: "/reports/stock-aging",
     module: "Reports",
@@ -1195,6 +1323,20 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       { title: "Change your photo", steps: ["Click Change photo and choose an image (up to 20 MB); crop it and save."] },
       { title: "Update your details", steps: ["Click Edit Info under Personal Information: first and last name, emails and designation."] },
       { title: "Language, time zone, date format", steps: ["Open My preferences from your name at the top right."] },
+      {
+        title: "Install MyTrade as an app",
+        steps: [
+          "On a computer or an Android phone (Chrome or Edge): click your name at the top right and choose Install the app. If it isn't there, use Install in the browser's own menu.",
+          "On an iPhone or iPad (Safari): tap Share, then Add to Home Screen.",
+          "Open MyTrade from its icon: it has its own window, without the browser's address bar.",
+        ],
+      },
+      { title: "Load a new version", steps: ["When \"A new version is ready\" appears at the foot of the screen, save what you're doing and click Reload. Later keeps the version you have until you next open the app."] },
+    ],
+    rules: [
+      "Installing needs an address that begins with https. Install the app is shown only when the browser offers it, so not once it's installed.",
+      "Without a connection the app still opens, with the pages opened on that device since the last update, and a notice says so. Nothing can be loaded or saved until the connection is back, except on Stock Count and Receive Goods after Get ready for offline.",
+      "What is kept for opening without a connection is the program itself. Company data is only kept when someone taps Get ready for offline, and it's deleted when they sign out.",
     ],
     related: [{ route: "/my-preferences", label: "My preferences" }],
   },
@@ -1473,6 +1615,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "A send that fails because the provider is down or busy is tried again after 1, 5, 15, 60 and 240 minutes (Retrying in Recent deliveries); a wrong key or number is not retried. Each person can turn SMS and WhatsApp off for themselves on My preferences.",
       "Keys and passwords are stored encrypted and never shown again; leave a saved one empty to keep it. A channel that fails never stops the others; Recent deliveries shows what went out and why something failed.",
       "Slack, Teams and the webhook must be https:// addresses on the internet; addresses inside your network are refused.",
+      "Reminder stages (optional, up to four) replace the repeating overdue reminder: each goes once, from its number of days after the due date, in its tone (Friendly, Firm or Final notice, each with its own template). A missed stage jumps to the one reached. A promise to pay logged on a CRM conversation holds automatic reminders to that customer until the promised day and three days after; sending by hand still works.",
+      "Monthly statements: on the chosen day (1 to 28) each month, from 9:00 company time, every customer who owes you gets a statement of account by email: their open invoices oldest due first, what is overdue and the total (per currency). Send statements now sends one to everyone who owes today. Customers without an email are skipped and listed under Recent runs.",
+      "Late payment fees: once a month on the chosen day, each issued invoice overdue by more than the grace days is charged once: a percent a month of what is still owed, or a fixed amount (fees below the smallest fee are left out). One customer's fees in one currency become one fee invoice, due on receipt, without tax, posted to Other income (4900) and never charged a fee itself. They are drafts to check and issue unless Issue fee invoices automatically is ticked; delete a draft or cancel an issued one to waive it. Preview this month shows what would be charged.",
       "The bell shows each alert to the people who can act on it, and it clears once that's done. Approvals: purchase requests and orders, vendor payments over the limit, leave and attendance requests, exit requests, payroll runs, and sales orders on credit hold (go to whoever can release them). Stock: low and out of stock, and batches with stock left 30 and 7 days before they expire and once expired. Invoices: overdue invoices, e-invoices rejected by ZATCA or the UAE network, and till sales whose invoice couldn't be made. Reminders: CRM calls, meetings and tasks 30 minutes before they're due and again once overdue (to the person assigned), leads and open deals with no follow-up for the days set in CRM Settings and deals past their expected close date (to the owner), post-dated cheques the day before their date, letters of credit before their expiry and latest shipment dates, employee documents before they expire, and compensatory off a week before it lapses (to the employee). Deliveries: returned or failed, and still not delivered after their delivery day. System: online store orders that need attention, store syncs that fail, and API keys 14 and 3 days before they expire.",
       "WhatsApp: an optional Arabic template goes to people who use MyTrade in Arabic (their own language on My preferences, else the company's). An optional document template (a Document header and two body variables: the customer's name and what is sent) lets invoices, quotations and statements go to customers as PDFs.",
     ],

@@ -597,6 +597,51 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { route: "/purchaseInvoices", label: "Purchase Invoices" },
     ],
   },
+  {
+    id: "bank-guarantees",
+    route: "/bank-guarantees",
+    module: "Invoice",
+    title: "Bank Guarantees",
+    summary: "Bonds your bank gives for the company (performance, bid, advance payment...): the margin it holds from your account, its charges, and when each one can still be claimed.",
+    who: [
+      { role: "Finance Manager", can: "Everything, including marking a guarantee issued, extending, releasing it and recording a claim." },
+      { role: "Finance Executive", can: "Prepare and change draft guarantees." },
+    ],
+    tasks: [
+      {
+        title: "Prepare it",
+        steps: [
+          "Click New guarantee: choose the type, the beneficiary and the contract or tender it secures.",
+          "Choose the bank account (the margin and charges leave it), the currency, amount, Margin %, issue and expiry dates, and Claims until if the beneficiary can claim after the expiry. Save draft.",
+        ],
+      },
+      { title: "The bank issued it", who: "Finance Manager", steps: ["Click Issue, enter the bank's reference and its charges: the margin moves to Bank guarantee margin (1570), the charges to bank charges."] },
+      { title: "Extend it", who: "Finance Manager", steps: ["Click Extend: the new expiry, a new amount if it changes (the margin follows it) and the bank's charges."] },
+      {
+        title: "End it",
+        who: "Finance Manager",
+        steps: [
+          "Returned by the beneficiary, or the claim period is over: click Release; the margin comes back to the account.",
+          "Called by the beneficiary: click Claim, with the amount and why; it is a cost (5630), taken from the margin first and the rest from the account.",
+        ],
+      },
+    ],
+    statuses: [
+      { name: "Draft", meaning: "Prepared; can be edited or deleted." },
+      { name: "Issued", meaning: "Given by the bank; the margin is held." },
+      { name: "Released", meaning: "Ended without a claim; the margin came back." },
+      { name: "Claimed", meaning: "The beneficiary called it." },
+    ],
+    rules: [
+      "The bell reminds finance 30, 7 and 0 days before the last claim day; extending, releasing or a claim clears it.",
+      "A guarantee in another currency is put in the company's currency at the rate of its issue day, for every later step.",
+      "A claim can't be more than the guarantee, nor after its last claim day.",
+    ],
+    related: [
+      { route: "/lettersOfCredit", label: "Letters of Credit" },
+      { route: "/journalEntries", label: "Journal Entries" },
+    ],
+  },
 
   /* ================= Accounting ================= */
   {

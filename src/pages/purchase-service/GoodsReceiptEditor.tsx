@@ -68,9 +68,9 @@ const loadProductList = () => {
   productListCache ??= axios
     .get(PRODUCTS_API)
     .then((response) => (Array.isArray(response.data) ? response.data : response.data?.content || response.data?.data || []) as PurchaseRecord[])
-    .catch(() => {
+    .catch((error) => {
       productListCache = null; // try again next time
-      return [] as PurchaseRecord[];
+      throw error;
     });
   return productListCache;
 };
@@ -520,21 +520,30 @@ export default function GoodsReceiptEditor({
   const [scanProducts, setScanProducts] = useState<ScanProduct[]>([]);
   const [scanCode, setScanCode] = useState("");
   useEffect(() => {
-    loadProductList().then((list) => setScanProducts(list as unknown as ScanProduct[]));
+    // Not read: scanning says so, and the lines still work as they did
+    loadProductList().then((list) => setScanProducts(list as unknown as ScanProduct[])).catch(() => setScanProducts([]));
   }, []);
   const receiveScan = (raw: string) => {
     const code = raw.trim();
     if (!code) return;
+    if (scanProducts.length === 0) return ToasterService.error(t("The products couldn't be loaded, so barcodes can't be read. Reload the page."));
     const found = matchScan(scanProducts, code);
     if (!found) return ToasterService.error(t("No product with the barcode or code {code}", { code }));
-    const index = items.findIndex((item) => String(item.productId ?? "") === String(found.product.id)
+    // The order may have the product on several lines (pieces and cartons): the one in the unit scanned first, then any
+    // line that can take it
+    const candidates = items.map((item, at) => ({ item, at })).filter(({ item }) => String(item.productId ?? "") === String(found.product.id)
       || (!!item.productCode && item.productCode === found.product.productCode));
+    const step = (item: GrnItem) => found.factor / (Number(item.unitFactor) || 1);
+    const takes = (item: GrnItem) => Number.isInteger(step(item)) && num(item.receivedQuantity) + step(item) <= (maxFor(item, isEditing) ?? Number.MAX_SAFE_INTEGER);
+    const index = (candidates.find(({ item }) => step(item) === 1 && takes(item)) ?? candidates.find(({ item }) => takes(item)) ?? candidates[0])?.at ?? -1;
     if (index < 0) return ToasterService.error(t("{name} isn't on this purchase order", { name: found.product.productName ?? code }));
     const item = items[index];
     const lineFactor = Number(item.unitFactor) || 1;
     const increment = found.factor / lineFactor;
     if (!Number.isInteger(increment)) {
-      return ToasterService.error(t("{name} is received in packs of {n} on this line: scan the pack's barcode", { name: item.productName ?? code, n: lineFactor }));
+      return ToasterService.error(lineFactor > 1
+        ? t("{name} is received in packs of {n} on this line: scan the pack's barcode", { name: item.productName ?? code, n: lineFactor })
+        : t("{name}: what was scanned isn't a whole number of this line's unit; type the quantity instead", { name: item.productName ?? code }));
     }
     const received = num(item.receivedQuantity) + increment;
     const maximum = maxFor(item, isEditing);
@@ -544,7 +553,11 @@ export default function GoodsReceiptEditor({
     const accepted = item.acceptedQuantity === "" || num(item.acceptedQuantity) === num(item.receivedQuantity) ? received : num(item.acceptedQuantity);
     updateItem(index, { receivedQuantity: received, acceptedQuantity: accepted, rejectedQuantity: Math.max(0, received - accepted) });
   };
-  useBarcodeScanner(receiveScan, items.length > 0);
+  // A scan while the cursor is in a quantity box must not type the barcode into it: the lines go back as they were
+  useBarcodeScanner(receiveScan, items.length > 0, () => {
+    const saved = form.items;
+    return () => onChange("items", saved);
+  });
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     const error = validateItems(items, isEditing);

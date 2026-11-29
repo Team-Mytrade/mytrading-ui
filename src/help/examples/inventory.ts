@@ -61,7 +61,7 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
       { label: "On hand", value: "charger 14 · cable 50" },
       { label: "Differences", value: "charger −2 · cable −2" },
     ],
-    result: "Post differences books two physical-count adjustments dated the count day; the other items are left as they are.",
+    result: "Post differences books two physical-count adjustments dated that day; the other items are left as they are.",
   },
   "bins-putaway": {
     story: "Received laptops are put on a shelf so pickers can find them.",

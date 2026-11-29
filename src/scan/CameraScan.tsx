@@ -23,6 +23,9 @@ export const CameraScanButton: React.FC<{ onScan: (code: string) => void; classN
 
 const CameraScanDialog: React.FC<{ onScan: (code: string) => void; onClose: () => void }> = ({ onScan, onClose }) => {
   const video = useRef<HTMLVideoElement>(null);
+  // The page gives a new function on every draw; the camera must not restart each time
+  const scanned = useRef(onScan);
+  scanned.current = onScan;
   const [problem, setProblem] = useState<string | null>(cameraScanAvailable() ? null
     : t("This browser can't read barcodes with the camera here (it needs Chrome on Android, and the app opened over https). Use a barcode scanner or type the code."));
 
@@ -33,13 +36,20 @@ const CameraScanDialog: React.FC<{ onScan: (code: string) => void; onClose: () =
     let stream: MediaStream | null = null;
     let timer: number | undefined;
     let stopped = false;
-    const detector = new Detector({ formats: FORMATS });
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then((s) => {
+    // Only the kinds this device can read: asking for others may be refused
+    const formats = async () => {
+      const supported = await Detector.getSupportedFormats?.().catch(() => null);
+      return supported ? FORMATS.filter((format) => supported.includes(format)) : FORMATS;
+    };
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(async (s) => {
       if (stopped) {
         s.getTracks().forEach((track) => track.stop());
         return;
       }
       stream = s;
+      const readable = await formats();
+      if (stopped) return;
+      const detector = new Detector(readable.length ? { formats: readable } : undefined);
       if (video.current) {
         video.current.srcObject = s;
         void video.current.play();
@@ -52,7 +62,7 @@ const CameraScanDialog: React.FC<{ onScan: (code: string) => void; onClose: () =
         try {
           const found = await detector.detect(video.current);
           if (found.length > 0 && found[0].rawValue) {
-            onScan(found[0].rawValue);
+            scanned.current(found[0].rawValue);
             return;
           }
         } catch {
@@ -67,7 +77,7 @@ const CameraScanDialog: React.FC<{ onScan: (code: string) => void; onClose: () =
       if (timer) window.clearTimeout(timer);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [onScan, problem]);
+  }, [problem]);
 
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">

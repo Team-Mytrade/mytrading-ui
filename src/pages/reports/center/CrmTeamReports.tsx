@@ -295,6 +295,102 @@ export const CrmByOwner: React.FC = () => {
   );
 };
 
+/* ================= By territory (8.4.10) ================= */
+
+type TerritoryResult = Omit<OwnerRow, "owner" | "ownerName"> & { territoryId: number | null; name: string | null };
+const territoryLabel = (name?: string | null) => name || t("No territory");
+
+export const CrmByTerritory: React.FC = () => {
+  const { period, setPeriod, report, loading } = useReport<{ currency: string | null; rows: TerritoryResult[]; totals: TerritoryResult; missingRates?: string[] }>(
+    "by-territory",
+    "this-quarter",
+    false,
+    "Failed to load the results by territory"
+  );
+  const cur = report?.currency;
+  const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.territoryId ?? UNASSIGNED })), [report]);
+  type Row = Omit<(typeof rows)[number], "id"> & { id: number | string };
+  const chart = rows.filter((r) => num(r.wonValue) > 0).slice(0, 10).map((r) => ({ key: String(r.id), label: territoryLabel(r.name), value: num(r.wonValue), display: `${money(r.wonValue, cur)} · ${count(r.dealsWon, "deal", "deals")}` }));
+  const columns: ColumnDef<Row>[] = [
+    { key: "name", label: "Territory", sortable: true, render: (r) => <span className={`text-sm ${r.territoryId ? "font-semibold text-slate-900" : "italic text-slate-500"}`}>{territoryLabel(r.name)}</span> },
+    { key: "leads", label: "Leads", ...right, render: (r) => <span className="text-sm">{r.leads}</span> },
+    {
+      key: "conversionPercent",
+      label: "Conversion",
+      ...right,
+      sortValueGetter: (r) => num(r.conversionPercent ?? -1),
+      render: (r) => (
+        <span className="text-sm">
+          {pct(r.conversionPercent)}
+          <span className="block text-xs text-slate-500">{count(r.convertedLeads, "converted", "converted")}</span>
+        </span>
+      ),
+    },
+    { key: "dealsWon", label: "Deals won", ...right, render: (r) => <span className="text-sm">{r.dealsWon}</span> },
+    { key: "wonValue", label: "Won value", ...right, sortValueGetter: (r) => num(r.wonValue), render: (r) => <span className="text-sm font-semibold text-green-700">{money(r.wonValue, cur)}</span> },
+    {
+      key: "winRatePercent",
+      label: "Win rate",
+      ...right,
+      sortValueGetter: (r) => num(r.winRatePercent ?? -1),
+      render: (r) => (
+        <span className="text-sm">
+          {pct(r.winRatePercent)}
+          <span className="block text-xs text-slate-500">{count(r.dealsLost, "lost", "lost")}</span>
+        </span>
+      ),
+    },
+    {
+      key: "weightedValue",
+      label: "Open pipeline",
+      ...right,
+      sortValueGetter: (r) => num(r.openValue),
+      render: (r) => (
+        <span className="text-sm">
+          {money(r.openValue, cur)}
+          <span className="block text-xs text-slate-500">{`${t("Weighted")} ${money(r.weightedValue, cur)}`}</span>
+        </span>
+      ),
+    },
+  ];
+  const exportColumns: ReportColumn<Row>[] = [
+    { label: "Territory", value: (r) => (r.id === "totals" ? t("Total") : territoryLabel(r.name)) },
+    { label: "Leads", value: (r) => r.leads, format: "number" },
+    { label: "Converted", value: (r) => r.convertedLeads, format: "number" },
+    { label: "Conversion", value: (r) => (r.conversionPercent == null ? "" : num(r.conversionPercent)), format: "percent" },
+    { label: "Deals won", value: (r) => r.dealsWon, format: "number" },
+    { label: "Won value", value: (r) => num(r.wonValue), format: "money" },
+    { label: "Deals lost", value: (r) => r.dealsLost, format: "number" },
+    { label: "Win rate", value: (r) => (r.winRatePercent == null ? "" : num(r.winRatePercent)), format: "percent" },
+    { label: "Open deals", value: (r) => r.openDeals, format: "number" },
+    { label: "Open value", value: (r) => num(r.openValue), format: "money" },
+    { label: "Weighted", value: (r) => num(r.weightedValue), format: "money" },
+  ];
+  const totals: Row | undefined = report ? { ...report.totals, id: "totals" } : undefined;
+
+  return (
+    <>
+      <PageMeta title={t("Results by Territory")} description="Leads, conversion and deals won by territory" />
+      <PageBreadcrumb pageTitle="Results by Territory" />
+      <div className="w-full max-w-none space-y-4 py-4">
+        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Results by Territory", period, columns: exportColumns, rows: rows as Row[], totals }} />}>
+          <PeriodPicker value={period} onChange={setPeriod} allowAll />
+        </FilterBar>
+        <ReportWarnings missingRates={report?.missingRates} />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <TotalCard label="Won value" tone="green" value={money(report?.totals.wonValue, cur)} hint={count(report?.totals.dealsWon, "deal", "deals")} />
+          <TotalCard label="Win rate" value={pct(report?.totals.winRatePercent)} hint={t("Won out of won and lost")} />
+          <TotalCard label="Conversion" value={pct(report?.totals.conversionPercent)} hint={count(report?.totals.leads, "lead added", "leads added")} />
+          <TotalCard label="Open pipeline" tone="cyan" value={money(report?.totals.openValue, cur)} hint={`${t("Weighted")} ${money(report?.totals.weightedValue, cur)}`} />
+        </div>
+        <BarList title="Won value by territory" rows={chart} empty={loading ? "Loading…" : "No deals won in this period"} />
+        <Note text="Each lead and deal counts in the territory it falls in now (CRM → Territories). Only the leads and deals you can see count." />
+        <ReusableTable data={rows as Row[]} columns={columns} pageSize={25} loading={loading} searchable searchFields={["name"]} searchPlaceholder={t("Search territories")} emptyState={<Empty />} />
+      </div>
+    </>
+  );
+};
+
 /* ================= By lead source ================= */
 
 interface SourceRow {

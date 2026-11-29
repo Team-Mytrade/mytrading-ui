@@ -5,8 +5,9 @@ import { Dropdown } from "../ui/dropdown/Dropdown";
 import { Link } from "react-router";
 import { AuthContext } from "../../context/AuthContext";
 import placeholderImage from "../../images/img-placeholder.png";
-import { SlidersHorizontal } from "lucide-react";
+import { MonitorDown, SlidersHorizontal } from "lucide-react";
 import { t } from "../../i18n/i18n";
+import { installApp, usePwa } from "../../pwa/pwa";
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,6 +17,7 @@ export default function UserDropdown() {
   const { user, logout, profileImage: sharedProfileImage, hasProfileImage } = useContext(AuthContext);
   const profileImage = hasProfileImage ? sharedProfileImage : placeholderImage;
   const statusRef = useRef<HTMLDivElement>(null);
+  const { canInstall } = usePwa();
 
   const getStatusIndicator = (status: string) => {
     switch (status) {
@@ -300,6 +302,18 @@ export default function UserDropdown() {
                 {t("My preferences")}
               </DropdownItem>
             </li>
+            {/* Only while the browser offers it: not on plain http, not once installed */}
+            {canInstall && (
+              <li>
+                <DropdownItem
+                  onItemClick={() => { closeDropdown(); void installApp(); }}
+                  className="flex w-full items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg text-theme-sm hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
+                >
+                  <MonitorDown className="h-6 w-6 text-gray-500 dark:text-gray-400" />
+                  {t("Install the app")}
+                </DropdownItem>
+              </li>
+            )}
             <li>
               <DropdownItem
                 onItemClick={closeDropdown}

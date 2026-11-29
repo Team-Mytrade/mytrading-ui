@@ -1,5 +1,7 @@
-import { ROUTER_BASENAME } from "./utils/appPath";
+import { ROUTER_BASE } from "./utils/appPath";
 import { lazy, Suspense } from "react";
+import PageLoadBoundary from "./pwa/PageLoadBoundary";
+import PwaNotices from "./pwa/PwaNotices";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import PageLoading from "./components/common/PageLoading";
 import SessionDraftRestorer from "./components/common/SessionDraftRestorer";
@@ -47,6 +49,9 @@ const InventoryReservation = lazy(() => import("./pages/Inventory/inventory-rese
 const InventoryReport = lazy(() => import("./pages/reports/inventory-report"));
 const StockAdjustment = lazy(() => import("./pages/Inventory/stock-adjustment"));
 const StockCount = lazy(() => import("./pages/Inventory/StockCount"));
+const ReceiveGoods = lazy(() => import("./pages/purchase-service/receive/ReceiveGoods"));
+const RepMode = lazy(() => import("./pages/Sales/rep/RepMode"));
+const Approvals = lazy(() => import("./pages/Approvals/Approvals"));
 const PurchaseRequisitions = lazy(() => import("./pages/purchase-service/PurchaseRequisitions"));
 const RequisitionLineItems = lazy(() => import("./pages/Purchase/RequisitionLineItems"));
 const PurchaseOrders = lazy(() => import("./pages/purchase-service/PurchaseOrders"));
@@ -220,6 +225,7 @@ const BankAccounts = lazy(() => import("./pages/Invoice/BankAccounts"));
 const OnlinePayments = lazy(() => import("./pages/Invoice/OnlinePayments"));
 const Cheques = lazy(() => import("./pages/Invoice/Cheques"));
 const LettersOfCredit = lazy(() => import("./pages/Invoice/LettersOfCredit"));
+const BankGuarantees = lazy(() => import("./pages/Invoice/BankGuarantees"));
 const ExportEvidence = lazy(() => import("./pages/Invoice/ExportEvidence"));
 const BinsPutaway = lazy(() => import("./pages/Inventory/BinsPutaway"));
 const PickPack = lazy(() => import("./pages/Inventory/PickPack"));
@@ -264,6 +270,8 @@ const TdsRegisterReport = lazy(() => import("./pages/reports/center/TdsRegister"
 const LeaveBalancesReport = lazy(() => import("./pages/reports/center/LeaveBalances"));
 const StockAgingReport = lazy(() => import("./pages/reports/center/StockAging"));
 const NearExpiryReport = lazy(() => import("./pages/reports/center/NearExpiry"));
+const StockLossReport = lazy(() => import("./pages/reports/center/StockLoss"));
+const TillReport = lazy(() => import("./pages/reports/center/TillReport"));
 const AbcAnalysisReport = lazy(() => import("./pages/reports/center/AbcAnalysis"));
 const CrmForecastReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmForecast })));
 const CrmByOwnerReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByOwner })));
@@ -271,12 +279,16 @@ const CrmBySourceReport = lazy(() => import("./pages/reports/center/CrmTeamRepor
 const CrmWinLossReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmWinLoss })));
 const CrmActivityReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmActivity })));
 const CrmExpiringDocuments = lazy(() => import("./pages/reports/center/CrmDocumentsReport"));
+const CrmByTerritoryReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTerritory })));
+const CrmTerritoriesPage = lazy(() => import("./pages/CRM/Territories"));
+const CrmAssignmentPage = lazy(() => import("./pages/CRM/LeadAssignment"));
 const Reports = lazy(() => import("./pages/CRM/Reports"));
 export default function AppRouter() {
   return (
-    <BrowserRouter basename={ROUTER_BASENAME}>
+    <BrowserRouter basename={ROUTER_BASE}>
       <ScrollToTop />
       <SessionDraftRestorer />
+      <PageLoadBoundary>
       <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/auth" element={<AuthLayout children={undefined} />}>
@@ -292,9 +304,11 @@ export default function AppRouter() {
         {/* Customers' own window: no sidebar, nothing of the staff application */}
         <Route path="/portal" element={<CustomerPortal />} />
 
-        {/* Driver's phone: full screen, no sidebar */}
+        {/* Driver's, sales rep's and storekeeper's phone: full screen, no sidebar */}
         <Route element={<DriverLayout />}>
           <Route path="/driver" element={<DriverMode />} />
+          <Route path="/sales-rep" element={<RepMode />} />
+          <Route path="/purchase-service/receive" element={<ReceiveGoods />} />
         </Route>
 
         <Route element={<AppLayout />}>
@@ -316,6 +330,8 @@ export default function AppRouter() {
           <Route path="/customers/edit/:id" element={<CustomerFormPage />} />
           <Route path="/crm-reports" element={<Reports />} />
           <Route path="/crm-settings" element={<CrmSettingsPage />} />
+          <Route path="/crm-territories" element={<CrmTerritoriesPage />} />
+          <Route path="/crm-assignment" element={<CrmAssignmentPage />} />
 
           <Route path="/role_config" element={<UsersPage />} />
           <Route path="/role_config/*" element={<Navigate to="/role_config" replace />} />
@@ -367,6 +383,7 @@ export default function AppRouter() {
           <Route path="/stock-level" element={<StockLevel />} />
           <Route path="/stock-adjustment" element={<StockAdjustment />} />
           <Route path="/stock-count" element={<StockCount />} />
+          <Route path="/approvals" element={<Approvals />} />
           <Route path="/serial-number" element={<SerialNumber />} />
           <Route path="/quality-inspection" element={<QualityInspection />} />
           <Route path="/inventory-reservation" element={<InventoryReservation />} />
@@ -432,6 +449,7 @@ export default function AppRouter() {
           <Route path="/onlinePayments" element={<OnlinePayments />} />
           <Route path="/cheques" element={<Cheques />} />
           <Route path="/lettersOfCredit" element={<LettersOfCredit />} />
+          <Route path="/bank-guarantees" element={<BankGuarantees />} />
           <Route path="/exportEvidence" element={<ExportEvidence />} />
           <Route path="/recurringInvoices" element={<RecurringInvoices />} />
           <Route path="/salesCommission" element={<SalesCommission />} />
@@ -478,6 +496,7 @@ export default function AppRouter() {
           <Route path="/reports/win-loss" element={<CrmWinLossReport />} />
           <Route path="/reports/crm-activity" element={<CrmActivityReport />} />
           <Route path="/reports/crm-documents" element={<CrmExpiringDocuments />} />
+          <Route path="/reports/crm-territories" element={<CrmByTerritoryReport />} />
           <Route path="/reports/day-book" element={<DayBookReport />} />
           <Route path="/reports/cash-bank-book" element={<CashBankBookReport />} />
           <Route path="/reports/receipts-payments" element={<ReceiptsPaymentsReport />} />
@@ -490,6 +509,8 @@ export default function AppRouter() {
           <Route path="/reports/leave-balances" element={<LeaveBalancesReport />} />
           <Route path="/reports/stock-aging" element={<StockAgingReport />} />
           <Route path="/reports/near-expiry" element={<NearExpiryReport />} />
+          <Route path="/reports/stock-loss" element={<StockLossReport />} />
+          <Route path="/reports/till-report" element={<TillReport />} />
           <Route path="/reports/abc-analysis" element={<AbcAnalysisReport />} />
 
           <Route path="/deliveryOrder" element={<DeliveryOrderPage />} />
@@ -661,6 +682,8 @@ export default function AppRouter() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
+      </PageLoadBoundary>
+      <PwaNotices />
     </BrowserRouter>
   );
 }

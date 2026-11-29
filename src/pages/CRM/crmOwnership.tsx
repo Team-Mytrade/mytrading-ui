@@ -31,6 +31,8 @@ export interface CrmSettings {
   activityTargets?: Record<string, number>;
   // 8.4.3: days before a document expires that its people are reminded (largest first; empty = never)
   documentAlertDays?: number[];
+  // 8.4.10: reps also see their territories' records when people see only their own
+  territoryVisibility?: boolean;
 }
 
 const DEFAULTS: CrmSettings = {
@@ -144,7 +146,9 @@ export const MineAllToggle = ({
 export const OwnRecordsNote = ({ settings }: { settings: CrmSettings }) =>
   settings.seesAll ? null : (
     <div className="mx-3 mb-4 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-2.5 text-sm text-cyan-900 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-100">
-      {t("You see the leads and deals you own and the unassigned ones. A CRM admin can change this in CRM → CRM Settings.")}
+      {t(settings.territoryVisibility
+        ? "You see the leads and deals you own, those of the territories you work and the unassigned ones. A CRM admin can change this in CRM → CRM Settings and Territories."
+        : "You see the leads and deals you own and the unassigned ones. A CRM admin can change this in CRM → CRM Settings.")}
     </div>
   );
 

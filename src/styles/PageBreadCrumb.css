@@ -129,10 +129,12 @@
   .page-breadcrumb__content {
     align-items: stretch;
     flex-direction: column;
+    /* A long page name must not widen the row: it pushed the actions off the side */
+    flex-wrap: nowrap;
     gap: 8px;
   }
   .page-breadcrumb__trail-wrap { flex: 0 0 auto; min-width: 0; }
-  .page-breadcrumb__actions { width: 100%; }
+  .page-breadcrumb__actions { width: 100%; margin-inline-start: 0; flex-wrap: wrap; }
   .page-breadcrumb__actions > button { width: 100%; justify-content: center; }
   .page-breadcrumb__trail ol {
     font-size: 13px;

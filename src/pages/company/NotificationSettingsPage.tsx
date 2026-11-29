@@ -1,6 +1,9 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Mail, RotateCcw, Save, Send } from "lucide-react";
 import AlertChannels from "./AlertChannels";
+import DunningStages from "./DunningStages";
+import StatementRuns from "./StatementRuns";
+import LateFees from "./LateFees";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
@@ -229,6 +232,10 @@ export default function NotificationSettingsPage() {
               </div>
             </section>
           </form>
+          {/* FIN-4: overdue reminder stages, saved on their own (Finance owns them) */}
+          <DunningStages editable={editable} />
+          <StatementRuns editable={editable} />
+          <LateFees editable={editable} />
           </>
         )}
 

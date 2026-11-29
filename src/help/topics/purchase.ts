@@ -302,6 +302,45 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
     flows: ["procure-to-pay"],
   },
   {
+    id: "receive-goods",
+    route: "/purchase-service/receive",
+    module: "Purchase",
+    title: "Receive Goods",
+    summary: "For the storekeeper's phone: receive purchase orders by scanning, also where there's no connection. Receipts made offline are sent when it's back.",
+    who: [{ role: "Purchase Manager, Purchase Executive", can: "Receive goods: needs the Purchase create right and Goods Receipts' page access." }],
+    tasks: [
+      {
+        title: "Receive an order",
+        steps: [
+          "Choose the order and the warehouse the goods came into.",
+          "Scan what came with the camera or a scanner, or type quantities. A carton's own barcode adds a carton; on a line ordered in pieces it adds its pieces.",
+          "Enter what you rejected, and the batch, expiry date or serial numbers the product asks for.",
+          "Tap Save receipt: it's sent at once, and the goods are in stock.",
+        ],
+      },
+      {
+        title: "Receive without a connection",
+        steps: [
+          "While connected, tap Get ready for offline: the open orders, products and warehouses are downloaded to this device.",
+          "Receive as usual. Each receipt waits under Not sent yet and is sent by itself when the connection is back.",
+          "One that's refused (the goods were received by someone else meanwhile, say) shows why: Change it, Send again or Discard it.",
+        ],
+      },
+    ],
+    rules: [
+      "A receipt is never saved twice, also when its answer was lost and it's sent again.",
+      "What this device has received and not sent yet counts: the same goods can't be received on it twice.",
+      "The receipt is dated the day it was made on the phone.",
+      "The download holds no prices. It's kept for 7 days and deleted when you sign out; receipts not sent yet stay on the device, for you only.",
+      "For goods on an inbound shipment, use Inbound Shipments.",
+    ],
+    related: [
+      { route: "/purchase-service/goods-receipt-notes", label: "Goods Receipts (GRN)" },
+      { route: "/purchase-service/shipments", label: "Inbound Shipments" },
+      { route: "/stock-count", label: "Stock Count" },
+    ],
+  },
+  {
     id: "purchase-returns",
     route: "/purchase-service/returns",
     module: "Purchase",

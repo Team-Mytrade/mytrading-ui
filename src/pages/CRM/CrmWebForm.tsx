@@ -166,6 +166,11 @@ export default function CrmWebForm() {
             ))}
           </select>
         </label>
+        {owner === "" && (
+          <p className="order-last w-full text-xs text-gray-500 dark:text-gray-400">
+            {t("If CRM → Lead Assignment has rules, an unassigned lead goes to someone by them.")}
+          </p>
+        )}
         {!setup.enabled ? (
           <button type="button" disabled={busy} onClick={() => save()}
             className="h-9 rounded-lg bg-cyan-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-cyan-700 disabled:opacity-50">

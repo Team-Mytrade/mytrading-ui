@@ -135,6 +135,8 @@ type NavItem = {
   path?: string;
   subItems?: SubItem[];
   superAdminOnly?: boolean;
+  // "A|B": any one of the permissions
+  permission?: string;
 };
 
 /** The menu a user may see; the header search uses the same filter so it never offers a hidden page. */
@@ -146,7 +148,7 @@ export const filterNavItems = (items: NavItem[], access: AccessInfo, region: Pay
 
   return items.flatMap((nav) => {
     if (nav.superAdminOnly && !access.superAdmin) return [];
-    if (!nav.subItems) return visible(nav.path) ? [nav] : [];
+    if (!nav.subItems) return visible(nav.path, nav.permission) ? [nav] : [];
 
     const subItems = nav.subItems.flatMap((sub) => {
       if (sub.regions && !sub.regions.includes(region)) return [];
@@ -178,6 +180,13 @@ export const navItems: NavItem[] = [
     name: "Ask MyTrade",
     path: "/ask",
   },
+  {
+    // Everything waiting for this person's decision (9.1.3 step 3)
+    icon: <ClipboardCheck className="w-5 h-5" />,
+    name: "Approvals",
+    path: "/approvals",
+    permission: "SALES:APPROVE|PURCHASE:APPROVE|INVOICE:APPROVE|ATTENDANCE:APPROVE",
+  },
 
   {
     icon: <Database className="w-5 h-5" />,
@@ -208,6 +217,8 @@ export const navItems: NavItem[] = [
       { name: "Key Contacts", path: "/contactPerson", icon: Contact, section: "Customers" },
       { name: "Segments", path: "/customer-segment", icon: PieChart, section: "Customers" },
       { name: "CRM Reports", path: "/crm-reports", icon: BarChart3, section: "Insights" },
+      { name: "Territories", path: "/crm-territories", icon: MapPin, section: "Set-up" },
+      { name: "Lead Assignment", path: "/crm-assignment", icon: UserCheck, section: "Set-up" },
       { name: "CRM Settings", path: "/crm-settings", icon: SlidersHorizontal, section: "Set-up" },
     ],
   },
@@ -220,6 +231,7 @@ export const navItems: NavItem[] = [
       { name: "Quotations", path: "/quotations", icon: FileText, section: "Selling" },
       { name: "Sales Orders", path: "/sales-orders", icon: ShoppingCart, section: "Selling" },
       { name: "Point of Sale", path: "/sales-pos", icon: Store, section: "Selling" },
+      { name: "Rep Mode", path: "/sales-rep", permission: "SALES:CREATE|INVOICE:CREATE", icon: Smartphone, section: "Selling" },
       { name: "Online Stores", path: "/sales-online-stores", icon: ShoppingBag, section: "Selling" },
       { name: "Price Lists", path: "/sales-price-lists", icon: Tags, section: "Selling" },
       { name: "Credit Limit", path: "/credit-limit", icon: Wallet, section: "Selling" },
@@ -245,6 +257,7 @@ export const navItems: NavItem[] = [
       { name: "Inbound Shipments", path: "/purchase-service/shipments", icon: Container, section: "Receiving" },
       { name: "Customs", path: "/purchase-service/customs", icon: Stamp, section: "Receiving" },
       { name: "Goods Receipts (GRN)", path: "/purchase-service/goods-receipt-notes", icon: PackageCheck, section: "Receiving" },
+      { name: "Receive Goods", path: "/purchase-service/receive", permission: "PURCHASE:CREATE", icon: Smartphone, section: "Receiving" },
       { name: "Purchase Returns", path: "/purchase-service/returns", icon: Undo2, section: "Receiving" },
       { name: "Landed Costs", path: "/purchase-service/landed-costs", icon: Ship, section: "Receiving" },
       { name: "Approval Limits", path: "/purchase-service/approval-limits", icon: ShieldCheck, section: "Set-up" },
@@ -311,6 +324,7 @@ export const navItems: NavItem[] = [
       { name: "Online Payments", path: "/onlinePayments", icon: CreditCard, section: "Banking" },
       { name: "Cash Flow Forecast", path: "/cashFlowForecast", icon: TrendingUp, section: "Banking" },
       { name: "Letters of Credit", path: "/lettersOfCredit", icon: ScrollText, section: "Banking" },
+        { name: "Bank Guarantees", path: "/bank-guarantees", icon: ScrollText, section: "Banking" },
       { name: "Journal Entries", path: "/journalEntries", icon: BookOpen, section: "Accounting" },
       { name: "General Ledger", path: "/generalLedger", icon: BookMarked, section: "Accounting" },
       { name: "Financial Statements", path: "/financialStatements", icon: FileSpreadsheet, section: "Accounting" },

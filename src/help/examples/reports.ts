@@ -63,6 +63,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Most returns are speakers; quality is raised with the vendor.",
   },
+  "till-report": {
+    story: "The store manager reviews November at the two Deira tills.",
+    data: [
+      { label: "Front counter T1", value: "1,284 sales · AED 96,420 · margin 23.6 %" },
+      { label: "Cashier Rahul", value: "4 shifts short, AED 87.50 in all" },
+      { label: "Price overrides", value: "11, all approved by the supervisor Sara" },
+    ],
+    result: "Rahul's shortages are discussed and his cash is counted mid-shift for a week.",
+  },
   "gross-margin": {
     story: "Finance checks the margin on November's sales.",
     data: [
@@ -129,6 +138,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
       { label: "Ravi Menon", value: "22 leads · 18% converted · 2 won · AED 54,000 · win rate 29%" },
     ],
     result: "Ravi gets help qualifying leads before turning them into deals.",
+  },
+  "crm-territory-results": {
+    story: "How the territories did this quarter.",
+    data: [
+      { label: "Dubai", value: "31 leads · 35% converted · 6 won · AED 214,000" },
+      { label: "Northern Emirates", value: "9 leads · 22% converted · 1 won · AED 26,000" },
+      { label: "No territory", value: "7 leads from Oman" },
+    ],
+    result: "Oman gets a territory of its own.",
   },
   "lead-sources": {
     story: "Which sources brought business this year.",
@@ -271,6 +289,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
       { label: "Expired stock", value: "AED 1,260" },
     ],
     result: "The gloves go to the next hospital order first; the expired batch is written off.",
+  },
+  "stock-loss": {
+    story: "The owner asks why stock keeps going missing at the Deira store.",
+    data: [
+      { label: "Stock lost in November", value: "AED 3,480 (damaged AED 1,950, count difference AED 1,130)" },
+      { label: "Stock found", value: "AED 410" },
+      { label: "Most lost by", value: "Deira store · night shift counts" },
+    ],
+    result: "Damaged cartons point to the racking; the count differences go back to the store manager.",
   },
   "stock-aging": {
     story: "How long stock has been sitting.",

@@ -74,6 +74,16 @@ export const PURCHASE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "48 phones go into stock at once; the PO stays open for the last 2.",
   },
+  "receive-goods": {
+    story: "A truck arrives at the Jebel Ali store, where the phone has no signal. Ravi, the storekeeper, got ready that morning.",
+    data: [
+      { label: "Order", value: "PO-2026-0041 · Logitech Middle East" },
+      { label: "Scanned", value: "MX Master 3S Mouse × 4 cartons of 20" },
+      { label: "Rejected", value: "1 carton (wet)" },
+      { label: "Not sent yet", value: "1 receipt" },
+    ],
+    result: "Back in the office the receipt sends itself: 60 mice are in stock and 1 carton is still to come on the order.",
+  },
   "purchase-returns": {
     story: "Two of the phones arrive with cracked screens.",
     data: [

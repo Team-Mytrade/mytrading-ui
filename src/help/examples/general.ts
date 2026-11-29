@@ -12,6 +12,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "He clicks the credit-hold line and lands on the two sales orders waiting for him.",
   },
+  approvals: {
+    story: "Ahmed Al Mansoori, the sales manager, is between two customer visits and looks at his phone.",
+    data: [
+      { label: "Sales orders on credit hold", value: "SO-2026-0124 · Emirates IT Mart · AED 25,000 (3,839.50 over)" },
+      { label: "Quotation prices", value: "Q-2026-0088 · Al Noor Electronics · below the margin floor" },
+      { label: "Reason given", value: "Cheque for the old invoice received today" },
+    ],
+    result: "He releases the hold from the phone; the office can confirm the order at once, with his reason on it.",
+  },
   "ask-mytrade": {
     story: "Fatima Khan from finance types a question instead of building a report.",
     data: [
