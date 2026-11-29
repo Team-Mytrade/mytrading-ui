@@ -68,5 +68,6 @@ export const pricingApi = {
   deleteCustomerPrice: (id: number) => axios.delete(`${BASE}/customer-prices/${id}`),
   /** Prices for a document's lines (customer price, else their list, else the catalogue); per the line's unit (COM-2). */
   prices: (customerId: number | null, currencyCode: string | null, date: string | null, lines: { productId: number; quantity: number; unitCode?: string | null }[]) =>
-    axios.post<LinePrice[]>(`${BASE}/pricing/prices`, { customerId, currencyCode, date, lines }).then((r) => r.data),
+    // It only asks, so no "Saved" toast (AuthContext's safety net)
+    axios.post<LinePrice[]>(`${BASE}/pricing/prices`, { customerId, currencyCode, date, lines }, { quiet: true } as object).then((r) => r.data),
 };

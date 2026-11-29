@@ -267,6 +267,51 @@ export const SALES_TOPICS: HelpTopic[] = [
     flows: ["order-to-cash"],
   },
   {
+    id: "sales-rep",
+    route: "/sales-rep",
+    module: "Sales",
+    title: "Rep Mode",
+    summary: "For sales people, on their phone at the customer's: find the customer, see what they owe, take an order or a payment.",
+    who: [
+      { role: "Sales people", can: "Take orders: needs the Sales create right and Sales Orders' page access." },
+      { role: "Those who collect", can: "Record payments: needs the Invoice view and create rights and Payment Receipts' page access." },
+    ],
+    tasks: [
+      {
+        title: "Take an order",
+        steps: [
+          "Choose the customer (My customers shows the ones whose sales person you are) and tap New order.",
+          "Scan items with the camera or a scanner, or type a barcode, code or name; set the quantities and units.",
+          "Check the total, the trade schemes it earns and any credit warning, add the customer's order number if they have one, and tap Send order.",
+        ],
+      },
+      {
+        title: "Collect a payment",
+        steps: [
+          "Open the customer and tap Collect payment; enter the amount and how it was paid (a cheque needs its number; one dated later is kept until it clears).",
+          "Untick invoices it isn't for: it pays the ticked ones, the oldest due first, and the rest is kept as the customer's credit.",
+          "Tap Record the payment; Tell the customer on WhatsApp opens a message with the receipt number to send.",
+        ],
+      },
+      {
+        title: "Send again after a lost connection",
+        steps: ["If no answer came back, the customer shows \"not answered yet\". Open the order or payment and tap Send again: it's never saved twice."],
+      },
+    ],
+    rules: [
+      "Prices are the customer's own, their price list's or the catalogue's, and can't be typed here. The order is a draft the office confirms; over the customer's credit it waits on credit hold.",
+      "An order not sent yet stays on the phone, for you only, until you send it.",
+      "The order is yours (your sales person record), else the customer's sales person's. Money goes to the company's default cash box or bank account for the method.",
+      "Blocked and inactive customers get no new orders; payments can still be taken.",
+      "Reading customers, prices and invoices needs a connection.",
+    ],
+    related: [
+      { route: "/sales-orders", label: "Sales Orders", why: "Where the office confirms them." },
+      { route: "/paymentReceipts", label: "Payment Receipts" },
+      { route: "/sales-persons", label: "Sales Persons", why: "Link your login to your sales person record." },
+    ],
+  },
+  {
     id: "sales-price-lists",
     route: "/sales-price-lists",
     module: "Sales",
@@ -318,6 +363,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "A rate typed on the line always stays.",
       "With no price lists, every customer gets the catalogue price.",
       "Trade schemes are put on quotations and sales orders entered by hand when they are saved: free goods as their own lines at no price (marked Free: scheme …), a slab discount on each covered line that has no discount typed. Saving again works them out again; a discount you type takes the line off the scheme. Several slab schemes on one line: the best one applies. Free goods aren't judged against the margin floor.",
+      "At the till the same schemes apply when the sale is made: free goods are added at the end of the sale at no price, and a slab discount goes on lines the cashier didn't discount; neither needs a supervisor. What the schemes gave in a period (orders, customers, free goods, discount given) is under What the schemes gave, below the schemes.",
       "A line in another unit (a CARTON of 24) takes the list's carton price at the cartons' quantity break; with no carton price, the base price at the break its 24 pieces reach × 24. A customer's own price is per base unit (× 24 for a carton).",
     ],
     related: [

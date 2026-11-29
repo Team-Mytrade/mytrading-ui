@@ -225,6 +225,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/onlinePayments", "INVOICE"],
   ["/cheques", "INVOICE"],
   ["/lettersOfCredit", "INVOICE"],
+  ["/bank-guarantees", "INVOICE"],
   ["/exportEvidence", "INVOICE"],
   ["/recurringInvoices", "INVOICE"],
   ["/salesCommission", "INVOICE"],
@@ -344,6 +345,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/dispatched-not-invoiced", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/quotation-conversion", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/returns-refunds", "SALES:VIEW|INVOICE:VIEW"],
+  ["/reports/till-report", "SALES:APPROVE"],
   // Shows what goods cost: finance only
   ["/reports/gross-margin", "INVOICE:VIEW"],
   // Purchase reports (8.2.1.4): purchasing and finance
@@ -359,6 +361,9 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/win-loss", "CRM:VIEW"],
   ["/reports/crm-activity", "CRM:VIEW"],
   ["/reports/crm-documents", "CRM:VIEW"],
+  ["/reports/crm-territories", "CRM:VIEW"],
+  // Who new leads go to (8.4.9): CRM admins, reading too
+  ["/crm-assignment", "CRM:ADMIN"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],
@@ -377,6 +382,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/leave-balances", "ATTENDANCE:APPROVE"],
   ["/reports/stock-aging", "INVENTORY:VIEW"],
   ["/reports/near-expiry", "INVENTORY:VIEW"],
+  ["/reports/stock-loss", "INVENTORY:VIEW"],
   ["/reports/abc-analysis", "INVENTORY:VIEW"],
   // Everyone's employee records and the department list: HR and approvers (common-service shows Staff only their own)
   ["/employeeRecords", "HRM:APPROVE|HRM:ADMIN|ATTENDANCE:APPROVE"],

@@ -42,6 +42,10 @@ import {
 } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
 import { CrmDocuments } from "./crmDocuments";
+import { CrmNotes } from "./crmNotes";
+import { BULK_MAX, CrmBulkBar } from "./crmBulk";
+import { territoryName, useTerritories } from "./crmTerritories";
+import { CrmRecordPopup } from "./crmRecordPopup";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMineOnly, useMyUsername } from "./crmOwnership";
 import { countries } from "../../company/regional";
@@ -66,6 +70,8 @@ interface Lead {
   // Who looks after the lead (a login's username); empty = unassigned
   owner: string;
   ownerName?: string | null;
+  // 8.4.10: the sales territory it falls in
+  territoryId?: number | null;
   // 8.3.2: who they are, where they came from and what they want
   companyName: string;
   jobTitle: string;
@@ -160,6 +166,7 @@ const normalizeLead = (
         : null,
     owner: text(lead.owner),
     ownerName: lead.ownerName ? String(lead.ownerName) : null,
+    territoryId: lead.territoryId == null ? null : Number(lead.territoryId),
     companyName: text(lead.companyName),
     jobTitle: text(lead.jobTitle),
     source: text(lead.source),
@@ -360,6 +367,10 @@ const Leads: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leads, location.search]);
+
+  const territories = useTerritories();
+  // Many at once (8.4.6): the rows ticked in the table
+  const [picked, setPicked] = useState<Set<number | string>>(new Set());
 
   /* ---------------- Derived ---------------- */
 
@@ -767,6 +778,18 @@ const Leads: React.FC = () => {
       sortable: true,
       render: (lead) => <span className="text-sm text-gray-600">{lead.source || "-"}</span>,
     },
+    // 8.4.10: shown once the company has territories
+    ...(territories.length > 0
+      ? [{
+          key: "territoryId",
+          label: "Territory",
+          sortable: true,
+          sortValueGetter: (row) => territoryName(territories, row.territoryId),
+          filterValueGetter: (row) => territoryName(territories, row.territoryId),
+          filterOptions: territories.map((x) => ({ label: x.name, value: x.name })),
+          render: (row) => <span className="text-sm text-gray-600 dark:text-gray-300">{territoryName(territories, row.territoryId) || "-"}</span>,
+        } as ColumnDef<Lead>]
+      : []),
     {
       key: "ownerName",
       label: "Owner",
@@ -925,12 +948,34 @@ const Leads: React.FC = () => {
             defaultSortKey="name"
             defaultSortOrder="asc"
             toolbar={<MineAllToggle mineOnly={mineOnly} onChange={setMineOnly} mineLabel="My leads" />}
+            selection={canUpdate || canDelete ? {
+              ids: picked,
+              onChange: setPicked,
+              max: BULK_MAX,
+              bar: (
+                <CrmBulkBar
+                  kind="lead"
+                  rows={filteredLeads.filter((l) => picked.has(l.id)).map((l) => ({ id: l.id, name: l.name }))}
+                  onClear={() => setPicked(new Set())}
+                  onDone={(keep) => {
+                    setPicked(new Set(keep));
+                    fetchData();
+                  }}
+                />
+              ),
+            } : undefined}
             enableRowDetails={true}
-            // 8.4.3: the lead's documents (they move to its customer when it converts)
-            rowDetailsExtra={(l) => <CrmDocuments ownerType="LEAD" ownerId={l.id} variant="drawer" />}
+            // 8.4.5: the lead's notes; 8.4.3: its documents (they move to its customer when it converts)
+            rowDetailsExtra={(l) => (
+              <>
+                <CrmNotes ownerType="LEAD" ownerId={l.id} variant="drawer" />
+                <CrmDocuments ownerType="LEAD" ownerId={l.id} variant="drawer" />
+              </>
+            )}
             detailLabels={{ consent: t("Consent"), consentNotice: t("What they agreed to") }}
            hiddenDetailKeys={[
               "id",
+              "territoryId",
               "owner",
                "tenantId",
              "createdBy",
@@ -1414,6 +1459,9 @@ const Leads: React.FC = () => {
         onCancel={() => setDeleteLead(null)}
         confirmBtnClass="bg-red-600 hover:bg-red-700 focus:ring-red-500 text-white"
       />
+
+      {/* A bell alert about the lead's note or document opens it here */}
+      <CrmRecordPopup ownerType="LEAD" nameOf={(id) => leads.find((l) => l.id === id)?.name} />
     </>
   );
 };

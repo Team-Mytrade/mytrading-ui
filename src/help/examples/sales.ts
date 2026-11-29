@@ -59,6 +59,16 @@ export const SALES_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Order #1042 arrives as a sales order; the noon payout is later matched to its invoices.",
   },
+  "sales-rep": {
+    story: "Omar, a sales executive, visits Al Noor Electronics Retail with his phone.",
+    data: [
+      { label: "Owes", value: "AED 12,400 · 1 overdue invoice" },
+      { label: "Payment taken", value: "Cheque AED 5,000" },
+      { label: "Order", value: "Logitech MX Master 3S Mouse × 10 at AED 349 (Retail partners 2026)" },
+      { label: "Total with VAT 5%", value: "AED 3,664.50" },
+    ],
+    result: "The receipt pays the overdue invoice first, and the order is a draft in Sales Orders before Omar is back in the car.",
+  },
   "sales-price-lists": {
     story: "Retail shops get a better price on accessories than walk-in customers.",
     data: [

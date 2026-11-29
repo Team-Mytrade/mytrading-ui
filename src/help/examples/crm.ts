@@ -72,6 +72,24 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "He exports the open deals to Excel for the meeting.",
   },
+  "crm-territories": {
+    story: "Two reps share the Emirates, and one key account belongs to the head office team wherever it orders from.",
+    data: [
+      { label: "Dubai", value: "United Arab Emirates, Dubai · Asha Khan" },
+      { label: "Northern Emirates", value: "United Arab Emirates · Omar Aziz" },
+      { label: "Key accounts", value: "Emirates IT Mart by name · Huda Saleh" },
+    ],
+    result: "A lead from Dubai is Asha's territory, one from Sharjah Omar's, and Emirates IT Mart's deals are Huda's.",
+  },
+  "crm-assignment": {
+    story: "Gulf Electronics gets enquiries from its website all day. Racking goes to Huda, the rest to Asha and Omar in turn.",
+    data: [
+      { label: "Rule 1", value: "Interest or Notes mention racking · Huda Saleh" },
+      { label: "Rule 2", value: "Every lead · Asha Khan, Omar Aziz" },
+      { label: "When nobody follows up", value: "8 working hours, 2 times" },
+    ],
+    result: "Three enquiries arrive: one about racking goes to Huda, the others to Asha and Omar. Omar is away, so after 8 working hours without a follow-up his goes to Asha.",
+  },
   "crm-settings": {
     story: "The sales team has grown to five, and Ahmed wants each salesperson to work only their own leads and deals.",
     data: [

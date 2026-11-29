@@ -1,19 +1,20 @@
-import { useContext, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { CalendarCheck, FileBadge, FileText, Handshake, History, MessageSquare, Receipt, ShoppingCart, Truck, Users } from "lucide-react";
+import { CalendarCheck, FileBadge, FileText, Handshake, History, MessageSquare, Receipt, ShoppingCart, StickyNote, Truck, Users } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath } from "../../access/access";
 import { formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { DeliveryProof, ProofOfDelivery } from "../Delivery/proofOfDelivery";
 import { CrmDocuments } from "../CRM/crmDocuments";
+import { CrmNotes } from "../CRM/crmNotes";
 
 // Customer 360 (backlog 8.4.2 / F1): everything about one customer on its view, each part only for those who may open
 // its module: a timeline of interactions, tasks and deals; its deals, quotations, orders, invoices and payments; and
 // the people you deal with there.
 
-type TabId = "timeline" | "deals" | "quotations" | "orders" | "deliveries" | "invoices" | "documents" | "contacts";
+type TabId = "timeline" | "deals" | "quotations" | "orders" | "deliveries" | "invoices" | "notes" | "documents" | "contacts";
 
 interface Deal { id: number; dealName: string; stage: string; amount?: number | null; currencyCode?: string | null; probability?: number | null;
   expectedCloseDate?: string | null; closedOn?: string | null; ownerName?: string | null; createdDate?: string | null }
@@ -41,7 +42,8 @@ const TABS: { id: TabId; label: string; icon: React.ElementType; path: string }[
   { id: "orders", label: "Sales Orders", icon: ShoppingCart, path: "/sales-orders" },
   { id: "deliveries", label: "Deliveries", icon: Truck, path: "/deliveryOrder" },
   { id: "invoices", label: "Invoices & payments", icon: Receipt, path: "/invoices" },
-  // 8.4.3: trade licence, VAT certificate, contracts… with expiry reminders (CRM:VIEW, like the expiring list)
+  // 8.4.5: the team's notes; 8.4.3: trade licence, VAT certificate, contracts… with expiry reminders (both CRM:VIEW)
+  { id: "notes", label: "Notes", icon: StickyNote, path: "/reports/crm-documents" },
   { id: "documents", label: "Documents", icon: FileBadge, path: "/reports/crm-documents" },
   { id: "contacts", label: "Contacts", icon: Users, path: "/contactPerson" },
 ];
@@ -95,8 +97,17 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
 export default function CustomerActivity({ customerId }: { customerId: number }) {
   const { access } = useContext(AuthContext);
   const tabs = TABS.filter((tab) => canAccessPath(access, tab.path));
-  const [tab, setTab] = useState<TabId | null>(null);
-  const shown = tab ?? tabs[0]?.id ?? null;
+  // A bell alert opens the customer at its notes or documents (?tab=notes)
+  const [params] = useSearchParams();
+  const asked = params.get("tab");
+  const [tab, setTab] = useState<TabId | null>(asked as TabId | null);
+  const shown = tabs.find((item) => item.id === tab)?.id ?? tabs[0]?.id ?? null;
+  const section = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    setTab(asked as TabId);
+    section.current?.scrollIntoView({ block: "start" });
+  }, [asked]);
   // Opened tabs stay loaded
   const [opened, setOpened] = useState<Set<TabId>>(new Set());
   useEffect(() => {
@@ -189,7 +200,7 @@ export default function CustomerActivity({ customerId }: { customerId: number })
   const loading = <Empty text="Loading…" />;
 
   return (
-    <section className={CARD}>
+    <section ref={section} className={CARD}>
       <div role="tablist" aria-label={t("Customer activity")}
         className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 pt-2 dark:border-[#333]">
         {tabs.map(({ id, label, icon: Icon }) => (
@@ -320,6 +331,8 @@ export default function CustomerActivity({ customerId }: { customerId: number })
             )}
           </div>
         ))}
+
+        {shown === "notes" && <CrmNotes ownerType="CUSTOMER" ownerId={customerId} />}
 
         {shown === "documents" && <CrmDocuments ownerType="CUSTOMER" ownerId={customerId} />}
 

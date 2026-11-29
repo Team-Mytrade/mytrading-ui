@@ -26,6 +26,7 @@ import DynamicPopup from "../../components/common/Popup";
 import { todayIso } from "../../utils/localDate";
 import { COMMUNICATION_TYPE_OPTIONS, apiError, toDateTimeInput, toLocalDateTime } from "../CRM/crmShared";
 import { usePermissions } from "../../access/usePermissions";
+import { BULK_MAX, SegmentBulkBar } from "../CRM/crmBulk";
 
 import { t } from "../../i18n/i18n";
 import { PAYMENT_MODE_OPTIONS } from "./customerProfile";
@@ -113,6 +114,9 @@ const Customers: React.FC = () => {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusUpdatingId, setStatusUpdatingId] = useState<number | null>(null);
+  // Many at once (8.4.6): the rows ticked in the table
+  const [picked, setPicked] = useState<Set<number | string>>(new Set());
+  const { canCreate: canAddToSegment } = usePermissions("CRM");
   // "+2" after the primary email / phone when there are more
   const more = (list?: { value: string }[]) => (list && list.length > 1 ? ` +${list.length - 1}` : "");
 
@@ -566,6 +570,21 @@ const Customers: React.FC = () => {
           defaultSortKey="customerName"
           defaultSortOrder="asc"
           onRowClick={handleViewCustomer}
+          selection={canAddToSegment ? {
+            ids: picked,
+            onChange: setPicked,
+            max: BULK_MAX,
+            bar: (
+              <SegmentBulkBar
+                rows={filteredCustomers.filter((c) => picked.has(c.id)).map((c) => ({ id: c.id, name: c.customerName }))}
+                onClear={() => setPicked(new Set())}
+                onDone={(keep) => {
+                  setPicked(new Set(keep));
+                  fetchCustomers();
+                }}
+              />
+            ),
+          } : undefined}
           loading={loading}
           className="max-w-full"
           emptyState={

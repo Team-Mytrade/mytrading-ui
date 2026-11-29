@@ -14,9 +14,16 @@ import PageLoader from "./components/common/PageLoader.tsx";
 
 import { AUTH_BOOTSTRAP_COMPLETE_EVENT, isAuthBootstrapComplete } from "./utils/authBootstrap";
 import { applyRememberedBrand } from "./company/brand";
+import { startPwa } from "./pwa/pwa";
+import { addClosingSlash } from "./utils/appPath";
 
 // The company's colour from the last visit, before the first paint
 applyRememberedBrand();
+
+addClosingSlash();
+
+// The installable app: offline files, the install offer, new versions
+startPwa();
 
 // The browser's calendar / clock icon is hidden app-wide (index.css), and Chrome only opens the picker from
 // that icon, so clicking a date or time field did nothing. Open the picker on any click on such a field.

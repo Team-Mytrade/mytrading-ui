@@ -163,6 +163,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "When the bank pays Redington, the payment closes PO-2026-0091's bill.",
   },
+  "bank-guarantees": {
+    story: "A fit-out contract with Dubai Municipality needs a 10 % performance bond.",
+    data: [
+      { label: "Guarantee", value: "BG-2026-00004 · ENBD-PG-5521" },
+      { label: "Amount", value: "AED 200,000 until 30 Jun 2027" },
+      { label: "Margin held", value: "AED 20,000 (10 %) from the ENBD current account" },
+      { label: "Bank charges", value: "AED 750" },
+    ],
+    result: "When the project is handed over the bond is returned: Release brings the AED 20,000 margin back to the account.",
+  },
   "journal-entries": {
     story: "Finance books the office rent accrual for November.",
     data: [

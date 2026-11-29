@@ -17,6 +17,7 @@ import {
   saveSessionExpiredRedirect,
   saveSessionExpiredDraft,
 } from '../utils/sessionRecovery';
+import { clearPacks } from '../offline/store';
 import { AccessInfo, NO_ACCESS, TENANT_HEADER, decodeAccess, getSelectedTenant, setSelectedTenant } from '../access/access';
 
 // Saves and deletes get a confirmation or error toast when the page shows none itself (F10)
@@ -317,6 +318,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .catch(() => undefined);
     localStorage.removeItem('accessToken');
     localStorage.removeItem('user');
+    // Data downloaded to work offline (work not sent yet stays, for whoever made it)
+    void clearPacks();
     // The company's regional settings apply again until the next user's load
     forgetPreferences();
     applyCompanyBranding(null);
@@ -485,6 +488,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           saveReturnPath(getCurrentAppLocation());
           localStorage.removeItem('accessToken');
           localStorage.removeItem('user');
+          void clearPacks();
           localStorage.removeItem(SESSION_PERSISTENT_KEY);
           delete axios.defaults.headers.common['Authorization'];
           setAccess(NO_ACCESS);

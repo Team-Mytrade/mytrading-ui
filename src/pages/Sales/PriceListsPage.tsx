@@ -15,6 +15,7 @@ import { tu } from "../product-catalogue/productUnits";
 import PricingRulesCard from "./PricingRulesCard";
 import TradeSchemesPanel from "./TradeSchemesPanel";
 import TradeRebatesPanel from "./TradeRebatesPanel";
+import TradeSchemeReport from "./TradeSchemeReport";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -206,6 +207,7 @@ export default function PriceListsPage() {
           <TradeSchemesPanel products={products} customers={customers} canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} />
         )}
         {tab === "schemes" && <TradeRebatesPanel />}
+        {tab === "schemes" && <TradeSchemeReport />}
 
         {tab === "lists" && !form && (
           <div className={`${CARD} overflow-hidden`}>

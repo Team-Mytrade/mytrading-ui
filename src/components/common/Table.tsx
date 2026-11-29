@@ -57,6 +57,18 @@ export interface ColumnDef<T> {
   exportValueGetter?: (row: T) => string | number | null | undefined;
 }
 
+export interface TableSelection {
+  ids: Set<number | string>;
+  onChange: (ids: Set<number | string>) => void;
+  /** The most rows at once. */
+  max: number;
+  /** Above the table: what can be done with the selected rows. */
+  bar: React.ReactNode;
+}
+
+// The checkbox column's width
+const SELECT_WIDTH = 44;
+
 export interface ReusableTableProps<T extends { id?: number | string }> {
   data: T[];
   columns: ColumnDef<T>[];
@@ -90,6 +102,8 @@ export interface ReusableTableProps<T extends { id?: number | string }> {
   rowDetailsActions?: (row: T) => React.ReactNode;
   /** More of the record in the row-details drawer, under its fields (e.g. a deal's stage history). */
   rowDetailsExtra?: (row: T) => React.ReactNode;
+  /** A checkbox on each row, for doing something with many rows at once (backlog 8.4.6). */
+  selection?: TableSelection;
   /**
    * Set true to temporarily close/hide the row-details drawer without
    * losing the currently selected row — e.g. while an edit popup triggered
@@ -617,6 +631,7 @@ export function ReusableTable<T extends { id?: number | string }>({
   hiddenDetailKeys = [],
   rowDetailsActions,
   rowDetailsExtra,
+  selection,
   suspendRowDetails = false,
   loading = false,
   emptyState,
@@ -906,7 +921,7 @@ export function ReusableTable<T extends { id?: number | string }>({
         : 140);
   const actionsColumn = visibleColumns.find(isActionsColumn);
   const shownColumns = visibleColumns.filter((column) => !(hidesActions && isActionsColumn(column)));
-  const tableMinWidth = Math.max(360, shownColumns.reduce((total, column) => total + columnMinWidth(column), 0));
+  const tableMinWidth = Math.max(360, shownColumns.reduce((total, column) => total + columnMinWidth(column), selection ? SELECT_WIDTH : 0));
   const actionsHeaderClass = (column: ColumnDef<T>) =>
     isActionsColumn(column)
       ? `common-data-table__sticky-actions ${/(^|\s)!?w-/.test(column.headerClassName ?? "") ? "" : "w-[132px]"}`
@@ -921,6 +936,14 @@ export function ReusableTable<T extends { id?: number | string }>({
       return getFilterOptions(column).length ? value === filter : value.includes(filter);
     });
   }), [data, search, searchFields, externalSearch, columns, columnFilters]);
+
+  // Never act on a row the filters hide (or that is gone): it drops out of the selection
+  useEffect(() => {
+    if (!selection || selection.ids.size === 0 || loading) return;
+    const listed = new Set(filtered.map((row) => row.id));
+    const kept = [...selection.ids].filter((id) => listed.has(id));
+    if (kept.length !== selection.ids.size) selection.onChange(new Set(kept));
+  }, [filtered, selection, loading]);
 
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
@@ -986,6 +1009,17 @@ export function ReusableTable<T extends { id?: number | string }>({
     (safePage - 1) * effectivePageSize,
     safePage * effectivePageSize,
   );
+  const pageIds = paginated.map((row) => row.id).filter((id): id is number | string => id !== undefined && id !== null);
+  const pageSelected = selection ? pageIds.filter((id) => selection.ids.has(id)).length : 0;
+  const selectRows = (ids: (number | string)[], on: boolean) => {
+    if (!selection) return;
+    const next = new Set(selection.ids);
+    ids.forEach((id) => {
+      if (!on) next.delete(id);
+      else if (next.size < selection.max) next.add(id);
+    });
+    selection.onChange(next);
+  };
   const skeletonRowCount = Math.max(
     1,
     Math.min(
@@ -1116,6 +1150,8 @@ export function ReusableTable<T extends { id?: number | string }>({
         </div>
       )}
 
+      {selection?.bar}
+
       {showEmptyState ? (
         <div className="flex min-h-[340px] items-start justify-center pb-0 pt-0 text-center sm:min-h-[390px] lg:min-h-[430px] xl:min-h-[460px]">
           {emptyState ? (
@@ -1199,12 +1235,22 @@ export function ReusableTable<T extends { id?: number | string }>({
             >
               {/* Column widths in proportion to their minimums; extra room on wide screens is shared out */}
               <colgroup>
+                {selection && <col style={{ width: `${(SELECT_WIDTH / tableMinWidth) * 100}%` }} />}
                 {visibleColumns.map((col) => (
                   <col key={col.key} style={{ width: hidesActions && isActionsColumn(col) ? 0 : `${(columnMinWidth(col) / tableMinWidth) * 100}%` }} />
                 ))}
               </colgroup>
               <thead className="bg-[#e8f3dc] dark:bg-gray-800/70">
                 <tr>
+                  {selection && (
+                    <th className="px-3 py-3 text-left">
+                      <input type="checkbox" aria-label={t("Select the rows on this page")}
+                        checked={pageIds.length > 0 && pageSelected === pageIds.length}
+                        ref={(box) => { if (box) box.indeterminate = pageSelected > 0 && pageSelected < pageIds.length; }}
+                        onChange={() => selectRows(pageIds, pageSelected < pageIds.length)}
+                        className="h-4 w-4 rounded border-gray-300 text-cyan-600" />
+                    </th>
+                  )}
                   {visibleColumns.map((col) => (
                     <th
                       key={col.key}
@@ -1248,6 +1294,7 @@ export function ReusableTable<T extends { id?: number | string }>({
                 </tr>
                 {showColumnFilters && (
                   <tr className="common-data-table__filters">
+                    {selection && <th />}
                     {visibleColumns.map((column) => {
                       const options = getFilterOptions(column);
                       const canFilter = column.filterable !== false && column.key !== "actions";
@@ -1272,7 +1319,7 @@ export function ReusableTable<T extends { id?: number | string }>({
               <tbody className="bg-[#f1f8e9] divide-y divide-[#dcedc8] dark:divide-gray-800 dark:bg-gray-900">
                 {isLoading
                   ? Array.from({ length: skeletonRowCount }).map((_, i) => (
-                      <SkeletonRow key={i} cols={visibleColumns.length - (hidesActions ? 1 : 0)} />
+                      <SkeletonRow key={i} cols={visibleColumns.length - (hidesActions ? 1 : 0) + (selection ? 1 : 0)} />
                     ))
                   : paginated.map((row, idx) => (
                       <tr
@@ -1288,6 +1335,17 @@ export function ReusableTable<T extends { id?: number | string }>({
                           .join(" ")}
                         style={{ animationDelay: `${idx * 40}ms` }}
                       >
+                        {selection && (
+                          // A click beside the box doesn't open the row
+                          <td className="px-3 py-2" onClick={(event) => event.stopPropagation()}>
+                            {row.id !== undefined && row.id !== null && (
+                              <input type="checkbox" aria-label={t("Select this row")} checked={selection.ids.has(row.id)}
+                                disabled={!selection.ids.has(row.id) && selection.ids.size >= selection.max}
+                                onChange={(event) => selectRows([row.id as number | string], event.target.checked)}
+                                className="h-4 w-4 rounded border-gray-300 text-cyan-600" />
+                            )}
+                          </td>
+                        )}
                         {visibleColumns.map((col) =>
                           (() => {
                             const value = getCellValue(row, col.key);

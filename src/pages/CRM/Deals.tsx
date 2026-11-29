@@ -30,6 +30,10 @@ import DealsBoard from "./DealsBoard";
 import { CreditChip, CreditDialog, CustomerCredit, releaseActive, useCustomerCredit } from "./dealCredit";
 import { DealStageHistory } from "./dealStageHistory";
 import { CrmDocuments } from "./crmDocuments";
+import { CrmNotes } from "./crmNotes";
+import { BULK_MAX, CrmBulkBar } from "./crmBulk";
+import { territoryName, useTerritories } from "./crmTerritories";
+import { CrmRecordPopup } from "./crmRecordPopup";
 import { useNavigate, useLocation } from "react-router-dom";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
@@ -93,6 +97,8 @@ interface Opportunity {
   // Who works the deal (a login's username); none = unassigned
   owner?: string | null;
   ownerName?: string | null;
+  // 8.4.10: the sales territory it falls in
+  territoryId?: number | null;
   // 8.3.3: how likely it is to be won (0–100; none on older deals: the stage's default), why it was lost, when it closed
   probability?: number | null;
   lostReason?: string | null;
@@ -188,6 +194,9 @@ export default function Deals() {
   const dealCheck = useLineCheck(JSON.stringify({ showForm, dealCheckBody }),
     showForm && dealCheckBody.lines.some((l) => l.productId) ? () => quoteCheckApi.deal(dealCheckBody) : null);
   const [inlineUpdatingId, setInlineUpdatingId] = useState<number | null>(null);
+  const territories = useTerritories();
+  // Many at once (8.4.6): the rows ticked in the table
+  const [picked, setPicked] = useState<Set<number | string>>(new Set());
   // Choosing Lost in the list asks why
   const [lostPrompt, setLostPrompt] = useState<{ deal: Opportunity; reason: string } | null>(null);
   // Board (8.3.4): which view, its filters (they apply to the table too), and a deal dropped on Won awaiting confirmation
@@ -766,6 +775,18 @@ export default function Deals() {
         </div>
       ),
     },
+    // 8.4.10: shown once the company has territories
+    ...(territories.length > 0
+      ? [{
+          key: "territoryId",
+          label: "Territory",
+          sortable: true,
+          sortValueGetter: (row) => territoryName(territories, row.territoryId),
+          filterValueGetter: (row) => territoryName(territories, row.territoryId),
+          filterOptions: territories.map((x) => ({ label: x.name, value: x.name })),
+          render: (row) => <span className="text-sm text-gray-600 dark:text-gray-300">{territoryName(territories, row.territoryId) || "-"}</span>,
+        } as ColumnDef<Opportunity>]
+      : []),
     {
       key: "ownerName",
       label: "Owner",
@@ -1019,18 +1040,36 @@ export default function Deals() {
           pageSize={PAGE_SIZE}
           defaultSortKey="dealName"
           defaultSortOrder="asc"
+          selection={canUpdate || canDelete ? {
+            ids: picked,
+            onChange: setPicked,
+            max: BULK_MAX,
+            bar: (
+              <CrmBulkBar
+                kind="deal"
+                rows={filtered.filter((o) => picked.has(o.id)).map((o) => ({ id: o.id, name: o.dealName, won: normalizeStage(o.stage) === "WON" }))}
+                onClear={() => setPicked(new Set())}
+                onDone={(keep) => {
+                  setPicked(new Set(keep));
+                  fetchOpportunities();
+                }}
+              />
+            ),
+          } : undefined}
           enableRowDetails={true}
           rowDetailsTitle={(o) => o.dealName || "Deal details"}
           rowDetailsSubtitle={t("Opportunity details")}
-          // 8.4.21: each stage move with who, when and how long the deal stayed; 8.4.3: the deal's documents
+          // 8.4.5: the deal's notes; 8.4.21: each stage move with who, when and how long it stayed; 8.4.3: its documents
           rowDetailsExtra={(o) => (
             <>
+              <CrmNotes ownerType="DEAL" ownerId={o.id} variant="drawer" />
               <DealStageHistory dealId={o.id} />
               <CrmDocuments ownerType="DEAL" ownerId={o.id} variant="drawer" />
             </>
           )}
            hiddenDetailKeys={[
              "id",
+             "territoryId",
              "owner",
              "tenantId",
                "createdBy",
@@ -1424,6 +1463,9 @@ export default function Deals() {
           </div>,
           document.body
         )}
+
+      {/* A bell alert about the deal's note or document opens it here */}
+      <CrmRecordPopup ownerType="DEAL" nameOf={(id) => opportunities.find((o) => o.id === id)?.dealName} />
 
       {/* 8.4.16: the customer is over its credit or overdue: confirm the move, or ask finance / release */}
       <CreditDialog
