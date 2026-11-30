@@ -47,6 +47,8 @@ export type ListingPdfOptions<T extends object> = {
   print?: boolean;
   /** Returns the PDF as a Blob instead of downloading it (to share it as a file). */
   asBlob?: boolean;
+  /** Small print with narrow cells, for tables of many columns (P&L trend). */
+  compact?: boolean;
 };
 
 // Prints a PDF from a hidden frame, so no pop-up window is needed
@@ -378,6 +380,7 @@ export async function exportListingPdf<T extends object>({
   emptyMessage = "No records available",
   print = false,
   asBlob = false,
+  compact = false,
 }: ListingPdfOptions<T>): Promise<Blob | void> {
   const doc = await createPdf({ orientation, unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -433,8 +436,8 @@ export async function exportListingPdf<T extends object>({
   margin: { left: 14, right: 14, top: startY, bottom: 22 },   // ← add top: startY
   styles: {
     font: "helvetica",
-    fontSize: 8.3,
-    cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
+    fontSize: compact ? 6.2 : 8.3,
+    cellPadding: compact ? { top: 1.2, right: 1, bottom: 1.2, left: 1 } : { top: 3, right: 3, bottom: 3, left: 3 },
     overflow: "linebreak",
     valign: "middle",
     lineColor: BRAND.border,
@@ -446,8 +449,8 @@ export async function exportListingPdf<T extends object>({
     textColor: [255, 255, 255],
     fontStyle: "bold",
     halign: "left",
-    fontSize: 8.5,
-    cellPadding: { top: 3.5, right: 3, bottom: 3.5, left: 3 },
+    fontSize: compact ? 6.2 : 8.5,
+    cellPadding: compact ? { top: 1.5, right: 1, bottom: 1.5, left: 1 } : { top: 3.5, right: 3, bottom: 3.5, left: 3 },
   },
   alternateRowStyles: {
     fillColor: BRAND.surface,

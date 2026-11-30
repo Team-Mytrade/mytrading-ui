@@ -72,6 +72,24 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "He exports the open deals to Excel for the meeting.",
   },
+  "crm-duplicates": {
+    story: "Gulf Steel wrote through the website and was also entered by hand after GITEX.",
+    data: [
+      { label: "Same phone", value: "Gulf Steel LLC · 04 321 6543 and Gulf Steel L.L.C. · +971 4 321 6543" },
+      { label: "Kept", value: "Gulf Steel LLC, with 2 tasks and 1 deal" },
+      { label: "Taken from the other", value: "Email sales@gulfsteel.example" },
+    ],
+    result: "One lead is left, with both its notes, 3 tasks and the deal.",
+  },
+  "crm-teams": {
+    story: "Huda runs sales. Asha manages the Dubai team, Nora the one for the Northern Emirates.",
+    data: [
+      { label: "Sales", value: "Manager Huda Saleh" },
+      { label: "Dubai", value: "Under Sales · Manager Asha Khan · Members Omar Aziz, Lina Haddad" },
+      { label: "Northern Emirates", value: "Under Sales · Manager Nora Said · Member Ravi Menon" },
+    ],
+    result: "With the own records setting on, Asha sees Omar's and Lina's leads, Nora sees Ravi's, and Huda sees them all.",
+  },
   "crm-territories": {
     story: "Two reps share the Emirates, and one key account belongs to the head office team wherever it orders from.",
     data: [

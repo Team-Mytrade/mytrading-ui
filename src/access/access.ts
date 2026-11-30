@@ -242,6 +242,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/accountsReceivable", "INVOICE"],
   ["/taxReport", "INVOICE"],
   ["/vatReturn", "INVOICE"],
+  ["/corporateTax", "INVOICE"],
   ["/financeReport", "INVOICE"],
 
   ["/deliveryOrder", "DELIVERY"],
@@ -361,6 +362,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/win-loss", "CRM:VIEW"],
   ["/reports/crm-activity", "CRM:VIEW"],
   ["/reports/crm-documents", "CRM:VIEW"],
+  ["/reports/crm-teams", "CRM:VIEW"],
   ["/reports/crm-territories", "CRM:VIEW"],
   // Who new leads go to (8.4.9): CRM admins, reading too
   ["/crm-assignment", "CRM:ADMIN"],

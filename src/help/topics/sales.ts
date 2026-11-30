@@ -563,6 +563,13 @@ export const SALES_TOPICS: HelpTopic[] = [
       { name: "Exceeded", meaning: "More than the target." },
       { name: "Missed", meaning: "The period ended below the target." },
     ],
-    related: [{ route: "/sales-persons", label: "Sales Persons" }],
+    rules: [
+      "Revenue targets also show in the CRM's Sales Forecast, Sales Team Performance and Results by Team, beside what is won and expected. Link the sales person to a login in Sales Persons, or their target doesn't count there.",
+      "In those reports a target counts for its year and month.",
+    ],
+    related: [
+      { route: "/sales-persons", label: "Sales Persons" },
+      { route: "/reports/sales-forecast", label: "Sales Forecast", why: "The targets beside the pipeline." },
+    ],
   },
 ];

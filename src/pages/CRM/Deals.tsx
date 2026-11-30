@@ -59,7 +59,7 @@ import {
 } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
-import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMineOnly, useMyUsername } from "./crmOwnership";
+import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
 import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../../company/format";
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
 
@@ -169,7 +169,7 @@ export default function Deals() {
   const me = useMyUsername();
   const { users: directoryUsers } = useUserDirectory();
   const { settings: crmSettings } = useCrmSettings();
-  const [mineOnly, setMineOnly] = useMineOnly("deals");
+  const owners = useOwnerView("deals");
 
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -547,7 +547,7 @@ export default function Deals() {
     }
   };
   const shownDeals = opportunities
-    .filter((o) => !mineOnly || isMine(o.owner, me))
+    .filter((o) => owners.shows(o.owner))
     .filter((o) => !ownerFilter || (ownerFilter === UNASSIGNED ? !o.owner : isMine(o.owner, ownerFilter)))
     .filter(matchesClose);
   const ownerChoices = Array.from(
@@ -980,7 +980,7 @@ export default function Deals() {
               </button>
             ))}
           </div>
-          <MineAllToggle mineOnly={mineOnly} onChange={setMineOnly} mineLabel="My deals" />
+          <MineAllToggle owners={owners} mineLabel="My deals" />
           <select
             aria-label={t("Owner")}
             value={ownerFilter}

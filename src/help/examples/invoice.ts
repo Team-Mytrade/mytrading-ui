@@ -203,6 +203,17 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The balance sheet balances and the figures can be exported to Excel or PDF.",
   },
+  "corporate-tax": {
+    story: "The company works out its Corporate Tax for 2025.",
+    data: [
+      { label: "Profit in the books", value: "AED 2,905,000" },
+      { label: "Client entertainment", value: "AED 80,000, half added back: AED 40,000" },
+      { label: "Fines", value: "AED 15,000 added back" },
+      { label: "Losses of 2024", value: "AED 172,500" },
+      { label: "Taxable income", value: "AED 2,787,500" },
+    ],
+    result: "AED 375,000 is taxed at 0% and AED 2,412,500 at 9%: AED 217,125, due with the return by 30 September 2026.",
+  },
   "fixed-assets": {
     story: "The new delivery van is recorded as an asset.",
     data: [

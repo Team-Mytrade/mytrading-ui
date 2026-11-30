@@ -9,6 +9,7 @@ import { ToasterService } from "../../../Services/ToasterService";
 import { INVOICE_API, apiError, money, monthLabel } from "../../Invoice/invoiceShared";
 import { BarList, ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, SelectField, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { BOOKS_API } from "./booksShared";
+import { Change, Compared, ComparePicker, compareColumns, compareExport, rangeText, useCompare, useCompared, withCompared } from "./compareKit";
 import { t } from "../../../i18n/i18n";
 
 type GroupBy = "ACCOUNT" | "COST_CENTRE" | "MONTH";
@@ -41,7 +42,11 @@ interface Expenses {
   withoutCostCentre: number;
 }
 
-type Row = ExpenseRow & { id: string };
+type Plain = ExpenseRow & { id: string };
+type Row = Compared<Plain>;
+const plain = (r: ExpenseRow): Plain => ({ ...r, id: r.key });
+// A row of only one of two compared periods has nothing in the other
+const none = (r: Plain): Plain => ({ ...r, amount: 0, share: 0, lines: 0, parts: [] });
 
 const MODULES = ["INVOICE"];
 // The service's own labels (keys ending "-"), never an account's or cost centre's name, are translated
@@ -68,31 +73,46 @@ const ExpenseAnalysis: React.FC = () => {
       .catch(() => setCentres([]));
   }, []);
 
+  const fetchReport = useCallback(
+    (from: string, to: string) =>
+      axios
+        .get<Expenses>(`${BOOKS_API}/expenses`, {
+          params: { from, to, groupBy, costCentreId: costCentreId || undefined, accountId: account?.id },
+          skipSessionExpiredHandling: true,
+        } as object)
+        .then((res) => (res.data && Array.isArray(res.data.rows) ? res.data : null)),
+    [groupBy, costCentreId, account?.id]
+  );
+
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await axios.get<Expenses>(`${BOOKS_API}/expenses`, {
-        params: { from: period.from, to: period.to, groupBy, costCentreId: costCentreId || undefined, accountId: account?.id },
-        skipSessionExpiredHandling: true,
-      } as object);
-      setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
+      setReport(await fetchReport(period.from, period.to));
     } catch (err) {
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the expenses"));
     } finally {
       setLoading(false);
     }
-  }, [period.from, period.to, groupBy, costCentreId, account?.id]);
+  }, [period.from, period.to, fetchReport]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, costCentreId, accountId: account?.id, accountName: account?.label });
+  const { compare, setCompare, dates, values: compareValues } = useCompare(params, period);
+  const before = useCompared(dates, fetchReport);
+
+  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, costCentreId, accountId: account?.id, accountName: account?.label, ...compareValues });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
   const label = (r: ExpenseRow) => (groupBy === "MONTH" ? monthLabel(r.label) : own(r.key, r.label));
-  const rows: Row[] = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.key })), [report]);
+  const rows: Row[] = useMemo(
+    () =>
+      withCompared((report?.rows ?? []).map(plain), before?.rows.map(plain), none, groupBy === "MONTH" && dates ? { from: period.from, comparedFrom: dates.from } : undefined)
+        .map((r) => ({ ...r, id: r.key })),
+    [report, before, groupBy, dates, period.from]
+  );
 
   // An account shows its months; a cost centre its accounts; a month its accounts
   const open = (row: ExpenseRow) => {
@@ -136,6 +156,7 @@ const ExpenseAnalysis: React.FC = () => {
       sortValueGetter: (r) => num(r.amount),
       render: (r) => <span className={`text-sm font-semibold ${num(r.amount) < 0 ? "text-red-600" : "text-slate-900"}`}>{money(r.amount)}</span>,
     },
+    ...(before ? compareColumns<Plain>((r) => num(r.amount), "down") : []),
     {
       key: "share",
       label: "Share",
@@ -152,13 +173,18 @@ const ExpenseAnalysis: React.FC = () => {
     { label: "Code", value: (r) => r.code ?? "" },
     { label: group.parts, value: (r) => partsText(r.parts) },
     { label: "Amount", value: (r) => num(r.amount), format: "money" },
+    ...(before ? compareExport<Plain>((r) => num(r.amount)) : []),
     { label: "Share", value: (r) => num(r.share), format: "percent" },
   ];
   const totalsRow: Row | undefined = report
-    ? { id: "totals", key: "totals", label: t("Total"), amount: report.total, share: num(report.total) === 0 ? 0 : 100, lines: 0, parts: [] }
+    ? {
+        id: "totals", key: "totals", label: t("Total"), amount: report.total, share: num(report.total) === 0 ? 0 : 100, lines: 0, parts: [],
+        ...(before ? { then: { id: "totals", key: "totals", label: t("Total"), amount: before.total, share: 100, lines: 0, parts: [] } } : {}),
+      }
     : undefined;
   const details = [
     { label: "Grouped", value: t(group.label) },
+    ...(before && dates ? [{ label: "Compared with", value: rangeText(dates) }] : []),
     ...(costCentreId ? [{ label: "Cost centre", value: centres.find((c) => c.value === costCentreId)?.label ?? `#${costCentreId}` }] : []),
     ...(account ? [{ label: "Account", value: account.label }] : []),
   ];
@@ -176,9 +202,10 @@ const ExpenseAnalysis: React.FC = () => {
 
       <div className="w-full max-w-none space-y-4 py-4">
         <FilterBar
-          actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Expenses by Account", period, columns: exportColumns, rows, totals: totalsRow, details }} />}
+          actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Expenses by Account", period, columns: exportColumns, rows, totals: totalsRow, details, compact: !!before }} />}
         >
           <PeriodPicker value={period} onChange={setPeriod} />
+          <ComparePicker value={compare} onChange={setCompare} period={period} dates={dates} />
           {centres.length > 1 && <SelectField label="Cost centre" value={costCentreId} options={centres} allLabel="All cost centres" onChange={setCostCentreId} />}
           {account && (
             <span className="inline-flex h-10 items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-3 text-sm text-cyan-800">
@@ -206,7 +233,9 @@ const ExpenseAnalysis: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <TotalCard label="Expenses" tone="red" value={money(report?.total)} hint={t("Debits less credits on expense accounts")} />
+          <TotalCard label="Expenses" tone="red" value={money(report?.total)} hint={t("Debits less credits on expense accounts")}>
+            <Change now={report?.total} then={before?.total} better="down" />
+          </TotalCard>
           <TotalCard label="Largest" tone="cyan" value={top ? money(top.amount) : "—"} hint={top ? label(top) : undefined} />
           <TotalCard label="Without a cost centre" value={money(report?.withoutCostCentre)} hint={t("Lines not charged to one")} />
         </div>

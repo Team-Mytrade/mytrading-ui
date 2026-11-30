@@ -23,6 +23,7 @@ import {
   useSyncedParams,
 } from "./reportKit";
 import type { SalesTotals } from "./SalesRegister";
+import { Change, Compared, ComparePicker, compareColumns, compareExport, rangeText, useCompare, useCompared, withCompared } from "./compareKit";
 import { t } from "../../../i18n/i18n";
 
 type GroupBy = "CUSTOMER" | "PRODUCT" | "CATEGORY" | "SALES_PERSON" | "MONTH";
@@ -54,7 +55,11 @@ interface Analysis {
   warnings?: string[];
 }
 
-type Row = AnalysisRow & { id: string };
+type Plain = AnalysisRow & { id: string };
+type Row = Compared<Plain>;
+const plain = (r: AnalysisRow): Plain => ({ ...r, id: r.key });
+// A row of only one of two compared periods has nothing in the other
+const none = (r: Plain): Plain => ({ ...r, quantity: 0, invoiced: 0, credited: 0, net: 0, tax: 0, invoices: 0, share: 0 });
 
 const MODULES = ["SALES", "INVOICE"];
 // The keys the service gives each group: C<customer id>, P<product id>, G<category id>, S<sales person id>, YYYY-MM
@@ -79,33 +84,43 @@ const SalesAnalysis: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { customers, salesPersons } = useSalesFilterOptions();
 
+  const fetchReport = useCallback(
+    (from: string, to: string) =>
+      axios
+        .get<Analysis>(`${INVOICE_API}/reports/sales/analysis`, {
+          params: {
+            from,
+            to,
+            groupBy,
+            customerId: customerId || undefined,
+            salesPersonId: salesPersonId || undefined,
+            productId: product?.id,
+            categoryId: category?.id,
+          },
+          skipSessionExpiredHandling: true,
+        } as object)
+        .then((res) => (res.data && Array.isArray(res.data.rows) ? res.data : null)),
+    [groupBy, customerId, salesPersonId, product?.id, category?.id]
+  );
+
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await axios.get<Analysis>(`${INVOICE_API}/reports/sales/analysis`, {
-        params: {
-          from: period.from,
-          to: period.to,
-          groupBy,
-          customerId: customerId || undefined,
-          salesPersonId: salesPersonId || undefined,
-          productId: product?.id,
-          categoryId: category?.id,
-        },
-        skipSessionExpiredHandling: true,
-      } as object);
-      setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
+      setReport(await fetchReport(period.from, period.to));
     } catch (err) {
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the sales analysis"));
     } finally {
       setLoading(false);
     }
-  }, [period.from, period.to, groupBy, customerId, salesPersonId, product?.id, category?.id]);
+  }, [period.from, period.to, fetchReport]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const { compare, setCompare, dates, values: compareValues } = useCompare(params, period);
+  const before = useCompared(dates, fetchReport);
 
   useSyncedParams(setParams, {
     from: period.from,
@@ -117,13 +132,19 @@ const SalesAnalysis: React.FC = () => {
     productName: product?.label,
     categoryId: category?.id,
     categoryName: category?.label,
+    ...compareValues,
   });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
   // Only the service's own labels ("No category", "No sales person", "Not by product": keys ending in "-") are translated,
   // never a customer's or product's name
   const label = (r: AnalysisRow) => (groupBy === "MONTH" ? monthLabel(r.label) : r.key.endsWith("-") ? t(r.label) : r.label);
-  const rows: Row[] = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.key })), [report]);
+  const rows: Row[] = useMemo(
+    () =>
+      withCompared((report?.rows ?? []).map(plain), before?.rows.map(plain), none, groupBy === "MONTH" && dates ? { from: period.from, comparedFrom: dates.from } : undefined)
+        .map((r) => ({ ...r, id: r.key })),
+    [report, before, groupBy, dates, period.from]
+  );
   const totals = report?.totals;
 
   // Clicking a row narrows the report: a customer, sales person or month opens its documents; a product shows who bought it;
@@ -192,6 +213,7 @@ const SalesAnalysis: React.FC = () => {
         ),
       })
     ),
+    ...(before ? compareColumns<Plain>((r) => num(r.net), "up") : []),
     {
       key: "share",
       label: "Share",
@@ -211,10 +233,12 @@ const SalesAnalysis: React.FC = () => {
     { label: "Invoiced", value: (r) => num(r.invoiced), format: "money" },
     { label: "Credit notes", value: (r) => num(r.credited), format: "money" },
     { label: "Net sales", value: (r) => num(r.net), format: "money" },
+    ...(before ? compareExport<Plain>((r) => num(r.net)) : []),
     { label: "Tax", value: (r) => num(r.tax), format: "money" },
     { label: "Share", value: (r) => num(r.share), format: "percent" },
     { label: "Invoices", value: (r) => r.invoices, format: "number" },
   ];
+  const totalsOf = (x: SalesTotals): Plain => ({ ...none({ id: "totals", key: "totals", label: t("Total") } as Plain), net: x.net });
   const totalsRow: Row | undefined = totals
     ? {
         id: "totals",
@@ -227,10 +251,12 @@ const SalesAnalysis: React.FC = () => {
         tax: totals.tax,
         invoices: totals.invoices,
         share: num(totals.net) === 0 ? 0 : 100,
+        ...(before ? { then: totalsOf(before.totals) } : {}),
       }
     : undefined;
   const details = [
     { label: "Grouped", value: t(group.label) },
+    ...(before && dates ? [{ label: "Compared with", value: rangeText(dates) }] : []),
     ...(customerId ? [{ label: "Customer", value: customers.find((c) => c.value === customerId)?.label ?? `#${customerId}` }] : []),
     ...(salesPersonId ? [{ label: "Sales person", value: salesPersons.find((p) => p.value === salesPersonId)?.label ?? `#${salesPersonId}` }] : []),
     ...(product ? [{ label: "Product", value: product.label }] : []),
@@ -263,11 +289,12 @@ const SalesAnalysis: React.FC = () => {
             <ExportButtons
               modules={MODULES}
               disabled={loading || rows.length === 0}
-              report={{ title: "Sales Analysis", period, columns: exportColumns, rows, totals: totalsRow, details }}
+              report={{ title: "Sales Analysis", period, columns: exportColumns, rows, totals: totalsRow, details, compact: !!before }}
             />
           }
         >
           <PeriodPicker value={period} onChange={setPeriod} />
+          <ComparePicker value={compare} onChange={setCompare} period={period} dates={dates} />
           {customers.length > 0 && <SelectField label="Customer" value={customerId} options={customers} allLabel="All customers" onChange={setCustomerId} />}
           {salesPersons.length > 0 && (
             <SelectField label="Sales person" value={salesPersonId} options={salesPersons} allLabel="All sales persons" onChange={setSalesPersonId} />
@@ -301,9 +328,15 @@ const SalesAnalysis: React.FC = () => {
         ))}
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <TotalCard label="Net sales" tone="green" value={money(totals?.net)} hint={t("Before tax, after credit notes")} />
-          <TotalCard label="Invoiced" tone="cyan" value={money(totals?.invoiced)} hint={count(totals?.invoices, "invoice", "invoices")} />
-          <TotalCard label="Credit notes" tone="red" value={money(totals?.credited)} hint={count(totals?.creditNotes, "credit note", "credit notes")} />
+          <TotalCard label="Net sales" tone="green" value={money(totals?.net)} hint={t("Before tax, after credit notes")}>
+            <Change now={totals?.net} then={before?.totals.net} better="up" />
+          </TotalCard>
+          <TotalCard label="Invoiced" tone="cyan" value={money(totals?.invoiced)} hint={count(totals?.invoices, "invoice", "invoices")}>
+            <Change now={totals?.invoiced} then={before?.totals.invoiced} better="up" />
+          </TotalCard>
+          <TotalCard label="Credit notes" tone="red" value={money(totals?.credited)} hint={count(totals?.creditNotes, "credit note", "credit notes")}>
+            <Change now={totals?.credited} then={before?.totals.credited} better="down" />
+          </TotalCard>
           <TotalCard label="Tax" value={money(totals?.tax)} hint={`${t("Total with tax")} ${money(totals?.total)}`} />
         </div>
 

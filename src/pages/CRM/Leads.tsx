@@ -47,7 +47,7 @@ import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
 import { CrmRecordPopup } from "./crmRecordPopup";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
-import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMineOnly, useMyUsername } from "./crmOwnership";
+import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
 import { countries } from "../../company/regional";
 import { addressStyle } from "../../company/regionalAddress";
 import { companyCurrency, currencyChoices, formatDateTime } from "../../company/format";
@@ -252,7 +252,8 @@ const Leads: React.FC = () => {
   const me = useMyUsername();
   const { users: directoryUsers } = useUserDirectory();
   const { settings: crmSettings } = useCrmSettings();
-  const [mineOnly, setMineOnly] = useMineOnly("leads");
+  const owners = useOwnerView("leads");
+  const showsOwner = owners.shows;
   const leadSearchParams = new URLSearchParams(location.search);
   const scopedLeadId = Number(leadSearchParams.get("leadId")) || null;
   const scopedLeadName = leadSearchParams.get("leadName") || "Selected lead";
@@ -374,11 +375,8 @@ const Leads: React.FC = () => {
 
   /* ---------------- Derived ---------------- */
 
-  // Mine: the leads the signed-in person owns
-  const shownLeads = useMemo(
-    () => (mineOnly ? leads.filter((lead) => isMine(lead.owner, me)) : leads),
-    [leads, mineOnly, me]
-  );
+  // Mine, my team's or all, by the owner
+  const shownLeads = useMemo(() => leads.filter((lead) => showsOwner(lead.owner)), [leads, showsOwner]);
 
   const filteredLeads = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -947,7 +945,7 @@ const Leads: React.FC = () => {
             pageSize={PAGE_SIZE}
             defaultSortKey="name"
             defaultSortOrder="asc"
-            toolbar={<MineAllToggle mineOnly={mineOnly} onChange={setMineOnly} mineLabel="My leads" />}
+            toolbar={<MineAllToggle owners={owners} mineLabel="My leads" />}
             selection={canUpdate || canDelete ? {
               ids: picked,
               onChange: setPicked,

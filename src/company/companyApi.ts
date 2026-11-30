@@ -192,6 +192,9 @@ export const companyDisplayName = () => current?.companyName || FALLBACK_NAME;
 
 export const currentCompanyCountry = () => current?.country ?? null;
 
+/** The month (1–12) the company's financial year starts in; January until the profile is known. */
+export const companyFinancialYearStart = () => current?.financialYearStartMonth || 1;
+
 export const companyAddressLines = (p?: CompanyProfile | null): string[] =>
   !p
     ? []

@@ -31,7 +31,7 @@ import {
 } from "../../components/inputfeild/FloatingInput";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { usePermissions } from "../../access/usePermissions";
-import { MineAllToggle, isMine, useMineOnly, useMyUsername } from "./crmOwnership";
+import { MineAllToggle, useMyUsername, useOwnerView } from "./crmOwnership";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import DynamicPopup from "../../components/common/Popup";
@@ -121,7 +121,8 @@ const Tasks: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const { users: directoryUsers } = useUserDirectory();
   const me = useMyUsername();
-  const [mineOnly, setMineOnly] = useMineOnly("tasks");
+  const owners = useOwnerView("tasks");
+  const showsPerson = owners.shows;
   // List or calendar (8.4.4), remembered on this browser
   const [view, setViewState] = useState<"list" | "calendar">(() => {
     try {
@@ -139,10 +140,7 @@ const Tasks: React.FC = () => {
     }
   };
   // Mine: the tasks assigned to the signed-in person
-  const shownActivities = useMemo(
-    () => (mineOnly ? activities.filter((a) => isMine(a.assignedTo, me)) : activities),
-    [activities, mineOnly, me]
-  );
+  const shownActivities = useMemo(() => activities.filter((a) => showsPerson(a.assignedTo)), [activities, showsPerson]);
 
   useEffect(() => {
     if (showFormModal || showViewModal || showDeleteConfirm) {
@@ -642,7 +640,7 @@ const Tasks: React.FC = () => {
                 </button>
               ))}
             </div>
-            {view === "calendar" && <MineAllToggle mineOnly={mineOnly} onChange={setMineOnly} mineLabel="My tasks" />}
+            {view === "calendar" && <MineAllToggle owners={owners} mineLabel="My tasks" />}
           </div>
 
           {view === "calendar" ? (
@@ -677,7 +675,7 @@ const Tasks: React.FC = () => {
             pageSize={PAGE_SIZE}
             defaultSortKey="title"
             defaultSortOrder="asc"
-            toolbar={<MineAllToggle mineOnly={mineOnly} onChange={setMineOnly} mineLabel="My tasks" />}
+            toolbar={<MineAllToggle owners={owners} mineLabel="My tasks" />}
            loading={false}
            enableRowDetails={true}
            rowDetailsTitle={(row: any) =>
