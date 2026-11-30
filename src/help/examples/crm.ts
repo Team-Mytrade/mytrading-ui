@@ -81,6 +81,15 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "One lead is left, with both its notes, 3 tasks and the deal.",
   },
+  "consents": {
+    story: "Anna of Creek Side Computers said yes to offers at GITEX. In June she answers a WhatsApp reminder with STOP.",
+    data: [
+      { label: "At GITEX", value: "Email and WhatsApp · Agreed to news and offers · On paper" },
+      { label: "June, her reply", value: "WhatsApp · Nothing at all · Reply to a message · themselves" },
+      { label: "Email since", value: "Agreed to news and offers" },
+    ],
+    result: "Her invoices and reminders go by email; nothing goes to her WhatsApp, and Recent deliveries says why.",
+  },
   "crm-teams": {
     story: "Huda runs sales. Asha manages the Dubai team, Nora the one for the Northern Emirates.",
     data: [

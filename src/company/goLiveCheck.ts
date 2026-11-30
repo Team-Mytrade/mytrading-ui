@@ -2,6 +2,7 @@ import axios from "axios";
 import { BookOpen, Boxes, Package, Store, Users, type LucideIcon } from "lucide-react";
 import { hasModule, hasPermission, type AccessInfo } from "../access/access";
 import type { CompanyProfile } from "./companyApi";
+import { findCountry } from "./regional";
 
 /**
  * The go-live check (backlog ADO-2 / 9.0.7): before a company starts working in the system, the opening data it
@@ -42,6 +43,8 @@ export interface CheckDefinition {
   route: string;
   // Only for companies registered for VAT / GST
   taxOnly?: boolean;
+  // Only for companies in the United Arab Emirates
+  uaeOnly?: boolean;
 }
 
 export const AREAS: { area: Area; icon: LucideIcon }[] = [
@@ -59,6 +62,7 @@ const STOCK = { source: "inventory", area: "Stock", module: "INVENTORY", permiss
 const BOOKS = { source: "invoice", area: "Books", module: "INVOICE", permission: "INVOICE:VIEW" } as const;
 
 export const STOCK_LEDGER_MISMATCH = "STOCK_LEDGER_MISMATCH";
+const INCOME_WITHOUT_PLACE = "CORPORATE_TAX_PLACES";
 
 export const CHECKS: CheckDefinition[] = [
   { ...PRODUCTS, code: "PRODUCTS_WITHOUT_TAX_CODE", weight: "must", taxOnly: true, title: "Products without a tax code",
@@ -100,6 +104,12 @@ export const CHECKS: CheckDefinition[] = [
     why: "The receivables account should equal what customers still owe on their invoices. A difference comes from journals typed straight to the receivables account; customer balances and dunning use the invoices." },
   { ...BOOKS, code: "PAYABLES_MISMATCH", weight: "must", title: "Payables account differs from the unpaid bills", route: "/accountsPayable", fix: "Open Accounts Payable",
     why: "The payables account should equal what is still owed on vendor bills. A difference comes from journals typed straight to the payables account." },
+  { ...BOOKS, code: "CORPORATE_TAX_NOT_SET_UP", weight: "should", uaeOnly: true, title: "Corporate Tax isn't set up", route: "/corporateTax?tab=settings", fix: "Open Corporate Tax settings",
+    why: "Every company in the United Arab Emirates registers for Corporate Tax and files a return for each tax period. The registration number prints on the return; the first tax period decides which returns are expected and when you are reminded." },
+  { ...BOOKS, code: "CORPORATE_TAX_ACCOUNTS", weight: "should", uaeOnly: true, title: "Accounts that may need a Corporate Tax treatment", route: "/corporateTax?tab=accounts", fix: "Open Account treatment",
+    why: "By their names, these accounts hold costs or income Corporate Tax treats differently (entertainment, fines, dividends, interest). Until someone confirms the guess or says they are ordinary, they count as ordinary." },
+  { ...BOOKS, code: INCOME_WITHOUT_PLACE, weight: "should", uaeOnly: true, title: "Income accounts without a place in the free zone", route: "/corporateTax?tab=accounts", fix: "Open Account treatment",
+    why: "A company in a free zone pays 0% on qualifying income and 9% on the rest. Income whose place nobody chose counts as not qualifying, and can cost the company its 0% for five years." },
 ];
 
 export interface CheckResult {
@@ -145,6 +155,7 @@ export const runGoLiveCheck = async (access: AccessInfo, company: CompanyProfile
   const results = CHECKS.map((definition): CheckResult => {
     const base = { definition, count: 0, total: 0, samples: [] as Sample[] };
     if (definition.taxOnly && !taxed(company)) return { ...base, status: "notNeeded", reason: "Your company isn't registered for VAT or GST" };
+    if (definition.uaeOnly && (!company || findCountry(company.country)?.isoCode !== "AE")) return { ...base, status: "notNeeded", reason: "Only for companies in the United Arab Emirates" };
     if (!hasModule(access, definition.module)) return { ...base, status: "unavailable", reason: "Not in your company's plan" };
     if (!hasPermission(access, definition.permission)) return { ...base, status: "unavailable", reason: "You can't see these records" };
 
@@ -163,6 +174,7 @@ export const runGoLiveCheck = async (access: AccessInfo, company: CompanyProfile
     const found = report?.checks?.find((c) => c.code === definition.code);
     if (!report || !found) return { ...base, status: "unavailable", reason: "Couldn't check" };
     if (!found.allowed) return { ...base, status: "unavailable", reason: "You can't see these records" };
+    if (definition.code === INCOME_WITHOUT_PLACE && found.total === 0) return { ...base, status: "notNeeded", reason: "Only for companies in a free zone" };
     const result: CheckResult = { ...base, count: found.count, total: found.total, samples: found.samples ?? [],
       status: found.count > 0 ? definition.weight : "pass" };
     const figures = report.figures ?? {};

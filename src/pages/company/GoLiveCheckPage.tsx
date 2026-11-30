@@ -9,6 +9,7 @@ import { useCompany } from "../../company/companyApi";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "../../company/format";
 import { AREAS, runGoLiveCheck, type CheckResult, type CheckStatus, type GoLiveReport, type Sample } from "../../company/goLiveCheck";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, TOOL_BUTTON } from "../Payroll/hrmsUi";
+import { KIND_LABELS } from "../Invoice/corporateTax/corporateTaxShared";
 import { t } from "../../i18n/i18n";
 
 const BADGE: Record<CheckStatus, { text: string; className: string }> = {
@@ -60,6 +61,12 @@ const describe = (code: string, s: Sample): string => {
       return `${s.code ?? `#${s.id}`} · ${t(words(s.kind))} · ${formatDate(s.detail)}: ${formatMoney(s.value)}`;
     case "LEDGER_NOT_BALANCED": case "OPENING_BALANCE_LEFT":
       return `${s.code ?? ""} ${s.name ?? ""}: ${formatMoney(s.value)}`.trim();
+    case "CORPORATE_TAX_NOT_SET_UP":
+      return t(s.kind === "TRN" ? "Corporate Tax registration number" : "First day of the first tax period");
+    case "CORPORATE_TAX_ACCOUNTS":
+      return `${s.code ?? ""} · ${s.name ?? ""}: ${t("looks like {kind}", { kind: t(KIND_LABELS[s.kind ?? ""] ?? "") })}`;
+    case "CORPORATE_TAX_PLACES":
+      return `${s.code ?? ""} · ${s.name ?? ""}`;
     default:
       return label(s);
   }

@@ -10,6 +10,7 @@ import { formatDate, formatMoney } from "../../company/format";
 import { useTheme } from "../../context/ThemeContext";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { withDates } from "./corporateTax/corporateTaxShared";
 
 const BASE = "/v1/api/invoice/cash-flow/forecast";
 const INPUT =
@@ -17,7 +18,7 @@ const INPUT =
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
 
-type Kind = "RECEIVABLES" | "CHEQUES_RECEIVED" | "RECURRING" | "PAYABLES" | "CHEQUES_ISSUED" | "PAYROLL";
+type Kind = "RECEIVABLES" | "CHEQUES_RECEIVED" | "RECURRING" | "PAYABLES" | "CHEQUES_ISSUED" | "PAYROLL" | "CORPORATE_TAX";
 interface Item {
   kind: Kind; id: number | null; reference: string | null; party: string | null; dueDate: string | null; expectedDate: string | null;
   week: number; currency: string; amount: number; companyAmount: number; overdue: boolean; note: string | null;
@@ -33,6 +34,7 @@ interface Forecast {
 const KIND: Record<Kind, string> = {
   RECEIVABLES: "Customer invoices", CHEQUES_RECEIVED: "Cheques received", RECURRING: "Recurring invoices",
   PAYABLES: "Vendor bills", CHEQUES_ISSUED: "Cheques issued", PAYROLL: "Payroll",
+  CORPORATE_TAX: "Corporate Tax",
 };
 // Validated for both themes (dataviz validator): the balance in cyan, weeks under the minimum in rose (also labelled)
 const COLORS = {
@@ -43,7 +45,7 @@ const COLORS = {
 /**
  * Cash-flow forecast (backlog 7.2.3): the money in the bank and cash accounts today, then week by week from what the
  * books already expect: customer invoices (moved by how late each customer usually pays), cheques, recurring invoices,
- * vendor bills and payroll. Every amount comes from a document listed under its week.
+ * vendor bills, payroll and UAE Corporate Tax. Every amount comes from a document listed under its week.
  */
 export default function CashFlowForecast() {
   const { theme } = useTheme();
@@ -207,7 +209,7 @@ export default function CashFlowForecast() {
                                     {list.map((i, n) => (
                                       <tr key={`${i.kind}-${i.id ?? n}-${n}`} className="border-t border-slate-100 first:border-t-0 dark:border-gray-800">
                                         <td className="py-1.5 pe-3 text-slate-500">{t(KIND[i.kind])}</td>
-                                        <td className="py-1.5 pe-3"><span className="font-medium text-slate-700 dark:text-gray-200" dir="auto">{i.reference ?? "—"}</span>
+                                        <td className="py-1.5 pe-3"><span className="font-medium text-slate-700 dark:text-gray-200" dir="auto">{i.kind === "CORPORATE_TAX" ? withDates(i.reference ?? "") : i.reference ?? "—"}</span>
                                           {i.party && <span className="ms-1 text-slate-500">· {i.party}</span>}</td>
                                         <td className="py-1.5 pe-3 whitespace-nowrap text-slate-500">{i.expectedDate ? formatDate(i.expectedDate) : "—"}</td>
                                         <td className="py-1.5 pe-3 text-slate-500">{i.note ? t(i.note) : ""}</td>

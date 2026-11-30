@@ -1,4 +1,4 @@
-import React, { useEffect, useState, FormEvent } from "react";
+import React, { useEffect, useMemo, useState, FormEvent } from "react";
 import axios from "axios";
 import {
   PencilSquareIcon,
@@ -25,6 +25,8 @@ import FilterPopover from "../../components/common/filter";
 import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../components/inputfeild/FloatingInput";
 import { CONTACT_ROLE_OPTIONS, apiError, emailProblem, phoneProblem, phoneExample, fieldErrorOf } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
+import ContactConsent, { NothingAtAll } from "../../consent/ContactConsent";
+import { addressesOf, useBlocked } from "../../consent/consentApi";
 
 import { t } from "../../i18n/i18n";
 const roleLabel = (role?: string) => t(String(CONTACT_ROLE_OPTIONS.find((o) => o.id === role)?.name ?? role ?? ""));
@@ -550,6 +552,10 @@ const handleEditContact = async (e: FormEvent) => {
   const decisionMakers = contacts.filter((c) => c.role === Role.DECISION_MAKER).length;
   const influencers = contacts.filter((c) => c.role === Role.INFLUENCER).length;
 
+  // Who asked for no emails or calls at all, marked beside their address (8.5.1); everyone here may read it
+  const blocked = useBlocked(useMemo(() => [...addressesOf(contacts.map((c) => c.email), []),
+    ...contacts.filter((c) => c.phone).map((c) => ({ channel: "CALL" as const, address: c.phone.trim() }))], [contacts]), true);
+
   const tableColumns: ColumnDef<Contact>[] = [
     {
       key: "fullName",
@@ -590,6 +596,7 @@ const handleEditContact = async (e: FormEvent) => {
             <a href={`mailto:${contact.email}`} onClick={(e) => e.stopPropagation()} className="max-w-[120px] truncate hover:text-cyan-600 sm:max-w-[150px]" title={contact.email}>
               {contact.email || "-"}
             </a>
+            {blocked("EMAIL", contact.email) && <NothingAtAll />}
           </div>
         </div>
       ),
@@ -606,6 +613,7 @@ const handleEditContact = async (e: FormEvent) => {
           <a href={`tel:${contact.phone}`} onClick={(e) => e.stopPropagation()} className="max-w-[105px] truncate hover:text-gray-900" title={contact.phone}>
             {contact.phone || "—"}
           </a>
+          {blocked("CALL", contact.phone) && <NothingAtAll calls />}
         </div>
       ),
     },
@@ -777,6 +785,7 @@ const handleEditContact = async (e: FormEvent) => {
                row.fullName || row.name || `Contact #${row.id}`
                  }
              rowDetailsSubtitle={t("Contact details")}
+              rowDetailsExtra={(c) => <ContactConsent name={c.fullName} emails={[c.email]} phones={[c.phone]} />}
              hiddenDetailKeys={[
                "id",
                "tenantId",

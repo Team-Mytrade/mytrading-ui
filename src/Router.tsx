@@ -283,6 +283,7 @@ const CrmExpiringDocuments = lazy(() => import("./pages/reports/center/CrmDocume
 const CrmByTeamReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTeam })));
 const CrmByTerritoryReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTerritory })));
 const CrmDuplicatesPage = lazy(() => import("./pages/CRM/Duplicates"));
+const ConsentsPage = lazy(() => import("./pages/CRM/Consents"));
 const CrmTeamsPage = lazy(() => import("./pages/CRM/Teams"));
 const CrmTerritoriesPage = lazy(() => import("./pages/CRM/Territories"));
 const CrmAssignmentPage = lazy(() => import("./pages/CRM/LeadAssignment"));
@@ -335,6 +336,7 @@ export default function AppRouter() {
           <Route path="/crm-reports" element={<Reports />} />
           <Route path="/crm-settings" element={<CrmSettingsPage />} />
           <Route path="/crm-duplicates" element={<CrmDuplicatesPage />} />
+          <Route path="/consents" element={<ConsentsPage />} />
           <Route path="/crm-teams" element={<CrmTeamsPage />} />
           <Route path="/crm-territories" element={<CrmTerritoriesPage />} />
           <Route path="/crm-assignment" element={<CrmAssignmentPage />} />

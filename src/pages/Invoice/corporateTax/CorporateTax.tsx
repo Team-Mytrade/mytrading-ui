@@ -9,7 +9,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import { hasPermission, pageDenied } from "../../../access/access";
 import { useCompany } from "../../../company/companyApi";
 import { findCountry } from "../../../company/regional";
-import { formatAmount, formatDate } from "../../../company/format";
+import { formatAmount, formatDate, todayIso } from "../../../company/format";
 import { addDays, periodFor } from "../../../company/periods";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../../Payroll/hrmsUi";
 import { apiError } from "../invoiceShared";
@@ -33,6 +33,14 @@ const yearFrom = (start: string) => {
   const next = new Date(y + 1, m - 1, d);
   return addDays(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`, -1);
 };
+
+/** Filed, and its payments don't cover it by now. */
+const unpaid = (r: CtReturnRow) => r.status === "FILED" && r.payable - r.paid > 0.004 && r.dueDate < todayIso();
+/** What the books have of the return's tax, in a few words. */
+const paidText = (r: CtReturnRow) =>
+  r.payable > 0.004 && r.payable - r.paid <= 0.004 ? t("Paid")
+    : r.status === "FILED" && r.payable > 0.004 ? t("{amount} still to pay", { amount: formatAmount(r.payable - r.paid) })
+      : r.posted > 0.004 ? t("{amount} posted", { amount: formatAmount(r.posted) }) : "";
 
 /** Invoice → Corporate Tax (TAX-2): the UAE Corporate Tax returns, worked out from the books. */
 export default function CorporateTax() {
@@ -163,7 +171,8 @@ export default function CorporateTax() {
                         <td className={`${TD} text-end tabular-nums`}><bdi dir="ltr">{formatAmount(r.taxableIncome)}</bdi>
                           {r.freeZone && <span className="block text-[11px] text-slate-400">{t(ZONE_STATUS_LABELS[r.freeZone])}</span>}</td>
                         <td className={`${TD} text-end font-semibold tabular-nums`}><bdi dir="ltr">{formatAmount(r.payable)}</bdi>
-                          {r.reliefApplied && <span className="block text-[11px] font-normal text-slate-400">{t("Small Business Relief")}</span>}</td>
+                          {r.reliefApplied && <span className="block text-[11px] font-normal text-slate-400">{t("Small Business Relief")}</span>}
+                          {paidText(r) && <span className={`block text-[11px] font-normal ${unpaid(r) ? "text-rose-600" : "text-slate-400"}`}>{paidText(r)}</span>}</td>
                         <td className={TD}>{formatDate(r.dueDate)}{r.overdue && <span className="block text-[11px] font-semibold text-rose-600">{t("Overdue")}</span>}</td>
                         <td className={TD}>
                           <span className={`rounded px-2 py-0.5 text-xs font-semibold ${r.status === "FILED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{t(r.status === "FILED" ? "Filed" : "Draft")}</span>

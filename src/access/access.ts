@@ -366,6 +366,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/crm-territories", "CRM:VIEW"],
   // Who new leads go to (8.4.9): CRM admins, reading too
   ["/crm-assignment", "CRM:ADMIN"],
+  // Everyone's consents and opt-outs (8.5.1): CRM admins, and company administrators also without the CRM
+  ["/consents", "CRM:ADMIN|USERS:ADMIN"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],

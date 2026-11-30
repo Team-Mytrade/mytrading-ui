@@ -536,7 +536,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     route: "/cashFlowForecast",
     module: "Invoice",
     title: "Cash Flow Forecast",
-    summary: "The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices, cheques, recurring invoices, vendor bills and payroll.",
+    summary: "The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices, cheques, recurring invoices, vendor bills, payroll and UAE Corporate Tax.",
     who: FINANCE_WHO,
     tasks: [
       {
@@ -550,6 +550,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     rules: [
       "Customer invoices are moved by how late each customer usually pays.",
       "Invoices more than 90 days overdue are left out: chase them, and count them once a date is agreed.",
+      "UAE Corporate Tax counts on its due date once it is posted or its return is filed, until it is paid.",
       "Not in it yet: VAT and social security payments, rent and other costs not entered as bills, purchase orders not billed, sales orders not invoiced, and loans.",
     ],
     related: [
@@ -789,6 +790,16 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         steps: [
           "Settings: the Corporate Tax registration number, the first day of the first tax period, whether the realisation basis was elected, and losses and interest brought forward from before the first return here.",
           "Account treatment: say which accounts are entertainment, fines, donations, dividends, interest and so on. Accounts whose name looks like one are marked To be checked: confirm the guess or choose Ordinary. Depreciation is known by itself.",
+          "Registered in a free zone? Tick it in Settings, and say under Account treatment where each income account belongs: qualifying, not qualifying, a place of business outside the free zones, property, intellectual property. Costs are shared unless you say whose they are.",
+        ],
+      },
+      {
+        title: "A company in a free zone",
+        steps: [
+          "Open the return: the Free zone card says whether the company is a Qualifying Free Zone Person in the period and why. Answer the three conditions nobody can read from the books: substance, prices with related parties, audited statements.",
+          "Place any income that has no place yet. Where an account holds more than one kind, click Move a part; also for goods or services the zone and a place of business give each other, at the price between independent companies.",
+          "Shared costs are split by revenue. Click the pencil beside one to give it a fairer key, such as headcount, and write what it rests on.",
+          "Read the table: qualifying income at 0%, each other part at 9%. Or elect the usual rates, from this period or the next, for five periods.",
         ],
       },
       {
@@ -808,6 +819,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Open again, with a reason, brings the last filed return back to a draft, e.g. for a voluntary disclosure.",
         ],
       },
+      {
+        title: "Post the tax and pay it",
+        steps: [
+          "On the return, under In the books, click Post the tax: the tax becomes an expense of the period and is owed (Corporate Tax payable). On a draft it is a provision; when the tax changes, Post the difference.",
+          "Pay in EmaraTax, then click Record a payment: the date, the amount, the bank account and the reference. A part can be paid first.",
+          "A wrong entry is taken back with a reason: it is reversed on its own date. Take a payment back before its tax.",
+          "Reminders come 60, 30, 7 and 0 days before the due date: when a period has no return yet, when its return isn't filed, and when a filed return isn't paid. What is owed is in the Cash Flow Forecast.",
+        ],
+      },
     ],
     rules: [
       "Rates: 0% on the first AED 375,000 of taxable income, 9% above it. Amounts are in AED: books in another currency can't have a return here.",
@@ -815,8 +835,12 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Losses are carried forward without end and must be used, up to 75% of a period's income. They are lost if over half of the company changes hands and the business changes too.",
       "Net interest is deducted up to the higher of AED 12,000,000 (for twelve months) and 30% of adjusted EBITDA. The rest can be deducted in the ten periods after, this period's interest first, then the oldest.",
       "Entertaining customers, suppliers or owners is deducted by half; entertaining staff in full. Fines, donations not to a qualifying charity, owners' drawings, Corporate Tax itself and costs of exempt income aren't deducted.",
+      "The posted tax lowers the profit in the books; the return adds it back by itself, so posting it changes neither the taxable income nor a filed return. Only an account for Corporate Tax alone takes it: the default 5900, or the one chosen under Posting Accounts.",
       "Returns are filed in the order of their periods, because losses and interest pass from one to the next. The tax is the whole company's: people limited to some branches can't open this page.",
-      "The figures follow Federal Decree-Law 47 of 2022 and its decisions for the company's accountant or tax agent to check; they aren't tax advice. A Qualifying Free Zone Person, tax groups and the top-up tax on large multinationals aren't covered yet.",
+      "A Qualifying Free Zone Person pays 0% on its qualifying income and 9% on the rest from the first dirham, with no AED 375,000 band and no Small Business Relief. Income that isn't qualifying is taxed at 0% too while it stays within the de minimis limit: the lower of 5% of the revenue and AED 5,000,000.",
+      "If a condition isn't met, or the company elects the usual rates, they apply to all its income in that period and the four after it.",
+      "The limit on interest and the losses look at the part at 9% alone. A loss on qualifying income is lost. Income from intellectual property and the rest keep their losses apart; the share of intellectual property that qualifies isn't worked out here: move it.",
+      "The figures follow Federal Decree-Law 47 of 2022 and its decisions for the company's accountant or tax agent to check; they aren't tax advice. Tax groups and the top-up tax on large multinationals aren't covered.",
     ],
     related: [
       { route: "/financialStatements", label: "Financial Statements" },

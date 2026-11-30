@@ -332,7 +332,10 @@ export const CRM_TOPICS: HelpTopic[] = [
       },
     ],
     fields: [{ name: "Role", meaning: "Decision maker, Influencer, Buyer or User: who to talk to about what." }],
-    rules: ["The cards count all contacts, those linked to customers, decision makers and influencers."],
+    rules: [
+      "The cards count all contacts, those linked to customers, decision makers and influencers.",
+      "No messages or No calls beside an address: they asked for nothing at all there. A contact's details show what they agreed to on each channel (Consent & Opt-outs).",
+    ],
     related: [{ route: "/customer-management", label: "Customers" }],
   },
   {
@@ -432,6 +435,79 @@ export const CRM_TOPICS: HelpTopic[] = [
       { route: "/leads", label: "Leads" },
       { route: "/contactPerson", label: "Key Contacts" },
       { route: "/data-import", label: "Data Import", why: "Rows that are already there are refused." },
+    ],
+  },
+  {
+    id: "consents",
+    route: "/consents",
+    module: "CRM",
+    title: "Consent & Opt-outs",
+    summary: "Who agreed to get news and offers, by email, SMS, WhatsApp or phone, and who opted out. Asked before every message that leaves MyTrade for a customer, contact or supplier.",
+    who: [
+      { role: "CRM admin, Tenant Admin", can: "See the list and add a list to it." },
+      { role: "Who may change in the CRM", can: "Change what someone agreed to, on their lead or contact." },
+      { role: "Everyone who sees customers", can: "See what someone agreed to, and its history." },
+      { role: "Tenant Admin", can: "Switch STOP replies on." },
+    ],
+    tasks: [
+      {
+        title: "Write down what someone told you",
+        steps: [
+          "Open their lead, contact or customer. Under Consent and opt-out, click Change.",
+          "Choose for each channel: Agreed to news and offers, No news and offers, or Nothing at all.",
+          "Say how you know, and add a note if it helps. Click Save.",
+        ],
+        who: "Who may change in the CRM",
+      },
+      {
+        title: "Let them choose for themselves",
+        steps: [
+          "Click Copy their page, and send them the link. Nobody else should get it.",
+          "They choose what they get, without signing in, in English or Arabic.",
+        ],
+        who: "Who may change in the CRM",
+      },
+      {
+        title: "Bring in the opt-outs of another system",
+        steps: ["Click Add a list.", "Choose the channel and what these people chose.", "Paste one address a line, a name after a comma if you like, and click Save."],
+        who: "CRM admin, Tenant Admin",
+      },
+      {
+        title: "Take STOP replies on WhatsApp",
+        steps: [
+          "In Notification Settings → Alert channels → WhatsApp, add the app secret of your Meta app and save.",
+          "Here, under STOP replies, click Switch on for WhatsApp.",
+          "In Meta → WhatsApp → Configuration, enter the callback URL and the verify token, and subscribe to messages and user_preferences.",
+        ],
+        who: "Tenant Admin",
+      },
+      {
+        title: "Ask on your website",
+        steps: ["In CRM Settings → Website form → News and offers, choose the channels to ask for and click Save.", "Paste the HTML on your website again: it has the second tick box now."],
+        who: "CRM admin",
+      },
+    ],
+    fields: [
+      { name: "Agreed to news and offers", meaning: "They said yes. Only these people get them." },
+      { name: "No news and offers", meaning: "They said no. Invoices, quotations, statements, reminders and delivery codes still go." },
+      { name: "Nothing at all", meaning: "Nothing goes on that channel, invoices and reminders neither. For calls it is a mark beside the number." },
+      { name: "Not asked", meaning: "Neither yes nor no: they get business messages, and no news and offers." },
+    ],
+    rules: [
+      "Consent belongs to the address, not to the record: a lead, a contact and a customer with the same email or number share it, however the number is written. A new address starts as not asked.",
+      "Asked before: payment reminders and statements, quotations, proforma invoices, purchase orders and requests for quotation by email, and every text, document and delivery code by SMS or WhatsApp. A message waiting to be tried again is asked about again.",
+      "Not asked before: alerts to your own staff, payslips, invitations and passwords, and what you send from your own phone or mail program.",
+      "Someone who opted out themselves is let back in only with a note that says when and how they changed their mind. A list and a ticked website form never undo an opt-out.",
+      "STOP must be the whole reply, in English, Arabic or Hindi (stop, unsubscribe, إيقاف, إلغاء الاشتراك…). By SMS, CANCEL, END and QUIT count too. START lets business messages through again; news and offers need a new yes.",
+      "A message that wasn't sent is under Recent deliveries in Notification Settings as Opted out, with the reason.",
+      "When the list can't be read, a quotation or purchase order you send by hand goes all the same. News and offers never do.",
+      "Every change is kept with its time, who made it, how it was known, and the words they agreed to. The list is in the company's data export.",
+      "MyTrade doesn't send news and offers yet; what people agree to now is kept for when it does.",
+    ],
+    related: [
+      { route: "/contactPerson", label: "Key Contacts" },
+      { route: "/crm-settings", label: "CRM Settings", why: "The website form's tick boxes." },
+      { route: "/notification-settings", label: "Notification Settings", why: "The channels, and what was sent." },
     ],
   },
   {
@@ -695,6 +771,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Copy the HTML to paste on your website and give it to whoever looks after the site (or use the Form address in your own form).",
           "Each enquiry becomes a New lead with source Website; its owner gets a bell alert.",
           "Under Privacy notice and consent, write the text by the tick box and your privacy policy's address; the lead keeps what the person agreed to and when.",
+          "Under News and offers, choose the channels if the form should also ask for those; it gets a second tick box that nobody has to tick.",
           "Make a new key if the address is being misused; Switch off stops the form.",
         ],
         who: "CRM admin",

@@ -9,11 +9,15 @@ import { ReportColumn, TotalCard, exportExcel, exportPdf, useCanExport } from ".
 import { apiError } from "../invoiceShared";
 import { t } from "../../../i18n/i18n";
 import {
-  ADJUSTMENT_KINDS, COST_LABELS, COST_STREAMS, CT_API, CtFreeZoneChoices, CtLine, CtReturn, CtRow, CtStream, KIND_LABELS, QUIET, SECTION_LABELS, ZONE_STATUS_LABELS, effectWords,
-  periodText, returnRows, withDates,
+  ADJUSTMENT_KINDS, COST_LABELS, COST_STREAMS, CT_API, CtFreeZoneChoices, CtLine, CtReturn, CtRow, CtStream, KIND_LABELS, QUIET, SECTION_LABELS, effectWords, periodText,
+  returnRows, withDates,
 } from "./corporateTaxShared";
+import CorporateTaxBooks from "./CorporateTaxBooks";
 import CorporateTaxFreeZone from "./CorporateTaxFreeZone";
 import { INPUT, LABEL, NOTE, num, shownNumber } from "./corporateTaxUi";
+
+/** The free zone card names these accounts itself, with a choice beside each. */
+const SAID_BELOW = "Income without a place";
 
 interface AdjustmentForm {
   id: number | null;
@@ -100,7 +104,6 @@ const CorporateTaxReturn: React.FC<{ id: number; canEdit: boolean; onBack: () =>
       ...(view.trn ? [{ label: "TRN", value: view.trn }] : []),
       { label: "Status", value: draft ? t("Draft") : `${t("Filed")} ${formatDate(view.filedOn)}${view.filingReference ? ` · ${view.filingReference}` : ""}` },
       { label: "Due", value: formatDate(view.dueDate) },
-      ...(view.freeZone ? [{ label: "Free zone", value: t(ZONE_STATUS_LABELS[view.freeZone.status]) }] : []),
     ],
     rows,
   };
@@ -185,7 +188,7 @@ const CorporateTaxReturn: React.FC<{ id: number; canEdit: boolean; onBack: () =>
             { filed: formatAmount(view.booksChanged.filed), now: formatAmount(view.booksChanged.now) })}
         </p>
       )}
-      {view.warnings.map((w) => <p key={w.text} className={NOTE}>{t(w.text)}{w.detail ? ` (${withDates(w.detail)})` : ""}</p>)}
+      {view.warnings.filter((w) => !w.text.startsWith(SAID_BELOW)).map((w) => <p key={w.text} className={NOTE}>{t(w.text)}{w.detail ? ` (${withDates(w.detail)})` : ""}</p>)}
       {draft && view.unreviewed.length > 0 && (
         <div className={NOTE}>
           <p className="font-medium">{t("These accounts look as if they needed a treatment. It is only a guess from their names: confirm it, or choose Ordinary.")}</p>
@@ -208,7 +211,8 @@ const CorporateTaxReturn: React.FC<{ id: number; canEdit: boolean; onBack: () =>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <TotalCard label="Accounting income" value={formatAmount(view.accounting.income)} hint={t("Profit of the period")} />
         <TotalCard label="Taxable income" tone="cyan" value={formatAmount(result.taxableIncome)} hint={view.relief.applied ? t("Small Business Relief") : result.free ? t("At 9%; {amount} more at 0%", { amount: formatAmount(result.free.qualifyingIncome) }) : undefined} />
-        <TotalCard label="Corporate Tax payable" tone="red" value={formatAmount(result.payable)} hint={t("AED")} />
+        <TotalCard label="Corporate Tax payable" tone="red" value={formatAmount(result.payable)}
+          hint={view.books && Number(view.books.paid) > 0 ? (Number(view.books.due) > 0.004 ? t("{amount} still to pay", { amount: formatAmount(view.books.due) }) : t("Paid")) : t("AED")} />
         <TotalCard label="Return and payment due" value={formatDate(view.dueDate)} hint={draft && view.dueDate < todayIso() ? t("Overdue") : t("Nine months after the period")} />
       </div>
 
@@ -265,18 +269,21 @@ const CorporateTaxReturn: React.FC<{ id: number; canEdit: boolean; onBack: () =>
           </div>
         </section>
 
-        <section className={`${CARD} space-y-3 p-4`}>
-          <div className="flex items-center justify-between">
-            <h3 className={CARD_TITLE}>{t("Chosen for this period")}</h3>
-            {editable && !choices && <button type="button" className={SECONDARY_BUTTON} onClick={() => setChoices(choicesOf(view))}><Pencil className="h-4 w-4" /> {t("Change")}</button>}
-          </div>
-          {choices && editable ? (
-            <ChoicesForm view={view} value={choices} busy={busy} onChange={setChoices} onCancel={() => setChoices(null)}
-              onSave={() => run(() => axios.put(`${CT_API}/returns/${id}`, bodyOf(choices, view.freeZone ? { ...view.freeZone.choices, otherIncomeStream: choices.otherIncomeStream } : null), QUIET), "The return could not be saved", () => setChoices(null))} />
-          ) : (
-            <ChoicesShown view={view} />
-          )}
-        </section>
+        <div className="space-y-4">
+          {view.books && <CorporateTaxBooks view={view} books={view.books} canEdit={canEdit} busy={busy} run={run} />}
+          <section className={`${CARD} space-y-3 p-4`}>
+            <div className="flex items-center justify-between">
+              <h3 className={CARD_TITLE}>{t("Chosen for this period")}</h3>
+              {editable && !choices && <button type="button" className={SECONDARY_BUTTON} onClick={() => setChoices(choicesOf(view))}><Pencil className="h-4 w-4" /> {t("Change")}</button>}
+            </div>
+            {choices && editable ? (
+              <ChoicesForm view={view} value={choices} busy={busy} onChange={setChoices} onCancel={() => setChoices(null)}
+                onSave={() => run(() => axios.put(`${CT_API}/returns/${id}`, bodyOf(choices, view.freeZone ? { ...view.freeZone.choices, otherIncomeStream: choices.otherIncomeStream } : null), QUIET), "The return could not be saved", () => setChoices(null))} />
+            ) : (
+              <ChoicesShown view={view} />
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );
