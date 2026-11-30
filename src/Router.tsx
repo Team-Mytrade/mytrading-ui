@@ -273,6 +273,7 @@ const StockAgingReport = lazy(() => import("./pages/reports/center/StockAging"))
 const NearExpiryReport = lazy(() => import("./pages/reports/center/NearExpiry"));
 const StockLossReport = lazy(() => import("./pages/reports/center/StockLoss"));
 const TillReport = lazy(() => import("./pages/reports/center/TillReport"));
+const OvertimeAbsenceReport = lazy(() => import("./pages/reports/center/OvertimeAbsence"));
 const AbcAnalysisReport = lazy(() => import("./pages/reports/center/AbcAnalysis"));
 const CrmForecastReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmForecast })));
 const CrmByOwnerReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByOwner })));
@@ -521,6 +522,7 @@ export default function AppRouter() {
           <Route path="/reports/near-expiry" element={<NearExpiryReport />} />
           <Route path="/reports/stock-loss" element={<StockLossReport />} />
           <Route path="/reports/till-report" element={<TillReport />} />
+          <Route path="/reports/overtime-absence" element={<OvertimeAbsenceReport />} />
           <Route path="/reports/abc-analysis" element={<AbcAnalysisReport />} />
 
           <Route path="/deliveryOrder" element={<DeliveryOrderPage />} />

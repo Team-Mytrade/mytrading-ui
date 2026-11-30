@@ -1182,6 +1182,46 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "overtime-absence",
+    route: "/reports/overtime-absence",
+    module: "Reports",
+    title: "Overtime & Absence",
+    summary: "What overtime and absence cost each department, month by month, from the approved payroll runs: overtime pay and hours, loss of pay and sick leave, against each department's overtime budget.",
+    who: [{ role: "HR and managers (HRM approve right)", can: "Read the report and set the overtime budgets. Excel, PDF and Print need the HRM export right." }],
+    tasks: [
+      {
+        title: "Read the cost",
+        steps: [
+          "Choose the Period (its months count) and, if you need to, a Department.",
+          "The cards show overtime pay (with its hours), overtime against the budget, loss of pay and what sick leave cost.",
+          "By department shows each department's overtime against its budget; By month shows how it moved month by month.",
+        ],
+      },
+      {
+        title: "Set the overtime budgets",
+        steps: [
+          "Click Set budgets. The departments in the report are listed; enter each one's monthly overtime budget.",
+          "Clear an amount or click Remove to drop a budget, then click Save budgets.",
+        ],
+      },
+      { title: "Export or print", steps: ["Pick By department or By month, then click Excel, PDF or Print."] },
+    ],
+    fields: [
+      { name: "Overtime pay", meaning: "Every earning named overtime on the month's salaries: the overtime the payroll worked out, or an overtime amount added to the run." },
+      { name: "Overtime hours", meaning: "From the Attendance module's locked months; without that module, hours are not shown." },
+      { name: "Loss of pay", meaning: "The pay held back for absent days and unpaid leave, and how many days." },
+      { name: "Sick leave cost", meaning: "Paid sick days not worked, at the month's gross pay per working day." },
+      { name: "Budget", meaning: "The department's monthly overtime budget times the months chosen; Over budget is overtime pay above it." },
+    ],
+    rules: [
+      "Only salaries of processed payroll runs count. A run still waiting for approval is left out, with a warning.",
+    ],
+    related: [
+      { route: "/reports/payroll-register", label: "Payroll Register" },
+      { route: "/reports/headcount", label: "Headcount" },
+    ],
+  },
+  {
     id: "leave-balances",
     route: "/reports/leave-balances",
     module: "Reports",
@@ -1679,6 +1719,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Reminder stages (optional, up to four) replace the repeating overdue reminder: each goes once, from its number of days after the due date, in its tone (Friendly, Firm or Final notice, each with its own template). A missed stage jumps to the one reached. A promise to pay logged on a CRM conversation holds automatic reminders to that customer until the promised day and three days after; sending by hand still works.",
       "Monthly statements: on the chosen day (1 to 28) each month, from 9:00 company time, every customer who owes you gets a statement of account by email: their open invoices oldest due first, what is overdue and the total (per currency). Send statements now sends one to everyone who owes today. Customers without an email are skipped and listed under Recent runs.",
       "Late payment fees: once a month on the chosen day, each issued invoice overdue by more than the grace days is charged once: a percent a month of what is still owed, or a fixed amount (fees below the smallest fee are left out). One customer's fees in one currency become one fee invoice, due on receipt, without tax, posted to Other income (4900) and never charged a fee itself. They are drafts to check and issue unless Issue fee invoices automatically is ticked; delete a draft or cancel an issued one to waive it. Preview this month shows what would be charged.",
+      "Morning summary: once a day at the chosen hour (5:00 to 11:00, company time), company admins, finance managers and/or sales managers get yesterday's sales invoiced and money received, cash and bank, what customers owe overdue and the bills due within a week, in the company's currency. It is a System alert, so it goes on the alert channels that carry System alerts. Show today's shows it without sending; Send now sends it at once.",
       "The bell shows each alert to the people who can act on it, and it clears once that's done. Approvals: purchase requests and orders, vendor payments over the limit, leave and attendance requests, exit requests, payroll runs, and sales orders on credit hold (go to whoever can release them). Stock: low and out of stock, and batches with stock left 30 and 7 days before they expire and once expired. Invoices: overdue invoices, e-invoices rejected by ZATCA or the UAE network, and till sales whose invoice couldn't be made. Reminders: CRM calls, meetings and tasks 30 minutes before they're due and again once overdue (to the person assigned), leads and open deals with no follow-up for the days set in CRM Settings and deals past their expected close date (to the owner), post-dated cheques the day before their date, letters of credit before their expiry and latest shipment dates, employee documents before they expire, and compensatory off a week before it lapses (to the employee). Deliveries: returned or failed, and still not delivered after their delivery day. System: online store orders that need attention, store syncs that fail, and API keys 14 and 3 days before they expire.",
       "WhatsApp: an optional Arabic template goes to people who use MyTrade in Arabic (their own language on My preferences, else the company's). An optional document template (a Document header and two body variables: the customer's name and what is sent) lets invoices, quotations and statements go to customers as PDFs.",
     ],
