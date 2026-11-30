@@ -51,6 +51,8 @@ export interface CtReturnRow {
   filedOn: string | null;
   overdue: boolean;
   freeZone: CtZoneStatus | null;
+  posted: number;
+  paid: number;
 }
 
 export type CtSection = "UNREALISED" | "EXEMPT" | "RELIEFS" | "DEDUCTIONS" | "RELATED" | "INTEREST" | "OTHER";
@@ -146,7 +148,7 @@ export interface CtReturn {
   filingReference: string | null;
   filedBy: string | null;
   trn: string | null;
-  accounting: { revenue: number; costs: number; profit: number; other: number; otherNote: string | null; income: number };
+  accounting: { revenue: number; costs: number; profit: number; other: number; otherNote: string | null; income: number; taxPosted: number | null };
   lines: CtLine[];
   interestParts: { expense: number; income: number; historical: number; depreciation: number };
   relief: { elected: boolean; allowed: boolean; applied: boolean; reasons: string[]; revenue: number; revenueFromBooks: boolean };
@@ -156,6 +158,19 @@ export interface CtReturn {
   warnings: { text: string; detail: string | null }[];
   booksChanged: { filed: number; now: number } | null;
   freeZone: CtFreeZone | null;
+  books: CtBooks | null;
+}
+
+export interface CtBooks {
+  posted: number;
+  paid: number;
+  toPost: number;
+  due: number;
+  suggestedDate: string;
+  entries: {
+    id: number; type: "TAX" | "PAYMENT"; date: string; amount: number; bankAccountId: number | null; bankAccount: string | null; reference: string | null;
+    journalEntryId: number | null; journalNumber: string | null; undoneOn: string | null; undoneReason: string | null;
+  }[];
 }
 
 /* ================= Words ================= */
@@ -265,6 +280,14 @@ export const COST_LABELS: Record<CtStream, string> = {
   QUALIFYING: "The income at 0%",
 };
 
+/** The same without the rate, inside a sentence. */
+export const REVENUE_NAMES: Record<CtStream, string> = { ...PART_LABELS, QUALIFYING: "Qualifying income", NON_QUALIFYING: "Not qualifying" };
+const nameOf = (revenue: boolean, stream: CtStream) => t(revenue ? REVENUE_NAMES[stream] : PART_LABELS[stream]);
+export const moveText = (m: CtMove) => t("{what} out of {from}, into {to}", { what: t(m.revenue ? "Revenue" : "Costs"), from: nameOf(m.revenue, m.from), to: nameOf(m.revenue, m.to) });
+/** How a cost is split, and what that rests on. */
+export const keyText = (key: CtFreeZone["keys"][number]) =>
+  `${TAXED_STREAMS.filter((s) => Number(key.percents[s])).map((s) => `${t(PART_LABELS[s])} ${percentText(Number(key.percents[s]))}`).join(" · ") || t("All of it to the income at 0%")} · ${key.basis}`;
+
 export const INCOME_STREAMS: CtStream[] = ["QUALIFYING", "NON_QUALIFYING", ...TAXED_STREAMS];
 export const COST_STREAMS: CtStream[] = ["SHARED", "QUALIFYING", ...TAXED_STREAMS];
 export const MOVE_STREAMS: Record<"REVENUE" | "COSTS", CtStream[]> = { REVENUE: INCOME_STREAMS, COSTS: ["QUALIFYING", ...TAXED_STREAMS] };
@@ -275,6 +298,15 @@ export const CONDITION_LABELS: Record<string, string> = {
   ARMS_LENGTH: "Prices with related parties as between independent companies, with transfer pricing documentation",
   DE_MINIMIS: "Revenue that isn't qualifying is within the de minimis limit",
   AUDITED: "Audited financial statements",
+};
+
+/** Why the company isn't a qualifying one. */
+export const FAILED_LABELS: Record<string, string> = {
+  SUBSTANCE: "it has no adequate substance in the free zone",
+  QUALIFYING_INCOME: "it has no qualifying income",
+  ARMS_LENGTH: "prices with related parties or their documentation aren't as they must be",
+  DE_MINIMIS: "revenue that isn't qualifying is over the de minimis limit",
+  AUDITED: "its financial statements aren't audited",
 };
 
 export const ZONE_STATUS_LABELS: Record<CtZoneStatus, string> = {
@@ -298,7 +330,10 @@ export const zoneSentence = (zone: CtFreeZone, date: (iso: string | null | undef
       : t("A Qualifying Free Zone Person in this period: qualifying income at 0%, the rest at 9% from the first dirham.");
   }
   if (zone.status === "LOST") {
-    return `${t("Not a Qualifying Free Zone Person in this period and the four after it: the usual rates. Not met:")} ${zone.failed.map((f) => t(CONDITION_LABELS[f] ?? f)).join("; ")}`;
+    return t(zone.unassigned.length
+      ? "Not known yet, because some income has no place. As it stands the company isn't a Qualifying Free Zone Person, in this period and the four after it: {why}."
+      : "Not a Qualifying Free Zone Person in this period and the four after it: the usual rates apply, because {why}.",
+    { why: zone.failed.map((f) => t(FAILED_LABELS[f] ?? f)).join("; ") });
   }
   if (zone.status === "ELECTED_OUT") return t("The company elected the usual rates: they apply in this period and the four after it.");
   return zone.since
@@ -330,7 +365,7 @@ export const returnRows = (r: CtReturn): CtRow[] => {
   const { result, accounting } = r;
   const rows: CtRow[] = [
     { key: "revenue", kind: "line", label: t("Income in the books"), amount: accounting.revenue },
-    { key: "costs", kind: "line", label: t("Costs in the books"), amount: -accounting.costs },
+    { key: "costs", kind: "line", label: t("Costs in the books"), hint: some(accounting.taxPosted ?? 0) ? t("with {amount} of Corporate Tax posted", { amount: formatAmount(accounting.taxPosted ?? 0) }) : undefined, amount: -accounting.costs },
     { key: "profit", kind: "total", label: t("Profit in the books"), amount: accounting.profit },
   ];
   if (some(accounting.other)) rows.push({ key: "other", kind: "line", label: accounting.otherNote || t("Other"), hint: t("Not in the books"), amount: accounting.other });
@@ -382,7 +417,7 @@ export const returnRows = (r: CtReturn): CtRow[] => {
 const qualifyingRows = (r: CtReturn, zone: CtFreeZone, free: NonNullable<CtResult["free"]>, sections: CtSection[]): CtRow[] => {
   const { result } = r;
   const { interest, losses } = result;
-  const rows: CtRow[] = [];
+  const rows: CtRow[] = [{ key: "h-zone", kind: "heading", label: t(ZONE_STATUS_LABELS[zone.status]), amount: null }];
   for (const part of shownParts(zone)) {
     const name = t(PART_LABELS[part.stream]);
     rows.push({ key: `h-${part.stream}`, kind: "heading", label: part.stream === "QUALIFYING" ? name : t("{part}: at 9%", { part: name }), amount: null });
@@ -420,19 +455,17 @@ const qualifyingRows = (r: CtReturn, zone: CtFreeZone, free: NonNullable<CtResul
   }
   if (zone.moves.length) {
     rows.push({ key: "h-moves", kind: "heading", label: t("Moved between the parts"), amount: null });
-    zone.moves.forEach((m) => rows.push({ key: `move-${m.id}`, kind: "note", label: m.description, amount: m.amount,
-      hint: t("{what} out of {from}, into {to}", { what: t(m.revenue ? "Revenue" : "Costs"), from: t(m.revenue ? STREAM_LABELS[m.from] : PART_LABELS[m.from]), to: t(m.revenue ? STREAM_LABELS[m.to] : PART_LABELS[m.to]) }) }));
+    zone.moves.forEach((m) => rows.push({ key: `move-${m.id}`, kind: "note", label: m.description, amount: m.amount, hint: moveText(m) }));
   }
   if (zone.keys.length) {
     rows.push({ key: "h-keys", kind: "heading", label: t("How shared costs are split"), amount: null });
-    zone.keys.forEach((k) => rows.push({ key: `key-${k.id}`, kind: "note", label: k.account ?? t("All other shared costs"), amount: null,
-      hint: `${TAXED_STREAMS.filter((s) => Number(k.percents[s])).map((s) => `${t(PART_LABELS[s])} ${percentText(Number(k.percents[s]))}`).join(" · ") || t("All of it to the income at 0%")} (${k.basis})` }));
+    zone.keys.forEach((k) => rows.push({ key: `key-${k.id}`, kind: "note", label: k.account ?? t("All other shared costs"), amount: null, hint: keyText(k) }));
   }
   rows.push(...readRows(r));
   return [...rows, ...carried(r)];
 };
 
-const lineHint = (line: CtLine) => `${t(KIND_LABELS[line.kind] ?? line.kind)}${line.stream ? ` · ${t(COST_LABELS[line.stream])}` : ""}`;
+const lineHint = (line: CtLine) => `${t(KIND_LABELS[line.kind] ?? line.kind)}${line.stream ? ` · ${t(PART_LABELS[line.stream])}` : ""}`;
 
 /** From the tax to what is paid. */
 const creditRows = (result: CtResult): CtRow[] => {

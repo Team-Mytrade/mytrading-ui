@@ -43,6 +43,7 @@ import {
 import { usePermissions } from "../../access/usePermissions";
 import { CrmDocuments } from "./crmDocuments";
 import { CrmNotes } from "./crmNotes";
+import ContactConsent from "../../consent/ContactConsent";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
 import { CrmRecordPopup } from "./crmRecordPopup";
@@ -968,6 +969,7 @@ const Leads: React.FC = () => {
               <>
                 <CrmNotes ownerType="LEAD" ownerId={l.id} variant="drawer" />
                 <CrmDocuments ownerType="LEAD" ownerId={l.id} variant="drawer" />
+                <ContactConsent name={l.name} emails={[l.email]} phones={[l.phone]} />
               </>
             )}
             detailLabels={{ consent: t("Consent"), consentNotice: t("What they agreed to") }}

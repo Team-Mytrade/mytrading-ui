@@ -16,6 +16,7 @@ import { t } from "../../i18n/i18n";
 import { contactRowsOf, countryDefinition, useCustomerFormOptions } from "./customerProfile";
 import CustomerCollections from "./CustomerCollections";
 import CustomerActivity from "./CustomerActivity";
+import ContactConsent from "../../consent/ContactConsent";
 
 // One customer at a glance (Common → Customers → view): who they are, what they owe against their credit, how
 // to reach them, their addresses, and a way into their documents, reports and CRM history.
@@ -410,6 +411,7 @@ export default function CustomerViewPage() {
             <CustomerCollections customerId={customer.id} customerName={customer.customerName} />
 
             {/* 8.4.2: the customer's timeline, deals, quotations, orders, invoices and contacts, each for its module's readers */}
+            <ContactConsent variant="card" name={customer.customerName} emails={emails.map((e) => e.value)} phones={phones.map((p) => p.value)} />
             <CustomerActivity customerId={customer.id} />
           </>
         )}

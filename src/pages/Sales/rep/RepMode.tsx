@@ -7,6 +7,8 @@ import { AuthContext } from "../../../context/AuthContext";
 import { formatDate, formatMoney, todayIso } from "../../../company/format";
 import { formatEnumLabel } from "../../Invoice/invoiceEnums";
 import { t } from "../../../i18n/i18n";
+import { NothingAtAll } from "../../../consent/ContactConsent";
+import { addressesOf, useBlocked } from "../../../consent/consentApi";
 import { addressText, customerCurrency, customerName, phoneDigits, repApi, RepCustomer, RepInvoice, repKey, RepOrderSummary, RepProduct, repRights, repTenant } from "./repApi";
 import { readStored } from "../../../offline/sendOnce";
 import RepCollect from "./RepCollect";
@@ -179,6 +181,7 @@ function CustomerCard({ customer, tenant, userId, rights, onOrder, onCollect }: 
   }, [customer.id, rights.invoices]);
 
   const phone = phoneDigits(customer.phone);
+  const nothing = useBlocked(addressesOf([], [customer.phone]), true);
   const address = addressText(customer);
   // The balance and limit are kept in the company's currency
   const owed = Number(customer.outstandingBalance) || 0;
@@ -197,8 +200,9 @@ function CustomerCard({ customer, tenant, userId, rights, onOrder, onCollect }: 
         <p className="text-xs text-slate-500">{[customer.customerCode, customer.paymentTerms].filter(Boolean).join(" · ")}</p>
         {address && <p className="mt-1 text-sm text-slate-600 dark:text-gray-300">{address}</p>}
         <div className="mt-3 grid grid-cols-3 gap-2">
-          {phone && <a className={link} href={`tel:${phone}`}><PhoneIcon className="h-5 w-5 text-cyan-600" />{t("Call")}</a>}
-          {phone && <a className={link} href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer"><ChatBubbleLeftEllipsisIcon className="h-5 w-5 text-cyan-600" />WhatsApp</a>}
+          {phone && <a className={link} href={`tel:${phone}`}><PhoneIcon className="h-5 w-5 text-cyan-600" />{t("Call")}{nothing("CALL", customer.phone) && <NothingAtAll calls />}</a>}
+          {phone && nothing("WHATSAPP", customer.phone) && <span className={`${link} text-slate-400`}><ChatBubbleLeftEllipsisIcon className="h-5 w-5" />WhatsApp<NothingAtAll /></span>}
+          {phone && !nothing("WHATSAPP", customer.phone) && <a className={link} href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer"><ChatBubbleLeftEllipsisIcon className="h-5 w-5 text-cyan-600" />WhatsApp</a>}
           {address && <a className={link} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"><MapPinIcon className="h-5 w-5 text-cyan-600" />{t("Map")}</a>}
         </div>
       </section>

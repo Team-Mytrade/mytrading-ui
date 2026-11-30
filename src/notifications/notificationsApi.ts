@@ -73,7 +73,8 @@ export interface ChannelDelivery {
   channel: string;
   recipient: string;
   // RETRYING: failed for a reason that may pass; tried again after 1, 5, 15, 60 and 240 minutes
-  status: "SENT" | "FAILED" | "RETRYING";
+  // BLOCKED: not sent, they opted out of it (Consent & Opt-outs)
+  status: "SENT" | "FAILED" | "RETRYING" | "BLOCKED";
   detail?: string | null;
 }
 

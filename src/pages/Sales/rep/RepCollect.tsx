@@ -4,6 +4,7 @@ import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { Notice, PHONE_CARD, PHONE_INPUT, PHONE_LABEL, PHONE_PLAIN, PHONE_PRIMARY } from "../../../components/phone/PhoneUi";
 import { companyCurrency, formatDate, formatMoney, roundMoney, todayIso } from "../../../company/format";
 import { t } from "../../../i18n/i18n";
+import { addressesOf, useBlocked } from "../../../consent/consentApi";
 import { customerCurrency, customerName, phoneDigits, QUIET, repApi, RepCustomer, RepInvoice, repKey, SavedReceipt } from "./repApi";
 import { useSendOnce } from "../../../offline/sendOnce";
 import Unsure from "../../../offline/Unsure";
@@ -41,6 +42,8 @@ export default function RepCollect({ customer, tenant, userId, onClose }: { cust
   const post = useCallback(async (body: ReceiptBody & { clientReference: string }) =>
     (await axios.post<SavedReceipt>("/v1/api/invoice/receipts", body, QUIET)).data, []);
   const sender = useSendOnce<ReceiptBody, SavedReceipt>(repKey(tenant, userId, "receipt-sent", customer.id), post);
+
+  const nothing = useBlocked(addressesOf([], [customer.phone]), true);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -112,7 +115,8 @@ export default function RepCollect({ customer, tenant, userId, onClose }: { cust
           {saved.chequeStatus && <p className="mt-1 text-sm text-slate-600 dark:text-gray-300">{t("A post-dated cheque: the money counts once it clears.")}</p>}
         </div>
         {saved.status === "REVERSED" && <Notice tone="red">{t("This receipt has been reversed since.")}</Notice>}
-        {digits && saved.status !== "REVERSED" && (
+        {digits && nothing("WHATSAPP", customer.phone) && <Notice tone="amber">{t("They asked for no WhatsApp messages.")}</Notice>}
+        {digits && saved.status !== "REVERSED" && !nothing("WHATSAPP", customer.phone) && (
           <a className={PHONE_PLAIN} target="_blank" rel="noreferrer" href={`https://wa.me/${digits}?text=${encodeURIComponent(message)}`}>{t("Tell the customer on WhatsApp")}</a>
         )}
         <button type="button" className={PHONE_PRIMARY} onClick={onClose}>{t("Done")}</button>

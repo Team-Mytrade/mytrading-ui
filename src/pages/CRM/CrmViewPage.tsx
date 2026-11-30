@@ -23,6 +23,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { formatDateTime, dateLocale } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import ContactConsent from "../../consent/ContactConsent";
 const BASE_URL = "/v1/api/crm";
 
 // System fields to hide from display
@@ -635,6 +636,11 @@ export default function CrmViewPage() {
 
                   {/* Additional fields if any */}
                 </div>
+
+                {/* What the person agreed to (8.5.1) */}
+                {(requestFrom === "contacts" || requestFrom === "leads") && (
+                  <ContactConsent variant="card" name={typeof nameField === "string" ? nameField : undefined} emails={[data.email]} phones={[data.phone]} />
+                )}
 
                 {/* Address Section */}
                 {addressField && (

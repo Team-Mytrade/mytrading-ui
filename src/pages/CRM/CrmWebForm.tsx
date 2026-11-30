@@ -5,6 +5,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { userOptions, useUserDirectory } from "../../access/useUserDirectory";
 import { apiError } from "./crmShared";
 import { t } from "../../i18n/i18n";
+import { CHANNELS, CHANNEL_LABELS, ConsentChannel } from "../../consent/consentApi";
 
 // CRM Settings → Website form (backlog 8.3.6): a form key and an HTML snippet for the company's website; each
 // submission becomes a New lead with source Website for the chosen owner. With a privacy notice and a consent tick
@@ -27,6 +28,12 @@ interface Setup {
   privacyUrl: string | null;
   consentRequired: boolean;
   consentField: string;
+  // The second tick, for news and offers (8.5.1): which channels it asks for (none = no such tick), its text (the
+  // company's own or the usual one) and its field name. An older service sends none of it
+  marketingChannels?: ConsentChannel[];
+  marketingNotice?: string | null;
+  customMarketingNotice?: boolean;
+  marketingField?: string;
 }
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -35,7 +42,11 @@ const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "
  * The snippet a web designer pastes: a plain form (no script needed), the consent tick with the privacy notice, the
  * hidden field bots fill, and labels.
  */
-export const snippetFor = (url: string, setup: Pick<Setup, "honeypot" | "notice" | "privacyUrl" | "consentRequired" | "consentField">) => {
+export const snippetFor = (url: string, setup: Pick<Setup, "honeypot" | "notice" | "privacyUrl" | "consentRequired" | "consentField" | "marketingChannels" | "marketingNotice" | "marketingField">) => {
+  // Never ticked beforehand and never required: a yes to news and offers has to be given
+  const marketing = setup.marketingChannels?.length && setup.marketingNotice
+    ? `\n  <label><input type="checkbox" name="${setup.marketingField}" value="yes"> ${escapeHtml(setup.marketingNotice)}</label>`
+    : "";
   const policy = setup.privacyUrl
     ? ` <a href="${escapeHtml(setup.privacyUrl)}" target="_blank" rel="noopener">Privacy notice</a>`
     : "";
@@ -45,7 +56,7 @@ export const snippetFor = (url: string, setup: Pick<Setup, "honeypot" | "notice"
   <label>Phone <input name="phone" type="tel" maxlength="30"></label>
   <label>Company <input name="company" maxlength="150"></label>
   <label>How can we help? <textarea name="message" maxlength="2000"></textarea></label>
-  <label><input type="checkbox" name="${setup.consentField}" value="yes"${setup.consentRequired ? " required" : ""}> ${escapeHtml(setup.notice)}${policy}</label>
+  <label><input type="checkbox" name="${setup.consentField}" value="yes"${setup.consentRequired ? " required" : ""}> ${escapeHtml(setup.notice)}${policy}</label>${marketing}
   <!-- Leave this hidden field in: people never see it, spam robots fill it in -->
   <div style="position:absolute;left:-9999px" aria-hidden="true">
     <input name="${setup.honeypot}" tabindex="-1" autocomplete="off">
@@ -65,6 +76,8 @@ export default function CrmWebForm() {
   const [notice, setNotice] = useState("");
   const [privacyUrl, setPrivacyUrl] = useState("");
   const [consentRequired, setConsentRequired] = useState(true);
+  const [channels, setChannels] = useState<ConsentChannel[]>([]);
+  const [marketing, setMarketing] = useState("");
   const [busy, setBusy] = useState(false);
   const { users } = useUserDirectory();
 
@@ -74,6 +87,8 @@ export default function CrmWebForm() {
     setNotice(data.customNotice ? data.notice : "");
     setPrivacyUrl(data.privacyUrl ?? "");
     setConsentRequired(data.consentRequired);
+    setChannels(data.marketingChannels ?? []);
+    setMarketing(data.customMarketingNotice ? data.marketingNotice ?? "" : "");
   };
 
   useEffect(() => {
@@ -90,14 +105,16 @@ export default function CrmWebForm() {
     !!setup &&
     (notice.trim() !== (setup.customNotice ? setup.notice : "") ||
       privacyUrl.trim() !== (setup.privacyUrl ?? "") ||
-      consentRequired !== setup.consentRequired);
+      consentRequired !== setup.consentRequired ||
+      channels.join() !== (setup.marketingChannels ?? []).join() ||
+      marketing.trim() !== (setup.customMarketingNotice ? setup.marketingNotice ?? "" : ""));
   const changed = !!setup && (owner !== (setup.owner ?? "") || privacyChanged);
 
   const save = async (newKey = false) => {
     setBusy(true);
     try {
       const body = setup?.enabled
-        ? { owner, newKey, notice: notice.trim(), privacyUrl: privacyUrl.trim(), consentRequired }
+        ? { owner, newKey, notice: notice.trim(), privacyUrl: privacyUrl.trim(), consentRequired, marketingChannels: channels, marketingNotice: marketing.trim() }
         : { owner, newKey };
       const res = await axios.put<Setup>(API, body);
       const wasOn = setup?.enabled;
@@ -245,6 +262,31 @@ export default function CrmWebForm() {
               </p>
             )}
           </div>
+
+          {/* News and offers (8.5.1): a tick of its own, which the visitor may leave */}
+          <fieldset className="rounded-lg border border-slate-200 p-4 dark:border-gray-800" data-marketing>
+            <legend className="px-1 text-sm font-semibold text-gray-900 dark:text-white">{t("News and offers")}</legend>
+            <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
+              {t("A second tick box, apart from the first, asks whether you may send news and offers. Choose the channels it asks for; whoever ticks it is on Consent & Opt-outs as agreed.")}
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {CHANNELS.map((c) => (
+                <label key={c} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                  <input type="checkbox" checked={channels.includes(c)} disabled={busy} className="h-4 w-4 rounded border-gray-300 text-cyan-600 focus:ring-cyan-500"
+                    onChange={(e) => setChannels(CHANNELS.filter((x) => (x === c ? e.target.checked : channels.includes(x))))} />
+                  {t(CHANNEL_LABELS[c])}
+                </label>
+              ))}
+            </div>
+            {channels.length > 0 && (
+              <label className="mt-3 block">
+                <span className={LABEL}>{t("Text by this tick box")}</span>
+                <textarea value={marketing} disabled={busy} maxLength={500} rows={2} onChange={(e) => setMarketing(e.target.value)} className={`py-2 ${INPUT}`}
+                  placeholder={!setup.customMarketingNotice && channels.join() === (setup.marketingChannels ?? []).join() ? setup.marketingNotice ?? "" : ""} />
+                <span className="mt-1 block text-[11px] text-gray-500 dark:text-gray-400">{t("Leave it empty to use a usual text that names the channels.")}</span>
+              </label>
+            )}
+          </fieldset>
 
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">

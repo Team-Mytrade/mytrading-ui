@@ -1522,14 +1522,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       { name: "Customers", meaning: "Businesses without a tax number, customers without an address, credit customers without a credit limit, and the same tax number, name, phone or e-mail twice." },
       { name: "Vendors", meaning: "Without a tax number, and the same tax number, name, phone or e-mail twice." },
       { name: "Stock", meaning: "Stock on hand without a cost, stock below zero, expired batches still in stock, movements not yet in the books, and the stock value against the stock account." },
-      { name: "Books", meaning: "The ledger balances, opening balance equity is empty, and the receivables and payables accounts equal the unpaid invoices and bills." },
+      { name: "Books", meaning: "The ledger balances, opening balance equity is empty, and the receivables and payables accounts equal the unpaid invoices and bills. In the United Arab Emirates also Corporate Tax: its settings, accounts that may need a treatment, and, in a free zone, income without a place." },
     ],
     statuses: [
       { name: "Passed", meaning: "Nothing found." },
       { name: "Must fix", meaning: "Documents, stock or the books will be wrong until it is fixed." },
       { name: "Look at", meaning: "Worth a look; it may be right for your company." },
       { name: "Not checked", meaning: "Not in your plan, not in your rights, or the service didn't answer." },
-      { name: "Not needed", meaning: "Tax checks for a company not registered for VAT or GST." },
+      { name: "Not needed", meaning: "Tax checks for a company not registered for VAT or GST, or not in the United Arab Emirates (Corporate Tax)." },
     ],
     rules: [
       "Only active records are checked; customers marked inactive and prospects (Lead) are left out of the missing-details checks.",

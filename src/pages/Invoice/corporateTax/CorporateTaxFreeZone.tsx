@@ -5,8 +5,8 @@ import { formatAmount, formatDate } from "../../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../../Payroll/hrmsUi";
 import { t } from "../../../i18n/i18n";
 import {
-  CONDITION_LABELS, CT_API, CtFreeZone, CtFreeZoneChoices, CtMove, CtReturn, CtStream, INCOME_STREAMS, MOVE_STREAMS, PART_LABELS, QUIET, STREAM_LABELS, TAXED_STREAMS, partRate,
-  percentText, shownParts, zoneSentence,
+  CONDITION_LABELS, CT_API, CtFreeZone, CtFreeZoneChoices, CtMove, CtReturn, CtStream, INCOME_STREAMS, MOVE_STREAMS, PART_LABELS, QUIET, STREAM_LABELS, TAXED_STREAMS, keyText,
+  moveText, partRate, percentText, shownParts, zoneSentence,
 } from "./corporateTaxShared";
 import { INPUT, LABEL, NOTE, TD, TH, num } from "./corporateTaxUi";
 
@@ -70,14 +70,13 @@ const CorporateTaxFreeZone: React.FC<{ view: CtReturn; zone: CtFreeZone; editabl
     const own = zone.keys.find((k) => k.accountId === accountId);
     setKey({ accountId, account, basis: own?.basis ?? "", percents: Object.fromEntries(TAXED_STREAMS.map((s) => [s, own && Number(own.percents[s]) ? String(Number(own.percents[s])) : ""])) });
   };
-  const keyText = (accountId: number | null) => {
+  const splitText = (accountId: number | null) => {
     const own = zone.keys.find((k) => k.accountId === accountId);
     if (!own) return accountId === null ? `${t("By revenue:")} ${sharesText(zone)}` : t("Like all the others");
-    const taxed = TAXED_STREAMS.filter((s) => Number(own.percents[s])).map((s) => `${t(PART_LABELS[s])} ${percentText(Number(own.percents[s]))}`);
-    return `${taxed.length ? taxed.join(" · ") : t("All of it to the income at 0%")} (${own.basis})`;
+    return keyText(own);
   };
 
-  const tone = zone.status === "QUALIFYING" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : zone.status === "LOST" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-slate-200 bg-slate-50 text-slate-700";
+  const tone = zone.status === "QUALIFYING" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : zone.status === "LOST" && !zone.unassigned.length ? "border-rose-200 bg-rose-50 text-rose-800" : zone.status === "LOST" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-700";
   const { deMinimis } = zone;
   const filled = Number(deMinimis.limit) > 0 ? Math.min(100, Math.max(0, (Number(deMinimis.nonQualifying) / Number(deMinimis.limit)) * 100)) : Number(deMinimis.nonQualifying) > 0 ? 100 : 0;
 
@@ -116,14 +115,16 @@ const CorporateTaxFreeZone: React.FC<{ view: CtReturn; zone: CtFreeZone; editabl
                 <div key={condition} className="flex items-start gap-2 border-t border-slate-100 pt-2 text-sm first-of-type:border-t-0 dark:border-gray-800">
                   {answer === null ? <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" /> : answer ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />}
                   <span className="flex-1 text-slate-700 dark:text-gray-200">{t(CONDITION_LABELS[condition])}
-                    {condition === "DE_MINIMIS" && <span className={`block ${SMALL}`}>{t("Looked up in the figures below")}</span>}
-                    {condition === "QUALIFYING_INCOME" && <span className={`block ${SMALL}`}>{t("Seen in the figures; none is needed before anything is sold")}</span>}
+                    {condition === "DE_MINIMIS" && <span className={`block ${SMALL}`}>{t("Worked out from the figures")}</span>}
+                    {condition === "QUALIFYING_INCOME" && <span className={`block ${SMALL}`}>{t("Worked out from the figures; none is needed before anything is sold")}</span>}
                   </span>
                   {asked && (editable ? (
-                    <select className={`${INPUT} w-auto pe-8`} disabled={busy} value={answer === null ? "" : answer ? "yes" : "no"} aria-label={t(CONDITION_LABELS[condition])}
-                      onChange={(e) => onChoices({ [asked.key]: e.target.value === "" ? null : e.target.value === "yes" })}>
-                      <option value="">{t("Not answered")}</option><option value="yes">{t("Met")}</option><option value="no">{t("Not met")}</option>
-                    </select>
+                    <span className="w-32 shrink-0">
+                      <select className={`${INPUT} pe-8`} disabled={busy} value={answer === null ? "" : answer ? "yes" : "no"} aria-label={t(CONDITION_LABELS[condition])}
+                        onChange={(e) => onChoices({ [asked.key]: e.target.value === "" ? null : e.target.value === "yes" })}>
+                        <option value="">{t("Not answered")}</option><option value="yes">{t("Met")}</option><option value="no">{t("Not met")}</option>
+                      </select>
+                    </span>
                   ) : <span className={SMALL}>{t(answer === null ? "Not answered" : answer ? "Met" : "Not met")}</span>)}
                 </div>
               );
@@ -159,8 +160,8 @@ const CorporateTaxFreeZone: React.FC<{ view: CtReturn; zone: CtFreeZone; editabl
               <thead className="bg-slate-50 dark:bg-[#222222]">
                 <tr>
                   <th className={TH}>{t("Part")}</th>
-                  {["Revenue", "Own costs", "Shared costs", "Adjustments", "Income"].map((h) => <th key={h} className={`${TH} text-end`}>{t(h)}</th>)}
-                  <th className={`${TH} text-end`}>{t("Rate")}</th>
+                  {["Revenue", "Own costs", "Shared costs", "Adjustments", "Income of this part"].map((h) => <th key={h} className={`${TH} text-end`}>{t(h)}</th>)}
+                  <th className={`${TH} text-end`}>{t("Tax rate")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
@@ -171,7 +172,7 @@ const CorporateTaxFreeZone: React.FC<{ view: CtReturn; zone: CtFreeZone; editabl
                         <span className={`block ${SMALL}`}>{t("with {amount} that isn't qualifying", { amount: formatAmount(zone.revenue.NON_QUALIFYING ?? 0) })}</span>
                       )}
                     </td>
-                    {[p.revenue, -p.directCosts, -p.sharedCosts, p.adjustments].map((v, i) => <td key={i} className={`${TD} whitespace-nowrap text-end tabular-nums`}><bdi dir="ltr">{formatAmount(v)}</bdi></td>)}
+                    {[p.revenue, 0 - p.directCosts, 0 - p.sharedCosts, p.adjustments].map((v, i) => <td key={i} className={`${TD} whitespace-nowrap text-end tabular-nums`}><bdi dir="ltr">{formatAmount(v)}</bdi></td>)}
                     <td className={`${TD} whitespace-nowrap text-end font-semibold tabular-nums`}><bdi dir="ltr">{formatAmount(p.income)}</bdi></td>
                     <td className={`${TD} text-end`}><bdi dir="ltr">{zone.status === "LOST" ? "—" : partRate(p.stream)}</bdi></td>
                   </tr>
@@ -217,7 +218,7 @@ const CorporateTaxFreeZone: React.FC<{ view: CtReturn; zone: CtFreeZone; editabl
             {zone.moves.map((m) => (
               <div key={m.id} className="flex items-start justify-between gap-2 border-t border-slate-100 pt-2 text-sm dark:border-gray-800">
                 <span className="text-slate-700 dark:text-gray-200">{m.description}
-                  <span className={`block ${SMALL}`}>{t("{what} out of {from}, into {to}", { what: t(m.revenue ? "Revenue" : "Costs"), from: t(m.revenue ? STREAM_LABELS[m.from] : PART_LABELS[m.from]), to: t(m.revenue ? STREAM_LABELS[m.to] : PART_LABELS[m.to]) })}</span>
+                  <span className={`block ${SMALL}`}>{moveText(m)}</span>
                 </span>
                 <span className="whitespace-nowrap tabular-nums text-slate-800 dark:text-gray-100"><bdi dir="ltr">{formatAmount(m.amount)}</bdi>
                   {editable && (
@@ -256,7 +257,7 @@ const CorporateTaxFreeZone: React.FC<{ view: CtReturn; zone: CtFreeZone; editabl
               const own = zone.keys.find((k) => k.accountId === row.accountId);
               return (
                 <div key={row.accountId ?? "all"} className="flex items-start justify-between gap-2 border-t border-slate-100 pt-2 text-sm dark:border-gray-800">
-                  <span className="text-slate-700 dark:text-gray-200">{row.account}<span className={`block ${SMALL}`}>{keyText(row.accountId)}</span></span>
+                  <span className="text-slate-700 dark:text-gray-200">{row.account}<span className={`block ${SMALL}`}>{splitText(row.accountId)}</span></span>
                   <span className="whitespace-nowrap tabular-nums text-slate-800 dark:text-gray-100">{row.amount !== null && <bdi dir="ltr">{formatAmount(row.amount)}</bdi>}
                     {editable && (
                       <span className="ms-2 inline-flex gap-1 align-middle">
