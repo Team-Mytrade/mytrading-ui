@@ -284,6 +284,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Matches the payroll run and the WPS file.",
   },
+  "overtime-absence": {
+    story: "The warehouse's overtime keeps growing during the Ramadan rush.",
+    data: [
+      { label: "Warehouse, March", value: "AED 14,200 overtime · 410 hours" },
+      { label: "Budget", value: "AED 9,000 a month: AED 5,200 over" },
+      { label: "Sick leave cost", value: "AED 2,350 · 11 days" },
+    ],
+    result: "Two seasonal pickers are hired for the next rush instead of more overtime.",
+  },
   "leave-balances": {
     story: "Who has leave left at the end of November.",
     data: [

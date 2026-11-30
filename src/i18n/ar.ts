@@ -10185,4 +10185,9 @@ export const ar: Record<string, string> = {
   "There is no budget for these months. Set one on the Budgets page.": "لا توجد موازنة لهذه الأشهر. ضع واحدة في صفحة الموازنات.",
   "No budget covers {months}; the budget column counts nothing for them.": "لا تغطي أي موازنة {months}؛ ولا يُحسب لها شيء في عمود الموازنة.",
   "The budget counts each month's share of days, while rent and salaries count on the day they were posted. Tick Spread monthly costs by day to compare like with like.": "تحسب الموازنة لكل شهر نصيبه من الأيام، بينما يُحسب الإيجار والرواتب في يوم ترحيلها. حدّد «وزّع التكاليف الشهرية يوميًا» لتقارن المثل بالمثل.",
+  // HR-6 overtime and absence
+  "Overtime & Absence": "العمل الإضافي والغياب",
+  "Overtime pay and hours, loss of pay and sick leave cost by department and month, against overtime budgets.": "أجر العمل الإضافي وساعاته، وخصم الغياب وتكلفة الإجازة المرضية حسب القسم والشهر، مقابل ميزانيات العمل الإضافي.",
+  "Failed to load the overtime and absence report": "تعذّر تحميل تقرير العمل الإضافي والغياب",
+  "Failed to save the overtime budgets": "تعذّر حفظ ميزانيات العمل الإضافي",
 };

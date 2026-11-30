@@ -281,6 +281,13 @@ export const REPORTS: ReportEntry[] = [
     center: true,
   },
   {
+    path: "/reports/overtime-absence",
+    title: "Overtime & Absence",
+    description: "Overtime pay and hours, loss of pay and sick leave cost by department and month, against overtime budgets.",
+    module: "hr",
+    center: true,
+  },
+  {
     path: "/reports/tds-register",
     title: "TDS Register",
     description: "Income tax deducted from salaries each month, by employee with PAN, and the challans that paid it.",
