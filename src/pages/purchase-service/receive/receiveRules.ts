@@ -30,9 +30,9 @@ export const tracking = (product: PackProduct | undefined) => ({
 export const piecesOf = (line: PackOrderLine, entry: LineEntry) =>
   Math.round((whole(entry.received) - whole(entry.rejected)) * (Number(line.unitFactor) || 1) * 1000) / 1000;
 
-/** What's still to come, less what this device has received and not sent yet. */
+/** What's still to come, less what this device has received and not sent yet (a refused receipt received nothing). */
 export const leftOf = (order: PackOrder, line: PackOrderLine, queued: Queued[]) =>
-  Math.max(0, line.pending - queued.filter((q) => q.body.purchaseOrderId === order.id)
+  Math.max(0, line.pending - queued.filter((q) => !q.refused && q.body.purchaseOrderId === order.id)
     .flatMap((q) => q.body.items).filter((i) => i.purchaseOrderLineItemId === line.id).reduce((sum, i) => sum + i.acceptedQuantity, 0));
 
 /** The lines to send, or what is wrong (the same rules as the Goods Receipt form and the service). */

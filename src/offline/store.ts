@@ -43,14 +43,24 @@ const run = async <T,>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =
 };
 
 export const getItem = async <T,>(key: string): Promise<T | null> => ((await run("readonly", (s) => s.get(key))) as T | undefined) ?? null;
+// Not to be cleared when the device is short of space: a receipt not sent yet exists nowhere else. The browser may say
+// no (an installed app is usually granted it); it needs https, like the rest of this
+let asked = false;
+const askToKeep = () => {
+  if (asked) return;
+  asked = true;
+  navigator.storage?.persist?.().catch(() => undefined);
+};
+
 /** Rejects when the device wouldn't keep it (private window, no space). */
 export const setItem = async (key: string, value: unknown): Promise<void> => {
+  askToKeep();
   await run("readwrite", (s) => s.put(value, key));
 };
 export const removeItem = async (key: string): Promise<void> => {
   await run("readwrite", (s) => s.delete(key));
 };
-const range = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}￿`);
+const range = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}\uffff`);
 export const itemsUnder = async <T,>(prefix: string): Promise<T[]> => (await run("readonly", (s) => s.getAll(range(prefix)))) as T[];
 
 /** At sign-out: the downloaded data goes, work not sent yet stays (it's only shown to whoever made it). */

@@ -125,10 +125,19 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Click a report to open it. Reports marked Excel · PDF · Print share the same filters and can be exported or printed with the company header.",
         ],
       },
+      {
+        title: "Choose the dates and compare them",
+        steps: [
+          "Period offers days (today, yesterday, last 7 or 30 days), weeks and fortnights, months and quarters, this and last financial year, or set From and To.",
+          "On Sales Analysis, Gross Margin, Purchase Analysis and Expenses by Account, choose Compare with: Previous period, Same period last year, Same Hijri dates last year (companies that show Hijri dates) or Other dates.",
+          "The rows then show the compared amount, the difference and the change in percent, and the totals what they changed by. Something sold only then, or only now, has its own row. Excel, PDF and Print carry the columns.",
+        ],
+      },
     ],
     rules: [
       "A module's report needs that module's access; the sales reports open with Sales or Invoice access.",
       "A module shows in the menu only when you can open at least one of its reports.",
+      "Periods of now end today. Weeks start on the company's first day of the week; quarters and years follow its financial year. Previous period is the same part of the one before (1–12 November with 1–12 October), or as many days just before; last year, weeks keep their weekdays.",
       "With more than one branch, the reports that count finance, sales and purchase documents have a Branch picker: All branches, or one (documents without a branch are then left out). Someone limited to some branches sees only theirs. Stock, purchase order, CRM, HR and delivery reports cover the whole company.",
     ],
     related: [
@@ -172,7 +181,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       {
         title: "Read the register",
         steps: [
-          "Choose the Period (this month, last month, this or last quarter, this or last year) or set From and To.",
+          "Choose the Period (days, weeks, months, quarters, this or last financial year) or set From and To.",
           "Narrow it to one Customer or Sales person if you need to.",
           "The cards show Invoiced, Credit notes, Net sales and Total with tax; the table lists each document, with credit notes as minus amounts in red.",
         ],
@@ -605,21 +614,28 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Choose the Close dates (it opens on this month and the five after it) and, if you like, one Owner (or Unassigned).",
           "The cards show the Weighted total, the Open value, what was Won, and the open deals whose close date has passed.",
           "Each row is a month: open deals and their value, Weighted, Won (with the number of deals) and Lost.",
+          "Months with a revenue target show it too: how much of it is won, and how much is expected with the weighted deals. The bars show won and weighted, and a line where the target is.",
+          "Choose a team as the Owner to compare the team's targets with its deals.",
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
     ],
     fields: [
       { name: "Weighted", meaning: "Each open deal's amount × its probability (the stage's default from CRM Settings when the deal has none), added up." },
+      { name: "Target", meaning: "The month's revenue targets from Sales → Sales Targets, of the people the report is about. Reached: what is won of it." },
+      { name: "Expected", meaning: "Won and weighted together, in percent of the target. The card counts only the months that have a target." },
       { name: "Close date passed", meaning: "Open deals whose expected close date is before today, whatever the period: move them on, or set a new date." },
     ],
     rules: [
       "Money is in the company's currency at the latest exchange rate; deals in a currency without a rate are counted but left out of the sums, and named above the cards.",
       "Open deals without a close date aren't in any month; their number and value are shown under the chart.",
-      "When CRM Settings shows sales people only their own, the figures count only the deals you can see.",
+      "When CRM Settings shows sales people only their own, the figures count only the deals you can see, and only your target, or your team's.",
+      "A target counts for the login its sales person is linked to in Sales Persons. Targets of sales persons without a login are named above the cards and don't count.",
+      "If the targets can't be read, the report says so and shows the rest.",
     ],
     related: [
       { route: "/opportunities", label: "Deals" },
+      { route: "/sales-targets", label: "Sales Targets", why: "Where the targets are set." },
       { route: "/reports/sales-team", label: "Sales Team Performance" },
     ],
   },
@@ -637,6 +653,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Choose the Period (it opens on this quarter).",
           "The cards show the team's Won value, Win rate, Conversion and Open pipeline.",
           "Each row is an owner (and Unassigned): Leads, Conversion, Deals won, Won value, Win rate and Open pipeline with its weighted value.",
+          "When there are revenue targets, each owner's Target and how much of it is won. Choose a Team to see only its people.",
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
@@ -645,15 +662,59 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { name: "Conversion", meaning: "Of the leads added in the period, the share that are customers now." },
       { name: "Win rate", meaning: "Deals won out of deals won and lost in the period." },
       { name: "Open pipeline", meaning: "Every deal still open today, whatever the period, with its weighted value." },
+      { name: "Target", meaning: "The revenue targets of the whole months the period touches, from Sales → Sales Targets. All dates have no target." },
     ],
     rules: [
       "A deal counts in the period it was won or lost; a lead in the one it was added. The owner is the record's owner now.",
       "Money is in the company's currency at the latest exchange rate.",
-      "When CRM Settings shows sales people only their own, a sales person sees only their own row (and Unassigned).",
+      "When CRM Settings shows sales people only their own, a sales person sees only their own row (and Unassigned), and a manager their team's.",
+      "Someone with a target and no deals yet has a row too.",
     ],
     related: [
       { route: "/crm-settings", label: "CRM Settings" },
+      { route: "/sales-targets", label: "Sales Targets", why: "Where the targets are set." },
       { route: "/reports/win-loss", label: "Win / Loss Reasons" },
+    ],
+  },
+  {
+    id: "crm-team-results",
+    route: "/reports/crm-teams",
+    module: "Reports",
+    title: "Results by Team",
+    summary: "Each sales team's results with those of the teams under it: leads added and converted, deals won and their value, win rate, and the pipeline still open.",
+    who: crmReader,
+    tasks: [
+      {
+        title: "Compare teams",
+        steps: [
+          "Choose the Period (it opens on this quarter).",
+          "Each row is a team with the teams under it, which follow. When a team has teams under it, a row for the team itself shows what its own people did.",
+          "The last row is what is in no team. If you see only some records, it is everything else you can see.",
+        ],
+      },
+      {
+        title: "Export or print",
+        steps: [
+          "Click Excel, PDF or Print.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Conversion", meaning: "Of the leads added in the period, the share that are customers now." },
+      { name: "Win rate", meaning: "Deals won out of deals won and lost in the period." },
+      { name: "Open pipeline", meaning: "Every deal still open today, whatever the period, with its weighted value." },
+      { name: "Target", meaning: "The revenue targets of the team's people and of the teams under it, for the whole months the period touches." },
+    ],
+    rules: [
+      "A lead or deal counts in the team its owner is a member of now, or else in the one they manage.",
+      "Only the leads and deals you can see count, as on the CRM pages: a manager gets rows for the teams they manage.",
+      "Money is in the company's currency at the latest exchange rate.",
+    ],
+    related: [
+      { route: "/crm-teams", label: "Teams" },
+      { route: "/sales-targets", label: "Sales Targets", why: "Where the targets are set." },
+      { route: "/reports/sales-team", label: "Sales Team Performance", why: "The same results person by person; choose a team to see only its people." },
+      { route: "/reports/crm-territories", label: "Results by Territory" },
     ],
   },
   {

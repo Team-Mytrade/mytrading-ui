@@ -139,6 +139,16 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Ravi gets help qualifying leads before turning them into deals.",
   },
+  "crm-team-results": {
+    story: "How the sales teams did this quarter.",
+    data: [
+      { label: "Sales", value: "58 leads · 31% converted · 11 won · AED 402,000" },
+      { label: "Dubai", value: "40 leads · 35% converted · 8 won · AED 318,000" },
+      { label: "Northern Emirates", value: "15 leads · 20% converted · 2 won · AED 61,000" },
+      { label: "Sales itself", value: "3 leads · 33% converted · 1 won · AED 23,000" },
+    ],
+    result: "Nora's team gets two of the next exhibition's lead lists.",
+  },
   "crm-territory-results": {
     story: "How the territories did this quarter.",
     data: [

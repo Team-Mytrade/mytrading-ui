@@ -6,6 +6,7 @@ import { t } from "../../i18n/i18n";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { userOptions, useUserDirectory } from "../../access/useUserDirectory";
+import { CrmMergeDialog, MERGE_MAX } from "./crmMerge";
 import { useCrmSettings } from "./crmOwnership";
 import { DEAL_STAGE_OPTIONS, LEAD_STATUS_OPTIONS, OPEN_DEAL_STATUS_OPTIONS, apiError, fieldErrorOf } from "./crmShared";
 
@@ -28,7 +29,7 @@ interface Result {
   skipped: { id: number; reason: string }[];
 }
 
-type Action = "owner" | "assign" | "status" | "stage" | "delete" | "segment";
+type Action = "owner" | "assign" | "merge" | "status" | "stage" | "delete" | "segment";
 
 const INPUT =
   "h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
@@ -184,6 +185,9 @@ export function CrmBulkBar({ kind, rows, onClear, onDone }: {
           {canUpdate && kind === "lead" && settings.canChange && <button type="button" className={BUTTON} onClick={() => open("assign")}>{t("Assign by rules…")}</button>}
           {canUpdate && kind === "deal" && <button type="button" className={BUTTON} onClick={() => open("stage")}>{t("Move to stage…")}</button>}
           {canUpdate && <button type="button" className={BUTTON} onClick={() => open("status")}>{t("Change status…")}</button>}
+          {canUpdate && canDelete && kind === "lead" && rows.length > 1 && rows.length <= MERGE_MAX && (
+            <button type="button" className={BUTTON} onClick={() => open("merge")}>{t("Merge…")}</button>
+          )}
           {canDelete && (
             <button type="button" onClick={() => open("delete")}
               className="h-8 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-transparent dark:text-red-300">
@@ -204,6 +208,12 @@ export function CrmBulkBar({ kind, rows, onClear, onDone }: {
           <p className="text-xs text-slate-500">{t("The new owner gets one bell alert for all of them.")}</p>
           <Footer saving={saving} label={t("Give {count}", { count: String(rows.length) })} onCancel={close} onOk={change} />
         </Dialog>
+      )}
+      {action === "merge" && (
+        <CrmMergeDialog kind="leads" ids={ids} onClose={close} onDone={() => {
+          close();
+          onDone([]);
+        }} />
       )}
       {action === "assign" && (
         <Dialog title={t("Assign {count} by the rules?", { count: String(rows.length) })} onClose={close}>

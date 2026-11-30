@@ -382,6 +382,119 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "crm-duplicates",
+    route: "/crm-duplicates",
+    module: "CRM",
+    title: "Duplicates",
+    summary: "Finds leads that are the same person or company, leads that look like a customer, and contacts entered twice for one customer. Merge them into one, or say that they are not the same.",
+    who: [
+      { role: "Everyone in the CRM", can: "See the duplicates among the leads they can see, and the contacts." },
+      { role: "Who may change", can: "Say that they are not the same, and link a lead to the customer it looks like." },
+      { role: "Who may change and delete", can: "Merge them." },
+    ],
+    tasks: [
+      {
+        title: "Merge duplicates",
+        steps: [
+          "Choose Leads or Contacts. Each card shows records that look alike, and why.",
+          "Untick those that don't belong, and click Compare and merge.",
+          "Choose which one to keep, and for each value that differs, whose to take.",
+          "Click Merge: everything that hangs on the others moves to the kept one, and they are removed.",
+        ],
+        who: "Who may change and delete",
+      },
+      {
+        title: "Merge leads you found yourself",
+        steps: ["In Leads, select 2 to 10 of them and click Merge…"],
+        who: "Who may change and delete",
+      },
+      {
+        title: "They are not the same",
+        steps: ["Click Not the same: they aren't shown together again."],
+        who: "Who may change",
+      },
+      {
+        title: "A lead that is already a customer",
+        steps: ["Under Looks like customer, click It is: link them. If it isn't that customer, click It isn't."],
+        who: "Who may change",
+      },
+    ],
+    rules: [
+      "Phones match however they are written: +971 50 123 4567, 00971 50 1234567, 050-1234567 and ٠٥٠١٢٣٤٥٦٧ are one number. A number without its country's code matches the same one of any country.",
+      "Names match without the company's legal form (LLC, FZE, ذ.م.م), without accents and vowel marks, and however the Arabic letters are written (أ ا, ة ه, ى ي). The order of the words doesn't matter. One word alone is not enough for a lead without a company.",
+      "A value more than 25 records share, such as info@, says nothing and is left out.",
+      "A merged lead keeps the kept one's values where you chose nothing, and takes another's where it has none. Notes are added together, and the consent is kept.",
+      "A lead that is a customer stays that customer. Leads of two different customers, and contacts of two companies, can't be merged.",
+      "A merge is all or nothing and can't be undone. It is in the Audit Log.",
+      "Customers themselves aren't merged here: their invoices and orders belong to other modules.",
+    ],
+    related: [
+      { route: "/leads", label: "Leads" },
+      { route: "/contactPerson", label: "Key Contacts" },
+      { route: "/data-import", label: "Data Import", why: "Rows that are already there are refused." },
+    ],
+  },
+  {
+    id: "crm-teams",
+    route: "/crm-teams",
+    module: "CRM",
+    title: "Teams",
+    summary: "Who manages whom in sales. A team has managers and members and can be under another team. Managers see what their team owns, reports add it up, and lead assignment can give leads to a team.",
+    who: [
+      { role: "CRM admin", can: "Add, change and delete teams." },
+      { role: "Everyone in the CRM", can: "See the teams and filter the reports by them." },
+    ],
+    tasks: [
+      {
+        title: "Add a team",
+        steps: [
+          "Click Add team, or Add a team under it on the team it belongs to, and give it a name.",
+          "Tick its managers and its members. A person is a member of one team, but can manage several.",
+          "Click Save.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Let managers see their team",
+        steps: [
+          "In CRM Settings, let sales people see only their own leads and deals.",
+          "From then on a manager sees, and can change, what the people of their team and of the teams under it own, and their tasks and interactions. Members don't see each other's.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Look at your team's work",
+        steps: [
+          "In Leads, Deals or Tasks, click My team. You have it when you manage a team.",
+          "For results, open Report Center → Results by Team, or choose a team as the Owner in the other CRM reports.",
+        ],
+        who: "Manager",
+      },
+      {
+        title: "Give new leads to a team",
+        steps: ["In Lead Assignment, add a rule and choose The members of a team, in turn."],
+        who: "CRM admin",
+      },
+    ],
+    fields: [
+      { name: "Under", meaning: "The team it belongs to. Managers of that team, and of those above it, see this one too." },
+      { name: "Managers", meaning: "See what the team and the teams under it own. A manager can also be a member." },
+      { name: "Members", meaning: "The people whose leads and deals the team's results are." },
+    ],
+    rules: [
+      "Teams take nothing away: without the own records setting everyone sees all leads and deals, whatever the teams.",
+      "Someone's results count in the team they are a member of, or else in the one they manage: the highest of several.",
+      "A note can mention the managers of a lead's or deal's owner, and the managers hear of a lead nobody follows up.",
+      "Deleting a team deletes no lead or deal. The teams under it move up, and a rule that gives leads to it passes them on to the next rule.",
+    ],
+    related: [
+      { route: "/reports/crm-teams", label: "Results by Team" },
+      { route: "/crm-settings", label: "CRM Settings", why: "Whether sales people see only their own leads and deals." },
+      { route: "/crm-assignment", label: "Lead Assignment" },
+      { route: "/crm-territories", label: "Territories" },
+    ],
+  },
+  {
     id: "crm-territories",
     route: "/crm-territories",
     module: "CRM",
@@ -475,7 +588,7 @@ export const CRM_TOPICS: HelpTopic[] = [
         title: "Send some leads to the right people",
         steps: [
           "Click Add rule and choose what it takes: the sources, the territories, or words its Interest or Notes mention, such as a product. All that you fill in must hold.",
-          "Choose who gets them, and Save.",
+          "Choose who gets them: people, the members of a team, or the reps of the lead's territory. Save.",
           "Move it up with the arrows until it stands before the rules that take every lead: the first rule that takes a lead decides.",
         ],
         who: "CRM admin",

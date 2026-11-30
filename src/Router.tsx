@@ -226,6 +226,7 @@ const OnlinePayments = lazy(() => import("./pages/Invoice/OnlinePayments"));
 const Cheques = lazy(() => import("./pages/Invoice/Cheques"));
 const LettersOfCredit = lazy(() => import("./pages/Invoice/LettersOfCredit"));
 const BankGuarantees = lazy(() => import("./pages/Invoice/BankGuarantees"));
+const CorporateTax = lazy(() => import("./pages/Invoice/corporateTax/CorporateTax"));
 const ExportEvidence = lazy(() => import("./pages/Invoice/ExportEvidence"));
 const BinsPutaway = lazy(() => import("./pages/Inventory/BinsPutaway"));
 const PickPack = lazy(() => import("./pages/Inventory/PickPack"));
@@ -279,7 +280,10 @@ const CrmBySourceReport = lazy(() => import("./pages/reports/center/CrmTeamRepor
 const CrmWinLossReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmWinLoss })));
 const CrmActivityReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmActivity })));
 const CrmExpiringDocuments = lazy(() => import("./pages/reports/center/CrmDocumentsReport"));
+const CrmByTeamReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTeam })));
 const CrmByTerritoryReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTerritory })));
+const CrmDuplicatesPage = lazy(() => import("./pages/CRM/Duplicates"));
+const CrmTeamsPage = lazy(() => import("./pages/CRM/Teams"));
 const CrmTerritoriesPage = lazy(() => import("./pages/CRM/Territories"));
 const CrmAssignmentPage = lazy(() => import("./pages/CRM/LeadAssignment"));
 const Reports = lazy(() => import("./pages/CRM/Reports"));
@@ -330,6 +334,8 @@ export default function AppRouter() {
           <Route path="/customers/edit/:id" element={<CustomerFormPage />} />
           <Route path="/crm-reports" element={<Reports />} />
           <Route path="/crm-settings" element={<CrmSettingsPage />} />
+          <Route path="/crm-duplicates" element={<CrmDuplicatesPage />} />
+          <Route path="/crm-teams" element={<CrmTeamsPage />} />
           <Route path="/crm-territories" element={<CrmTerritoriesPage />} />
           <Route path="/crm-assignment" element={<CrmAssignmentPage />} />
 
@@ -450,6 +456,7 @@ export default function AppRouter() {
           <Route path="/cheques" element={<Cheques />} />
           <Route path="/lettersOfCredit" element={<LettersOfCredit />} />
           <Route path="/bank-guarantees" element={<BankGuarantees />} />
+          <Route path="/corporateTax" element={<CorporateTax />} />
           <Route path="/exportEvidence" element={<ExportEvidence />} />
           <Route path="/recurringInvoices" element={<RecurringInvoices />} />
           <Route path="/salesCommission" element={<SalesCommission />} />
@@ -496,6 +503,7 @@ export default function AppRouter() {
           <Route path="/reports/win-loss" element={<CrmWinLossReport />} />
           <Route path="/reports/crm-activity" element={<CrmActivityReport />} />
           <Route path="/reports/crm-documents" element={<CrmExpiringDocuments />} />
+          <Route path="/reports/crm-teams" element={<CrmByTeamReport />} />
           <Route path="/reports/crm-territories" element={<CrmByTerritoryReport />} />
           <Route path="/reports/day-book" element={<DayBookReport />} />
           <Route path="/reports/cash-bank-book" element={<CashBankBookReport />} />

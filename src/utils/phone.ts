@@ -7,6 +7,13 @@
 //   shared    600 + 6 digits                                         600 522 222
 // Other countries: 7–15 digits (the international maximum).
 
+/** Arabic, Persian and full-width digits as 0–9: typed on an Arabic keyboard, read by every dialler. */
+export const asciiDigits = (text: string): string =>
+  text.replace(/[\u0660-\u0669\u06F0-\u06F9\uFF10-\uFF19]/g, (ch) => {
+    const code = ch.charCodeAt(0);
+    return String(code - (code >= 0xff10 ? 0xff10 : code >= 0x06f0 ? 0x06f0 : 0x0660));
+  });
+
 const ALLOWED_CHARACTERS = /^\+?[\d\s().-]+$/;
 
 const UAE_MOBILE = /^5[024568]\d{7}$/;
@@ -44,7 +51,7 @@ const uaeProblem = (national: string): string | null => {
 
 /** What is wrong with a phone number, or null (blank is fine here; "required" is checked by the form). */
 export const phoneProblem = (value: string | null | undefined): string | null => {
-  const v = (value ?? "").trim();
+  const v = asciiDigits(value ?? "").trim();
   if (!v) return null;
   if (!ALLOWED_CHARACTERS.test(v)) return "Use digits only; spaces, dashes, brackets and a leading + are fine";
   const uae = uaeNationalNumber(v);
@@ -63,7 +70,7 @@ const isIndia = (country?: string | null) => /^\s*(india|in)\s*$/i.test(country 
 export const phoneProblemFor = (value: string | null | undefined, country?: string | null): string | null => {
   const general = phoneProblem(value);
   if (general) return general;
-  const v = (value ?? "").trim();
+  const v = asciiDigits(value ?? "").trim();
   if (!v) return null;
   const digits = v.replace(/\D/g, "");
   const withIndiaCode = (v.startsWith("+") && digits.startsWith("91")) || digits.startsWith("0091");
@@ -82,7 +89,8 @@ export const PHONE_MAX_DIGITS = 15;
  * What a phone box keeps while typing: digits, spaces, dashes, dots, brackets and one leading +, at most 15 digits
  * (17 when the number starts with the 00 international prefix). Pasted text is trimmed the same way.
  */
-export const limitPhoneInput = (raw: string): string => {
+export const limitPhoneInput = (typed: string): string => {
+  const raw = asciiDigits(typed);
   const plus = raw.trimStart().startsWith("+");
   const kept = raw.replace(/[^\d\s().-]/g, "");
   const maxDigits = kept.replace(/\D/g, "").startsWith("00") ? PHONE_MAX_DIGITS + 2 : PHONE_MAX_DIGITS;
@@ -100,6 +108,6 @@ export const limitPhoneInput = (raw: string): string => {
 
 /** A number from a digits-only phone box ("971501234567") with its "+" ("+971501234567"); others unchanged. */
 export const withPlus = (value: string | null | undefined): string => {
-  const v = (value ?? "").trim();
+  const v = asciiDigits(value ?? "").trim();
   return /^\d/.test(v) ? `+${v}` : v;
 };

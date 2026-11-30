@@ -1,7 +1,8 @@
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { AuthContext } from "../../context/AuthContext";
 import { t } from "../../i18n/i18n";
+import { useTeams } from "./crmTeams";
 
 // Owners of leads and deals, and what CRM → Settings says each person may see (backlog 8.3.1)
 
@@ -95,35 +96,47 @@ export const useMyUsername = (): string => {
 export const isMine = (person: string | null | undefined, me: string) =>
   !!person && !!me && person.toLowerCase() === me.toLowerCase();
 
-/** "Mine" or "All" on a list, remembered on this browser. */
-export const useMineOnly = (key: string): [boolean, (mine: boolean) => void] => {
+export type OwnerView = "mine" | "team" | "all";
+// As stored: "1" and "0" from before there were teams
+const STORED: Record<OwnerView, string> = { mine: "1", team: "team", all: "0" };
+
+/** Mine, my team's (for whoever manages one, 8.4.11) or all on a list, remembered on this browser. */
+export const useOwnerView = (key: string) => {
   const storageKey = `crm.mineOnly.${key}`;
-  const [mineOnly, setMineOnly] = useState<boolean>(() => {
+  const me = useMyUsername();
+  const { mine: team } = useTeams();
+  const [chosen, setChosen] = useState<OwnerView>(() => {
     try {
-      return localStorage.getItem(storageKey) === "1";
+      const stored = localStorage.getItem(storageKey);
+      return stored === "1" ? "mine" : stored === "team" ? "team" : "all";
     } catch {
-      return false;
+      return "all";
     }
   });
-  const change = (mine: boolean) => {
-    setMineOnly(mine);
+  const setView = (next: OwnerView) => {
+    setChosen(next);
     try {
-      localStorage.setItem(storageKey, mine ? "1" : "0");
+      localStorage.setItem(storageKey, STORED[next]);
     } catch {
       // storage unavailable: the choice lasts for this page only
     }
   };
-  return [mineOnly, change];
+  // No longer anyone's manager: the list must not stay empty
+  const view: OwnerView = chosen === "team" && team.length === 0 ? "all" : chosen;
+  const people = useMemo(() => new Set(team.map((p) => p.toLowerCase())), [team]);
+  const shows = useCallback(
+    (person?: string | null) => view === "all" || (view === "mine" ? isMine(person, me) : !!person && people.has(person.toLowerCase())),
+    [view, me, people]
+  );
+  return { view, setView, shows, leadsTeam: team.length > 0 };
 };
 
-/** Mine / All switch for a list's toolbar. */
+/** Mine / My team / All switch for a list's toolbar. */
 export const MineAllToggle = ({
-  mineOnly,
-  onChange,
+  owners: { view, setView, leadsTeam },
   mineLabel = "Mine",
 }: {
-  mineOnly: boolean;
-  onChange: (mine: boolean) => void;
+  owners: ReturnType<typeof useOwnerView>;
   mineLabel?: string;
 }) => {
   const option = (active: boolean) =>
@@ -132,25 +145,30 @@ export const MineAllToggle = ({
     }`;
   return (
     <div role="group" aria-label={t("Show")} className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-transparent">
-      <button type="button" aria-pressed={mineOnly} onClick={() => onChange(true)} className={option(mineOnly)}>
-        {t(mineLabel)}
-      </button>
-      <button type="button" aria-pressed={!mineOnly} onClick={() => onChange(false)} className={option(!mineOnly)}>
-        {t("All")}
-      </button>
+      {([["mine", mineLabel], ...(leadsTeam ? [["team", "My team"]] : []), ["all", "All"]] as [OwnerView, string][]).map(([value, label]) => (
+        <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)} className={option(view === value)}>
+          {t(label)}
+        </button>
+      ))}
     </div>
   );
 };
 
 /** A line above a list when the company shows sales people only their own records. */
-export const OwnRecordsNote = ({ settings }: { settings: CrmSettings }) =>
-  settings.seesAll ? null : (
+export const OwnRecordsNote = ({ settings }: { settings: CrmSettings }) => {
+  const { mine } = useTeams();
+  return settings.seesAll ? null : (
     <div className="mx-3 mb-4 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-2.5 text-sm text-cyan-900 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-100">
-      {t(settings.territoryVisibility
+      {t(mine.length > 0
+        ? settings.territoryVisibility
+          ? "You see the leads and deals of your team, those of the territories you work and the unassigned ones. A CRM admin can change this in CRM → CRM Settings, Teams and Territories."
+          : "You see the leads and deals of your team and the unassigned ones. A CRM admin can change this in CRM → CRM Settings and Teams."
+        : settings.territoryVisibility
         ? "You see the leads and deals you own, those of the territories you work and the unassigned ones. A CRM admin can change this in CRM → CRM Settings and Territories."
         : "You see the leads and deals you own and the unassigned ones. A CRM admin can change this in CRM → CRM Settings.")}
     </div>
   );
+};
 
 /** The owner's name for a table cell. */
 export const OwnerCell = ({ owner, ownerName }: { owner?: string | null; ownerName?: string | null }) =>

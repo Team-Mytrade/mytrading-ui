@@ -23,6 +23,7 @@ import {
   useSyncedParams,
   useVendorOptions,
 } from "./reportKit";
+import { Change, Compared, ComparePicker, compareColumns, compareExport, rangeText, useCompare, useCompared, withCompared } from "./compareKit";
 import { t } from "../../../i18n/i18n";
 
 type GroupBy = "VENDOR" | "PRODUCT" | "MONTH";
@@ -52,7 +53,11 @@ interface Analysis {
   missingRates?: string[];
 }
 
-type Row = AnalysisRow & { id: string };
+type Plain = AnalysisRow & { id: string };
+type Row = Compared<Plain>;
+const plain = (r: AnalysisRow): Plain => ({ ...r, id: r.key });
+// A row of only one of two compared periods has nothing in the other
+const none = (r: Plain): Plain => ({ ...r, quantity: 0, received: 0, returned: 0, net: 0, receipts: 0, share: 0 });
 
 const MODULES = ["PURCHASE", "INVOICE"];
 const API = "/v1/api/purchase/report-center/analysis";
@@ -72,31 +77,43 @@ const PurchaseAnalysis: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const vendors = useVendorOptions();
 
+  const fetchReport = useCallback(
+    (from: string, to: string) =>
+      axios
+        .get<Analysis>(API, { params: { from, to, groupBy, vendorId: vendorId || undefined, productId: product?.id }, skipSessionExpiredHandling: true } as object)
+        .then((res) => (res.data && Array.isArray(res.data.rows) ? res.data : null)),
+    [groupBy, vendorId, product?.id]
+  );
+
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await axios.get<Analysis>(API, {
-        params: { from: period.from, to: period.to, groupBy, vendorId: vendorId || undefined, productId: product?.id },
-        skipSessionExpiredHandling: true,
-      } as object);
-      setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
+      setReport(await fetchReport(period.from, period.to));
     } catch (err) {
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the purchase analysis"));
     } finally {
       setLoading(false);
     }
-  }, [period.from, period.to, groupBy, vendorId, product?.id]);
+  }, [period.from, period.to, fetchReport]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, vendorId, productId: product?.id, productName: product?.label });
+  const { compare, setCompare, dates, values: compareValues } = useCompare(params, period);
+  const before = useCompared(dates, fetchReport);
+
+  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, vendorId, productId: product?.id, productName: product?.label, ...compareValues });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
   const label = (r: AnalysisRow) => (groupBy === "MONTH" ? monthLabel(r.label) : r.key.endsWith("-") ? t(r.label) : r.label);
-  const rows: Row[] = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.key })), [report]);
+  const rows: Row[] = useMemo(
+    () =>
+      withCompared((report?.rows ?? []).map(plain), before?.rows.map(plain), none, groupBy === "MONTH" && dates ? { from: period.from, comparedFrom: dates.from } : undefined)
+        .map((r) => ({ ...r, id: r.key })),
+    [report, before, groupBy, dates, period.from]
+  );
   const totals = report?.totals;
 
   // A vendor shows what was bought from them, a product who it was bought from, a month its bills in the register
@@ -158,6 +175,7 @@ const PurchaseAnalysis: React.FC = () => {
         ),
       })
     ),
+    ...(before ? compareColumns<Plain>((r) => num(r.net), null) : []),
     {
       key: "share",
       label: "Share",
@@ -177,9 +195,11 @@ const PurchaseAnalysis: React.FC = () => {
     { label: "Received", value: (r) => num(r.received), format: "money" },
     { label: "Sent back", value: (r) => num(r.returned), format: "money" },
     { label: "Net purchases", value: (r) => num(r.net), format: "money" },
+    ...(before ? compareExport<Plain>((r) => num(r.net)) : []),
     { label: "Share", value: (r) => num(r.share), format: "percent" },
     { label: "Receipts", value: (r) => r.receipts, format: "number" },
   ];
+  const totalsOf = (x: Analysis["totals"]): Plain => ({ ...none({ id: "totals", key: "totals", label: t("Total") } as Plain), net: x.net });
   const totalsRow: Row | undefined = totals
     ? {
         id: "totals",
@@ -191,10 +211,12 @@ const PurchaseAnalysis: React.FC = () => {
         net: totals.net,
         receipts: totals.receipts,
         share: num(totals.net) === 0 ? 0 : 100,
+        ...(before ? { then: totalsOf(before.totals) } : {}),
       }
     : undefined;
   const details = [
     { label: "Grouped", value: t(group.label) },
+    ...(before && dates ? [{ label: "Compared with", value: rangeText(dates) }] : []),
     ...(vendorId ? [{ label: "Vendor", value: vendors.find((v) => v.value === vendorId)?.label ?? `#${vendorId}` }] : []),
     ...(product ? [{ label: "Product", value: product.label }] : []),
   ];
@@ -213,10 +235,11 @@ const PurchaseAnalysis: React.FC = () => {
       <div className="w-full max-w-none space-y-4 py-4">
         <FilterBar
           actions={
-            <ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Purchase Analysis", period, columns: exportColumns, rows, totals: totalsRow, details }} />
+            <ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Purchase Analysis", period, columns: exportColumns, rows, totals: totalsRow, details, compact: !!before }} />
           }
         >
           <PeriodPicker value={period} onChange={setPeriod} />
+          <ComparePicker value={compare} onChange={setCompare} period={period} dates={dates} />
           {vendors.length > 0 && <SelectField label="Vendor" value={vendorId} options={vendors} allLabel="All vendors" onChange={setVendorId} />}
           {product && (
             <span className="inline-flex h-10 items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-3 text-sm text-cyan-800">
@@ -248,9 +271,15 @@ const PurchaseAnalysis: React.FC = () => {
         <ReportWarnings warnings={report?.warnings} missingRates={report?.missingRates} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <TotalCard label="Net purchases" tone="green" value={money(totals?.net)} hint={t("Before tax, after goods sent back")} />
-          <TotalCard label="Received" tone="cyan" value={money(totals?.received)} hint={count(totals?.receipts, "goods receipt", "goods receipts")} />
-          <TotalCard label="Sent back" tone="red" value={money(totals?.returned)} hint={count(totals?.returns, "return", "returns")} />
+          <TotalCard label="Net purchases" tone="green" value={money(totals?.net)} hint={t("Before tax, after goods sent back")}>
+            <Change now={totals?.net} then={before?.totals.net} better={null} />
+          </TotalCard>
+          <TotalCard label="Received" tone="cyan" value={money(totals?.received)} hint={count(totals?.receipts, "goods receipt", "goods receipts")}>
+            <Change now={totals?.received} then={before?.totals.received} better={null} />
+          </TotalCard>
+          <TotalCard label="Sent back" tone="red" value={money(totals?.returned)} hint={count(totals?.returns, "return", "returns")}>
+            <Change now={totals?.returned} then={before?.totals.returned} better="down" />
+          </TotalCard>
           <TotalCard label="Vendors" value={String(totals?.vendors ?? 0)} hint={t("Bought from in the period")} />
         </div>
 

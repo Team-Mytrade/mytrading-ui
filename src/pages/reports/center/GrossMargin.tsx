@@ -23,6 +23,7 @@ import {
   useSalesFilterOptions,
   useSyncedParams,
 } from "./reportKit";
+import { Change, Compared, ComparePicker, compareColumns, compareExport, rangeText, signed, useCompare, useCompared, withCompared } from "./compareKit";
 import { t } from "../../../i18n/i18n";
 
 type GroupBy = "PRODUCT" | "CUSTOMER" | "CATEGORY" | "SALES_PERSON" | "MONTH";
@@ -68,13 +69,20 @@ interface GrossMarginReport {
   warnings?: string[];
 }
 
-type Row = MarginRow & { id: string };
+type Plain = MarginRow & { id: string };
+type Row = Compared<Plain>;
+const plain = (r: MarginRow): Plain => ({ ...r, id: r.key });
+// A row of only one of two compared periods has nothing in the other
+const none = (r: Plain): Plain => ({ ...r, quantity: 0, netSales: 0, costedSales: 0, cost: 0, margin: 0, marginPercent: null, uncostedSales: 0, share: 0 });
 
 // Shows what goods cost: a finance report (INVOICE), unlike the other sales reports
 const MODULES = ["INVOICE"];
 const idOf = (key: string, prefix: string) => (key.startsWith(prefix) && /^\d+$/.test(key.slice(1)) ? key.slice(1) : null);
 const percent = (value?: number | null) =>
   value === null || value === undefined ? "—" : `${num(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
+// How many percentage points the margin moved (25% from 28% is −3); none when either period has no margin %
+const points = (r: Row): number | null =>
+  typeof r.marginPercent === "number" && typeof r.then?.marginPercent === "number" ? Math.round((r.marginPercent - r.then.marginPercent) * 100) / 100 : null;
 
 /**
  * Gross margin (backlog 8.2.1.3): net sales less what the goods cost when their dispatch took them out of stock, by
@@ -96,33 +104,43 @@ const GrossMargin: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { customers, salesPersons } = useSalesFilterOptions();
 
+  const fetchReport = useCallback(
+    (from: string, to: string) =>
+      axios
+        .get<GrossMarginReport>(`${INVOICE_API}/reports/margin`, {
+          params: {
+            from,
+            to,
+            groupBy,
+            customerId: customerId || undefined,
+            salesPersonId: salesPersonId || undefined,
+            productId: product?.id,
+            categoryId: category?.id,
+          },
+          skipSessionExpiredHandling: true,
+        } as object)
+        .then((res) => (res.data && Array.isArray(res.data.rows) ? res.data : null)),
+    [groupBy, customerId, salesPersonId, product?.id, category?.id]
+  );
+
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await axios.get<GrossMarginReport>(`${INVOICE_API}/reports/margin`, {
-        params: {
-          from: period.from,
-          to: period.to,
-          groupBy,
-          customerId: customerId || undefined,
-          salesPersonId: salesPersonId || undefined,
-          productId: product?.id,
-          categoryId: category?.id,
-        },
-        skipSessionExpiredHandling: true,
-      } as object);
-      setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
+      setReport(await fetchReport(period.from, period.to));
     } catch (err) {
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the gross margin"));
     } finally {
       setLoading(false);
     }
-  }, [period.from, period.to, groupBy, customerId, salesPersonId, product?.id, category?.id]);
+  }, [period.from, period.to, fetchReport]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const { compare, setCompare, dates, values: compareValues } = useCompare(params, period);
+  const before = useCompared(dates, fetchReport);
 
   useSyncedParams(setParams, {
     from: period.from,
@@ -134,12 +152,18 @@ const GrossMargin: React.FC = () => {
     productName: product?.label,
     categoryId: category?.id,
     categoryName: category?.label,
+    ...compareValues,
   });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
   // Only the service's own labels (keys ending in "-") are translated, never a customer's or product's name
   const label = (r: MarginRow) => (groupBy === "MONTH" ? monthLabel(r.label) : r.key.endsWith("-") ? t(r.label) : r.label);
-  const rows: Row[] = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.key })), [report]);
+  const rows: Row[] = useMemo(
+    () =>
+      withCompared((report?.rows ?? []).map(plain), before?.rows.map(plain), none, groupBy === "MONTH" && dates ? { from: period.from, comparedFrom: dates.from } : undefined)
+        .map((r) => ({ ...r, id: r.key })),
+    [report, before, groupBy, dates, period.from]
+  );
   const totals = report?.totals;
   const hasUncosted = rows.some((r) => num(r.uncostedSales) !== 0);
 
@@ -221,6 +245,23 @@ const GrossMargin: React.FC = () => {
       sortValueGetter: (r) => (r.marginPercent === null || r.marginPercent === undefined ? -Infinity : num(r.marginPercent)),
       render: (r) => <span className={`text-sm ${num(r.marginPercent) < 0 ? "text-red-600" : "text-slate-700"}`}>{percent(r.marginPercent)}</span>,
     },
+    ...(before ? compareColumns<Plain>((r) => num(r.margin), "up") : []),
+    ...(before
+      ? [
+          {
+            key: "points",
+            label: "Margin % points",
+            sortable: true,
+            headerClassName: "text-right",
+            className: "text-right",
+            sortValueGetter: (r: Row) => points(r) ?? -Infinity,
+            render: (r: Row) => {
+              const p = points(r);
+              return <span dir="ltr" className={`text-sm ${p === null ? "text-slate-400" : p < 0 ? "text-red-600" : "text-green-700"}`}>{p === null ? "—" : signed(p, (n) => n.toLocaleString(undefined, { maximumFractionDigits: 1 }))}</span>;
+            },
+          } as ColumnDef<Row>,
+        ]
+      : []),
     ...(hasUncosted ? [moneyColumn("uncostedSales", "Without a cost")] : []),
     {
       key: "share",
@@ -241,9 +282,11 @@ const GrossMargin: React.FC = () => {
     { label: "Cost of goods", value: (r) => num(r.cost), format: "money" },
     { label: "Gross margin", value: (r) => num(r.margin), format: "money" },
     { label: "Gross margin %", value: (r) => (r.marginPercent === null || r.marginPercent === undefined ? "" : num(r.marginPercent)), format: "percent" },
+    ...(before ? [...compareExport<Plain>((r) => num(r.margin)), { label: "Margin % points", value: (r: Row) => points(r) ?? "", format: "number" } as ReportColumn<Row>] : []),
     { label: "Without a cost", value: (r) => num(r.uncostedSales), format: "money" },
     { label: "Share of margin", value: (r) => num(r.share), format: "percent" },
   ];
+  const totalsOf = (x: MarginTotals): Plain => ({ ...none({ id: "totals", key: "totals", label: t("Total") } as Plain), margin: x.margin, marginPercent: x.marginPercent });
   const totalsRow: Row | undefined = totals
     ? {
         id: "totals",
@@ -257,10 +300,12 @@ const GrossMargin: React.FC = () => {
         marginPercent: totals.marginPercent,
         uncostedSales: totals.uncostedSales,
         share: num(totals.margin) === 0 ? 0 : 100,
+        ...(before ? { then: totalsOf(before.totals) } : {}),
       }
     : undefined;
   const details = [
     { label: "Grouped", value: t(group.label) },
+    ...(before && dates ? [{ label: "Compared with", value: rangeText(dates) }] : []),
     ...(customerId ? [{ label: "Customer", value: customers.find((c) => c.value === customerId)?.label ?? `#${customerId}` }] : []),
     ...(salesPersonId ? [{ label: "Sales person", value: salesPersons.find((p) => p.value === salesPersonId)?.label ?? `#${salesPersonId}` }] : []),
     ...(product ? [{ label: "Product", value: product.label }] : []),
@@ -293,11 +338,12 @@ const GrossMargin: React.FC = () => {
             <ExportButtons
               modules={MODULES}
               disabled={loading || rows.length === 0}
-              report={{ title: "Gross Margin", period, columns: exportColumns, rows, totals: totalsRow, details }}
+              report={{ title: "Gross Margin", period, columns: exportColumns, rows, totals: totalsRow, details, compact: !!before }}
             />
           }
         >
           <PeriodPicker value={period} onChange={setPeriod} />
+          <ComparePicker value={compare} onChange={setCompare} period={period} dates={dates} />
           {customers.length > 0 && <SelectField label="Customer" value={customerId} options={customers} allLabel="All customers" onChange={setCustomerId} />}
           {salesPersons.length > 0 && (
             <SelectField label="Sales person" value={salesPersonId} options={salesPersons} allLabel="All sales persons" onChange={setSalesPersonId} />
@@ -326,9 +372,16 @@ const GrossMargin: React.FC = () => {
         <ReportWarnings warnings={report?.warnings} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <TotalCard label="Net sales" tone="cyan" value={money(totals?.netSales)} hint={count(totals?.invoices, "invoice", "invoices")} />
-          <TotalCard label="Cost of goods" tone="red" value={money(totals?.cost)} hint={t("At cost when dispatched, less returns")} />
-          <TotalCard label="Gross margin" tone="green" value={money(totals?.margin)} hint={`${t("Gross margin %")} ${percent(totals?.marginPercent)}`} />
+          <TotalCard label="Net sales" tone="cyan" value={money(totals?.netSales)} hint={count(totals?.invoices, "invoice", "invoices")}>
+            <Change now={totals?.netSales} then={before?.totals.netSales} better="up" />
+          </TotalCard>
+          <TotalCard label="Cost of goods" tone="red" value={money(totals?.cost)} hint={t("At cost when dispatched, less returns")}>
+            <Change now={totals?.cost} then={before?.totals.cost} better={null} />
+          </TotalCard>
+          <TotalCard label="Gross margin" tone="green" value={money(totals?.margin)}
+            hint={`${t("Gross margin %")} ${percent(totals?.marginPercent)}${before ? ` (${t("was {percent}", { percent: percent(before.totals.marginPercent) })})` : ""}`}>
+            <Change now={totals?.margin} then={before?.totals.margin} better="up" />
+          </TotalCard>
           <TotalCard
             label="Without a cost"
             value={money(totals?.uncostedSales)}

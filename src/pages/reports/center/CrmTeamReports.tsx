@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { ChartBarIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../../components/common/PageMeta";
@@ -8,6 +8,8 @@ import ReusableTable, { ColumnDef } from "../../../components/common/Table";
 import { ToasterService } from "../../../Services/ToasterService";
 import { apiError, money } from "../../Invoice/invoiceShared";
 import { useUserDirectory } from "../../../access/useUserDirectory";
+import { canAccessPath } from "../../../access/access";
+import { AuthContext } from "../../../context/AuthContext";
 import {
   BarList,
   ExportButtons,
@@ -24,6 +26,7 @@ import {
   num,
   useSyncedParams,
 } from "./reportKit";
+import { TEAM_FILTER, useTeams } from "../../CRM/crmTeams";
 import { t } from "../../../i18n/i18n";
 
 // The CRM team reports (backlog 8.3.7): forecast by close month, by owner, by lead source, and win / loss reasons.
@@ -41,12 +44,19 @@ const monthLabel = (ym?: string | null) => {
 };
 const ownerLabel = (owner?: string | null, name?: string | null) => (owner ? name || owner : t("Unassigned"));
 
-/** The owner filter: every login, plus records nobody owns. */
+/** The teams for an owner filter: a team's records are those of its people and of the teams under it (8.4.11). */
+const useTeamOptions = (): Option[] => {
+  const { teams } = useTeams();
+  return useMemo(() => teams.map((x) => ({ value: `${TEAM_FILTER}${x.id}`, label: t("Team: {name}", { name: x.name }) })), [teams]);
+};
+
+/** The owner filter: every login, the teams, and records nobody owns. */
 const useOwnerOptions = (): Option[] => {
   const { users } = useUserDirectory();
+  const teams = useTeamOptions();
   return useMemo(
-    () => [{ value: UNASSIGNED, label: t("Unassigned") }, ...users.map((u) => ({ value: u.username, label: u.fullName || u.username }))],
-    [users]
+    () => [{ value: UNASSIGNED, label: t("Unassigned") }, ...teams, ...users.map((u) => ({ value: u.username, label: u.fullName || u.username }))],
+    [users, teams]
   );
 };
 
@@ -99,6 +109,102 @@ const Empty: React.FC = () => (
   </div>
 );
 
+/* ================= Targets (8.4.14) ================= */
+
+/** The revenue targets in a report: known false when they couldn't be read; unlinked: sales persons who are no login. */
+interface TargetInfo {
+  known: boolean;
+  from: string | null;
+  to: string | null;
+  unlinked: string[];
+}
+interface WithTarget {
+  target?: number | null;
+  targetPercent?: number | null;
+}
+
+const hasTarget = (rows: WithTarget[]) => rows.some((r) => r.target !== null && r.target !== undefined);
+const reached = (percent?: number | null) => (num(percent ?? 0) >= 100 ? "font-semibold text-green-700" : "text-slate-500");
+
+/** What can be said about the targets: missing, not linked to a login, and where they are set. */
+const TargetNotes: React.FC<{ info?: TargetInfo; shown: boolean; months?: boolean }> = ({ info, shown, months }) => {
+  const { access } = useContext(AuthContext);
+  if (!info) return null;
+  return (
+    <>
+      {!info.known && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-targets-unknown>
+          {t("The sales targets can't be read right now, so they are missing here.")}
+        </p>
+      )}
+      {info.unlinked.length > 0 && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-targets-unlinked>
+          {t("Targets not counted, because the sales person isn't linked to a login: {names}. Link them in Sales → Sales Persons.", { names: info.unlinked.join(", ") })}
+        </p>
+      )}
+      {info.known && (shown || canAccessPath(access, "/sales-targets")) && (
+        <p className="text-xs text-slate-500" data-targets-note>
+          {shown && months && info.from && `${t("Targets of the whole months")}: ${monthLabel(info.from)}${info.to && info.to !== info.from ? ` – ${monthLabel(info.to)}` : ""}. `}
+          {shown ? t("Targets are the revenue targets in Sales Targets.") : t("No revenue targets in this period.")}
+          {canAccessPath(access, "/sales-targets") && <Link to="/sales-targets" className="ms-1 font-semibold text-cyan-700 hover:underline">{t("Sales Targets")}</Link>}
+        </p>
+      )}
+    </>
+  );
+};
+
+const targetColumn = <T extends WithTarget>(cur?: string | null): ColumnDef<T> => ({
+  key: "target" as keyof T & string,
+  label: "Target",
+  ...right,
+  sortValueGetter: (r) => num(r.target ?? -1),
+  render: (r) =>
+    r.target === null || r.target === undefined ? <span className="text-sm text-slate-400">—</span> : (
+      <span className="text-sm">
+        {money(r.target, cur)}
+        <span className={`block text-xs ${reached(r.targetPercent)}`}>{t("{percent} reached", { percent: pct(r.targetPercent) })}</span>
+      </span>
+    ),
+});
+const targetExport = <T extends WithTarget>(): ReportColumn<T>[] => [
+  { label: "Target", value: (r) => (r.target == null ? "" : num(r.target)), format: "money" },
+  { label: "Reached", value: (r) => (r.targetPercent == null ? "" : num(r.targetPercent)), format: "percent" },
+];
+
+/** Each month's won and weighted, one after the other, with a line where the target is. */
+const TargetBars: React.FC<{ rows: ForecastRow[]; cur?: string | null }> = ({ rows, cur }) => {
+  const max = Math.max(1, ...rows.map((r) => Math.max(num(r.wonValue) + num(r.weightedValue), num(r.target ?? 0))));
+  const width = (value: number) => `${(Math.max(0, value) / max) * 100}%`;
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-4" data-target-bars>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-slate-800">{t("Won and weighted against the target")}</h2>
+        <p className="flex flex-wrap gap-4 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-green-500" />{t("Won")}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-cyan-400" />{t("Weighted")}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-0.5 bg-slate-800" />{t("Target")}</span>
+        </p>
+      </div>
+      <ul className="space-y-2">
+        {rows.map((r) => (
+          <li key={r.month ?? ""} className="grid grid-cols-[4.5rem_1fr_9.5rem] items-center gap-3 text-sm sm:grid-cols-[7rem_1fr_13rem]" data-month={r.month}>
+            <span className="truncate text-slate-600">{monthLabel(r.month)}</span>
+            <span className="relative block h-3 rounded-sm bg-slate-100">
+              <span className="absolute inset-y-0 start-0 rounded-s-sm bg-green-500" style={{ width: width(num(r.wonValue)) }} />
+              <span className="absolute inset-y-0 bg-cyan-400" style={{ insetInlineStart: width(num(r.wonValue)), width: width(num(r.weightedValue)) }} />
+              {r.target !== null && r.target !== undefined && <span className="absolute -inset-y-1 w-0.5 bg-slate-800" style={{ insetInlineStart: `calc(${width(num(r.target))} - 1px)` }} title={`${t("Target")} ${money(r.target, cur)}`} />}
+            </span>
+            <span className="text-end font-medium text-slate-800">
+              {money(num(r.wonValue) + num(r.weightedValue), cur)}
+              <span className={`block text-xs font-normal ${reached(r.expectedPercent)}`}>{r.target === null || r.target === undefined ? t("no target") : t("{percent} of {target}", { percent: pct(r.expectedPercent), target: money(r.target, cur) })}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
 /* ================= Forecast by close month ================= */
 
 interface ForecastRow {
@@ -109,6 +215,10 @@ interface ForecastRow {
   wonDeals: number;
   wonValue: number;
   lostDeals: number;
+  // None when the month has no target; what is won of it, and won and weighted together
+  target?: number | null;
+  targetPercent?: number | null;
+  expectedPercent?: number | null;
 }
 interface Forecast {
   currency: string | null;
@@ -120,6 +230,7 @@ interface Forecast {
   noCloseDateValue: number;
   missingRates?: string[];
   warnings?: string[];
+  targets?: TargetInfo;
 }
 
 export const CrmForecast: React.FC = () => {
@@ -128,6 +239,7 @@ export const CrmForecast: React.FC = () => {
   const cur = report?.currency;
   const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.month ?? "" })), [report]);
   type Row = (typeof rows)[number];
+  const withTarget = hasTarget(rows);
   const chart = rows.map((r) => ({ key: r.id, label: monthLabel(r.month), value: num(r.weightedValue), display: `${money(r.weightedValue, cur)} · ${t("of")} ${money(r.openValue, cur)}` }));
   const columns: ColumnDef<Row>[] = [
     { key: "month", label: "Close month", sortable: true, render: (r) => <span className="text-sm font-semibold text-slate-900">{monthLabel(r.month)}</span> },
@@ -147,6 +259,13 @@ export const CrmForecast: React.FC = () => {
       ),
     },
     { key: "lostDeals", label: "Lost", ...right, render: (r) => <span className="text-sm text-slate-700">{r.lostDeals}</span> },
+    ...(withTarget ? [targetColumn<Row>(cur), {
+      key: "expectedPercent" as const,
+      label: "Expected",
+      ...right,
+      sortValueGetter: (r: Row) => num(r.expectedPercent ?? -1),
+      render: (r: Row) => <span className={`text-sm ${reached(r.expectedPercent)}`}>{pct(r.expectedPercent)}</span>,
+    }] : []),
   ];
   const exportColumns: ReportColumn<Row>[] = [
     { label: "Close month", value: (r) => (r.id === "totals" ? t("Total") : r.month ?? "") },
@@ -156,6 +275,7 @@ export const CrmForecast: React.FC = () => {
     { label: "Won deals", value: (r) => r.wonDeals, format: "number" },
     { label: "Won", value: (r) => num(r.wonValue), format: "money" },
     { label: "Lost", value: (r) => r.lostDeals, format: "number" },
+    ...(withTarget ? [...targetExport<Row>(), { label: "Expected", value: (r: Row) => (r.expectedPercent == null ? "" : num(r.expectedPercent)), format: "percent" as const }] : []),
   ];
   const totals = report ? ({ ...report.totals, id: "totals" } as Row) : undefined;
   const details = owner ? [{ label: "Owner", value: owners.find((o) => o.value === owner)?.label ?? owner }] : [];
@@ -170,13 +290,15 @@ export const CrmForecast: React.FC = () => {
           <SelectField label="Owner" value={owner} options={owners} allLabel="Everyone" onChange={setOwner} />
         </FilterBar>
         <ReportWarnings warnings={report?.warnings} missingRates={report?.missingRates} />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TargetNotes info={report?.targets} shown={withTarget} />
+        <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+          {withTarget && <TotalCard label="Target" value={money(report?.totals.target, cur)} hint={t("{won} won, {expected} with the weighted", { won: pct(report?.totals.targetPercent), expected: pct(report?.totals.expectedPercent) })} />}
           <TotalCard label="Weighted" tone="cyan" value={money(report?.totals.weightedValue, cur)} hint={t("Each open deal × its probability")} />
           <TotalCard label="Open value" value={money(report?.totals.openValue, cur)} hint={count(report?.totals.openDeals, "deal", "deals")} />
           <TotalCard label="Won" tone="green" value={money(report?.totals.wonValue, cur)} hint={count(report?.totals.wonDeals, "deal", "deals")} />
           <TotalCard label="Close date passed" tone="red" value={money(report?.overdueValue, cur)} hint={count(report?.overdueDeals, "deal still open", "deals still open")} />
         </div>
-        <BarList title="Weighted by close month" rows={chart} empty={loading ? "Loading…" : "No open deals close in this period"} />
+        {withTarget ? <TargetBars rows={rows} cur={cur} /> : <BarList title="Weighted by close month" rows={chart} empty={loading ? "Loading…" : "No open deals close in this period"} />}
         <Note text="Open deals by the month they are expected to close, and deals won or lost in each month. Weighted: each deal's amount × its probability. Deals without a close date aren't in the months; their total is below." />
         {report && report.noCloseDateDeals > 0 && (
           <p className="text-xs text-amber-700">{`${count(report.noCloseDateDeals, "open deal", "open deals")} ${t("without a close date")}: ${money(report.noCloseDateValue, cur)}`}</p>
@@ -202,18 +324,23 @@ interface OwnerRow {
   openDeals: number;
   openValue: number;
   weightedValue: number;
+  // The period's whole months' targets; none without one, or for an open period
+  target?: number | null;
+  targetPercent?: number | null;
 }
 
 export const CrmByOwner: React.FC = () => {
-  const { period, setPeriod, report, loading } = useReport<{ currency: string | null; rows: OwnerRow[]; totals: OwnerRow; missingRates?: string[] }>(
+  const { period, setPeriod, owner, setOwner, report, loading } = useReport<{ currency: string | null; rows: OwnerRow[]; totals: OwnerRow; missingRates?: string[]; targets?: TargetInfo }>(
     "by-owner",
     "this-quarter",
-    false,
+    true,
     "Failed to load the results by owner"
   );
+  const teams = useTeamOptions();
   const cur = report?.currency;
   const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.owner ?? UNASSIGNED })), [report]);
   type Row = (typeof rows)[number];
+  const withTarget = hasTarget(rows);
   const chart = rows.filter((r) => num(r.wonValue) > 0).slice(0, 10).map((r) => ({ key: r.id, label: ownerLabel(r.owner, r.ownerName), value: num(r.wonValue), display: `${money(r.wonValue, cur)} · ${count(r.dealsWon, "deal", "deals")}` }));
   const columns: ColumnDef<Row>[] = [
     { key: "ownerName", label: "Owner", sortable: true, render: (r) => <span className={`text-sm ${r.owner ? "font-semibold text-slate-900" : "italic text-slate-500"}`}>{ownerLabel(r.owner, r.ownerName)}</span> },
@@ -256,6 +383,7 @@ export const CrmByOwner: React.FC = () => {
         </span>
       ),
     },
+    ...(withTarget ? [targetColumn<Row>(cur)] : []),
   ];
   const exportColumns: ReportColumn<Row>[] = [
     { label: "Owner", value: (r) => (r.id === "totals" ? t("Total") : ownerLabel(r.owner, r.ownerName)) },
@@ -269,6 +397,7 @@ export const CrmByOwner: React.FC = () => {
     { label: "Open deals", value: (r) => r.openDeals, format: "number" },
     { label: "Open value", value: (r) => num(r.openValue), format: "money" },
     { label: "Weighted", value: (r) => num(r.weightedValue), format: "money" },
+    ...(withTarget ? targetExport<Row>() : []),
   ];
   const totals = report ? ({ ...report.totals, id: "totals" } as Row) : undefined;
 
@@ -279,9 +408,12 @@ export const CrmByOwner: React.FC = () => {
       <div className="w-full max-w-none space-y-4 py-4">
         <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Sales Team Performance", period, columns: exportColumns, rows, totals }} />}>
           <PeriodPicker value={period} onChange={setPeriod} allowAll />
+          {teams.length > 0 && <SelectField label="Team" value={owner} options={teams} allLabel="Everyone" onChange={setOwner} />}
         </FilterBar>
         <ReportWarnings missingRates={report?.missingRates} />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TargetNotes info={report?.targets} shown={withTarget} months />
+        <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+          {withTarget && <TotalCard label="Target" value={money(report?.totals.target, cur)} hint={t("{percent} reached", { percent: pct(report?.totals.targetPercent) })} />}
           <TotalCard label="Won value" tone="green" value={money(report?.totals.wonValue, cur)} hint={count(report?.totals.dealsWon, "deal", "deals")} />
           <TotalCard label="Win rate" value={pct(report?.totals.winRatePercent)} hint={t("Won out of won and lost")} />
           <TotalCard label="Conversion" value={pct(report?.totals.conversionPercent)} hint={count(report?.totals.leads, "lead added", "leads added")} />
@@ -290,6 +422,118 @@ export const CrmByOwner: React.FC = () => {
         <BarList title="Won value by owner" rows={chart} empty={loading ? "Loading…" : "No deals won in this period"} />
         <Note text="Leads: added in the period, and how many of them are customers now. Deals won and lost: closed in the period. Open pipeline: every deal still open today, whatever the period." />
         <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} searchable searchFields={["ownerName", "owner"]} searchPlaceholder={t("Search owners")} defaultSortKey="wonValue" defaultSortOrder="desc" emptyState={<Empty />} />
+      </div>
+    </>
+  );
+};
+
+/* ================= By team (8.4.11) ================= */
+
+// A team with those under it; direct: only the team itself. teamId null: what is in none of the teams shown
+type TeamResult = Omit<OwnerRow, "owner" | "ownerName"> & { teamId: number | null; name: string | null; level: number; direct: boolean };
+
+export const CrmByTeam: React.FC = () => {
+  const { period, setPeriod, report, loading } = useReport<{ currency: string | null; restricted: boolean; rows: TeamResult[]; totals: TeamResult; missingRates?: string[]; targets?: TargetInfo }>(
+    "by-team",
+    "this-quarter",
+    false,
+    "Failed to load the results by team"
+  );
+  const cur = report?.currency;
+  const restricted = report?.restricted;
+  const label = (r: { teamId: number | null; name: string | null; direct: boolean }) =>
+    r.teamId === null ? t(restricted ? "Others you can see" : "No team") : r.direct ? t("{name} itself", { name: r.name ?? "" }) : r.name ?? "";
+  const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: `${r.teamId ?? "none"}${r.direct ? "-direct" : ""}` })), [report]);
+  type Row = (typeof rows)[number];
+  const withTarget = hasTarget(rows);
+  const chart = rows.filter((r) => r.teamId !== null && !r.direct && num(r.wonValue) > 0).slice(0, 10).map((r) => ({ key: r.id, label: label(r), value: num(r.wonValue), display: `${money(r.wonValue, cur)} · ${count(r.dealsWon, "deal", "deals")}` }));
+  const columns: ColumnDef<Row>[] = [
+    {
+      key: "name",
+      label: "Team",
+      render: (r) => (
+        <span className={`block text-sm ${r.teamId === null ? "italic text-slate-500" : r.direct ? "text-slate-600" : "font-semibold text-slate-900"}`} style={{ paddingInlineStart: `${Math.min(r.level, 8) * 1.25}rem` }}>
+          {label(r)}
+        </span>
+      ),
+    },
+    { key: "leads", label: "Leads", ...right, sortable: false, render: (r) => <span className="text-sm">{r.leads}</span> },
+    {
+      key: "conversionPercent",
+      label: "Conversion",
+      ...right,
+      sortable: false,
+      render: (r) => (
+        <span className="text-sm">
+          {pct(r.conversionPercent)}
+          <span className="block text-xs text-slate-500">{count(r.convertedLeads, "converted", "converted")}</span>
+        </span>
+      ),
+    },
+    { key: "dealsWon", label: "Deals won", ...right, sortable: false, render: (r) => <span className="text-sm">{r.dealsWon}</span> },
+    { key: "wonValue", label: "Won value", ...right, sortable: false, render: (r) => <span className="text-sm font-semibold text-green-700">{money(r.wonValue, cur)}</span> },
+    {
+      key: "winRatePercent",
+      label: "Win rate",
+      ...right,
+      sortable: false,
+      render: (r) => (
+        <span className="text-sm">
+          {pct(r.winRatePercent)}
+          <span className="block text-xs text-slate-500">{count(r.dealsLost, "lost", "lost")}</span>
+        </span>
+      ),
+    },
+    {
+      key: "weightedValue",
+      label: "Open pipeline",
+      ...right,
+      sortable: false,
+      render: (r) => (
+        <span className="text-sm">
+          {money(r.openValue, cur)}
+          <span className="block text-xs text-slate-500">{`${t("Weighted")} ${money(r.weightedValue, cur)}`}</span>
+        </span>
+      ),
+    },
+    ...(withTarget ? [{ ...targetColumn<Row>(cur), sortable: false }] : []),
+  ];
+  const exportColumns: ReportColumn<Row>[] = [
+    { label: "Team", value: (r) => (r.id === "totals" ? t("Total") : `${"– ".repeat(r.level)}${label(r)}`) },
+    { label: "Leads", value: (r) => r.leads, format: "number" },
+    { label: "Converted", value: (r) => r.convertedLeads, format: "number" },
+    { label: "Conversion", value: (r) => (r.conversionPercent == null ? "" : num(r.conversionPercent)), format: "percent" },
+    { label: "Deals won", value: (r) => r.dealsWon, format: "number" },
+    { label: "Won value", value: (r) => num(r.wonValue), format: "money" },
+    { label: "Deals lost", value: (r) => r.dealsLost, format: "number" },
+    { label: "Win rate", value: (r) => (r.winRatePercent == null ? "" : num(r.winRatePercent)), format: "percent" },
+    { label: "Open deals", value: (r) => r.openDeals, format: "number" },
+    { label: "Open value", value: (r) => num(r.openValue), format: "money" },
+    { label: "Weighted", value: (r) => num(r.weightedValue), format: "money" },
+    ...(withTarget ? targetExport<Row>() : []),
+  ];
+  const totals: Row | undefined = report ? { ...report.totals, id: "totals" } : undefined;
+
+  return (
+    <>
+      <PageMeta title={t("Results by Team")} description="Leads, conversion and deals won by team" />
+      <PageBreadcrumb pageTitle="Results by Team" />
+      <div className="w-full max-w-none space-y-4 py-4">
+        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Results by Team", period, columns: exportColumns, rows, totals }} />}>
+          <PeriodPicker value={period} onChange={setPeriod} allowAll />
+        </FilterBar>
+        <ReportWarnings missingRates={report?.missingRates} />
+        <TargetNotes info={report?.targets} shown={withTarget} months />
+        <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+          {withTarget && <TotalCard label="Target" value={money(report?.totals.target, cur)} hint={t("{percent} reached", { percent: pct(report?.totals.targetPercent) })} />}
+          <TotalCard label="Won value" tone="green" value={money(report?.totals.wonValue, cur)} hint={count(report?.totals.dealsWon, "deal", "deals")} />
+          <TotalCard label="Win rate" value={pct(report?.totals.winRatePercent)} hint={t("Won out of won and lost")} />
+          <TotalCard label="Conversion" value={pct(report?.totals.conversionPercent)} hint={count(report?.totals.leads, "lead added", "leads added")} />
+          <TotalCard label="Open pipeline" tone="cyan" value={money(report?.totals.openValue, cur)} hint={`${t("Weighted")} ${money(report?.totals.weightedValue, cur)}`} />
+        </div>
+        <BarList title="Won value by team" rows={chart} empty={loading ? "Loading…" : "No deals won in this period"} />
+        <Note text="A team's row includes the teams under it. Each lead and deal counts in the team its owner is in now (CRM → Teams). Only the leads and deals you can see count." />
+        <ReusableTable data={rows} columns={columns} pageSize={50} loading={loading} searchable searchFields={["name"]} searchPlaceholder={t("Search teams")} emptyState={<Empty />} />
       </div>
     </>
   );

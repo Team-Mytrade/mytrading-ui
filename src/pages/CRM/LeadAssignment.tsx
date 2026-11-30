@@ -11,6 +11,7 @@ import { WEEK_DAYS, countries, dayLabel } from "../../company/regional";
 import { t } from "../../i18n/i18n";
 import { useCrmSettings } from "./crmOwnership";
 import { CrmPicker } from "./crmPicker";
+import { useTeams } from "./crmTeams";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { Territory, territoryName, useTerritories } from "./crmTerritories";
 
@@ -39,8 +40,9 @@ interface Rule {
   sources: string[];
   territoryIds: number[];
   words: string[];
-  // To the reps of the lead's territory, else to these people; in turn either way
+  // To the reps of the lead's territory, the members of a team, else to these people; always in turn
   byTerritory: boolean;
+  teamId: number | null;
   people: Person[];
 }
 
@@ -72,7 +74,8 @@ interface Draft {
   sources: string[];
   territoryIds: number[];
   words: string;
-  byTerritory: boolean;
+  to: "people" | "team" | "territory";
+  teamId: number | null;
   people: string[];
 }
 
@@ -114,7 +117,10 @@ function RuleEditor({ draft, rule, saving, onChange, onCancel, onSave }: {
     ...(rule?.territoryIds ?? []).filter((id) => !territories.some((x) => x.id === id)).map((id) => ({ id, name: t("a deleted territory") }))];
   const people = [...users.map((u) => ({ id: u.username, name: u.fullName || u.username })),
     ...(rule?.people ?? []).filter((p) => !users.some((u) => u.username === p.username)).map((p) => ({ id: p.username, name: p.name }))];
-  const ready = draft.name.trim() && (draft.byTerritory || draft.people.length > 0);
+  const { teams } = useTeams();
+  const teamOptions = [...teams.map((x) => ({ id: x.id, name: x.name })),
+    ...(rule?.teamId && !teams.some((x) => x.id === rule.teamId) ? [{ id: rule.teamId, name: t("a deleted team") }] : [])];
+  const ready = draft.name.trim() && (draft.to === "territory" || (draft.to === "team" ? draft.teamId !== null : draft.people.length > 0));
 
   return createPortal(
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -145,14 +151,23 @@ function RuleEditor({ draft, rule, saving, onChange, onCancel, onSave }: {
           </div>
           <fieldset className="space-y-2">
             <legend className={LABEL}>{t("Gives it to")}</legend>
-            {([[false, "These people, in turn"], [true, "The reps of the lead's territory, in turn"]] as const).map(([value, label]) => (
+            {([["people", "These people, in turn"], ...(teamOptions.length > 0 ? [["team", "The members of a team, in turn"]] : []), ["territory", "The reps of the lead's territory, in turn"]] as [Draft["to"], string][]).map(([value, label]) => (
               <label key={label} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                <input type="radio" name="assignment-to" className="h-4 w-4 border-gray-300 text-cyan-600" checked={draft.byTerritory === value}
-                  onChange={() => onChange({ ...draft, byTerritory: value })} />
+                <input type="radio" name="assignment-to" className="h-4 w-4 border-gray-300 text-cyan-600" checked={draft.to === value}
+                  onChange={() => onChange({ ...draft, to: value })} />
                 {t(label)}
               </label>
             ))}
-            {draft.byTerritory ? (
+            {draft.to === "team" ? (
+              <label className="block">
+                <span className={LABEL}>{t("Team")}</span>
+                <select className={`${INPUT} w-full`} value={draft.teamId ?? ""} onChange={(e) => onChange({ ...draft, teamId: e.target.value ? Number(e.target.value) : null })}>
+                  <option value="">{t("Choose…")}</option>
+                  {teamOptions.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                <span className="mt-1 block text-xs text-slate-500">{t("Its members, not its managers or the teams under it. While nobody in it can get leads, the lead goes on to the next rule.")}</span>
+              </label>
+            ) : draft.to === "territory" ? (
               <p className="text-xs text-slate-500">{t("A lead in no territory, or in one without reps, goes on to the next rule.")}</p>
             ) : (
               <>
@@ -314,6 +329,7 @@ function HandOverCard({ value, saving, onSave }: { value: HandOver; saving: bool
 export default function LeadAssignment() {
   const { users, loading: usersLoading } = useUserDirectory();
   const territories = useTerritories();
+  const { teams } = useTeams();
   const [page, setPage] = useState<Page | null | "failed">(null);
   const [formOwner, setFormOwner] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -347,12 +363,12 @@ export default function LeadAssignment() {
   };
   const bodyOf = (rule: Rule, active: boolean) => ({
     name: rule.name, active, sources: rule.sources, territoryIds: rule.territoryIds, words: rule.words, byTerritory: rule.byTerritory,
-    people: rule.people.map((p) => p.username),
+    teamId: rule.teamId ?? null, people: rule.people.map((p) => p.username),
   });
   const save = async () => {
     if (!draft) return;
-    const { id, words, ...rest } = draft;
-    const body = { ...rest, words: wordsOf(words), people: draft.byTerritory ? [] : draft.people };
+    const { id, words, to, ...rest } = draft;
+    const body = { ...rest, words: wordsOf(words), byTerritory: to === "territory", teamId: to === "team" ? draft.teamId : null, people: to === "people" ? draft.people : [] };
     const ok = await run(() => (id ? axios.put<Page>(`${API}/rules/${id}`, body) : axios.post<Page>(`${API}/rules`, body)), "Rule saved", "The rule could not be saved");
     if (ok) setDraft(null);
   };
@@ -369,7 +385,7 @@ export default function LeadAssignment() {
   };
   const edit = (rule: Rule) => setDraft({
     id: rule.id, name: rule.name, active: rule.active, sources: rule.sources, territoryIds: rule.territoryIds, words: rule.words.join(", "),
-    byTerritory: rule.byTerritory, people: rule.people.map((p) => p.username),
+    to: rule.byTerritory ? "territory" : rule.teamId ? "team" : "people", teamId: rule.teamId ?? null, people: rule.people.map((p) => p.username),
   });
   const conditions = (rule: Rule): [string, string][] => [
     ...(rule.sources.length > 0 ? [["The lead comes from", rule.sources.join(` ${t("or")} `)] as [string, string]] : []),
@@ -393,7 +409,7 @@ export default function LeadAssignment() {
               <p className="max-w-3xl text-sm text-gray-500 dark:text-gray-400">
                 {t("A lead that arrives without an owner (from the website form, Data Import or a connected app) goes to the first rule that takes it. A lead someone adds by hand is theirs.")}
               </p>
-              <button type="button" onClick={() => setDraft({ name: "", active: true, sources: [], territoryIds: [], words: "", byTerritory: false, people: [] })}
+              <button type="button" onClick={() => setDraft({ name: "", active: true, sources: [], territoryIds: [], words: "", to: "people", teamId: null, people: [] })}
                 className="inline-flex h-9 items-center gap-1 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-cyan-700">
                 <PlusIcon className="h-4 w-4" /> {t("Add rule")}
               </button>
@@ -438,7 +454,8 @@ export default function LeadAssignment() {
                     <div className="flex gap-2">
                       <dt className="w-44 shrink-0 text-xs font-semibold text-gray-500">{t("Gives it to")}</dt>
                       <dd className="min-w-0 break-words">
-                        {rule.byTerritory ? t("The reps of the lead's territory, in turn") : <Turns names={rule.people.map((p) => ({ name: p.name, gone: gone(p) }))} />}
+                        {rule.byTerritory ? t("The reps of the lead's territory, in turn")
+                          : rule.teamId ? t("The members of team {name}, in turn", { name: teams.find((x) => x.id === rule.teamId)?.name ?? t("a deleted team") }) : <Turns names={rule.people.map((p) => ({ name: p.name, gone: gone(p) }))} />}
                       </dd>
                     </div>
                   </dl>

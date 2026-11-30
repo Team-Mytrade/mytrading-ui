@@ -82,6 +82,11 @@ export const AR_REPORT_EXAMPLES: Record<string, ExampleText> = {
     labels: ["Asha Khan", "Ravi Menon"],
     result: "يحصل Ravi على مساعدة في تأهيل العملاء المحتملين قبل تحويلهم إلى صفقات.",
   },
+  "crm-team-results": {
+    story: "أداء فرق المبيعات هذا الربع.",
+    labels: ["المبيعات", "دبي", "الإمارات الشمالية", "المبيعات نفسه"],
+    result: "يحصل فريق نورا على قائمتين من قوائم العملاء المحتملين للمعرض القادم.",
+  },
   "crm-territory-results": {
     story: "أداء المناطق هذا الربع.",
     labels: ["دبي", "الإمارات الشمالية", "بلا منطقة"],

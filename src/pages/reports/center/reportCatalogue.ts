@@ -102,6 +102,13 @@ export const REPORTS: ReportEntry[] = [
     center: true,
   },
   {
+    path: "/reports/crm-teams",
+    title: "Results by Team",
+    description: "Each team's leads, conversion, deals won, won value, win rate and open pipeline, with the teams under it.",
+    module: "sales",
+    center: true,
+  },
+  {
     path: "/reports/crm-territories",
     title: "Results by Territory",
     description: "Each territory's leads, conversion, deals won, won value, win rate and open pipeline.",

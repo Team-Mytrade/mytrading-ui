@@ -723,22 +723,44 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     route: "/financialStatements",
     module: "Invoice",
     title: "Financial Statements",
-    summary: "Profit & loss, balance sheet and trial balance from the ledger, for any period and cost centre.",
+    summary: "Profit & loss, its trend period by period, balance sheet and trial balance from the ledger, for any period and cost centre.",
     who: FINANCE_WHO,
     tasks: [
       {
         title: "Read the statements",
         steps: [
           "Choose Profit & loss, Balance sheet or Trial balance.",
-          "Choose the Range (this month, last month, this quarter, financial year to date, last financial year or custom).",
+          "Choose the Period: days (today, yesterday, last 7 or 30 days), weeks and fortnights, months, quarters, this or last financial year, or Custom dates.",
           "For a part of the business, choose the Cost centre.",
           "For one branch, choose it instead of All branches (No branch: entries made before branches, and company-wide ones).",
           "For a week's or a fortnight's profit, tick Spread monthly costs by day: rent, salaries and depreciation then count their share of the month.",
           "Click PDF to print it (needs the export right).",
         ],
       },
+      {
+        title: "Compare the profit with another period or the budget",
+        steps: [
+          "On Profit & loss, choose Compare with: Previous period, Same period last year, Same Hijri dates last year (companies that show Hijri dates), Budget, or Other dates you pick.",
+          "Each account, total and card then shows the compared amount, the difference and the change in percent: green is good news (more income, less cost), red isn't.",
+          "PDF prints the same columns.",
+        ],
+      },
+      {
+        title: "See the profit week by week or month by month",
+        steps: [
+          "Open Profit trend. Choose the Columns (days, weeks, fortnights, months or quarters) and the period: the last 14 days, 13 weeks, 13 fortnights, 12 months or 8 quarters, or any other dates.",
+          "The charts show revenue, gross and net profit, and the margins. The table has every account per column, with the gross and net margin %; clear Show accounts for the totals only.",
+          "Click a column's name for its profit and loss, an account for its ledger. Excel carries every account; PDF and Print hold up to 13 columns, more are printed as one row per period.",
+        ],
+      },
     ],
     rules: [
+      "Profit trend: each column is the profit and loss of its own dates, for the same cost centre, branch and spreading of monthly costs. A column marked so far runs to today, and its point on the chart is hollow; part means the chosen dates cut it. Weeks start on the company's first day of the week, quarters follow its financial year, fortnights are those of This fortnight. At most 62 columns.",
+      "For days, weeks and fortnights tick Spread monthly costs by day: otherwise the column rent or salaries were posted in carries the whole month's.",
+      "Periods of now end today: this week, this month, this quarter and this year are so far. Weeks start on the company's first day of the week, quarters and years follow its financial year. This fortnight is last week and this one so far; Last fortnight the two weeks before them.",
+      "Previous period is the same part of the one before: 1–12 November with 1–12 October, this quarter so far with as much of the last one, a week with the week before, any other dates with as many days just before. Same period last year takes the same dates; weeks and fortnights keep their weekdays (52 weeks back). To compare Ramadan with last Ramadan, use Same Hijri dates last year.",
+      "Compared with the budget, each month counts its share of days, and months no budget covers are named above the statement. The whole company compares with the company's budget, a cost centre with its own; there is none for one branch. It needs access to Budgets.",
+      "Change % shows — where there was nothing, or a loss, to measure it by.",
       "Profit to date is income less expenses since the last year-end close, which moves them to retained earnings.",
       "Accounts without a statement type are listed separately: give them a type on Chart of Accounts.",
       "A branch's statements read its own entries: invoices, bills, receipts, payments, expenses and journals in that branch, and stock moved in its warehouses. An invoice from a dispatch takes the branch of the warehouse the goods left from, and a bill from a goods receipt the receiving warehouse's, so sales and their cost land in the same branch. Stock transferred to another branch's warehouse moves its value through Inter-branch balances (1590): what the receiving branch owes the sending one, which nets to zero for the company. Each entry stays in one branch, so a branch's balance sheet balances. Opening balances typed on accounts, payroll and depreciation are under No branch for now.",
@@ -748,6 +770,58 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { route: "/generalLedger", label: "General Ledger" },
       { route: "/costCentres", label: "Cost Centres" },
       { route: "/budgets", label: "Budgets" },
+    ],
+    flows: ["month-end"],
+  },
+  {
+    id: "corporate-tax",
+    route: "/corporateTax",
+    module: "Invoice",
+    title: "Corporate Tax (UAE)",
+    summary: "The UAE Corporate Tax return of each tax period, worked out from the books: taxable income, what isn't deducted, losses, credits and the tax payable.",
+    who: [
+      { role: "Finance Manager", can: "Everything: how accounts are treated, the settings, adjustments, and marking a return as filed (finance administrator right)." },
+      { role: "Finance staff", can: "Read the returns. Excel, PDF and Print need the export right." },
+    ],
+    tasks: [
+      {
+        title: "Set it up once",
+        steps: [
+          "Settings: the Corporate Tax registration number, the first day of the first tax period, whether the realisation basis was elected, and losses and interest brought forward from before the first return here.",
+          "Account treatment: say which accounts are entertainment, fines, donations, dividends, interest and so on. Accounts whose name looks like one are marked To be checked: confirm the guess or choose Ordinary. Depreciation is known by itself.",
+        ],
+      },
+      {
+        title: "Work out a period",
+        steps: [
+          "On Returns, click New return and check the tax period's first and last day: usually the financial year.",
+          "Read the calculation from the profit in the books to the tax payable; each line names the article of the law. Click an account to see its ledger.",
+          "Add an adjustment for a part of an account (a fine inside office costs) or for what the books don't hold (an owner's pay above market value). The kind says whether it adds, deducts, or is only read by the limit on interest.",
+          "Under Chosen for this period: Small Business Relief, audit adjustments not posted, foreign income and the tax paid on it, withholding tax and other credits.",
+        ],
+      },
+      {
+        title: "File it",
+        steps: [
+          "Have the accountant or tax agent check it, then file the return and pay in EmaraTax by the date shown: nine months after the period.",
+          "Click Mark as filed with the date and reference. The return is then kept as it was filed; if the books change later, it says by how much.",
+          "Open again, with a reason, brings the last filed return back to a draft, e.g. for a voluntary disclosure.",
+        ],
+      },
+    ],
+    rules: [
+      "Rates: 0% on the first AED 375,000 of taxable income, 9% above it. Amounts are in AED: books in another currency can't have a return here.",
+      "Small Business Relief: revenue of at most AED 3,000,000 in this and every earlier tax period, periods ending by 31 December 2029, not for groups that file a Country-by-Country Report. No loss or interest of such a period is carried forward; older ones are kept. Revenue is the gross income, with an asset's sale: enter the statements' revenue where the books differ.",
+      "Losses are carried forward without end and must be used, up to 75% of a period's income. They are lost if over half of the company changes hands and the business changes too.",
+      "Net interest is deducted up to the higher of AED 12,000,000 (for twelve months) and 30% of adjusted EBITDA. The rest can be deducted in the ten periods after, this period's interest first, then the oldest.",
+      "Entertaining customers, suppliers or owners is deducted by half; entertaining staff in full. Fines, donations not to a qualifying charity, owners' drawings, Corporate Tax itself and costs of exempt income aren't deducted.",
+      "Returns are filed in the order of their periods, because losses and interest pass from one to the next. The tax is the whole company's: people limited to some branches can't open this page.",
+      "The figures follow Federal Decree-Law 47 of 2022 and its decisions for the company's accountant or tax agent to check; they aren't tax advice. A Qualifying Free Zone Person, tax groups and the top-up tax on large multinationals aren't covered yet.",
+    ],
+    related: [
+      { route: "/financialStatements", label: "Financial Statements" },
+      { route: "/generalAccounts", label: "Chart of Accounts" },
+      { route: "/vatReturn", label: "VAT Return" },
     ],
     flows: ["month-end"],
   },

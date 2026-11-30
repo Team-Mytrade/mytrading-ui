@@ -6,8 +6,8 @@ import { exportListingPdf } from "../../../components/common/export";
 import { ToasterService } from "../../../Services/ToasterService";
 import { AuthContext } from "../../../context/AuthContext";
 import { hasPermission } from "../../../access/access";
-import { toLocalIsoDate, todayIso } from "../../../utils/localDate";
-import { formatDate } from "../../../company/format";
+import { formatDate, todayIso } from "../../../company/format";
+import { PERIOD_GROUPS, Period, PeriodPreset, periodFor, periodOf } from "../../../company/periods";
 import { INVOICE_API, money } from "../../Invoice/invoiceShared";
 import { t } from "../../../i18n/i18n";
 import { BRANCH_PARAM, BranchViewPicker, viewedBranch } from "../../../company/branchView";
@@ -15,47 +15,8 @@ import { branchLabel, useBranches } from "../../../company/branchesApi";
 
 /* ================= Periods ================= */
 
-// "all": no dates at all, for reports of what is open now (open orders, dispatches not invoiced)
-export type PeriodPreset = "all" | "this-month" | "last-month" | "this-quarter" | "last-quarter" | "this-year" | "last-year" | "custom";
-export interface Period {
-  preset: PeriodPreset;
-  from: string;
-  to: string;
-}
-
-export const PERIOD_PRESETS: { value: PeriodPreset; label: string }[] = [
-  { value: "this-month", label: "This month" },
-  { value: "last-month", label: "Last month" },
-  { value: "this-quarter", label: "This quarter" },
-  { value: "last-quarter", label: "Last quarter" },
-  { value: "this-year", label: "This year" },
-  { value: "last-year", label: "Last year" },
-  { value: "custom", label: "Custom" },
-];
-
-/** The dates of a preset period (calendar months, quarters and years), up to today for the current one. */
-export const periodFor = (preset: PeriodPreset, today = new Date()): Period => {
-  const y = today.getFullYear();
-  const m = today.getMonth();
-  const q = Math.floor(m / 3) * 3;
-  const range = (from: Date, to: Date): Period => ({ preset, from: toLocalIsoDate(from), to: toLocalIsoDate(to) });
-  switch (preset) {
-    case "all":
-      return { preset, from: "", to: "" };
-    case "last-month":
-      return range(new Date(y, m - 1, 1), new Date(y, m, 0));
-    case "this-quarter":
-      return range(new Date(y, q, 1), today);
-    case "last-quarter":
-      return range(new Date(y, q - 3, 1), new Date(y, q, 0));
-    case "this-year":
-      return range(new Date(y, 0, 1), today);
-    case "last-year":
-      return range(new Date(y - 1, 0, 1), new Date(y - 1, 11, 31));
-    default:
-      return range(new Date(y, m, 1), today);
-  }
-};
+export type { Period, PeriodPreset };
+export { periodFor };
 
 export const periodLabel = (period: Period) =>
   period.from && period.to ? `${formatDate(period.from)} – ${formatDate(period.to)}` : `${t("All dates")} · ${t("as of")} ${formatDate(todayIso())}`;
@@ -85,7 +46,7 @@ export const initialPeriod = (params: URLSearchParams, fallback: PeriodPreset = 
   const from = params.get("from");
   const to = params.get("to");
   const iso = /^\d{4}-\d{2}-\d{2}$/;
-  return from && to && iso.test(from) && iso.test(to) ? { preset: "custom", from, to } : periodFor(fallback);
+  return from && to && iso.test(from) && iso.test(to) ? periodOf(from, to, fallback) : periodFor(fallback);
 };
 
 const inputClass =
@@ -98,6 +59,23 @@ export const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ 
   </label>
 );
 
+/** The periods to choose from, by days, weeks, months and financial years. */
+export const PeriodOptions: React.FC<{ allowAll?: boolean }> = ({ allowAll }) => (
+  <>
+    {allowAll && <option value="all">{t("All dates")}</option>}
+    {PERIOD_GROUPS.map((g) => (
+      <optgroup key={g.label} label={t(g.label)}>
+        {g.presets.map((p) => (
+          <option key={p.value} value={p.value}>
+            {t(p.label)}
+          </option>
+        ))}
+      </optgroup>
+    ))}
+    <option value="custom">{t("Custom")}</option>
+  </>
+);
+
 /** allowAll: offers "All dates" (no period) first, for reports of what is open now. */
 export const PeriodPicker: React.FC<{ value: Period; onChange: (period: Period) => void; allowAll?: boolean; label?: string }> = ({
   value,
@@ -105,7 +83,6 @@ export const PeriodPicker: React.FC<{ value: Period; onChange: (period: Period) 
   allowAll,
   label = "Period",
 }) => {
-  const presets = allowAll ? [{ value: "all" as PeriodPreset, label: "All dates" }, ...PERIOD_PRESETS] : PERIOD_PRESETS;
   const today = todayIso();
   return (
     <>
@@ -118,11 +95,7 @@ export const PeriodPicker: React.FC<{ value: Period; onChange: (period: Period) 
             onChange(preset === "custom" ? { preset, from: value.from || periodFor("this-month").from, to: value.to || today } : periodFor(preset));
           }}
         >
-          {presets.map((p) => (
-            <option key={p.value} value={p.value}>
-              {t(p.label)}
-            </option>
-          ))}
+          <PeriodOptions allowAll={allowAll} />
         </select>
       </Field>
       <Field label="From">
@@ -246,11 +219,12 @@ export const useVendorOptions = () => {
 
 /* ================= Totals and chart ================= */
 
-export const TotalCard: React.FC<{ label: string; value: string; hint?: string; tone?: "cyan" | "green" | "red" | "slate" }> = ({
+export const TotalCard: React.FC<{ label: string; value: string; hint?: string; tone?: "cyan" | "green" | "red" | "slate"; children?: React.ReactNode }> = ({
   label,
   value,
   hint,
   tone = "slate",
+  children,
 }) => {
   const tones = {
     cyan: "border-cyan-100 bg-cyan-50/60 text-cyan-700",
@@ -263,6 +237,7 @@ export const TotalCard: React.FC<{ label: string; value: string; hint?: string; 
       <p className="text-xs font-semibold uppercase tracking-wide">{t(label)}</p>
       <p className="mt-1 text-xl font-semibold text-slate-900">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+      {children}
     </div>
   );
 };
@@ -327,6 +302,10 @@ export interface ReportExport<T> {
   totals?: T;
   /** Filters and other notes for the header, e.g. "Customer: Acme". */
   details?: { label: string; value: string }[];
+  /** PDF: small print, for tables of many columns. */
+  compact?: boolean;
+  /** PDF: landscape unless said otherwise. */
+  orientation?: "portrait" | "landscape";
 }
 
 /** May this user export a report of these modules (MODULE:EXPORT or MODULE:ADMIN in any of them)? */
@@ -356,18 +335,24 @@ export const exportExcel = <T,>({ title, period, columns, rows, totals, details 
 };
 
 /** Saves (or prints) the report as a PDF; asBlob hands the file back instead (to send it on, e.g. by WhatsApp). */
-export const exportPdf = async <T extends object>({ title, period, columns, rows, totals, details = [] }: ReportExport<T>, print = false,
+export const exportPdf = async <T extends object>({ title, period, columns, rows, totals, details = [], compact, orientation }: ReportExport<T>, print = false,
   asBlob = false): Promise<Blob | void> => {
   return exportListingPdf<T>({
     title: t(title),
     subtitle: `${t("Period")}: ${periodLabel(period)}`,
     data: totals ? [...rows, totals] : rows,
     columns: columns.map((c) => ({ header: t(c.label), accessor: (row: T) => shown(c, row), align: c.align ?? (c.format ? "right" : undefined) })),
-    metadata: details.map((d) => ({ label: t(d.label), value: d.value })),
+    // Filters are printed after the dates: without a range the PDF's header would say none was chosen
+    metadata: [
+      ...(details.length && period.from && period.to ? [{ label: "Range", value: `${formatDate(period.from)} to ${formatDate(period.to)}` }] : []),
+      ...details.map((d) => ({ label: t(d.label), value: d.value })),
+    ],
     reportLabel: t("Report"),
     fileName: fileName(title, period),
     includeSerialNumber: false,
     emptyMessage: t("Nothing in this period"),
+    compact,
+    orientation,
     print,
     asBlob,
   });
