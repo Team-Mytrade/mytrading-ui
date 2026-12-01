@@ -17,6 +17,7 @@ import { apiError, LEAVE_TYPE_LABELS, leaveTypeLabel } from "./attendanceApi";
 import { LEAVE_POLICY_TEMPLATES, LeavePolicyTemplate, policyFromTemplate } from "./leavePolicyTemplates";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 const LEAVE_POLICY_ENDPOINT = '/v1/api/attendance/leave-policies';
 const ASSIGN_POLICY_ENDPOINT = '/v1/api/attendance/employee-leave-balances/assign-policy';
 
@@ -39,6 +40,8 @@ export interface PolicyDetailItem {
   sandwichRule?: boolean;
   // Compensatory off lapses this many days after the day worked (0 = never)
   compOffValidityDays?: number | null;
+  // Compensatory off can be requested up to this many days after the day worked (0 = no limit)
+  compOffRequestWindowDays?: number | null;
   active?: boolean;
 }
 
@@ -65,6 +68,7 @@ const detailPayload = (d: PolicyDetailItem) => ({
   proRataOnJoining: Boolean(d.proRataOnJoining),
   sandwichRule: Boolean(d.sandwichRule),
   compOffValidityDays: d.compOffValidityDays ?? null,
+  compOffRequestWindowDays: d.compOffRequestWindowDays ?? null,
   active: d.active !== false,
 });
 
@@ -759,6 +763,14 @@ const LeavePolicyPage: React.FC = () => {
                                       {t("days (0 = never)")}
                                     </label>
                                   )}
+                                  {detail.leaveType === 'COMPENSATORY_OFF' && (
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-gray-300">
+                                      {t("Request within")}
+                                      <input type="number" min={0} max={365} value={detail.compOffRequestWindowDays ?? ''} placeholder="30" className={`${small} w-16`}
+                                        onChange={(e) => update({ compOffRequestWindowDays: e.target.value === '' ? null : Number(e.target.value) })} />
+                                      {t("days of working (0 = any time)")}
+                                    </label>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -789,13 +801,12 @@ const LeavePolicyPage: React.FC = () => {
                     >
                       {t("Cancel")}
                     </button>
-                    <button
-                      type="submit"
+                    <SubmitButton
                       disabled={isSubmitting}
                       className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold transition-all disabled:opacity-70"
                     >
                       {isSubmitting ? "Saving..." : editingPolicy ? "Update Policy" : "Save Leave Policy"}
-                    </button>
+                    </SubmitButton>
                   </div>
                 </div>
               </form>

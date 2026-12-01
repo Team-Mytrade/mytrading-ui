@@ -523,6 +523,7 @@ const OvertimeRulePage: React.FC = () => {
           subtitle={t(editingRule ? "Update overtime rule details" : "Configure a new overtime rule")}
           onClose={resetForm}
           onSubmit={submitForm}
+          requireComplete
           submitLabel={t(editingRule ? "Update Rule" : "Add Rule")}
           fields={[
             <div>

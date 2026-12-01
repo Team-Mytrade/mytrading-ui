@@ -697,7 +697,8 @@ const AddEmployeePage: React.FC = () => {
     }
   };
 
-  const validateStep = (step: number): boolean => {
+  // What is missing or wrong on a step (empty when it is complete); validateStep shows it on the fields
+  const stepErrors = (step: number): { [key: string]: string } => {
     const newErrors: { [key: string]: string } = {};
 
     switch (step) {
@@ -790,10 +791,17 @@ const AddEmployeePage: React.FC = () => {
         }
         break;
     }
+    return newErrors;
+  };
 
+  const validateStep = (step: number): boolean => {
+    const newErrors = stepErrors(step);
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+
+  // The first thing a step still needs (shown on the disabled button), or "" when it is complete
+  const stepProblem = (step: number): string => Object.values(stepErrors(step)).find(Boolean) || "";
 
   // A department typed under "Other" is created first, so the employee can be filed under it
   const resolveDepartmentId = async (): Promise<number> => {
@@ -1148,6 +1156,11 @@ const AddEmployeePage: React.FC = () => {
   const money = (value: number) =>
     `${currencySymbol} ${new Intl.NumberFormat(payCurrency === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: 2 }).format(Number(value) || 0)}`;
 
+
+  // The buttons stay disabled until what they need is filled (declared here: the checks use the values above)
+  const currentStepProblem = currentStep < 5 ? stepProblem(currentStep) : "";
+  // Create / Update needs steps 1 to 4 complete
+  const formProblem = [1, 2, 3, 4].map(stepProblem).find(Boolean) || "";
 
   return (
     <>
@@ -2718,8 +2731,9 @@ const AddEmployeePage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSubmit(true)}
-              disabled={isSubmitting}
-              title={t("Save what is filled so far; the employee stays inactive, with no login, until saved in full")}
+              disabled={isSubmitting || !(form.firstName || "").trim()}
+              title={!(form.firstName || "").trim() ? t("Enter the first name to save a draft")
+                : t("Save what is filled so far; the employee stays inactive, with no login, until saved in full")}
               className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-gray-700 rounded-lg hover:bg-cyan-50 dark:hover:bg-[#222222] disabled:opacity-50 disabled:cursor-not-allowed transition w-full sm:w-auto justify-center cursor-pointer"
               data-testid="save-draft"
             >
@@ -2730,7 +2744,9 @@ const AddEmployeePage: React.FC = () => {
           {currentStep < 5 ? (
             <button
               onClick={nextStep}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan-600 !text-white text-xs font-medium rounded-lg hover:bg-cyan-700 transition w-full sm:w-auto justify-center shadow-2xs cursor-pointer"
+              disabled={!!currentStepProblem}
+              title={currentStepProblem ? t(currentStepProblem) : undefined}
+              className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan-600 !text-white text-xs font-medium rounded-lg hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition w-full sm:w-auto justify-center shadow-2xs cursor-pointer"
             >
               {t("Continue")}
               <ArrowRight className="w-3.5 h-3.5" />
@@ -2738,7 +2754,8 @@ const AddEmployeePage: React.FC = () => {
           ) : (
             <button
               onClick={() => handleSubmit()}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !!formProblem}
+              title={formProblem ? t(formProblem) : undefined}
               className="px-5 py-1.5 bg-cyan-600 !text-white text-xs font-medium rounded-lg hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center gap-1.5 w-full sm:w-auto justify-center shadow-2xs cursor-pointer"
             >
               {isSubmitting ? (

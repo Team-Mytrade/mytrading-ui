@@ -42,6 +42,7 @@ import { t } from "../../i18n/i18n";
 
 import { stampCompany } from "../../company/pdfStamp";
 import { brandShade } from "../../company/brand";
+import SubmitButton from "../../components/common/SubmitButton";
 type Allowance = {
     id: number;
     code: string;
@@ -811,13 +812,12 @@ const BenefitsAllowancesPage: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                                    <button
-                                        type="submit"
+                                    <SubmitButton
                                         onClick={handleSubmit}
-                                        className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-cyan-600 text-base font-medium text-white hover:bg-cyan-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 sm:ml-3 sm:w-auto sm:text-sm"
+                                        className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-cyan-600 text-base font-medium text-white hover:bg-cyan-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         {t(editingId ? "Update" : "Create")}
-                                    </button>
+                                    </SubmitButton>
                                     <button
                                         type="button"
                                         onClick={closeForm}

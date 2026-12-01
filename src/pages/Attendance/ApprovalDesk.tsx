@@ -9,8 +9,9 @@ import { usePermissions } from '../../access/usePermissions';
 import { useCurrentEmployee } from '../../access/useCurrentEmployee';
 import { apiError } from './attendanceApi';
 import { APPROVAL_CONFIG, ApprovalKind, ApprovalRow, Tab } from './approvalDeskConfig';
+import SubmitButton from '../../components/common/SubmitButton';
 
-/** One approval desk for leave, regularization and on-duty / work-from-home requests (approvalDeskConfig.ts). */
+/** One approval desk for leave, regularization, on-duty / work-from-home and comp-off requests (approvalDeskConfig.ts). */
 const statusClass = (status: string) =>
   status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-transparent dark:text-gray-300 dark:border-transparent'
   : status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-transparent dark:text-gray-300 dark:border-transparent'
@@ -33,6 +34,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
   const [selected, setSelected] = useState<ApprovalRow | null>(null);
   const [action, setAction] = useState<'approve' | 'reject' | 'view' | null>(null);
   const [remarks, setRemarks] = useState('');
+  const [halfDay, setHalfDay] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const load = useCallback(async (tab: Tab, signal?: AbortSignal) => {
@@ -59,6 +61,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
     setSelected(row);
     setAction(type);
     setRemarks('');
+    setHalfDay(false);
   };
 
   const close = () => {
@@ -75,7 +78,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
     }
     setIsSubmitting(true);
     try {
-      await axios.put(config.act(selected.id, action), config.body(action, remarks.trim()));
+      await axios.put(config.act(selected.id, action), config.body(action, remarks.trim(), halfDay));
       ToasterService.success(`${selected.type} of ${selected.employee} ${action === 'approve' ? 'approved' : 'rejected'}.`);
       close();
       load(activeTab);
@@ -222,6 +225,11 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
                 <span className="text-slate-400 dark:text-gray-400 font-semibold block text-[10px] uppercase tracking-wider">{t("Reason")}</span>
                 <span>{selected.reason || '—'}</span>
               </div>
+              {selected.warning && (
+                <div className="col-span-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-2 py-1.5 font-semibold text-amber-800 dark:text-amber-300">
+                  {t(selected.warning)}
+                </div>
+              )}
               {selected.details.length > 0 && (
                 <div className="col-span-2 space-y-0.5">
                   {selected.details.map((d) => <div key={d}>{d}</div>)}
@@ -245,6 +253,19 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-3">
+                {action === 'approve' && selected.canHalve && (
+                  <div>
+                    <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">{t("Grant")}</span>
+                    <div className="inline-flex rounded-lg border border-gray-200 dark:border-[#303030] overflow-hidden text-xs font-semibold">
+                      {[false, true].map((half) => (
+                        <button key={String(half)} type="button" onClick={() => setHalfDay(half)} aria-pressed={halfDay === half}
+                          className={`px-3 py-1.5 cursor-pointer ${halfDay === half ? 'bg-cyan-600 text-white' : 'bg-white dark:bg-[#222222] text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]'}`}>
+                          {half ? t("Half day (0.5)") : t("Full day (1)")}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
                     {action === 'reject' ? 'Reason for rejecting *' : 'Remarks (optional)'}
@@ -259,10 +280,10 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
                     className="px-4 py-2 border border-gray-200 dark:border-transparent bg-white dark:bg-[#222222] rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2a2a2a] cursor-pointer">
                     {t("Cancel")}
                   </button>
-                  <button type="submit" disabled={isSubmitting}
-                    className={`px-5 py-2 text-white rounded-lg text-xs font-bold disabled:opacity-70 cursor-pointer ${action === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}`}>
+                  <SubmitButton disabled={isSubmitting}
+                    className={`px-5 py-2 text-white rounded-lg text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${action === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}`}>
                     {isSubmitting ? 'Processing...' : action === 'approve' ? 'Approve' : 'Reject'}
-                  </button>
+                  </SubmitButton>
                 </div>
               </form>
             )}

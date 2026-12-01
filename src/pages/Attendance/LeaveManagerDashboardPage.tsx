@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import Chart from 'react-apexcharts';
 import {
-  BarChart3, Calendar, Users, Clock, RotateCw, Plus, X, CheckCircle2, ArrowRight, PieChart, Briefcase,
+  BarChart3, Calendar, Users, Clock, RotateCw, Plus, X, CheckCircle2, ArrowRight, PieChart, Briefcase, Gift,
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { TOOL_BUTTON } from '../Payroll/hrmsUi';
@@ -19,6 +19,7 @@ import { apiError, ATTENDANCE_API, fetchLeaveBalances, formatDays, LeaveBalance,
 import { formatDate, liveMonthNames } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 interface ManagerDashboardModel {
   totalEmployees?: number;
   activeEmployees?: number;
@@ -69,7 +70,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
   const [trend, setTrend] = useState<TrendPoint[]>([]);
   const [adjustments, setAdjustments] = useState<AdjustmentModel[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
-  const [pendingQueueCounts, setPendingQueueCounts] = useState({ leave: 0, regularization: 0, onDuty: 0 });
+  const [pendingQueueCounts, setPendingQueueCounts] = useState({ leave: 0, regularization: 0, onDuty: 0, compOff: 0 });
   const [loading, setLoading] = useState(false);
 
   const [isAdjustmentModalOpen, setIsAdjustmentModalOpen] = useState(false);
@@ -86,11 +87,12 @@ const LeaveManagerDashboardPage: React.FC = () => {
       return { year: d.getFullYear(), month: d.getMonth() + 1 };
     });
 
-    const [dash, leave, reg, onDuty, adj, emps, ...trendRes] = await Promise.allSettled([
+    const [dash, leave, reg, onDuty, compOff, adj, emps, ...trendRes] = await Promise.allSettled([
       currentUser.hasEmployee ? axios.get(`${ATTENDANCE_API}/manager-leave-dashboard/${currentUser.id}`) : Promise.reject(),
       axios.get(`${ATTENDANCE_API}/leave-approvals/pending`),
       axios.get(`${ATTENDANCE_API}/regularization/pending`),
       axios.get(`${ATTENDANCE_API}/attendance-approvals/pending`),
+      axios.get(`${ATTENDANCE_API}/comp-off-requests/pending`),
       axios.get(`${ATTENDANCE_API}/leave-adjustments`),
       axios.get(`${ATTENDANCE_API}/employees`),
       ...months.map((m) => currentUser.hasEmployee
@@ -101,7 +103,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
 
     const len = (r: PromiseSettledResult<any>) => (r.status === 'fulfilled' && Array.isArray(r.value.data) ? r.value.data.length : 0);
     setDashboard(dash.status === 'fulfilled' ? dash.value.data : null);
-    setPendingQueueCounts({ leave: len(leave), regularization: len(reg), onDuty: len(onDuty) });
+    setPendingQueueCounts({ leave: len(leave), regularization: len(reg), onDuty: len(onDuty), compOff: len(compOff) });
     setAdjustments(adj.status === 'fulfilled' && Array.isArray(adj.value.data)
       ? adj.value.data.map((a: any, i: number) => ({ ...a, id: `${a.employeeId}-${a.adjustedDate}-${i}` }))
       : []);
@@ -247,6 +249,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
     emerald: { card: 'bg-emerald-50/50 hover:bg-emerald-50 border-emerald-200/80', icon: 'bg-emerald-100 text-emerald-700', badge: 'bg-emerald-600 dark:text-emerald-400', link: 'text-emerald-700' },
     amber: { card: 'bg-amber-50/50 hover:bg-amber-50 border-amber-200/80', icon: 'bg-amber-100 text-amber-700', badge: 'bg-amber-500 dark:text-amber-400', link: 'text-amber-700' },
     cyan: { card: 'bg-cyan-50/50 hover:bg-cyan-50 border-cyan-200/80', icon: 'bg-cyan-100 text-cyan-700', badge: 'bg-cyan-600 dark:text-cyan-400', link: 'text-cyan-700' },
+    violet: { card: 'bg-violet-50/50 hover:bg-violet-50 border-violet-200/80', icon: 'bg-violet-100 text-violet-700', badge: 'bg-violet-600 dark:text-violet-400', link: 'text-violet-700' },
   };
 
   const queueCard = (path: string, title: string, count: number, text: string, tone: keyof typeof TONES, icon: React.ReactNode) => (
@@ -290,7 +293,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <StatsCard label={t("Team Members")} value={String(dashboard?.totalEmployees ?? 0)} icon={<Users className="w-5 h-5 text-cyan-700" />} />
-        <StatsCard label={t("Pending Approvals")} value={String(pendingQueueCounts.leave + pendingQueueCounts.regularization + pendingQueueCounts.onDuty)} icon={<Clock className="w-5 h-5 text-amber-600" />} />
+        <StatsCard label={t("Pending Approvals")} value={String(pendingQueueCounts.leave + pendingQueueCounts.regularization + pendingQueueCounts.onDuty + pendingQueueCounts.compOff)} icon={<Clock className="w-5 h-5 text-amber-600" />} />
         <StatsCard label={t("Team On Leave Today")} value={String(dashboard?.employeesOnLeaveToday ?? 0)} icon={<Briefcase className="w-5 h-5 text-emerald-600" />} />
         <StatsCard label={t("Team Leaves Starting This Week")} value={String(dashboard?.upcomingLeavesThisWeek ?? 0)} icon={<Calendar className="w-5 h-5 text-purple-600" />} />
       </div>
@@ -390,10 +393,11 @@ const LeaveManagerDashboardPage: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {queueCard('/att_attendanceApproval', 'Leave Approvals', pendingQueueCounts.leave, 'Leave applications', 'emerald', <CheckCircle2 className="w-4 h-4" />)}
           {queueCard('/att_regularizationApproval', 'Regularizations', pendingQueueCounts.regularization, 'Missed or wrong punches', 'amber', <Clock className="w-4 h-4" />)}
           {queueCard('/att_onDutyApproval', 'On-Duty & WFH', pendingQueueCounts.onDuty, 'Client visits and work-from-home days', 'cyan', <Briefcase className="w-4 h-4" />)}
+          {queueCard('/att_compOffApproval', 'Comp Off', pendingQueueCounts.compOff, 'Weekly offs and holidays worked', 'violet', <Gift className="w-4 h-4" />)}
         </div>
       </div>
 
@@ -431,8 +435,9 @@ const LeaveManagerDashboardPage: React.FC = () => {
 
             <form onSubmit={handlePostAdjustment} className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">{t("Employee")}</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">{t("Employee")} *</label>
                 <select
+                  required
                   value={adjustmentForm.employeeId || ''}
                   onChange={(e) => setAdjustmentForm((p) => ({ ...p, employeeId: Number(e.target.value) }))}
                   className="w-full px-3 py-2 bg-gray-50 dark:bg-[#222222] border border-gray-300 dark:border-[#303030] rounded-xl text-xs font-semibold text-gray-900 dark:text-white focus:ring-1 focus:ring-cyan-500 outline-none cursor-pointer"
@@ -446,8 +451,9 @@ const LeaveManagerDashboardPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">{t("Leave type")}</label>
+                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">{t("Leave type")} *</label>
                   <select
+                    required
                     value={adjustmentForm.leaveType}
                     onChange={(e) => setAdjustmentForm((p) => ({ ...p, leaveType: e.target.value }))}
                     disabled={employeeBalances.length === 0}
@@ -460,10 +466,11 @@ const LeaveManagerDashboardPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">Days (+ or -)</label>
+                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">Days (+ or -) *</label>
                   <input
                     type="number"
                     step="0.5"
+                    required
                     value={adjustmentForm.adjustmentLeaves}
                     onChange={(e) => setAdjustmentForm((p) => ({ ...p, adjustmentLeaves: Number(e.target.value) }))}
                     className="w-full px-3 py-2 bg-gray-50 dark:bg-[#222222] border border-gray-300 dark:border-[#303030] rounded-xl text-xs font-mono font-bold text-gray-900 dark:text-white focus:ring-1 focus:ring-cyan-500 outline-none"
@@ -480,7 +487,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
               )}
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">{t("Reason")}</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">{t("Reason")} *</label>
                 <textarea
                   rows={3}
                   value={adjustmentForm.remarks}
@@ -497,10 +504,10 @@ const LeaveManagerDashboardPage: React.FC = () => {
                   className="px-4 py-2 border border-gray-300 dark:border-[#303030] rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#222222] transition-colors cursor-pointer">
                   {t("Cancel")}
                 </button>
-                <button type="submit" disabled={isSubmitting || !adjustmentForm.leaveType}
+                <SubmitButton disabled={isSubmitting || !adjustmentForm.leaveType || !adjustmentForm.adjustmentLeaves}
                   className="px-5 py-2 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs disabled:opacity-50 transition-all cursor-pointer">
                   {t(isSubmitting ? 'Posting...' : 'Adjust Balance')}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </div>

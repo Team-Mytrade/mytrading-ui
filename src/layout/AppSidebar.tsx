@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowLeftRight,
   BadgeCheck,
+  Gift,
   BadgePercent,
   Banknote,
   BarChart3,
@@ -400,6 +401,7 @@ export const navItems: NavItem[] = [
       { name: "Leave Approvals", path: "/att_attendanceApproval", permission: "ATTENDANCE:APPROVE", icon: CalendarCheck, section: "Approvals" },
       { name: "Regularization Approvals", path: "/att_regularizationApproval", permission: "ATTENDANCE:APPROVE", icon: ClipboardCheck, section: "Approvals" },
       { name: "On-Duty Approvals", path: "/att_onDutyApproval", permission: "ATTENDANCE:APPROVE", icon: BadgeCheck, section: "Approvals" },
+      { name: "Comp-Off Approvals", path: "/att_compOffApproval", permission: "ATTENDANCE:APPROVE", icon: Gift, section: "Approvals" },
 
       { name: "Attendance Tracking", path: "/att_attendanceTracking", permission: "ATTENDANCE:APPROVE", icon: Activity, section: "Team" },
       { name: "Shift Roster & Schedule", path: "/att_shiftSchedule", permission: "ATTENDANCE:ADMIN", icon: CalendarClock, section: "Team" },

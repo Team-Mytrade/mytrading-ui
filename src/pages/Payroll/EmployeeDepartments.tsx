@@ -339,6 +339,7 @@ const EmployeeDepartmentsPage: React.FC = () => {
         />
 
         <PaginatedPopup
+          requireComplete
           isOpen={showForm}
           title={t(editingDept ? "Edit Department" : "Create Department")}
           subtitle={t(editingDept ? "Update department information" : "Add a new department to the organization")}

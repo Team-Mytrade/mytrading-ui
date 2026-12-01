@@ -20,6 +20,7 @@ import { todayIso } from "../../utils/localDate";
 import { leadingDays, weekdayLabels, startOfCompanyWeek, dateLocale } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 const safeString = (val: any, fallback = ""): string => {
   if (val === null || val === undefined) return fallback;
   if (typeof val === "string") return val;
@@ -1582,13 +1583,12 @@ const LeaveDashboardPage: React.FC = () => {
                   >
                     {t("Cancel")}
                   </button>
-                  <button
-                    type="submit"
+                  <SubmitButton
                     disabled={isSubmitting}
                     className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold disabled:opacity-70"
                   >
                     {t(isSubmitting ? "Processing..." : "Submit Adjustment")}
-                  </button>
+                  </SubmitButton>
                 </div>
               </form>
             </div>
@@ -1698,12 +1698,11 @@ const LeaveDashboardPage: React.FC = () => {
                   >
                     {t("Cancel")}
                   </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition-all active:scale-95"
+                  <SubmitButton
+                    className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t("Save Event")}
-                  </button>
+                  </SubmitButton>
                 </div>
               </form>
             </div>

@@ -9,6 +9,7 @@ import { CARD, CARD_TITLE } from "./hrmsUi";
 import { money, monthLabel } from "./taxTracker";
 import { PF_COLORS, PfBars } from "./PfStatement";
 
+import SubmitButton from "../../components/common/SubmitButton";
 interface CompanyMonth {
   month: string;
   employees: number;
@@ -362,7 +363,7 @@ const CompanyPf: React.FC<{ fy: string; department: string; onLoaded?: (d: Compa
                       </label>
                       <div className="col-span-2 flex justify-end gap-2">
                         <button type="button" className="rounded-lg px-3 py-1.5 text-xs text-slate-600 dark:text-gray-300" onClick={() => setForm(null)}>{t("Cancel")}</button>
-                        <button type="submit" disabled={saving} className="rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cyan-700 disabled:opacity-50">{saving ? t("Saving…") : t("Save")}</button>
+                        <SubmitButton disabled={saving} className="rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cyan-700 disabled:opacity-50">{saving ? t("Saving…") : t("Save")}</SubmitButton>
                       </div>
                     </form>
                   )}

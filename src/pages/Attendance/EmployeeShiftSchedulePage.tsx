@@ -16,6 +16,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 // Relative API Base URL (routing via Vite dev proxy)
 const BASE_SCHEDULE_URL = '/v1/api/attendance/shiftShedules';
 
@@ -525,13 +526,12 @@ const EmployeeShiftSchedulePage: React.FC = () => {
                 >
                   {t("Cancel")}
                 </button>
-                <button
-                  type="submit"
+                <SubmitButton
                   disabled={isSubmitting}
                   className="px-5 py-2 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs disabled:opacity-70 transition-all cursor-pointer"
                 >
                   {isSubmitting ? "Saving..." : (editingAssignment ? "Update Schedule" : "Assign Shift")}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </div>

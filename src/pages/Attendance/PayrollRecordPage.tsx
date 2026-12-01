@@ -24,6 +24,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatMoney, formatNumber, companyCurrency } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Employee { id: number; firstName: string; lastName: string; }
@@ -381,10 +382,10 @@ const PayrollRecordPage: React.FC = () => {
               </div>
 
               <div className="flex gap-3 pt-4 border-t border-gray-200">
-                <button type="submit"
-                  className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-medium transition-colors">
+                <SubmitButton
+                  className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   {t(form.id ? "Update Record" : "Create Record")}
-                </button>
+                </SubmitButton>
                 <button type="button" onClick={resetForm}
                   className="px-5 py-2.5 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50 transition-colors">
                   {t("Cancel")}

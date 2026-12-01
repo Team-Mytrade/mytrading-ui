@@ -1,12 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { CalendarCheck2, Gift, RefreshCw } from "lucide-react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
+import { hasPermission } from "../../access/access";
+import { AuthContext } from "../../context/AuthContext";
 import { apiError, ATTENDANCE_API, formatDays, leaveTypeLabel } from "./attendanceApi";
 import { t } from "../../i18n/i18n";
+import { Link } from "react-router-dom";
+import CompOffRequestModal from "./CompOffRequestModal";
 
 const API = `${ATTENDANCE_API}/leave-lifecycle`;
 
@@ -15,6 +19,8 @@ interface EmployeeOption { id: number; name: string; code: string }
 interface CompOffGrant {
   id: number; employeeId: number; workedDate: string; days: number; expiresOn?: string | null;
   status: "GRANTED" | "LAPSED"; lapsedDays?: number | null; reason?: string | null; grantedBy?: string | null;
+  /** Still to take (leave uses the oldest grants first); 0 once taken. */
+  leftDays?: number | null;
 }
 
 interface YearEndLine { employeeId: number; employeeCode: string; employeeName: string; leaveType: string; leftOver: number; carriedForward: number; encashable: number; lapsed: number }
@@ -32,6 +38,10 @@ const primary = "inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-4 py-2
  */
 const LeaveYearPage: React.FC = () => {
   const { canApprove } = usePermissions("ATTENDANCE");
+  const { access } = useContext(AuthContext);
+  // Raising a request on an employee's behalf is an admin's (as for leave); it still goes to their manager
+  const canRaiseForOthers = hasPermission(access, "ATTENDANCE:ADMIN");
+  const [raising, setRaising] = useState(false);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [grant, setGrant] = useState({ employeeId: "", workedDate: "", days: "1", reason: "" });
   const [grants, setGrants] = useState<CompOffGrant[]>([]);
@@ -109,6 +119,10 @@ const LeaveYearPage: React.FC = () => {
         <div className={card}>
           <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Gift className="h-4 w-4 text-cyan-600" /> {t("Grant compensatory off")}</h3>
           <p className="mb-3 text-xs text-slate-500">{t("For a weekly off or holiday the employee worked (there must be attendance that day). It lapses after the policy's days if not taken.")}</p>
+          <p className="mb-3 text-xs text-slate-500">
+            {t("Grant credits it now. Raise request sends it to the employee's reporting manager to approve. Requests employees raise themselves are on")}{" "}
+            <Link to="/att_compOffApproval" className="font-medium text-cyan-700 hover:underline dark:text-cyan-400">{t("Comp-Off Approvals")}</Link>.
+          </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <select className={input} value={grant.employeeId} onChange={(e) => { setGrant((p) => ({ ...p, employeeId: e.target.value })); loadGrants(e.target.value); }}>
               <option value="">{t("Employee")}</option>
@@ -123,22 +137,41 @@ const LeaveYearPage: React.FC = () => {
             <input className={input} placeholder={t("Reason (e.g. release support)")} maxLength={500} value={grant.reason}
               onChange={(e) => setGrant((p) => ({ ...p, reason: e.target.value }))} />
           </div>
-          <div className="mt-3 flex justify-end">
-            <button type="button" className={primary} disabled={busy === "grant"} onClick={grantCompOff}>{t(busy === "grant" ? "Granting..." : "Grant")}</button>
+          <div className="mt-3 flex justify-end gap-2">
+            {canRaiseForOthers && (
+              <button type="button" disabled={!grant.employeeId}
+                title={grant.employeeId ? undefined : t("Choose the employee first")}
+                onClick={() => setRaising(true)}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-gray-700 dark:bg-[#222222] dark:text-gray-200 dark:hover:bg-[#2a2a2a]">
+                {t("Raise request")}
+              </button>
+            )}
+            <button type="button" className={primary} disabled={busy === "grant" || !grant.employeeId || !grant.workedDate}
+              title={!grant.employeeId || !grant.workedDate ? t("Choose the employee and the day they worked") : undefined}
+              onClick={grantCompOff}>{t(busy === "grant" ? "Granting..." : "Grant now")}</button>
           </div>
+          {raising && grant.employeeId && (
+            <CompOffRequestModal
+              employeeId={Number(grant.employeeId)}
+              employeeName={employees.find((e) => String(e.id) === grant.employeeId)?.name}
+              onClose={() => setRaising(false)}
+              onSubmitted={() => undefined}
+            />
+          )}
           {grants.length > 0 && (
             <table className="mt-3 w-full text-xs">
               <thead className="text-left text-[10px] uppercase text-slate-500">
-                <tr><th className="py-1">{t("Worked on")}</th><th>{t("Days")}</th><th>{t("Lapses on")}</th><th>{t("Status")}</th></tr>
+                <tr><th className="py-1">{t("Worked on")}</th><th>{t("Days")}</th><th>{t("Left")}</th><th>{t("Lapses on")}</th><th>{t("Status")}</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#2a2a2a]">
                 {grants.map((g) => (
                   <tr key={g.id}>
                     <td className="py-1">{showDate(g.workedDate)}</td>
                     <td>{formatDays(g.days)}</td>
+                    <td>{g.status === "GRANTED" && g.leftDays != null ? formatDays(g.leftDays) : "—"}</td>
                     <td>{showDate(g.expiresOn)}</td>
-                    <td className={g.status === "LAPSED" ? "text-rose-600" : "text-emerald-600"}>
-                      {g.status === "LAPSED" ? `${t("Lapsed")} ${formatDays(g.lapsedDays)}` : t("Granted")}
+                    <td className={g.status === "LAPSED" ? "text-rose-600" : g.leftDays === 0 ? "text-sky-600" : "text-emerald-600"}>
+                      {g.status === "LAPSED" ? `${t("Lapsed")} ${formatDays(g.lapsedDays)}` : g.leftDays === 0 ? t("Taken") : t("Granted")}
                     </td>
                   </tr>
                 ))}

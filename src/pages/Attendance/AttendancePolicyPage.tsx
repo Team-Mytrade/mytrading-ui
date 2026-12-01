@@ -12,6 +12,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { apiError } from "./attendanceApi";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 const ATTENDANCE_POLICY_URL = '/v1/api/attendance/attendance-policies';
 const ASSIGNMENT_API_URL = '/v1/api/attendance/employee-attendance-policy-assignments';
 
@@ -28,6 +29,8 @@ interface AttendancePolicyModel {
   allowWorkFromHome: boolean;
   allowRegularization: boolean;
   allowOnDuty: boolean;
+  // Weekly offs / holidays worked can earn compensatory off (empty on older policies = allowed)
+  allowCompOff?: boolean | null;
   permissionHoursPerMonth: number;
   active: boolean;
 }
@@ -65,6 +68,7 @@ const AttendancePolicyPage: React.FC = () => {
     allowWorkFromHome: true,
     allowRegularization: true,
     allowOnDuty: true,
+    allowCompOff: true,
     permissionHoursPerMonth: 8,
     active: true
   });
@@ -144,6 +148,7 @@ const AttendancePolicyPage: React.FC = () => {
       allowWorkFromHome: true,
       allowRegularization: true,
       allowOnDuty: true,
+      allowCompOff: true,
       permissionHoursPerMonth: 8,
       active: savedPolicies.every((p) => !p.active)
     });
@@ -152,7 +157,7 @@ const AttendancePolicyPage: React.FC = () => {
 
   const openEditModal = (policy: AttendancePolicyModel) => {
     setEditingPolicy(policy);
-    setForm(policy);
+    setForm({ ...policy, allowCompOff: policy.allowCompOff !== false });
     setIsModalOpen(true);
   };
 
@@ -800,13 +805,12 @@ const AttendancePolicyPage: React.FC = () => {
                 >
                   {t("Cancel")}
                 </button>
-                <button
-                  type="submit"
+                <SubmitButton
                   disabled={isSubmitting}
                   className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold disabled:opacity-70"
                 >
                   {t(isSubmitting ? "Assigning..." : "Assign Policy")}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </div>
@@ -952,6 +956,16 @@ const AttendancePolicyPage: React.FC = () => {
                     />
                     <span className="text-xs font-bold text-gray-800 dark:text-white">{t("Allow On Duty")}</span>
                   </label>
+
+                  <label className="flex items-center gap-2 p-2 bg-gray-50 dark:bg-[#222222] border border-gray-200 dark:!border-transparent rounded-lg cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.allowCompOff !== false}
+                      onChange={(e) => setForm(p => ({ ...p, allowCompOff: e.target.checked }))}
+                      className="rounded text-cyan-600 w-4 h-4"
+                    />
+                    <span className="text-xs font-bold text-gray-800 dark:text-white">{t("Allow Comp Off")}</span>
+                  </label>
                 </div>
               </div>
 
@@ -963,13 +977,12 @@ const AttendancePolicyPage: React.FC = () => {
                 >
                   {t("Cancel")}
                 </button>
-                <button
-                  type="submit"
+                <SubmitButton
                   disabled={isSubmitting}
                   className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold disabled:opacity-70"
                 >
                   {t(isSubmitting ? "Saving..." : "Save Policy")}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </div>
@@ -1031,6 +1044,12 @@ const AttendancePolicyPage: React.FC = () => {
                   <span className="font-medium text-gray-700 dark:text-gray-300">{t("On Duty (OD) Request")}</span>
                   <span className={`font-bold ${viewingPolicy.allowOnDuty ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                     {t(viewingPolicy.allowOnDuty ? 'Allowed' : 'Not Allowed')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-gray-700 dark:text-gray-300">{t("Comp Off for Weekly Offs / Holidays Worked")}</span>
+                  <span className={`font-bold ${viewingPolicy.allowCompOff !== false ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {t(viewingPolicy.allowCompOff !== false ? 'Allowed' : 'Not Allowed')}
                   </span>
                 </div>
               </div>

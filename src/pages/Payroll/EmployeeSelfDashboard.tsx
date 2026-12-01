@@ -31,6 +31,7 @@ import { Employee } from "../../shared/types/employee.types";
 import { AttendanceRecord } from "../../shared/types/attendance.types";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 const ATTENDANCE_API_URL = "/v1/api/payroll/attendance";
 const EMPLOYEE_API_URL = "/v1/api/common/employee";
 const LEAVE_BALANCE_API_URL = "/v1/api/payroll/leave-balances";
@@ -541,13 +542,12 @@ const ApplyLeaveModal: React.FC<{ isOpen: boolean, onClose: () => void, employee
                                 />
                             </div>
 
-                            <button
-                                type="submit"
+                            <SubmitButton
                                 disabled={loading}
                                 className="w-full h-12 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {t(loading ? "Submitting..." : "Submit Request")}
-                            </button>
+                            </SubmitButton>
                         </form>
                     </motion.div>
                 </motion.div>

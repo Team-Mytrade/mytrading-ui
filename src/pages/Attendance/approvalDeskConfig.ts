@@ -1,10 +1,10 @@
-import { ATTENDANCE_API, formatDays, leaveTypeLabel, timeOf } from './attendanceApi';
+import { ATTENDANCE_API, formatDays, hoursOf, leaveTypeLabel, timeOf } from './attendanceApi';
 
 /**
- * Leave, regularization and on-duty / work-from-home requests waiting for a decision (ApprovalDesk, and the Approvals
- * page). Each kind has its own endpoints; ids are never shared between kinds.
+ * Leave, regularization, on-duty / work-from-home and comp-off requests waiting for a decision (ApprovalDesk, and the
+ * Approvals page). Each kind has its own endpoints; ids are never shared between kinds.
  */
-export type ApprovalKind = 'leave' | 'regularization' | 'request';
+export type ApprovalKind = 'leave' | 'regularization' | 'request' | 'compoff';
 export type Tab = 'pending' | 'approved' | 'rejected';
 
 export interface ApprovalRow {
@@ -21,6 +21,10 @@ export interface ApprovalRow {
   decidedBy?: string;
   decidedOn?: string;
   remarks?: string;
+  /** Comp-off: a full day was asked for, so the approver may grant only half. */
+  canHalve?: boolean;
+  /** A warning shown to the approver (e.g. hours worked below the half-day minimum). */
+  warning?: string;
 }
 
 const REQUEST_TYPE_LABEL: Record<string, string> = { ON_DUTY: 'On duty', WORK_FROM_HOME: 'Work from home' };
@@ -38,7 +42,8 @@ const routeLines = (approval?: { submittedByName?: string; onBehalf?: boolean; a
 export const APPROVAL_CONFIG: Record<ApprovalKind, {
   list: (tab: Tab) => string;
   act: (id: number, action: 'approve' | 'reject') => string;
-  body: (action: 'approve' | 'reject', remarks: string) => unknown;
+  /** halfDay: the approver chose to grant only half of a full-day comp-off. */
+  body: (action: 'approve' | 'reject', remarks: string, halfDay?: boolean) => unknown;
   toRows: (data: any[]) => ApprovalRow[];
 }> = {
   leave: {
@@ -110,6 +115,38 @@ export const APPROVAL_CONFIG: Record<ApprovalKind, {
         details: [...shared, ...perDay, ...routeLines(r.approval)],
         decidedOn: dateOnly(r.actionDate),
         remarks: r.approverRemarks || undefined,
+      };
+    }),
+  },
+  compoff: {
+    list: (tab) => `${ATTENDANCE_API}/comp-off-requests/${tab}`,
+    act: (id, action) => `${ATTENDANCE_API}/comp-off-requests/${id}/${action}`,
+    body: (action, remarks, halfDay) => (action === 'approve' ? { remarks: remarks || null, days: halfDay ? 0.5 : null } : { remarks }),
+    toRows: (data) => data.map((r) => {
+      const days = r.daysApproved ?? r.daysRequested;
+      return {
+        id: r.id,
+        employeeId: r.employeeId,
+        employee: r.employeeName || `Employee #${r.employeeId}`,
+        employeeCode: r.employeeCode || '',
+        type: `Comp off (${r.dayKind === 'HOLIDAY' ? `Holiday: ${r.dayLabel || 'holiday'}` : 'Weekly off'})`,
+        dates: r.workedDate,
+        days: `${formatDays(days)} day${days === 1 ? '' : 's'}${r.daysApproved != null && r.daysApproved < r.daysRequested ? ` (asked ${formatDays(r.daysRequested)})` : ''}`,
+        reason: r.reason || '',
+        status: r.status,
+        details: [
+          `Worked ${timeOf(r.checkIn) || '—'}–${timeOf(r.checkOut) || '—'} · ${hoursOf(r.workedMinutes)}`,
+          r.hoursHint === 'FULL_DAY' && 'Meets the full-day hours',
+          r.hoursHint === 'HALF_DAY' && 'Meets the half-day hours, not the full day',
+          r.overtimeMinutes ? `${hoursOf(r.overtimeMinutes)} overtime that day will not be paid` : null,
+          r.expiresOn && `${r.status === 'APPROVED' ? 'Valid' : 'Would be valid'} till ${r.expiresOn}`,
+          ...routeLines(r.approval),
+        ].filter(Boolean) as string[],
+        decidedBy: r.actionBy || undefined,
+        decidedOn: dateOnly(r.actionDate),
+        remarks: r.approverRemarks || undefined,
+        canHalve: r.status === 'PENDING' && r.daysRequested === 1,
+        warning: r.hoursHint === 'BELOW_HALF_DAY' ? 'Hours worked are below the half-day minimum' : undefined,
       };
     }),
   },

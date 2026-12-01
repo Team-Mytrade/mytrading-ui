@@ -381,12 +381,14 @@ const DocumentManagementPage: React.FC = () => {
             </div>
 
             <PaginatedPopup
+                requireComplete
                 isOpen={isUploadModalOpen}
                 title={t("Upload Document")}
                 subtitle={t("PDF, JPG or PNG up to 5 MB. HR reviews each document before it is verified.")}
                 onClose={closeUpload}
                 onSubmit={handleUpload}
                 submitting={isUploading}
+                canSubmit={!!documentType && !!uploadFile}
                 submitLabel={isUploading ? `Uploading ${uploadProgress}%` : t("Upload")}
                 maxWidthClassName="max-w-lg"
                 tabs={[

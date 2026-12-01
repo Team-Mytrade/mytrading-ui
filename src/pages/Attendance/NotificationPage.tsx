@@ -612,6 +612,7 @@ const NotificationPage: React.FC = () => {
           subtitle={t(editingNotification ? "Update notification details" : "Create a new notification")}
           onClose={resetForm}
           onSubmit={submitForm}
+          requireComplete
           submitLabel={t(editingNotification ? "Update Notification" : "Send Notification")}
           fields={[
             <div>

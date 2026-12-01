@@ -28,6 +28,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 type StatutoryIdentifier = {
   id: number;
   identifierType: string;
@@ -808,13 +809,12 @@ const StatutoryCompliancesPage: React.FC = () => {
                   >
                     {t("Cancel")}
                   </button>
-                  <button
-                    type="submit"
+                  <SubmitButton
                     onClick={handleSubmit}
-                    className="flex-1 px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors"
+                    className="flex-1 px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t(isEditMode ? 'Update' : 'Save')}
-                  </button>
+                  </SubmitButton>
                 </div>
               </div>
             </motion.div>

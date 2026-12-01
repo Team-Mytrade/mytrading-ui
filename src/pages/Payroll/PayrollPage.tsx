@@ -697,6 +697,7 @@ const PayrollPage: React.FC = () => {
 
                 {/* Generate Payslips Modal */}
                 <PaginatedPopup
+                    requireComplete
                     isOpen={isGenerateModalOpen}
                     title={t("Generate Payslips")}
                     onClose={() => setIsGenerateModalOpen(false)}

@@ -363,6 +363,7 @@ const ExpiringDocumentsPage: React.FC = () => {
                 />
 
                 <PaginatedPopup
+                    requireComplete
                     isOpen={settingsOpen}
                     title={t("Reminder settings")}
                     onClose={() => setSettingsOpen(false)}
@@ -393,6 +394,7 @@ const ExpiringDocumentsPage: React.FC = () => {
                 />
 
                 <PaginatedPopup
+                    requireComplete
                     isOpen={editing !== null}
                     title={t("Renewal task")}
                     subtitle={editing ? `${documentTypeLabel(editing.document.documentType)} · ${editing.document.employeeName ?? ""}` : undefined}

@@ -64,6 +64,9 @@ const LeaveTypePage: React.FC = () => {
   const openNew = () => { setEditing({ ...emptyForm }); setForm({ ...emptyForm }); };
   const openEdit = (row: LeaveTypeModel) => { setEditing(row); setForm({ ...row, description: row.description || "", color: row.color || "" }); };
 
+  // Code (new types only) and name are mandatory
+  const incomplete = !form.name.trim() || (!editing?.id && !form.code.trim());
+
   const save = async () => {
     if (!form.name.trim()) return ToasterService.warning("Give the leave type a name");
     if (!editing?.id && !/^[A-Za-z][A-Za-z0-9_ ]{1,29}$/.test(form.code.trim())) {
@@ -219,7 +222,9 @@ const LeaveTypePage: React.FC = () => {
             </div>
             <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-[#2a2a2a]">
               <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">{t("Cancel")}</button>
-              <button type="button" onClick={save} disabled={saving} className="rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+              <button type="button" onClick={save} disabled={saving || incomplete}
+                title={incomplete ? t("Fill in the required fields (*) first") : undefined}
+                className="rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60 disabled:cursor-not-allowed">
                 {t(saving ? "Saving..." : "Save")}
               </button>
             </div>
