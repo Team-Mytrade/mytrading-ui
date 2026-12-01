@@ -416,6 +416,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/att_attendanceApproval", "ATTENDANCE:APPROVE"],
   ["/att_regularizationApproval", "ATTENDANCE:APPROVE"],
   ["/att_onDutyApproval", "ATTENDANCE:APPROVE"],
+  ["/att_compOffApproval", "ATTENDANCE:APPROVE"],
   ["/att_attendanceTracking", "ATTENDANCE:APPROVE"],
   ["/att_attendanceRecord", "ATTENDANCE:APPROVE"],
   ["/att_reports", "ATTENDANCE:APPROVE"],

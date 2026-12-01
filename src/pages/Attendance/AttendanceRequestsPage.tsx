@@ -17,6 +17,7 @@ import { leadingDays, weekdayLabels, liveMonthNames, liveWeekdayNames } from "..
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 // On-duty visits and work-from-home days. Missed punches are corrected on the regularization page.
 const BASE_REQUESTS_URL = '/v1/api/attendance/requests';
 
@@ -235,6 +236,7 @@ const AttendanceRequestsPage: React.FC = () => {
     setReviewDays((prev) => prev.map((d) => (d.date === date ? { ...d, ...patch } : d)));
 
   const includedDays = reviewDays.filter((d) => d.include);
+  const timesMissing = includedDays.some((d) => !d.shiftIn || !d.shiftOut || !d.workFrom || !d.workTo);
 
   // Sends the request: one detail per chosen day with its shift and working times
   const handleConfirm = async () => {
@@ -558,8 +560,9 @@ const AttendanceRequestsPage: React.FC = () => {
               <button type="button" onClick={() => setStep('details')} className={TOOL_BUTTON}>
                 <ChevronLeft className="h-3.5 w-3.5" /> {t("Back to details")}
               </button>
-              <button type="button" onClick={handleConfirm} disabled={isSubmitting || includedDays.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-all disabled:opacity-50">
+              <button type="button" onClick={handleConfirm} disabled={isSubmitting || includedDays.length === 0 || timesMissing}
+                title={timesMissing ? t("Fill in the shift and working times for every chosen day") : undefined}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                 <Send className="h-3.5 w-3.5" />
                 {isSubmitting ? t('Submitting...') : `Confirm & submit (${includedDays.length} ${includedDays.length === 1 ? 'day' : 'days'})`}
               </button>
@@ -644,13 +647,13 @@ const AttendanceRequestsPage: React.FC = () => {
                     <div className="p-2 bg-slate-50/50 dark:bg-[#222222] rounded-xl border border-slate-200/80 dark:!border-transparent">
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 dark:text-gray-400 mb-0.5 truncate">{t("Client Name")}</label>
-                          <input type="text" value={form.clientName} maxLength={200} onChange={(e) => setForm((p) => ({ ...p, clientName: e.target.value }))}
+                          <label className="block text-[10px] font-bold text-slate-600 dark:text-gray-400 mb-0.5 truncate">{t("Client Name")} {!form.visitLocation.trim() && '*'}</label>
+                          <input type="text" value={form.clientName} maxLength={200} required={form.requestType === 'ON_DUTY' && !form.visitLocation.trim()} onChange={(e) => setForm((p) => ({ ...p, clientName: e.target.value }))}
                             className="w-full h-7.5 px-2 bg-white dark:bg-[#191919] border border-slate-200 dark:!border-transparent rounded-lg text-xs text-slate-800 dark:text-white outline-none focus:ring-1 focus:ring-cyan-500" placeholder={t("e.g. Acme Corp")} />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 dark:text-gray-400 mb-0.5 truncate">{t("Visit Location")}</label>
-                          <input type="text" value={form.visitLocation} maxLength={200} onChange={(e) => setForm((p) => ({ ...p, visitLocation: e.target.value }))}
+                          <label className="block text-[10px] font-bold text-slate-600 dark:text-gray-400 mb-0.5 truncate">{t("Visit Location")} {!form.clientName.trim() && '*'}</label>
+                          <input type="text" value={form.visitLocation} maxLength={200} required={form.requestType === 'ON_DUTY' && !form.clientName.trim()} onChange={(e) => setForm((p) => ({ ...p, visitLocation: e.target.value }))}
                             className="w-full h-7.5 px-2 bg-white dark:bg-[#191919] border border-slate-200 dark:!border-transparent rounded-lg text-xs text-slate-800 dark:text-white outline-none focus:ring-1 focus:ring-cyan-500" placeholder={t("e.g. Pune office")} />
                         </div>
                         <div>
@@ -697,11 +700,11 @@ const AttendanceRequestsPage: React.FC = () => {
                     className="px-3 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-white transition-colors cursor-pointer">
                     {t("Clear Form")}
                   </button>
-                  <button type="submit" disabled={!form.fromDate || !form.toDate || form.toDate < form.fromDate}
+                  <SubmitButton disabled={!form.fromDate || !form.toDate || form.toDate < form.fromDate}
                     className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50">
                     <ChevronRight className="w-3.5 h-3.5" />
                     {t("Review days & times")}
-                  </button>
+                  </SubmitButton>
                 </div>
               </div>
             </div>

@@ -183,6 +183,10 @@ const EmployeeCompensationPage: React.FC = () => {
         }
     };
 
+    // Mandatory: the designation, and a name and a 1-100 % for every component
+    const configIncomplete = !formData.employeeRole.trim() || formData.components.length === 0
+        || formData.components.some((c) => !c.name.trim() || !(c.percentage > 0 && c.percentage <= 100));
+
     // Actual submit logic
     const performSubmit = async () => {
         if (!formData.employeeRole.trim()) {
@@ -669,7 +673,9 @@ const EmployeeCompensationPage: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={handleSubmit}
-                                    className="inline-flex items-center justify-center h-10 px-5 text-sm font-semibold !text-white bg-cyan-600 hover:bg-cyan-700 rounded-lg border border-transparent shadow-sm transition-all duration-200 focus:outline-none gap-2 cursor-pointer"
+                                    disabled={configIncomplete}
+                                    title={configIncomplete ? t("Fill in the designation and every component's name and % (1-100)") : undefined}
+                                    className="inline-flex items-center justify-center h-10 px-5 text-sm font-semibold !text-white bg-cyan-600 hover:bg-cyan-700 rounded-lg border border-transparent shadow-sm transition-all duration-200 focus:outline-none gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <CheckIcon className="w-4 h-4 !text-white shrink-0" />
                                     <span className="!text-white whitespace-nowrap">{editingRole ? "Update" : "Save"} Configuration</span>

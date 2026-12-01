@@ -156,6 +156,7 @@ const AttendanceReportsPage = lazy(() => import("./pages/Attendance/AttendanceRe
 const AttendanceTrackingPage = lazy(() => import("./pages/Attendance/AttendanceTrackingPage"));
 const AttendanceRequestsPage = lazy(() => import("./pages/Attendance/AttendanceRequestsPage"));
 const OnDutyApprovalPage = lazy(() => import("./pages/Attendance/OnDutyApprovalPage"));
+const CompOffApprovalPage = lazy(() => import("./pages/Attendance/CompOffApprovalPage"));
 const AttendanceRegularizationApprovalPage = lazy(() => import("./pages/Attendance/AttendanceRegularizationApprovalPage"));
 const OvertimeRulePage = lazy(() => import("./pages/Attendance/OvertimeRulePage"));
 const PayrollComponentPage = lazy(() => import("./pages/Attendance/PayrollComponentPage"));
@@ -613,6 +614,7 @@ export default function AppRouter() {
           <Route path="/att_reports" element={<AttendanceReportsPage />} />
           <Route path="/att_requests" element={<AttendanceRequestsPage />} />
           <Route path="/att_onDutyApproval" element={<OnDutyApprovalPage />} />
+          <Route path="/att_compOffApproval" element={<CompOffApprovalPage />} />
           <Route path="/att_regularizationApproval" element={<AttendanceRegularizationApprovalPage />} />
           <Route path="/att_timesheetManagement" element={<TimesheetManagementPage />} />
           <Route path="/notifications" element={<NotificationInboxPage />} />

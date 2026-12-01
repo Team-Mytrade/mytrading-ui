@@ -561,6 +561,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                                 value={componentName}
                                                                 maxLength={40}
                                                                 onChange={(e) => setComponentName(e.target.value)}
+                                                                required
                                                                 placeholder={uploadKind === "earnings" ? "e.g. Bonus" : uploadKind === "non_taxable" ? "e.g. Meal Card" : "e.g. Salary Advance"}
                                                                 className="block w-full text-sm px-3 py-2 border border-gray-300 dark:border-transparent rounded-md bg-white dark:bg-[#191919] text-gray-900 dark:text-gray-200"
                                                             />
@@ -571,7 +572,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                         </p>
                                                     )}
                                                     <div>
-                                                        <label htmlFor="payrollFile" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Excel file (.xlsx)</label>
+                                                        <label htmlFor="payrollFile" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Excel file (.xlsx) <span className="text-red-500">*</span></label>
                                                         <input
                                                             id="payrollFile"
                                                             type="file"
@@ -588,8 +589,9 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                     </p>
                                                     <button
                                                         onClick={handleFileUpload}
-                                                        disabled={isUploading || !selectedFile}
-                                                        className="inline-flex items-center justify-center px-4 py-2 shadow-sm text-sm font-medium rounded-md text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 cursor-pointer"
+                                                        disabled={isUploading || !selectedFile || (uploadKind !== "attendance" && !componentName.trim())}
+                                                        title={!selectedFile || (uploadKind !== "attendance" && !componentName.trim()) ? t("Fill in the required fields (*) first") : undefined}
+                                                        className="inline-flex items-center justify-center px-4 py-2 shadow-sm text-sm font-medium rounded-md text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                                     >
                                                         {isUploading ? <ArrowPathIcon className="animate-spin -ml-1 mr-2 h-5 w-5" /> : <DocumentPlusIcon className="-ml-1 mr-2 h-5 w-5" />}
                                                         Upload
@@ -996,6 +998,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                 </div>
             </div>
             <PaginatedPopup
+                requireComplete
                 isOpen={!!paymentRun}
                 title={t("Salary payment")}
                 subtitle={paymentRun ? `${paymentRun.batchReference} · ${rupees(paymentRun.totalSalaryAmount)}` : undefined}

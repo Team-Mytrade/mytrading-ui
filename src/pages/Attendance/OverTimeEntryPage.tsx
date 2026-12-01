@@ -692,6 +692,7 @@ const OverTimeEntryPage: React.FC = () => {
           subtitle={t(editingEntry ? "Update overtime entry details" : "Record a new overtime entry")}
           onClose={resetForm}
           onSubmit={submitForm}
+          requireComplete
           submitLabel={t(editingEntry ? "Update Entry" : "Log Overtime")}
           fields={[
             <div>

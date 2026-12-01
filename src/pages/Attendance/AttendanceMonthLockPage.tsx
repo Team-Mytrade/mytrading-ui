@@ -13,7 +13,7 @@ const API = `${ATTENDANCE_API}/month-locks`;
 
 interface Readiness {
   month: string; locked: boolean; earliestLock: string; openDays: number; pendingLeave: number;
-  pendingRegularizations: number; pendingOnDuty: number; problems: string[];
+  pendingRegularizations: number; pendingOnDuty: number; pendingCompOff?: number; problems: string[];
 }
 
 interface LockView {
@@ -186,12 +186,13 @@ const AttendanceMonthLockPage: React.FC = () => {
           </div>
           {readiness && (
             <>
-              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
                 {([
                   ["Open days", readiness.openDays],
                   ["Leave waiting", readiness.pendingLeave],
                   ["Regularizations waiting", readiness.pendingRegularizations],
                   ["On-duty / WFH waiting", readiness.pendingOnDuty],
+                  ["Comp off waiting", readiness.pendingCompOff ?? 0],
                 ] as const).map(([k, v]) => (
                   <div key={k} className="rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-[#2a2a2a] dark:bg-[#222222]">
                     <span className="block text-[10px] font-semibold uppercase text-slate-500">{t(k)}</span>

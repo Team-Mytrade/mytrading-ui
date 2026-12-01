@@ -444,6 +444,7 @@ const ExitManagementPage: React.FC = () => {
             </div>
 
             <PaginatedPopup
+                requireComplete
                 isOpen={isResigning}
                 title={t("Resignation")}
                 subtitle={t("Your request goes to HR for approval")}

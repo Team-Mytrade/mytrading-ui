@@ -689,7 +689,7 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
         wrapperClassName="floating-datepicker-wrapper"
         className={`floating-input floating-datepicker ${error ? 'error' : ''}`}
         customInput={
-          <input id={name} style={fieldBox(error, { padding: '0 34px 0 10px', cursor: 'pointer' })} />
+          <input id={name} required={required} style={fieldBox(error, { padding: '0 34px 0 10px', cursor: 'pointer' })} />
         }
       />
       <svg

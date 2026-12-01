@@ -17,6 +17,7 @@ import { leadingDays, weekdayLabels, liveMonthNames } from "../../company/format
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 const LEAVE_API_URL = "/v1/api/attendance/leave-requests";
 
 interface LeaveRow {
@@ -472,9 +473,10 @@ const LeaveRequestPage: React.FC = () => {
 
                     {/* Comments */}
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-gray-200 uppercase tracking-wider mb-1.5">{t("Reason / Comments")}</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-gray-200 uppercase tracking-wider mb-1.5">{t("Reason / Comments")} *</label>
                       <textarea 
                         rows={2}
+                        required
                         placeholder={t("Provide details for your leave request...")}
                         value={comments}
                         onChange={(e) => setComments(e.target.value)}
@@ -496,14 +498,13 @@ const LeaveRequestPage: React.FC = () => {
                     >
                       {t("Clear Form")}
                     </button>
-                    <button 
-                      type="submit"
+                    <SubmitButton
                       disabled={isSubmitting}
                       className="inline-flex items-center gap-1.5 px-4 py-2 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {t(isSubmitting ? 'Submitting...' : 'Submit Leave Request')}
-                    </button>
+                    </SubmitButton>
                   </div>
                 </div>
 

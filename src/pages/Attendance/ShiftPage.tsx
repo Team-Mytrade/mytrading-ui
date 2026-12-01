@@ -14,6 +14,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { companyWeekendDays } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 // Relative API Base URLs (routing via Vite dev proxy)
 const BASE_SHIFT_URL = '/v1/api/attendance/shifts';
 
@@ -771,13 +772,12 @@ const ShiftPage: React.FC = () => {
                 >
                   {t("Cancel")}
                 </button>
-                <button
-                  type="submit"
+                <SubmitButton
                   disabled={isSubmitting}
                   className="px-5 py-2 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-xl text-xs font-bold disabled:opacity-70 transition-all cursor-pointer shadow-xs"
                 >
                   {isSubmitting ? "Saving..." : (editingShift ? "Update Shift" : "Create Shift")}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </div>
@@ -834,12 +834,11 @@ const ShiftPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-end gap-2">
-                  <button
-                    type="submit"
-                    className="w-full py-1.5 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  <SubmitButton
+                    className="w-full py-1.5 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t(editingWeeklyOffId ? 'Update Rule' : 'Add Rule')}
-                  </button>
+                  </SubmitButton>
                 </div>
               </div>
             </form>

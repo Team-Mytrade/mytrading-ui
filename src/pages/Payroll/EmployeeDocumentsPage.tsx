@@ -554,6 +554,7 @@ const EmployeeDocumentsPage: React.FC = () => {
 
                 {/* Upload Modal */}
                 <PaginatedPopup
+                    requireComplete
                     isOpen={isUploadOpen}
                     title={t("Upload Document")}
                     onClose={() => setIsUploadOpen(false)}
@@ -562,6 +563,8 @@ const EmployeeDocumentsPage: React.FC = () => {
                         handleUpload(e);
                     }}
                     submitLabel={t(loading ? "Uploading..." : "Upload")}
+                    // The type, and a file or its number or expiry date
+                    canSubmit={!!documentType && (!!file || !!expiryDate || !!documentNumber.trim())}
                     cancelLabel={t("Cancel")}
                     maxWidthClassName="max-w-lg dark:!border-transparent"
                     submitting={loading}

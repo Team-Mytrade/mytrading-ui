@@ -12,6 +12,7 @@ import { leadingDays, weekdayLabels, liveMonthNames } from "../../company/format
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 // Attendance regularization: the employee states the correct check-in / check-out times of a past day;
 // an approver applies them to the day.
 const REGULARIZATION_URL = '/v1/api/attendance/regularization';
@@ -125,11 +126,18 @@ const TimesheetManagementPage: React.FC = () => {
     };
   };
 
-  // Past working days only; one request per day while another is pending
-  const selectable = (date: string) => {
+  // A past day that can be corrected: not before joining, not on leave, and no other request pending for it
+  const correctable = (date: string) => {
     const day = days[date];
-    return date <= today && !beforeJoining(date, joiningDate) && !pendingDates.has(date) && !(day?.holidayName || day?.weeklyOff || day?.status === 'ON_LEAVE');
+    return date <= today && !beforeJoining(date, joiningDate) && !pendingDates.has(date) && day?.status !== 'ON_LEAVE';
   };
+  const nonWorking = (date: string) => Boolean(days[date]?.holidayName || days[date]?.weeklyOff);
+  // Working days, picked singly or in a range
+  const selectable = (date: string) => correctable(date) && !nonWorking(date);
+  // A weekly off or holiday worked without a punch is picked on its own (a range skips them), so it can then earn
+  // compensatory off
+  const pickable = (date: string) => correctable(date);
+  const inRange = (date: string, ends: string[]) => selectable(date) || (ends.includes(date) && pickable(date));
 
   const datesBetween = (a: string, b: string) => {
     const [from, to] = a < b ? [a, b] : [b, a];
@@ -145,17 +153,18 @@ const TimesheetManagementPage: React.FC = () => {
   const handleDateClick = (date: string) => {
     if (!firstClickDate) {
       setFirstClickDate(date);
-      setSelectedCards(selectable(date) ? [newCard(date)] : []);
+      setSelectedCards(pickable(date) ? [newCard(date)] : []);
       return;
     }
     const existing = new Map(selectedCards.map((c) => [c.date, c]));
-    setSelectedCards(datesBetween(firstClickDate, date).filter(selectable).map((d) => existing.get(d) ?? newCard(d)));
+    const ends = [firstClickDate, date];
+    setSelectedCards(datesBetween(firstClickDate, date).filter((d) => inRange(d, ends)).map((d) => existing.get(d) ?? newCard(d)));
     setFirstClickDate(null);
   };
 
   const handleDateDoubleClick = (date: string) => {
     setFirstClickDate(null);
-    setSelectedCards(selectable(date) ? [newCard(date)] : []);
+    setSelectedCards(pickable(date) ? [newCard(date)] : []);
   };
 
   const removeCard = (date: string) => {
@@ -190,7 +199,8 @@ const TimesheetManagementPage: React.FC = () => {
       const kind = dayKind(day);
       const missingPunch = date < today && (kind === 'ABSENT' || kind === 'HALF_DAY' || (day?.inTime && !day?.outTime));
       const isSelected = selectedDates.has(date) || firstClickDate === date;
-      const disabled = !selectable(date);
+      const disabled = !pickable(date);
+      const offDay = !disabled && nonWorking(date);
       const title = beforeJoining(date, joiningDate) ? t('Before the joining date')
         : pendingDates.has(date) ? 'A request is already pending'
         : day?.holidayName || (day?.weeklyOff ? 'Weekly off' : DAY_KIND_LABEL[kind]) || undefined;
@@ -210,6 +220,8 @@ const TimesheetManagementPage: React.FC = () => {
                 ? 'text-slate-300 dark:text-gray-600 cursor-not-allowed'
                 : pendingDates.has(date)
                 ? 'border border-amber-400 text-amber-600 cursor-not-allowed'
+                : offDay
+                ? 'text-slate-400 dark:text-gray-500 italic hover:bg-slate-100 dark:hover:bg-[#222222] cursor-pointer'
                 : missingPunch
                 ? 'border border-rose-400 dark:border-rose-500/60 text-rose-600 dark:text-rose-400 font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer'
                 : date === today
@@ -351,7 +363,7 @@ const TimesheetManagementPage: React.FC = () => {
                 <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full border-2 border-amber-500 bg-amber-500/20 inline-block"></span> {t("Request pending")}</span>
               </div>
               <div className="text-[11px] text-slate-400 dark:text-gray-500">
-                {t("Past working days only. Double click a date to select just that day.")}
+                {t("Past days only. Weekly offs and holidays (in grey) are picked one at a time, e.g. to claim comp off for a day worked. Double click a date to select just that day.")}
               </div>
             </div>
           </div>
@@ -404,6 +416,12 @@ const TimesheetManagementPage: React.FC = () => {
                         </div>
 
                         <div className="p-3 space-y-2.5">
+                          {nonWorking(card.date) && (
+                            <p className="text-[11px] text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-900 rounded-lg px-3 py-1.5">
+                              {days[card.date]?.holidayName ? `${t("Holiday")}: ${days[card.date]?.holidayName}` : t("Weekly off")}.{" "}
+                              {t("Once this is approved you can request comp off for the day from My Attendance.")}
+                            </p>
+                          )}
                           <div className="flex items-center justify-between text-xs text-slate-600 dark:text-gray-300 font-medium bg-white dark:bg-[#191919] px-3 py-1.5 rounded-lg border border-slate-200/60 dark:!border-transparent">
                             <div>
                               {t("Status:")} <span className="font-bold text-slate-900 dark:text-white">{DAY_KIND_LABEL[dayKind(day)] || 'No record'}</span>
@@ -440,6 +458,7 @@ const TimesheetManagementPage: React.FC = () => {
                                 type="time"
                                 value={card.inTime}
                                 disabled={card.reasonType === 'FORGOT_OUT'}
+                                required
                                 onChange={(e) => updateCardState(card.date, 'inTime', e.target.value)}
                                 className="w-full h-8 px-3 py-0 bg-white dark:bg-[#191919] border border-slate-200 dark:!border-transparent rounded-lg text-xs font-mono font-bold text-slate-800 dark:text-white outline-none focus:ring-1 focus:ring-cyan-500 disabled:opacity-40"
                               />
@@ -452,6 +471,7 @@ const TimesheetManagementPage: React.FC = () => {
                                 type="time"
                                 value={card.outTime}
                                 disabled={card.reasonType === 'FORGOT_IN'}
+                                required
                                 onChange={(e) => updateCardState(card.date, 'outTime', e.target.value)}
                                 className="w-full h-8 px-3 py-0 bg-white dark:bg-[#191919] border border-slate-200 dark:!border-transparent rounded-lg text-xs font-mono font-bold text-slate-800 dark:text-white outline-none focus:ring-1 focus:ring-cyan-500 disabled:opacity-40"
                               />
@@ -468,6 +488,7 @@ const TimesheetManagementPage: React.FC = () => {
                               maxLength={200}
                               placeholder={t("e.g. Biometric was down, punched in the register")}
                               onChange={(e) => updateCardState(card.date, 'reason', e.target.value)}
+                              required
                               className="w-full h-8 px-3 py-0 bg-white dark:bg-[#191919] border border-slate-200 dark:!border-transparent rounded-lg text-xs text-slate-800 dark:text-white outline-none focus:ring-1 focus:ring-cyan-500"
                             />
                           </div>
@@ -478,13 +499,12 @@ const TimesheetManagementPage: React.FC = () => {
                 </div>
 
                 <div className="bg-slate-50 dark:bg-[#191919] p-3 flex justify-center shrink-0 border-t border-slate-200/80 dark:!border-transparent">
-                  <button
-                    type="submit"
+                  <SubmitButton
                     disabled={isSubmitting}
                     className="inline-flex items-center justify-center h-9 px-8 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-xs disabled:opacity-50 cursor-pointer min-w-[140px]"
                   >
                     {isSubmitting ? t('Submitting...') : selectedCards.length > 1 ? t('Submit {count} requests', { count: selectedCards.length }) : t('Submit')}
-                  </button>
+                  </SubmitButton>
                 </div>
               </form>
             )}

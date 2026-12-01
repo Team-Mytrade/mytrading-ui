@@ -19,8 +19,11 @@ import {
 } from "./attendanceApi";
 import { formatTime, leadingDays, weekdayLabels, liveMonthNames } from "../../company/format";
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
+import CompOffRequestModal from "./CompOffRequestModal";
+import MyCompOffsCard from "./MyCompOffsCard";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 type DayStatus = 'TODAY' | 'PRESENT' | 'ABSENT' | 'LATE' | 'HALF_DAY' | 'LEAVE' | 'HOLIDAY' | 'WEEK_OFF' | 'ON_DUTY' | 'WFH' | 'REGULAR';
 
 /** Short codes on the small calendar (the large one shows the full label). */
@@ -87,7 +90,9 @@ const DayDetailsPanel: React.FC<{
   minDate?: string;
   onPick: (date: string) => void;
   onClose: () => void;
-}> = ({ date, day, minDate, onPick, onClose }) => {
+  /** A weekly off or holiday worked: ask for comp off for it. */
+  onRequestCompOff?: (date: string) => void;
+}> = ({ date, day, minDate, onPick, onClose, onRequestCompOff }) => {
   const status = day?.weeklyOff && !day?.inTime ? 'WEEKLY_OFF' : (day?.status ?? '');
   const row = (label: string, value: React.ReactNode) => (
     <div className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 dark:border-[#303030] text-xs">
@@ -130,6 +135,12 @@ const DayDetailsPanel: React.FC<{
         {day?.regularized && row("Regularized", t("Yes"))}
       </div>
       {!day && <p className="mt-3 text-xs text-slate-400">{t("No attendance recorded for this day.")}</p>}
+      {onRequestCompOff && day?.inTime && (day.weeklyOff || day.holidayName) && date <= todayIso() && (
+        <button type="button" onClick={() => onRequestCompOff(date)}
+          className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 dark:bg-violet-950/30 dark:hover:bg-violet-950/50 dark:text-violet-300 dark:border-violet-900 cursor-pointer">
+          <Gift className="w-3.5 h-3.5" /> {t("Request comp off for this day")}
+        </button>
+      )}
     </aside>
   );
 };
@@ -210,6 +221,9 @@ const EmployeeSelfServicePage: React.FC = () => {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [activeRequestFilter, setActiveRequestFilter] = useState<string>('ALL');
   const [showRequestDropdown, setShowRequestDropdown] = useState<boolean>(false);
+  // Comp-off request: open (with the worked day picked on the calendar, if any); bump to reload "My comp offs"
+  const [compOffRequest, setCompOffRequest] = useState<{ date?: string } | null>(null);
+  const [compOffRefresh, setCompOffRefresh] = useState(0);
   const [isCalendarExpanded, setIsCalendarExpanded] = useState<boolean>(false);
   // The day opened in the calendar's details panel (yyyy-mm-dd)
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -521,6 +535,8 @@ const EmployeeSelfServicePage: React.FC = () => {
       navigate('/att_timesheetManagement');
     } else if (type === 'Apply Leave') {
       navigate('/att_leaveRequest');
+    } else if (type === 'Comp Off') {
+      setCompOffRequest({});
     }
   };
 
@@ -647,6 +663,18 @@ const EmployeeSelfServicePage: React.FC = () => {
 
               <CelebrationsList data={celebrations} failed={celebrationsFailed} />
             </div>
+
+            {currentUser.hasEmployee && resolvedEmpId != null && (
+              <MyCompOffsCard
+                employeeId={resolvedEmpId}
+                available={(() => {
+                  const b = balances.find((x) => x.leaveType === 'COMPENSATORY_OFF');
+                  return b ? freeDays(b) : null;
+                })()}
+                onRequest={() => setCompOffRequest({})}
+                refreshKey={compOffRefresh}
+              />
+            )}
 
             {/* Activity Feed Card */}
             <div className="bg-white dark:bg-[#191919] p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-[#303030] shadow-2xs space-y-3">
@@ -777,6 +805,20 @@ const EmployeeSelfServicePage: React.FC = () => {
                             <div>
                               <div className="font-semibold text-slate-900 dark:text-white">{t("Apply leave")}</div>
                               <div className="text-[10px] text-slate-400 dark:text-gray-500 font-normal">{t("Casual, sick & earned leave")}</div>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleSelectRequestType('Comp Off')}
+                            className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-[#222222] text-slate-700 dark:text-gray-200 hover:text-slate-900 dark:hover:text-white font-medium flex items-center gap-3 transition-colors group cursor-pointer"
+                          >
+                            <div className="w-7 h-7 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0 group-hover:bg-violet-600 group-hover:text-white transition-all shadow-2xs">
+                              <Gift className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="font-semibold text-slate-900 dark:text-white">{t("Comp off")}</div>
+                              <div className="text-[10px] text-slate-400 dark:text-gray-500 font-normal">{t("Worked a weekly off or holiday")}</div>
                             </div>
                           </button>
                         </div>
@@ -1029,6 +1071,7 @@ const EmployeeSelfServicePage: React.FC = () => {
                     setSelectedDate(next);
                   }}
                   onClose={() => setSelectedDate(null)}
+                  onRequestCompOff={(date) => setCompOffRequest({ date })}
                 />
               )}
               </div>
@@ -1036,6 +1079,14 @@ const EmployeeSelfServicePage: React.FC = () => {
             </div>
           </div>,
           document.body
+        )}
+
+        {compOffRequest && typeof document !== 'undefined' && (
+          <CompOffRequestModal
+            date={compOffRequest.date}
+            onClose={() => setCompOffRequest(null)}
+            onSubmitted={() => setCompOffRefresh((n) => n + 1)}
+          />
         )}
 
         {/* Quick Apply Leave Modal */}
@@ -1130,9 +1181,10 @@ const EmployeeSelfServicePage: React.FC = () => {
 
                 {/* Reason */}
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">{t("Reason / Note")}</label>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">{t("Reason / Note")} *</label>
                   <textarea
                     rows={2}
+                    required
                     value={leaveForm.reason}
                     onChange={(e) => setLeaveForm(prev => ({ ...prev, reason: e.target.value }))}
                     placeholder={t("Brief reason for your leave request...")}
@@ -1149,14 +1201,13 @@ const EmployeeSelfServicePage: React.FC = () => {
                   >
                     {t("Cancel")}
                   </button>
-                  <button
-                    type="submit"
+                  <SubmitButton
                     disabled={isSubmittingLeave}
                     className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-cyan-700 hover:bg-cyan-800 rounded-lg transition disabled:opacity-50 shadow-2xs cursor-pointer"
                   >
                     {isSubmittingLeave && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>{t("Submit Request")}</span>
-                  </button>
+                  </SubmitButton>
                 </div>
               </form>
             </div>

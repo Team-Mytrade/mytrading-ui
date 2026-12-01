@@ -18,6 +18,7 @@ import HijriMonthCaption from "../../components/common/HijriMonthCaption";
 import HolidayListView from "./HolidayListView";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 // Base relative API endpoints (routing via Vite dev proxy)
 const BASE_CALENDAR_URL = '/v1/api/attendance/holiday-calendars';
 
@@ -339,6 +340,9 @@ const HolidayCalendarPage: React.FC = () => {
   };
 
   // ── API 6: BULK HOLIDAYS CREATE ─────────────────────────────────────────
+  // Every holiday row needs its name and date before the list can be saved
+  const holidaysIncomplete = holidaysList.length === 0 || holidaysList.some((h) => !h.holidayName.trim() || !h.holidayDate);
+
   const handleBulkCreateHolidays = async () => {
     if (!activeCalendarForHolidays?.id) return;
 
@@ -964,8 +968,9 @@ const HolidayCalendarPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleBulkCreateHolidays}
-                      disabled={isSubmitting}
-                      className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white text-xs font-bold rounded-lg shadow-2xs disabled:opacity-70 transition-colors cursor-pointer"
+                      disabled={isSubmitting || holidaysIncomplete}
+                      title={holidaysIncomplete ? t("Fill in the required fields (*) first") : undefined}
+                      className="disabled:cursor-not-allowed px-4 py-1.5 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white text-xs font-bold rounded-lg shadow-2xs disabled:opacity-70 transition-colors cursor-pointer"
                     >
                       {t(isSubmitting ? "Saving..." : "Save Holidays Schedule")}
                     </button>
@@ -1092,13 +1097,12 @@ const HolidayCalendarPage: React.FC = () => {
                 >
                   {t("Cancel")}
                 </button>
-                <button
-                  type="submit"
+                <SubmitButton
                   disabled={isSubmitting}
                   className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold disabled:opacity-70 transition-colors cursor-pointer"
                 >
                   {t(isSubmitting ? "Saving..." : "Save Calendar")}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </div>
@@ -1225,8 +1229,9 @@ const HolidayCalendarPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleBulkCreateHolidays}
-                disabled={isSubmitting}
-                className="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold shadow-xs disabled:opacity-70 transition-colors cursor-pointer"
+                disabled={isSubmitting || holidaysIncomplete}
+                title={holidaysIncomplete ? t("Fill in the required fields (*) first") : undefined}
+                className="disabled:cursor-not-allowed px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold shadow-xs disabled:opacity-70 transition-colors cursor-pointer"
               >
                 {t(isSubmitting ? "Saving..." : "Save Holidays")}
               </button>

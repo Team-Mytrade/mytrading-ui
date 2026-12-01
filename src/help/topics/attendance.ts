@@ -59,12 +59,20 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
         title: "Apply for leave",
         steps: ["Click Apply Leave (or + Apply on a leave type).", "Choose the Leave Type, the From Date and To Date and add a reason, then Submit Request."],
       },
-      { title: "Raise a request", steps: ["Under Raise Request For, choose On duty (client and site visits), Attendance regularization (missed check-ins / outs) or Apply leave."] },
+      { title: "Raise a request", steps: ["Under Raise Request For, choose On duty (client and site visits), Attendance regularization (missed check-ins / outs), Apply leave or Comp off (a weekly off or holiday you worked)."] },
+      {
+        title: "Request comp off",
+        steps: [
+          "Under Raise Request For choose Comp off, click Request on My comp offs, or click a worked weekly off or holiday on the calendar and Request comp off for this day.",
+          "Pick the Day worked, Full day or Half day, and the reason, then Send request. Your reporting manager decides; My comp offs shows it, and you can Withdraw it while it waits.",
+        ],
+      },
       { title: "See a day", steps: ["In the Attendance Calendar, click a day (or Pick a date) for its punches and status."] },
     ],
     rules: [
       "On a day of approved full-day leave you can't clock in (On leave today).",
       "No leave policy assigned? Ask HR to assign one before applying.",
+      "Comp off is for a weekly off or holiday you worked (with a check-in that day), within the leave policy's request window (30 days unless HR set another). Forgot to punch that day? Regularize it first.",
     ],
     related: [
       { route: "/att_punch", label: "Attendance Punch" },
@@ -149,7 +157,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
       { name: "Rejected", meaning: "Not accepted." },
       { name: "Cancelled", meaning: "Withdrawn." },
     ],
-    rules: ["Past working days only.", "Your attendance policy must allow regularization.", MONTH_LOCK_RULE],
+    rules: ["Past days only. Weekly offs and holidays (in grey) are picked one at a time, e.g. to claim comp off for a day you worked without punching.", "Your attendance policy must allow regularization.", MONTH_LOCK_RULE],
     related: [{ route: "/att_regularizationApproval", label: "Regularization Approvals" }],
   },
   {
@@ -279,6 +287,30 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     rules: [...APPROVAL_RULES, "Approving a request approves every day in it."],
     related: [{ route: "/att_requests", label: "On-Duty Requests" }],
   },
+  {
+    id: "comp-off-approvals",
+    route: "/att_compOffApproval",
+    module: "Attendance",
+    title: "Comp-Off Approvals",
+    summary: "Comp-off requests for weekly offs and holidays worked, waiting for a decision, and the ones already decided.",
+    who: APPROVER_WHO,
+    tasks: [
+      ...approvalTasks("comp-off requests"),
+      { title: "Grant less than asked", steps: ["When approving a full-day request, choose Half day (0.5) under Grant."] },
+    ],
+    statuses: APPROVAL_STATUSES,
+    rules: [
+      ...APPROVAL_RULES,
+      "Each request shows the hours worked against the attendance policy's full-day and half-day minimums; less than half a day is flagged.",
+      "Approving credits the employee's Comp off balance; it lapses after the leave policy's days if not taken.",
+      "While a request is pending or approved, that day's overtime is not paid. A day whose overtime has already gone to payroll can't earn comp off.",
+      "A request HR raised for an employee goes to their reporting manager; whoever raised it can't decide it.",
+    ],
+    related: [
+      { route: "/att_leaveYear", label: "Leave Year & Comp Off" },
+      { route: "/att_leaveManagerDashboard", label: "Manager Leave Dashboard" },
+    ],
+  },
 
   /* ================= Team ================= */
   {
@@ -387,7 +419,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
         title: "Create a policy",
         steps: [
           "Click Create Policy: the Policy Name, then the Time Thresholds (Minutes): Full Day Min, Half Day Min, Grace Period, Max Break, Overtime After and Permission (Hrs/Mo).",
-          "Tick what it allows: Allow WFH, Allow Regularization, Allow On Duty. Save.",
+          "Tick what it allows: Allow WFH, Allow Regularization, Allow On Duty, Allow Comp Off (weekly offs and holidays worked). Save.",
         ],
       },
       { title: "Use it for everyone", steps: ["Click Make default on the policy: it applies to everyone without an assigned policy."] },
@@ -416,7 +448,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
           "Click Create Leave Policy and choose what to Start from: Standard (casual, sick, earned), UAE labour law or Saudi labour law.",
           "Enter the Policy Code, Policy Name, Financial Year, Effective From and Effective To.",
           "Add each leave type (+ Add leave type; the types come from Leave Types): the Days per year, Carry forward and Max carry forward.",
-          "Per type, choose how it is Given (At the year start, Monthly or Quarterly) and tick what applies: Pro-rata for joiners, Encashable, Negative balance, Sandwich rule (weekly offs and holidays between leave days count as leave), Document required. Comp off lapses after its days (0 = never). Save.",
+          "Per type, choose how it is Given (At the year start, Monthly or Quarterly) and tick what applies: Pro-rata for joiners, Encashable, Negative balance, Sandwich rule (weekly offs and holidays between leave days count as leave), Document required. Comp off lapses after its days (0 = never) and is requested within its days of working (0 = any time). Save.",
         ],
       },
       { title: "Give it to employees", steps: ["Click Assign Policy to Employees, Select Employees and assign: they get its leave balances."] },
@@ -464,7 +496,8 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
       {
         title: "Grant compensatory off",
         steps: [
-          "Choose the Employee, Full day or Half day, the day they Worked on and the reason (e.g. release support), then Grant.",
+          "Choose the Employee, Full day or Half day, the day they Worked on and the reason (e.g. release support), then Grant now: it is credited at once.",
+          "Or click Raise request (attendance admins): pick a day the employee can claim and send it to their reporting manager to approve, as if the employee had asked.",
           "There must be attendance that day. It lapses after the policy's days if not taken; the list shows when.",
         ],
       },
@@ -480,11 +513,13 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     ],
     statuses: [
       { name: "Granted", meaning: "The comp off is in the employee's balance." },
+      { name: "Taken", meaning: "Used up by leave (comp off leave uses the oldest grants first); Left shows what remains of each." },
       { name: "Lapsed", meaning: "Not taken in time." },
     ],
     related: [
       { route: "/att_leavePolicy", label: "Leave Policy Master" },
       { route: "/att_leaveManagerDashboard", label: "Manager Leave Dashboard" },
+      { route: "/att_compOffApproval", label: "Comp-Off Approvals" },
     ],
   },
   {
@@ -498,7 +533,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
       {
         title: "Lock a month",
         steps: [
-          "Choose the month. The counts show Open days and the leave, regularizations and on-duty / WFH requests still waiting.",
+          "Choose the month. The counts show Open days and the leave, regularizations, on-duty / WFH and comp-off requests still waiting (a pending comp-off holds that day's overtime back from payroll).",
           "Sort out what is listed, until it says Ready to lock: every day is closed and nothing waits for approval.",
           "Click Lock and confirm.",
         ],

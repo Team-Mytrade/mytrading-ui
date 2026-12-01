@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { t } from "../../i18n/i18n";
+import { INCOMPLETE_TITLE, useFormComplete } from "./formComplete";
 
 export type PaginatedPopupTab = {
   label: string;
@@ -26,6 +27,10 @@ type PaginatedPopupProps = {
   tabs?: PaginatedPopupTab[];
   /** Replaces the standard paginated field form, for compact workflow-specific forms. */
   content?: React.ReactNode;
+  /** Keep Next / Save disabled until the step's mandatory (`required`) fields are filled. */
+  requireComplete?: boolean;
+  /** False keeps Save disabled (mandatory values the form can't check itself, such as a chosen file). */
+  canSubmit?: boolean;
 };
 
 const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
@@ -45,10 +50,15 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
   sidePanel,
   tabs,
   content,
+  requireComplete = false,
+  canSubmit = true,
 }) => {
   const [page, setPage] = useState(0);
   const formRef = useRef<HTMLFormElement | null>(null);
   const allowSubmitRef = useRef(false);
+  const stepComplete = useFormComplete(formRef, isOpen && requireComplete && !content);
+  const incompleteTitle = stepComplete ? undefined : t(INCOMPLETE_TITLE);
+  const submitTitle = stepComplete && canSubmit ? undefined : t(INCOMPLETE_TITLE);
 
   useEffect(() => {
     if (!isOpen) {
@@ -184,7 +194,8 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
                 <button
                   type="button"
                   onClick={handleFinalSubmitClick}
-                  disabled={submitting}
+                  disabled={submitting || !stepComplete || !canSubmit}
+                  title={submitTitle}
                   className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:from-cyan-700 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {t(submitting ? "Saving..." : submitLabel)}
@@ -193,7 +204,9 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
                 <button
                   type="button"
                   onClick={() => setPage((current) => Math.min(pages.length - 1, current + 1))}
-                  className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:from-cyan-700 hover:to-blue-700"
+                  disabled={!stepComplete}
+                  title={incompleteTitle}
+                  className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:from-cyan-700 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t(nextLabel)}
                 </button>

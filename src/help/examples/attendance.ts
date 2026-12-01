@@ -96,6 +96,15 @@ export const ATTENDANCE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "17 November counts as an on-duty present day.",
   },
+  "comp-off-approvals": {
+    story: "Joseph worked Sunday's stock count and asks for a full day of comp off; the manager grants half.",
+    data: [
+      { label: "Day worked", value: "Sun 29 Nov 2026, 10:00-17:00 (7h)" },
+      { label: "Asked", value: "Full day" },
+      { label: "Decision", value: "Approved, half day (below the 8h full-day minimum)" },
+    ],
+    result: "Half a day is added to Joseph's Comp off balance, valid till 27 Feb 2027; that Sunday's overtime is not paid.",
+  },
   "attendance-tracking": {
     story: "HR reviews the Warehouse team for November.",
     data: [

@@ -116,6 +116,7 @@ const PayslipZipDialog: React.FC<PayslipZipDialogProps> = ({ isOpen, onClose, em
 
   return (
     <PaginatedPopup
+      requireComplete
       isOpen={isOpen}
       title={t("Download payslips (ZIP)")}
       subtitle={`${t("Employee")}: ${employeeName}`}

@@ -486,6 +486,7 @@ const SalaryStructurePage: React.FC = () => {
             </div>
 
             <PaginatedPopup
+                requireComplete
                 isOpen={showForm}
                 title={t(editingId ? "Edit Salary Structure" : "Add Salary Structure")}
                 subtitle={t("Yearly amounts; payroll pays one twelfth each month")}

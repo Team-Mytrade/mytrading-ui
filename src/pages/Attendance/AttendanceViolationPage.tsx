@@ -34,6 +34,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import SubmitButton from "../../components/common/SubmitButton";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Employee {
@@ -677,9 +678,8 @@ const AttendanceViolationPage: React.FC = () => {
               </div>
 
               <div className="flex gap-3 pt-6 mt-4 border-t border-gray-200">
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-700 !mb-0 !text-white rounded-lg font-medium transition-colors flex items-center gap-2"
+                <SubmitButton
+                  className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-700 !mb-0 !text-white rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {editingViolation ? (
                     <>
@@ -692,7 +692,7 @@ const AttendanceViolationPage: React.FC = () => {
                       Create Violation
                     </>
                   )}
-                </button>
+                </SubmitButton>
                 <button
                   type="button"
                   onClick={evaluateViolation}

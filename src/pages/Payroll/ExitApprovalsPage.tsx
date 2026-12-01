@@ -159,6 +159,12 @@ const ExitApprovalsPage: React.FC = () => {
 
     const termsEditable = (row: ExitRequest | null) => !!row && !!row.active && !row.finalSettlementBatch;
 
+    // Mandatory for the terms: the severance amount or months once a basis is chosen, and a name and amount per extra line
+    const termsIncomplete = !!terms && (
+        (terms.severanceBasis === 'FIXED_AMOUNT' && !(Number(terms.severanceAmount) > 0))
+        || (!!terms.severanceBasis && terms.severanceBasis !== 'FIXED_AMOUNT' && !(Number(terms.severanceMonths) > 0))
+        || terms.lines.some((l) => (l.name.trim() || l.amount.trim()) && (!l.name.trim() || !(Number(l.amount) > 0))));
+
     const saveTerms = async () => {
         if (!viewing?.id || !terms) return;
         const shortfall = viewing.noticeRecoveryDays ?? 0;
@@ -334,8 +340,9 @@ const ExitApprovalsPage: React.FC = () => {
                                     value={rejectReason}
                                     onChange={(e) => setRejectReason(e.target.value)}
                                 />
-                                <button onClick={() => handleReject(row)} disabled={busy}
-                                    className="p-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors" title={t("Confirm Reject")}>
+                                <button onClick={() => handleReject(row)} disabled={busy || !rejectReason.trim()}
+                                    className="p-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    title={rejectReason.trim() ? t("Confirm Reject") : t("Give the employee a reason")}>
                                     <Check size={14} />
                                 </button>
                                 <button onClick={() => { setRejectingId(null); setRejectReason(""); }}
@@ -663,8 +670,9 @@ const ExitApprovalsPage: React.FC = () => {
 
                                     {termsEditable(viewing) && (
                                         <div className="mt-2 flex justify-end">
-                                            <button type="button" onClick={saveTerms} disabled={savingTerms}
-                                                className="rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+                                            <button type="button" onClick={saveTerms} disabled={savingTerms || termsIncomplete}
+                                                title={termsIncomplete ? t("Fill in the required fields (*) first") : undefined}
+                                                className="rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60 disabled:cursor-not-allowed">
                                                 {t(savingTerms ? 'Saving...' : 'Save settlement terms')}
                                             </button>
                                         </div>
@@ -679,8 +687,9 @@ const ExitApprovalsPage: React.FC = () => {
                                 {t(editable(viewing) ? 'Cancel' : 'Close')}
                             </button>
                             {editable(viewing) && (
-                                <button type="button" onClick={saveDetails} disabled={savingEdit}
-                                    className="rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+                                <button type="button" onClick={saveDetails} disabled={savingEdit || !edit.lastWorkingDay}
+                                    title={!edit.lastWorkingDay ? t("Pick the last working day") : undefined}
+                                    className="rounded-lg bg-cyan-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60 disabled:cursor-not-allowed">
                                     {t(savingEdit ? 'Saving...' : 'Save changes')}
                                 </button>
                             )}
