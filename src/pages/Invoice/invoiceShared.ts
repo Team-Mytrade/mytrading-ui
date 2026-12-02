@@ -184,6 +184,8 @@ export interface GeneralAccount {
   openingBalance?: number;
   // FIN-2 step 3: a monthly cost spread by day on short-period P&Ls; null = automatic (payroll and depreciation accounts)
   spreadByDay?: boolean | null;
+  // FIN-8: what an owner calls the expense; null = automatic
+  expenseCategory?: string | null;
 }
 
 export interface JournalLine {
@@ -235,6 +237,8 @@ export interface JournalEntry {
   recurringJournalId?: number | null;
   // The spread schedule (prepaid / accrual) that posted it, if any
   spreadScheduleId?: number | null;
+  // FIN-8: a one-off item
+  oneOff?: boolean;
 }
 
 export const ACCOUNT_TYPE_OPTIONS: Option[] = [

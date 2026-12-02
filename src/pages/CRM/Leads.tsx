@@ -44,6 +44,8 @@ import { usePermissions } from "../../access/usePermissions";
 import { CrmDocuments } from "./crmDocuments";
 import { CrmNotes } from "./crmNotes";
 import ContactConsent from "../../consent/ContactConsent";
+import SendMessage from "../../messages/SendMessage";
+import WhatsAppChat from "../../messages/WhatsAppChat";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
 import { CrmRecordPopup } from "./crmRecordPopup";
@@ -967,9 +969,11 @@ const Leads: React.FC = () => {
             // 8.4.5: the lead's notes; 8.4.3: its documents (they move to its customer when it converts)
             rowDetailsExtra={(l) => (
               <>
+                <SendMessage record="LEAD" id={l.id} />
+                <WhatsAppChat record="LEAD" id={l.id} />
                 <CrmNotes ownerType="LEAD" ownerId={l.id} variant="drawer" />
                 <CrmDocuments ownerType="LEAD" ownerId={l.id} variant="drawer" />
-                <ContactConsent name={l.name} emails={[l.email]} phones={[l.phone]} />
+                <ContactConsent name={l.name} emails={[l.email]} phones={[l.phone]} record={{ place: "leads", id: l.id }} />
               </>
             )}
             detailLabels={{ consent: t("Consent"), consentNotice: t("What they agreed to") }}

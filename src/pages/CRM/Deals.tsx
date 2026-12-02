@@ -31,6 +31,8 @@ import { CreditChip, CreditDialog, CustomerCredit, releaseActive, useCustomerCre
 import { DealStageHistory } from "./dealStageHistory";
 import { CrmDocuments } from "./crmDocuments";
 import { CrmNotes } from "./crmNotes";
+import SendMessage from "../../messages/SendMessage";
+import WhatsAppChat from "../../messages/WhatsAppChat";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
 import { CrmRecordPopup } from "./crmRecordPopup";
@@ -1062,7 +1064,9 @@ export default function Deals() {
           // 8.4.5: the deal's notes; 8.4.21: each stage move with who, when and how long it stayed; 8.4.3: its documents
           rowDetailsExtra={(o) => (
             <>
-              <CrmNotes ownerType="DEAL" ownerId={o.id} variant="drawer" />
+              <SendMessage record="DEAL" id={o.id} />
+                <WhatsAppChat record="DEAL" id={o.id} />
+                <CrmNotes ownerType="DEAL" ownerId={o.id} variant="drawer" />
               <DealStageHistory dealId={o.id} />
               <CrmDocuments ownerType="DEAL" ownerId={o.id} variant="drawer" />
             </>

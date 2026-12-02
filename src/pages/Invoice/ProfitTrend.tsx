@@ -8,6 +8,7 @@ import { companyCurrency, formatMoney } from "../../company/format";
 import { COLUMN_KINDS, ColumnKind, MOST_COLUMNS, PeriodPreset, periodFor } from "../../company/periods";
 import { PeriodOptions, ReportColumn, exportExcel, exportPdf, useCanExport } from "../reports/center/reportKit";
 import { INVOICE_API, apiError } from "./invoiceShared";
+import { hasOneOff, withoutOneOff } from "./oneOff";
 import { TrendChoice, TrendColumn, TrendPoint, TrendRow, cellText, columnDates, columnName, columnNote, niceTicks, trendDates, trendPoints, trendRows, trendStarts } from "./trendFigures";
 import { t } from "../../i18n/i18n";
 
@@ -76,6 +77,9 @@ interface Props {
   centre: string;
   branch: string;
   spread: boolean;
+  /** FIN-8: expenses gathered by category (an account's), and the items marked one-off left out. */
+  category?: (accountId: number) => string;
+  leaveOutOneOff?: boolean;
   /** Filters named on the exports. */
   details: { label: string; value: string }[];
   onOpenAccount: (accountId: number) => void;
@@ -83,9 +87,7 @@ interface Props {
 }
 
 /** The profit and loss period by period (REP-7): a column each, with the margins, charts and Excel / PDF. */
-const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, details, onOpenAccount, onOpenColumn }) => {
-  const { theme } = useTheme();
-  const chrome = theme === "dark" ? CHROME.dark : CHROME.light;
+const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, category, leaveOutOneOff, details, onOpenAccount, onOpenColumn }) => {
   const canExport = useCanExport(["INVOICE"]);
   // The columns together with how they were cut: new dates must not relabel the old figures while they load
   const [shown, setShown] = useState<{ columns: TrendColumn[]; by: ColumnKind } | null>(null);
@@ -123,9 +125,11 @@ const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, details,
     };
   }, [key, to, by, centre, branch, spread]);
 
-  const columns = useMemo(() => shown?.columns ?? [], [shown]);
+  const loaded = useMemo(() => shown?.columns ?? [], [shown]);
+  const columns = useMemo(() => (leaveOutOneOff ? loaded.map(withoutOneOff) : loaded), [loaded, leaveOutOneOff]);
+  const leftOut = !!leaveOutOneOff && hasOneOff(...loaded);
   const kind = shown?.by ?? by;
-  const rows = useMemo(() => trendRows(columns, accounts), [columns, accounts]);
+  const rows = useMemo(() => trendRows(columns, accounts, category), [columns, accounts, category]);
   const points = useMemo(() => trendPoints(columns, kind), [columns, kind]);
   const empty = columns.length > 0 && columns.every((c) => !c.revenue.length && !c.costOfSales.length && !c.expenses.length);
 
@@ -140,15 +144,16 @@ const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, details,
     }
   };
   const report = { title: "Profit trend", period: { preset: "custom" as const, from: columns[0]?.from ?? from, to: columns[columns.length - 1]?.to ?? to } };
-  const notes = [{ label: "Amounts", value: companyCurrency() }, ...details, ...(spread ? [{ label: "Monthly costs", value: t("Spread by day") }] : [])];
+  const notes = [{ label: "Amounts", value: companyCurrency() }, ...details, ...(spread ? [{ label: "Monthly costs", value: t("Spread by day") }] : []),
+    ...(leftOut ? [{ label: "One-off items", value: t("Left out") }] : [])];
   const heads = columns.map((c) => [columnName(c, kind), kind === "day" ? "" : columnNote(c, kind)].filter(Boolean).join(" · "));
 
   // Excel: every account, numbers as numbers
   const excel = () =>
     exportExcel<TrendRow>({
-      ...report, details: notes, rows: trendRows(columns, true),
+      ...report, details: notes, rows: trendRows(columns, true, category),
       columns: [
-        { label: "Account", value: (r) => (r.kind === "account" ? `   ${r.label}` : r.label) },
+        { label: "Account", value: (r) => (r.kind === "account" ? `${category ? "      " : "   "}${r.label}` : r.kind === "category" ? `   ${r.label}` : r.label) },
         ...columns.map((_, i): ReportColumn<TrendRow> => ({ label: heads[i], value: (r) => r.values[i] ?? "" })),
         { label: "Total", value: (r) => r.total ?? "" },
       ],
@@ -159,7 +164,7 @@ const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, details,
       ? exportPdf<TrendRow>({
           ...report, compact: true, details: notes, rows,
           columns: [
-            { label: "Account", value: (r) => (r.kind === "account" ? `   ${r.label}` : r.kind === "heading" ? r.label.toUpperCase() : r.label) },
+            { label: "Account", value: (r) => (r.kind === "account" ? `${category ? "      " : "   "}${r.label}` : r.kind === "category" ? `   ${r.label}` : r.kind === "heading" ? r.label.toUpperCase() : r.label) },
             ...columns.map((_, i): ReportColumn<TrendRow> => ({ label: heads[i], value: (r) => cellText(r, r.values[i]) || " ", align: "right" })),
             { label: "Total", value: (r) => cellText(r, r.total) || " ", align: "right" },
           ],
@@ -196,11 +201,12 @@ const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, details,
       )}
       {!empty && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[3fr_2fr]">
-          <TrendChart title="Revenue and profit" points={points} series={["revenue", "gross", "net"]} chrome={chrome} value={(v) => formatMoney(v)} tick={(v) => formatMoney(v, { compact: true })} />
-          <TrendChart title="Margins" points={points} series={["grossPercent", "netPercent"]} chrome={chrome} value={(v) => `${v.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`} tick={(v) => `${v}%`} percent />
+          <TrendChart title="Revenue and profit" points={points} series={["revenue", "gross", "net"]} value={(v) => formatMoney(v)} tick={(v) => formatMoney(v, { compact: true })} />
+          <TrendChart title="Margins" points={points} series={["grossPercent", "netPercent"]} value={(v) => `${v.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`} tick={(v) => `${v}%`} percent />
         </div>
       )}
 
+      {leftOut && <p className="text-xs text-violet-700 dark:text-violet-300">{t("Items marked one-off are left out of every figure.")}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500 dark:text-gray-400">
           {t("Amounts in {currency}. Click a column's name for its profit and loss, an account for its ledger.", { currency: companyCurrency() })}
@@ -237,7 +243,7 @@ const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, details,
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => <TrendTableRow key={row.key} row={row} span={columns.length + 2} onOpen={onOpenAccount} />)}
+            {rows.map((row) => <TrendTableRow key={row.key} row={row} span={columns.length + 2} deep={!!category && row.key.startsWith("expenses-")} onOpen={onOpenAccount} />)}
           </tbody>
         </table>
       </section>
@@ -251,7 +257,7 @@ const ProfitTrend: React.FC<Props> = ({ choice, centre, branch, spread, details,
   );
 };
 
-const TrendTableRow: React.FC<{ row: TrendRow; span: number; onOpen: (accountId: number) => void }> = ({ row, span, onOpen }) => {
+const TrendTableRow: React.FC<{ row: TrendRow; span: number; deep?: boolean; onOpen: (accountId: number) => void }> = ({ row, span, deep, onOpen }) => {
   if (row.kind === "heading") {
     return (
       <tr>
@@ -262,19 +268,19 @@ const TrendTableRow: React.FC<{ row: TrendRow; span: number; onOpen: (accountId:
     );
   }
   const result = row.kind === "result";
-  const strong = result ? "font-semibold" : row.kind === "total" ? "font-medium" : "";
+  const strong = result ? "font-semibold" : row.kind === "total" || row.kind === "category" ? "font-medium" : "";
   const ink = row.kind === "percent" ? "text-slate-500 dark:text-gray-400" : result || row.kind === "total" ? "text-slate-800 dark:text-gray-100" : "text-slate-700 dark:text-gray-200";
   const border = result ? "border-t-2 border-slate-200 dark:border-gray-700" : row.kind === "percent" ? "" : "border-t border-slate-100 dark:border-gray-800";
   const cell = (value: number | null, key: string, estimate?: boolean) => (
     <td key={key} className={`whitespace-nowrap px-2 py-1.5 text-end ${strong} ${value !== null && value < -0.0005 ? "text-red-600 dark:text-red-400" : ink} ${estimate ? "italic" : ""}`}
       title={estimate ? t("estimate: last month's") : undefined}>
       {/* The minus stays before its figure on Arabic screens too */}
-      <bdi dir="ltr">{row.kind === "account" && value === 0 ? "–" : cellText(row, value)}</bdi>
+      <bdi dir="ltr">{(row.kind === "account" || row.kind === "category") && value === 0 ? "–" : cellText(row, value)}</bdi>
     </td>
   );
   return (
     <tr className={border}>
-      <td className={`sticky start-0 z-10 bg-[#f1f8e9] px-3 py-1.5 text-start dark:bg-[#191919] ${strong} ${ink} ${row.kind === "account" ? "ps-6" : ""}`}>
+      <td className={`sticky start-0 z-10 bg-[#f1f8e9] px-3 py-1.5 text-start dark:bg-[#191919] ${strong} ${ink} ${row.kind === "account" ? (deep ? "ps-9" : "ps-6") : row.kind === "category" ? "ps-6" : ""}`}>
         {row.accountId ? (
           <button type="button" className="text-start hover:text-cyan-700 hover:underline" onClick={() => onOpen(row.accountId as number)}>{row.label}</button>
         ) : row.label}
@@ -285,16 +291,23 @@ const TrendTableRow: React.FC<{ row: TrendRow; span: number; onOpen: (accountId:
   );
 };
 
-/** Lines over the columns, one scale; a column not over yet, or cut by the dates, ends in a hollow marker. */
-const TrendChart: React.FC<{
+/**
+ * Lines over the columns, one scale; a column not over yet, or cut by the dates, ends in a hollow marker. names: other
+ * words for a figure, where a report has its own. connect: over columns without a figure (a day without sales has no margin %).
+ */
+export const TrendChart: React.FC<{
   title: string;
   points: TrendPoint[];
   series: SeriesKey[];
-  chrome: (typeof CHROME)["light"];
   value: (v: number) => string;
   tick: (v: number) => string;
   percent?: boolean;
-}> = ({ title, points, series, chrome, value, tick, percent }) => {
+  names?: Partial<Record<SeriesKey, string>>;
+  connect?: boolean;
+}> = ({ title, points, series, value, tick, percent, names, connect = false }) => {
+  const { theme } = useTheme();
+  const chrome = theme === "dark" ? CHROME.dark : CHROME.light;
+  const nameOf = (s: SeriesKey) => t(names?.[s] ?? SERIES[s].label);
   const last = points.length - 1;
   const all = series.flatMap((s) => points.map((p) => p[s])).filter((v): v is number => v !== null);
   // A day with the month's rent and hardly any sales has a margin of -5,000%: it would flatten every other point
@@ -305,8 +318,10 @@ const TrendChart: React.FC<{
   // A line is named at its end where no other line ends close by (the legend and the tooltip name them all)
   // On a phone the names would take the room of the plot
   const narrow = window.innerWidth < 640;
+  // A single line is named by the title
+  const single = series.length === 1;
   const named = (s: SeriesKey) =>
-    !narrow && points[last]?.[s] !== null && series.every((o) => o === s || points[last]?.[o] === null || Math.abs(Number(points[last]?.[s]) - Number(points[last]?.[o])) > range * 0.08);
+    !narrow && !single && points[last]?.[s] !== null && series.every((o) => o === s || points[last]?.[o] === null || Math.abs(Number(points[last]?.[s]) - Number(points[last]?.[o])) > range * 0.08);
   const ChartTooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: TrendPoint }[] }) => {
     const p = payload?.[0]?.payload;
     if (!active || !p) return null;
@@ -319,7 +334,7 @@ const TrendChart: React.FC<{
         <p className="mb-1 text-slate-500 dark:text-gray-400">{p.dates}</p>
         {series.map((s) => (
           <p key={s} className="flex items-center justify-between gap-4 text-slate-700 dark:text-gray-200">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: SERIES[s].color }} />{t(SERIES[s].label)}</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: SERIES[s].color }} />{nameOf(s)}</span>
             <bdi dir="ltr" className="font-medium">{p[s] === null ? "—" : value(p[s] as number)}</bdi>
           </p>
         ))}
@@ -332,15 +347,15 @@ const TrendChart: React.FC<{
       {/* Figures of the chart are in the table below it */}
       <div className="mt-3 h-64" dir="ltr" role="img" aria-label={t(title)}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 8, right: narrow ? 12 : 92, bottom: 0, left: 0 }}>
+          <LineChart data={points} margin={{ top: 8, right: narrow || single ? 12 : 92, bottom: 0, left: 0 }}>
             <CartesianGrid stroke={chrome.grid} vertical={false} />
             <XAxis dataKey="axis" tick={{ fontSize: 11, fill: chrome.axis }} tickLine={false} axisLine={{ stroke: chrome.grid }} interval="preserveStartEnd" minTickGap={16} />
             <YAxis tick={{ fontSize: 11, fill: chrome.axis }} tickLine={false} axisLine={false} width={percent ? 48 : narrow ? 64 : 82} tickFormatter={tick} ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} interval={0} allowDataOverflow={below} />
             <Tooltip content={(props) => <ChartTooltip active={props.active} payload={props.payload as readonly { payload?: TrendPoint }[]} />} cursor={{ stroke: chrome.axis, strokeWidth: 1 }} />
-            <Legend itemSorter={null} iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={(name: string) => <span style={{ color: chrome.axis }}>{name}</span>} />
+            {!single && <Legend itemSorter={null} iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={(name: string) => <span style={{ color: chrome.axis }}>{name}</span>} />}
             <ReferenceLine y={0} stroke={chrome.axis} strokeOpacity={0.5} />
             {series.map((s) => (
-              <Line key={s} type="linear" dataKey={s} name={t(SERIES[s].label)} stroke={SERIES[s].color} strokeWidth={2} isAnimationActive={false} connectNulls={false}
+              <Line key={s} type="linear" dataKey={s} name={nameOf(s)} stroke={SERIES[s].color} strokeWidth={2} isAnimationActive={false} connectNulls={connect}
                 dot={(props: { cx?: number; cy?: number; index?: number; payload?: TrendPoint }) =>
                   props.cx === undefined || props.cy === undefined || props.payload?.[s] === null ? <g key={props.index} />
                     : props.payload?.part ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} stroke={SERIES[s].color} strokeWidth={2} fill={chrome.surface} />
@@ -350,7 +365,7 @@ const TrendChart: React.FC<{
                 {named(s) && (
                   <LabelList dataKey={s} content={(props) =>
                     props.index === last && typeof props.x === "number" && typeof props.y === "number"
-                      ? <text x={props.x + 10} y={props.y + 4} fontSize={11} fill={chrome.axis}>{t(SERIES[s].end)}</text> : null} />
+                      ? <text x={props.x + 10} y={props.y + 4} fontSize={11} fill={chrome.axis}>{t(names?.[s] ?? SERIES[s].end)}</text> : null} />
                 )}
               </Line>
             ))}

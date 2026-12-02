@@ -31,6 +31,9 @@ import { companyCurrency } from "../../company/format";
 import { useMyBranches } from "../../company/branchesApi";
 import RecurringJournals from "./RecurringJournals";
 import SpreadSchedules from "./SpreadSchedules";
+import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
+import { markOneOff } from "./oneOff";
+import { useSearchParams } from "react-router-dom";
 
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/journal-entries`;
@@ -48,7 +51,7 @@ const blankLine = (): LineForm => ({ generalAccountId: "", debit: "", credit: ""
 
 // branchId "": a new entry goes to the person's default branch, an edited one keeps its own (BR-1)
 // reverseOn: FIN-2, the date an accrual reverses itself ("" = it stays)
-const emptyForm = () => ({ entryDate: todayInput(), description: "", sourceModule: "OTHER", sourceId: "", branchId: "", reverseOn: "" });
+const emptyForm = () => ({ entryDate: todayInput(), description: "", sourceModule: "OTHER", sourceId: "", branchId: "", reverseOn: "", oneOff: false });
 
 // A reversed entry stands with its reversal: a correction is a new entry
 const locked = (entry: JournalEntry) => !!entry.automatic || !!entry.reversedByNumber;
@@ -67,6 +70,15 @@ const JournalEntries: React.FC = () => {
   const { branches } = useMyBranches();
   const [loading, setLoading] = useState(false);
   const [sourceFilter, setSourceFilter] = useState("ALL");
+  // FIN-8: only the entries marked one-off (the statements link here with ?oneOff=1)
+  const [params, setParams] = useSearchParams();
+  const onlyOneOff = params.get("oneOff") === "1";
+  const showOneOff = (only: boolean) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (only) next.set("oneOff", "1");
+    else next.delete("oneOff");
+    return next;
+  }, { replace: true });
   const [viewing, setViewing] = useState<JournalEntry | null>(null);
   // A document in another currency: its own amounts are shown under each line
   const foreign = !!viewing?.currency && viewing.currency !== companyCurrency() && viewing.exchangeRate != null;
@@ -147,6 +159,7 @@ const JournalEntries: React.FC = () => {
       sourceId: entry.sourceId != null ? String(entry.sourceId) : "",
       branchId: entry.branchId != null ? String(entry.branchId) : "",
       reverseOn: entry.reverseOn ?? "",
+      oneOff: !!entry.oneOff,
     });
     setLines(
       (entry.entries ?? []).map((line) => ({
@@ -180,6 +193,7 @@ const JournalEntries: React.FC = () => {
       sourceId: form.sourceId ? Number(form.sourceId) : null,
       branchId: form.branchId ? Number(form.branchId) : null,
       reverseOn: form.reverseOn || null,
+      oneOff: form.oneOff,
       entries: filled.map((line) => ({
         generalAccountId: Number(line.generalAccountId),
         debit: Number(line.debit) || 0,
@@ -206,6 +220,22 @@ const JournalEntries: React.FC = () => {
     }
   };
 
+  // Only what moves the profit can be one-off; the year-end close moves it on as a whole
+  const canBeOneOff = (entry: JournalEntry) => entry.sourceModule !== "YEAR_END_CLOSE" && (entry.entries ?? []).some((line) => takesCentre(String(line.generalAccountId ?? "")));
+  const toggleOneOff = async (entry: JournalEntry) => {
+    setBusy(true);
+    try {
+      const { data } = await markOneOff("journal-entries", entry.id, !entry.oneOff) as { data: JournalEntry };
+      ToasterService.success(t(data.oneOff ? "{number} is marked one-off" : "{number} is no longer one-off", { number: entry.entryNumber }));
+      setViewing((current) => (current?.id === entry.id ? { ...current, oneOff: data.oneOff } : current));
+      await fetchAll();
+    } catch (err) {
+      ToasterService.error(apiError(err, t("The mark could not be changed")));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async () => {
     if (!deleting) return;
     setBusy(true);
@@ -223,8 +253,8 @@ const JournalEntries: React.FC = () => {
   };
 
   const filtered = useMemo(
-    () => (sourceFilter === "ALL" ? entries : entries.filter((entry) => (entry.sourceModule ?? "OTHER") === sourceFilter)),
-    [entries, sourceFilter]
+    () => entries.filter((entry) => (sourceFilter === "ALL" || (entry.sourceModule ?? "OTHER") === sourceFilter) && (!onlyOneOff || entry.oneOff)),
+    [entries, sourceFilter, onlyOneOff]
   );
 
   const stats = useMemo(() => {
@@ -257,8 +287,9 @@ const JournalEntries: React.FC = () => {
             {(row.entries ?? []).map((line) => line.accountName).filter(Boolean).slice(0, 3).join(", ")}
             {(row.entries ?? []).length > 3 ? "…" : ""}
           </span>
-          {(row.reverseOn || row.recurringJournalId != null || row.spreadScheduleId != null) && (
+          {(row.oneOff || row.reverseOn || row.recurringJournalId != null || row.spreadScheduleId != null) && (
             <span className="mt-0.5 flex flex-wrap gap-1">
+              {row.oneOff && <OneOffBadge />}
               {row.recurringJournalId != null && (
                 <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{t("Recurring")}</span>
               )}
@@ -311,6 +342,7 @@ const JournalEntries: React.FC = () => {
       className: "text-right",
       render: (row) => (
         <div className="flex justify-end gap-0.5" onClick={(event) => event.stopPropagation()}>
+          {canUpdate && canBeOneOff(row) && <OneOffButton marked={!!row.oneOff} disabled={busy} onClick={() => void toggleOneOff(row)} />}
           {locked(row) && (
             <span className="p-1.5 text-slate-300" title={t(row.automatic ? "Posted automatically: correct or cancel the document instead" : "Reversed: post a new entry to correct it")}>
               <LockClosedIcon className="h-4 w-4" />
@@ -371,6 +403,10 @@ const JournalEntries: React.FC = () => {
               {option.name}
             </button>
           ))}
+          <button type="button" aria-pressed={onlyOneOff} onClick={() => showOneOff(!onlyOneOff)}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${onlyOneOff ? "border-violet-500 bg-violet-50 text-violet-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+            {t("One-off items")}
+          </button>
         </div>
 
         <ReusableTable
@@ -401,6 +437,7 @@ const JournalEntries: React.FC = () => {
           viewing ? (
             <div className="space-y-3 px-4 py-4 sm:px-5">
               {viewing.description && <p className="text-sm text-slate-700">{viewing.description}</p>}
+              {viewing.oneOff && <p><OneOffBadge /></p>}
               {foreign && (
                 <p className="text-xs text-slate-500">
                   {t("A {currency} document booked at 1 {currency} = {rate} {company}; amounts are in {company}, the document's own under each line.", { currency: viewing.currency ?? "", rate: Number(viewing.exchangeRate), company: companyCurrency() })}
@@ -456,6 +493,11 @@ const JournalEntries: React.FC = () => {
                 </p>
               )}
               <div className="flex justify-end gap-2">
+                {canUpdate && canBeOneOff(viewing) && (
+                  <button type="button" disabled={busy} onClick={() => void toggleOneOff(viewing)} className="rounded-lg border border-violet-200 px-3 py-1.5 text-sm font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50">
+                    {t(viewing.oneOff ? "Take the one-off mark off" : "Mark as one-off")}
+                  </button>
+                )}
                 {canDelete && !locked(viewing) && (
                   <button type="button" onClick={() => setDeleting(viewing)} className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
                     {t("Delete")}
@@ -503,6 +545,7 @@ const JournalEntries: React.FC = () => {
                 <FloatingInput label={t("Reverse on (optional)")} name="reverseOn" type="date" value={form.reverseOn}
                   onChange={(event) => setForm((current) => ({ ...current, reverseOn: event.target.value }))} />
               </div>
+              <OneOffField checked={form.oneOff} onChange={(oneOff) => setForm((current) => ({ ...current, oneOff }))} />
 
               <div className="space-y-2">
                 <div className="hidden grid-cols-[2fr_1fr_1fr_1.5fr_1.5fr_auto] gap-2 px-1 text-xs font-medium uppercase tracking-wide text-slate-500 sm:grid">

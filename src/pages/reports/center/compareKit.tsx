@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ToasterService } from "../../../Services/ToasterService";
 import type { ColumnDef } from "../../../components/common/Table";
 import { formatDate, hijriEnabled } from "../../../company/format";
-import { COMPARE_KINDS, CompareKind, Period, changeOf, comparedDates, periodFor } from "../../../company/periods";
+import { COMPARE_KINDS, CompareKind, Period, addDays, changeOf, columnStart, comparedDates, daysBetween, periodFor } from "../../../company/periods";
 import { apiError, money } from "../../Invoice/invoiceShared";
 import { t } from "../../../i18n/i18n";
 import { Field, ReportColumn, num } from "./reportKit";
@@ -122,19 +122,22 @@ export type Compared<R> = R & { then?: R };
 const monthIndex = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
 
 /**
- * The rows with what each was in the compared dates. Rows only there are added with nothing now; grouped by month, the
- * first month of one period goes beside the first of the other.
+ * The rows with what each was in the compared dates. Rows only there are added with nothing now; grouped by month, week or
+ * day, the first one of a period goes beside the first of the other.
  */
 export const withCompared = <R extends { key: string; label: string }>(
   rows: R[],
   compared: R[] | undefined,
   none: (row: R) => R,
-  months?: { from: string; comparedFrom: string }
+  times?: { from: string; comparedFrom: string; kind?: "month" | "week" | "day" }
 ): Compared<R>[] => {
   if (!compared) return rows;
-  const shift = months ? monthIndex(months.from) - monthIndex(months.comparedFrom) : 0;
+  const kind = times?.kind ?? "month";
+  const first = (iso: string) => (kind === "week" ? columnStart(iso, "week") : iso);
+  const shift = !times ? 0 : kind === "month" ? monthIndex(times.from) - monthIndex(times.comparedFrom) : daysBetween(first(times.comparedFrom), first(times.from)) - 1;
   const keyOf = (key: string) => {
-    if (!months || !/^\d{4}-\d{2}$/.test(key)) return key;
+    if (!times || !(kind === "month" ? /^\d{4}-\d{2}$/ : ISO).test(key)) return key;
+    if (kind !== "month") return addDays(key, shift);
     const at = monthIndex(key) + shift;
     return `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}`;
   };
@@ -142,7 +145,7 @@ export const withCompared = <R extends { key: string; label: string }>(
   const here = new Set(rows.map((r) => r.key));
   return [
     ...rows.map((r) => ({ ...r, then: then.get(r.key) ?? none(r) })),
-    ...[...then].filter(([key]) => !here.has(key)).map(([key, r]) => ({ ...none(r), key, label: months ? key : r.label, then: r })),
+    ...[...then].filter(([key]) => !here.has(key)).map(([key, r]) => ({ ...none(r), key, label: times ? key : r.label, then: r })),
   ];
 };
 

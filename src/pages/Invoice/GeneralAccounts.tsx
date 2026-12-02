@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { BuildingOffice2Icon, PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { BuildingOffice2Icon, PencilSquareIcon, TagIcon, TrashIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -13,7 +13,9 @@ import { FloatingInput, FloatingSelect1, FloatingTextarea } from "../../componen
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { ACCOUNT_TYPE_OPTIONS, GeneralAccount, INVOICE_API, apiError, isDebitNormal, labelOf, money } from "./invoiceShared";
-import { DialogFooter, StatusBadge } from "./invoiceUi";
+import { ActionButton, DialogFooter, StatusBadge } from "./invoiceUi";
+import ExpenseCategoriesDialog from "./ExpenseCategoriesDialog";
+import { EXPENSE_CATEGORIES, categoryName, useExpenseCategories } from "./oneOff";
 import { companyCurrency, currencyChoices } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -63,6 +65,8 @@ const emptyForm = () => ({
   allowTransactions: true,
   // FIN-2 step 3: "" = automatic, "YES" / "NO"
   spreadByDay: "",
+  // FIN-8: "" = automatic
+  expenseCategory: "",
 });
 
 const Toggle = ({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }) => (
@@ -87,6 +91,10 @@ const GeneralAccounts: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<GeneralAccount | null>(null);
   const [seeding, setSeeding] = useState(false);
+  // FIN-8: every expense account's category, read again after a change
+  const [mapping, setMapping] = useState(false);
+  const { list: categories, reload: reloadCategories } = useExpenseCategories();
+  const categoryOf = useMemo(() => new Map((categories ?? []).map((a) => [a.accountId, a.category])), [categories]);
 
   const fetchAccounts = useCallback(async () => {
     try {
@@ -122,6 +130,7 @@ const GeneralAccounts: React.FC = () => {
       isActive: account.isActive !== false,
       allowTransactions: account.allowTransactions !== false,
       spreadByDay: account.spreadByDay == null ? "" : account.spreadByDay ? "YES" : "NO",
+      expenseCategory: account.expenseCategory ?? "",
     });
     setFormOpen(true);
   };
@@ -141,6 +150,7 @@ const GeneralAccounts: React.FC = () => {
       isActive: form.isActive,
       allowTransactions: form.allowTransactions,
       spreadByDay: form.accountType === "EXPENSE" && form.spreadByDay ? form.spreadByDay === "YES" : null,
+      expenseCategory: form.accountType === "EXPENSE" && form.expenseCategory ? form.expenseCategory : null,
     };
     setBusy(true);
     try {
@@ -152,6 +162,7 @@ const GeneralAccounts: React.FC = () => {
         ToasterService.success(`${payload.accountCode} ${payload.accountName} added`);
       }
       setFormOpen(false);
+      reloadCategories();
       await fetchAccounts();
     } catch (err) {
       ToasterService.error(apiError(err, "Could not save the account"));
@@ -225,7 +236,14 @@ const GeneralAccounts: React.FC = () => {
         </span>
       ),
     },
-    { key: "accountType", label: "Type", sortable: true, render: (row) => <StatusBadge status={row.accountType} tones={TYPE_TONES} /> },
+    { key: "accountType", label: "Type", sortable: true, render: (row) => (
+      <span className="flex flex-col items-start gap-0.5">
+        <StatusBadge status={row.accountType} tones={TYPE_TONES} />
+        {row.accountType === "EXPENSE" && categoryOf.has(row.id) && (
+          <span className="text-[11px] text-slate-500" title={row.expenseCategory ? undefined : t("Automatic, by its use and its name")}>{categoryName(categoryOf.get(row.id))}</span>
+        )}
+      </span>
+    ) },
     {
       key: "openingBalance",
       label: "Opening balance",
@@ -283,7 +301,12 @@ const GeneralAccounts: React.FC = () => {
   return (
     <>
       <PageMeta title={t("General Accounts")} description="The chart of accounts" />
-      <PageBreadcrumb pageTitle="General Accounts" actions={canCreate ? <AddButton onClick={openCreate} label={t("Add account")} /> : undefined} />
+      <PageBreadcrumb pageTitle="General Accounts" actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <ActionButton icon={TagIcon} label={t("Expense categories")} onClick={() => setMapping(true)} />
+          {canCreate && <AddButton onClick={openCreate} label={t("Add account")} />}
+        </div>
+      } />
 
       <div className="w-full max-w-none space-y-4 py-4">
 
@@ -377,11 +400,21 @@ const GeneralAccounts: React.FC = () => {
                     onChange={(event) => setForm((current) => ({ ...current, spreadByDay: event.target.value }))} />
                 </div>
               )}
+              {form.accountType === "EXPENSE" && (
+                <div className="sm:col-span-2">
+                  <FloatingSelect1 label={t("Expense category")} name="expenseCategory" value={form.expenseCategory} includeEmptyOption={false}
+                    options={[{ id: "", name: t("Automatic, by its use and its name") }, ...EXPENSE_CATEGORIES.map((c) => ({ id: c.id, name: t(c.name) }))]}
+                    onChange={(event) => setForm((current) => ({ ...current, expenseCategory: event.target.value }))} />
+                </div>
+              )}
             </div>
             <DialogFooter onCancel={() => setFormOpen(false)} submitLabel={t(editing ? "Save changes" : "Add account")} busy={busy} />
           </form>
         }
       />
+
+      <ExpenseCategoriesDialog isOpen={mapping} editable={canUpdate} onClose={() => setMapping(false)}
+        onSaved={() => { reloadCategories(); void fetchAccounts(); }} />
 
       <ConfirmDialog
         isOpen={Boolean(deleting)}

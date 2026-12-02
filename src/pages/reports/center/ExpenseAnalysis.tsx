@@ -10,12 +10,14 @@ import { INVOICE_API, apiError, money, monthLabel } from "../../Invoice/invoiceS
 import { BarList, ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, SelectField, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { BOOKS_API } from "./booksShared";
 import { Change, Compared, ComparePicker, compareColumns, compareExport, rangeText, useCompare, useCompared, withCompared } from "./compareKit";
+import { categoryName } from "../../Invoice/oneOff";
 import { t } from "../../../i18n/i18n";
 
-type GroupBy = "ACCOUNT" | "COST_CENTRE" | "MONTH";
+type GroupBy = "ACCOUNT" | "CATEGORY" | "COST_CENTRE" | "MONTH";
 
 const GROUPS: { value: GroupBy; label: string; column: string; parts: string }[] = [
   { value: "ACCOUNT", label: "By account", column: "Account", parts: "By cost centre" },
+  { value: "CATEGORY", label: "By category", column: "Category", parts: "By account" },
   { value: "COST_CENTRE", label: "By cost centre", column: "Cost centre", parts: "By account" },
   { value: "MONTH", label: "By month", column: "Month", parts: "By account" },
 ];
@@ -34,19 +36,22 @@ interface ExpenseRow {
   share: number;
   lines: number;
   parts: Part[];
+  // FIN-8: what of the amount is marked one-off
+  oneOff?: number;
 }
 
 interface Expenses {
   rows: ExpenseRow[];
   total: number;
   withoutCostCentre: number;
+  oneOff?: number;
 }
 
 type Plain = ExpenseRow & { id: string };
 type Row = Compared<Plain>;
 const plain = (r: ExpenseRow): Plain => ({ ...r, id: r.key });
 // A row of only one of two compared periods has nothing in the other
-const none = (r: Plain): Plain => ({ ...r, amount: 0, share: 0, lines: 0, parts: [] });
+const none = (r: Plain): Plain => ({ ...r, amount: 0, share: 0, lines: 0, parts: [], oneOff: 0 });
 
 const MODULES = ["INVOICE"];
 // The service's own labels (keys ending "-"), never an account's or cost centre's name, are translated
@@ -106,7 +111,8 @@ const ExpenseAnalysis: React.FC = () => {
   useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, costCentreId, accountId: account?.id, accountName: account?.label, ...compareValues });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
-  const label = (r: ExpenseRow) => (groupBy === "MONTH" ? monthLabel(r.label) : own(r.key, r.label));
+  const label = (r: ExpenseRow) => (groupBy === "MONTH" ? monthLabel(r.label) : groupBy === "CATEGORY" ? categoryName(r.key) : own(r.key, r.label));
+  const someOneOff = (report?.rows ?? []).some((r) => Math.abs(num(r.oneOff)) > 0.0005);
   const rows: Row[] = useMemo(
     () =>
       withCompared((report?.rows ?? []).map(plain), before?.rows.map(plain), none, groupBy === "MONTH" && dates ? { from: period.from, comparedFrom: dates.from } : undefined)
@@ -157,6 +163,15 @@ const ExpenseAnalysis: React.FC = () => {
       render: (r) => <span className={`text-sm font-semibold ${num(r.amount) < 0 ? "text-red-600" : "text-slate-900"}`}>{money(r.amount)}</span>,
     },
     ...(before ? compareColumns<Plain>((r) => num(r.amount), "down") : []),
+    ...(someOneOff ? [{
+      key: "oneOff",
+      label: "One-off",
+      sortable: true,
+      headerClassName: "text-right",
+      className: "text-right",
+      sortValueGetter: (r: Row) => num(r.oneOff),
+      render: (r: Row) => <span className="text-sm text-violet-700">{num(r.oneOff) ? money(r.oneOff) : ""}</span>,
+    } as ColumnDef<Row>] : []),
     {
       key: "share",
       label: "Share",
@@ -174,11 +189,12 @@ const ExpenseAnalysis: React.FC = () => {
     { label: group.parts, value: (r) => partsText(r.parts) },
     { label: "Amount", value: (r) => num(r.amount), format: "money" },
     ...(before ? compareExport<Plain>((r) => num(r.amount)) : []),
+    ...(someOneOff ? [{ label: "One-off", value: (r: Row) => num(r.oneOff), format: "money" } as ReportColumn<Row>] : []),
     { label: "Share", value: (r) => num(r.share), format: "percent" },
   ];
   const totalsRow: Row | undefined = report
     ? {
-        id: "totals", key: "totals", label: t("Total"), amount: report.total, share: num(report.total) === 0 ? 0 : 100, lines: 0, parts: [],
+        id: "totals", key: "totals", label: t("Total"), amount: report.total, share: num(report.total) === 0 ? 0 : 100, lines: 0, parts: [], oneOff: report.oneOff,
         ...(before ? { then: { id: "totals", key: "totals", label: t("Total"), amount: before.total, share: 100, lines: 0, parts: [] } } : {}),
       }
     : undefined;
@@ -197,7 +213,7 @@ const ExpenseAnalysis: React.FC = () => {
 
   return (
     <>
-      <PageMeta title={t("Expenses by Account")} description="Expenses by account, cost centre or month" />
+      <PageMeta title={t("Expenses by Account")} description="Expenses by account, category, cost centre or month" />
       <PageBreadcrumb pageTitle="Expenses by Account" />
 
       <div className="w-full max-w-none space-y-4 py-4">
@@ -232,10 +248,11 @@ const ExpenseAnalysis: React.FC = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className={`grid grid-cols-2 gap-3 ${someOneOff ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
           <TotalCard label="Expenses" tone="red" value={money(report?.total)} hint={t("Debits less credits on expense accounts")}>
             <Change now={report?.total} then={before?.total} better="down" />
           </TotalCard>
+          {someOneOff && <TotalCard label="One-off items" value={money(report?.oneOff)} hint={t("Marked one-off, in the expenses above")} />}
           <TotalCard label="Largest" tone="cyan" value={top ? money(top.amount) : "—"} hint={top ? label(top) : undefined} />
           <TotalCard label="Without a cost centre" value={money(report?.withoutCostCentre)} hint={t("Lines not charged to one")} />
         </div>

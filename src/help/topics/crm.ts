@@ -285,7 +285,7 @@ export const CRM_TOPICS: HelpTopic[] = [
         steps: [
           "Click New Communication.",
           "Choose the lead or the customer (one is required) and, if you like, the contact person.",
-          "Choose the type (Email, Call, Meeting, Video call, Chat, SMS, Other) and the date and time.",
+          "Choose the type (Email, Call, Meeting, Video call, WhatsApp, Chat, SMS, Other) and the date and time.",
           "Enter the subject and notes.",
           "Save.",
         ],
@@ -306,6 +306,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "The cards count all communications and the emails, calls and meetings.",
       "The new follow-up task is assigned to you and shows on Tasks; you get its reminder before it's due.",
       "An interaction counts as a follow-up: it closes the \"No follow-up\" bell alert on the lead or on the customer's open deals.",
+      "What was sent with Send a message is here by itself, with where it went. It can't be changed: it stays as it was sent.",
       "When CRM Settings shows sales people only their own, you see the interactions you logged, those on a lead you can see, and every one about a customer.",
     ],
     related: [
@@ -508,6 +509,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       { route: "/contactPerson", label: "Key Contacts" },
       { route: "/crm-settings", label: "CRM Settings", why: "The website form's tick boxes." },
       { route: "/notification-settings", label: "Notification Settings", why: "The channels, and what was sent." },
+      { route: "/privacy-requests", label: "Privacy requests", why: "When someone asks for their data, or to be erased." },
     ],
   },
   {
@@ -723,6 +725,83 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "message-templates",
+    route: "/templates",
+    module: "CRM",
+    title: "Message templates",
+    summary: "Emails and WhatsApp messages your people write often, in English and Arabic, filled in for each person. Used with Send a message on leads, contacts, deals and customers.",
+    who: [
+      { role: "CRM admin, Tenant Admin", can: "Add, change and delete templates, and read those in WhatsApp Manager." },
+      { role: "Who may add interactions in the CRM", can: "Send messages, with or without a template." },
+    ],
+    tasks: [
+      { title: "Start with ready-made ones", steps: ["Click Add ready-made templates: emails and WhatsApp texts in English and Arabic.", "Open one to change it. Those you don't need can be deleted."], who: "CRM admin, Tenant Admin" },
+      {
+        title: "Add a template",
+        steps: [
+          "Click Add template and choose: Email, WhatsApp from your company's number, or WhatsApp from your own phone.",
+          "Give it a name, and say where it is used and what kind of message it is.",
+          "Write it in English, in Arabic or in both. Click a field under Put in to have it filled in for each person.",
+          "Look at it under As someone could get it, and click Save.",
+        ],
+        who: "CRM admin, Tenant Admin",
+      },
+      {
+        title: "Use the templates Meta approved",
+        steps: [
+          "Enter your WhatsApp Business Account ID on the WhatsApp channel, under Notification Settings. The access token needs the right whatsapp_business_management.",
+          "Here, click Read now. They are then read every night.",
+          "Click Add template, choose WhatsApp from your company's number, and the template.",
+          "Say for each of its languages what goes into {{1}}, {{2}} and so on.",
+        ],
+        who: "Tenant Admin",
+      },
+      {
+        title: "Answer a WhatsApp message",
+        steps: [
+          "Open the lead, contact or customer from the bell's alert. Under WhatsApp is the conversation with their numbers.",
+          "Write your answer and click Send. It goes from your company's number and is added to the conversation.",
+          "More than 24 hours after they last wrote, WhatsApp only lets a template through: use Send a message.",
+        ],
+        who: "Who may add interactions in the CRM",
+      },
+      {
+        title: "Send a message",
+        steps: [
+          "Open a lead, contact, deal or customer and click Send a message.",
+          "Choose whom it goes to, and a template. Choose its language if there are several.",
+          "Change what you like. What is still written ${…} isn't known: write it yourself or take it out.",
+          "Click Send email, Send by WhatsApp, or Open in WhatsApp.",
+        ],
+        who: "Who may add interactions in the CRM",
+      },
+    ],
+    fields: [
+      { name: "Email", meaning: "Comes from your company's address in the sender's name; the answer comes to the sender's own email." },
+      { name: "WhatsApp, from your company's number", meaning: "Sent by MyTrade with a template that Meta approved." },
+      { name: "WhatsApp, from your own phone", meaning: "Opens WhatsApp with the text; you press send there. Needs no set-up." },
+      { name: "About their business with us", meaning: "Goes to everyone who didn't ask for nothing at all." },
+      { name: "News and offers", meaning: "Goes only to people who agreed to them on that channel. An email has a link to unsubscribe." },
+      { name: "A field like ${firstName|Customer}", meaning: "A field, and what to say when it isn't known. ${company|} says nothing then." },
+    ],
+    rules: [
+      "Messages go only to addresses on the record. Before each one MyTrade asks what the person agreed to.",
+      "What was sent is an interaction on the record and can't be changed afterwards. It counts as a follow-up.",
+      "A template Meta put under Marketing is news and offers, whatever you choose. Meta may move, pause or reject one at any time; it is red here then and can't be chosen.",
+      "Templates with a picture, a video or a document at the top, a button with a value of its own, or one-time codes can't be sent from here.",
+      "A field that is only known on some records (Deal, Deal amount) needs words to say instead, or a template that is used only there.",
+      "With WhatsApp from your own phone MyTrade doesn't know whether you pressed send; the interaction says what was opened.",
+      "Whoever may not add interactions can't send messages either.",
+      "WhatsApp messages to your number come in through the address under Consent & Opt-outs → STOP replies. One from a contact, a customer or a lead is kept there as one conversation a day; a number nobody knows becomes a new lead (CRM Settings → WhatsApp messages).",
+      "The lead's owner is told under the bell, else the CRM admins, until somebody answers. Pictures and documents can be opened as long as WhatsApp keeps them.",
+    ],
+    related: [
+      { route: "/consents", label: "Consent & Opt-outs", why: "Who agreed to news and offers." },
+      { route: "/communication-history", label: "Interactions", why: "What was sent." },
+      { route: "/notification-settings", label: "Notification Settings", why: "The email and WhatsApp channels, and the wording of reminders." },
+    ],
+  },
+  {
     id: "crm-settings",
     route: "/crm-settings",
     module: "CRM",
@@ -777,6 +856,16 @@ export const CRM_TOPICS: HelpTopic[] = [
         who: "CRM admin",
       },
       {
+        title: "Take enquiries from your company's mailbox",
+        steps: [
+          "Under Email messages, click Add a mailbox and enter its address (sales@…), its incoming mail server (IMAP), the user name and the password. Gmail, Outlook.com and Yahoo need an app password made in their security settings.",
+          "Choose whether someone nobody knows becomes a new lead, and whose. Click Save: MyTrade tries the mailbox first and says why if it can't read it.",
+          "From then on mail to it is read every minute. A mail from a contact, customer or lead goes with them as an interaction (one per email conversation); someone nobody knows becomes a New lead with source Email. Its owner, or else the CRM admins, gets a bell alert.",
+          "Check now tries it again; Switch off pauses it; the bin stops reading it.",
+        ],
+        who: "CRM admin",
+      },
+      {
         title: "Choose when owners are reminded to follow up",
         steps: [
           "Under Follow-up reminders, enter the days without a task or interaction (14 to start with).",
@@ -821,8 +910,16 @@ export const CRM_TOPICS: HelpTopic[] = [
         meaning:
           "Name (required), email or phone (one is required), company, job title, country, city, interest and message. A hidden field catches spam robots; one address can send 5 enquiries an hour and the form 200. Only CRM admins see this card.",
       },
+      {
+        name: "Email messages",
+        meaning:
+          "Up to 5 company mailboxes MyTrade reads over IMAP with SSL or STARTTLS. Only mail that arrives after a mailbox is added is read; nothing in it is marked read, moved or deleted. The password is kept encrypted and never shown again.",
+      },
     ],
     rules: [
+      "Out-of-office answers, bounces, newsletters and mailing lists, and mail from your own colleagues (the mailbox's own domain) are kept but make no lead or interaction.",
+      "A mail that came to two of your mailboxes counts once. A mailbox that can't be read is tried every quarter of an hour, and the CRM admins and company administrators are told once.",
+      "Microsoft 365 work mailboxes can't be read with a password yet: forward their mail to a mailbox that can.",
       "CRM admins and Tenant Admins always see everything.",
       "Unassigned leads and deals stay visible to everyone, so anyone can take one by making themselves its owner.",
       "Tasks and interactions about a customer only stay visible to everyone: customers are shared by the whole company.",

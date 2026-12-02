@@ -1,7 +1,9 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { hasPermission } from "../access/access";
 import { AuthContext } from "../context/AuthContext";
 import { ToasterService } from "../Services/ToasterService";
 import { t } from "../i18n/i18n";
@@ -199,10 +201,13 @@ export const copyOwnPage = async (of: ConsentAddress) => {
 };
 
 /** Consent on a person's page: what they agreed to on each channel, how it is known, and changing it. */
-export default function ContactConsent({ name, emails = [], phones = [], variant = "drawer" }: {
+export default function ContactConsent({ name, emails = [], phones = [], variant = "drawer", record }: {
   name?: string | null; emails?: (string | null | undefined)[]; phones?: (string | null | undefined)[]; variant?: "drawer" | "card";
+  /** The lead or contact it is, for a privacy request about them. */
+  record?: { place: "leads" | "contacts"; id: number | string };
 }) {
   const { access } = useContext(AuthContext);
+  const navigate = useNavigate();
   const key = JSON.stringify(addressesOf(emails, phones));
   const wanted = useMemo(() => JSON.parse(key) as ConsentAddress[], [key]);
   const [states, setStates] = useState<ConsentState[] | null | "failed">(null);
@@ -225,6 +230,10 @@ export default function ContactConsent({ name, emails = [], phones = [], variant
     return load();
   }, [load]);
 
+  // Whom it is about goes along in the browser's history, never in the address
+  const ask = () => navigate("/privacy-requests", { state: { privacyDraft: {
+    type: "ACCESS", name: name ?? "", emails: emails.filter(Boolean), phones: phones.filter(Boolean), records: record ? { [record.place]: [String(record.id)] } : {},
+  } } });
   if (!allowed || wanted.length === 0) return null;
   const list = Array.isArray(states) ? states : [];
   const known = list.filter((s) => s.address);
@@ -257,6 +266,9 @@ export default function ContactConsent({ name, emails = [], phones = [], variant
           </li>
         ))}
       </ul>
+      {hasPermission(access, "USERS:ADMIN") && (
+        <button type="button" className="mt-2 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300" onClick={ask}>{t("They ask for their data, or to be erased…")}</button>
+      )}
       {editing && <ConsentDialog name={name} states={list} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
       {history && <ConsentHistory of={history} name={name} onClose={() => setHistory(null)} />}
     </section>

@@ -1,6 +1,7 @@
 // The P&L's trend (REP-7): the figures of its table, chart and exports, worked out from one profit and loss per column.
 import { dateLocale, formatAmount, formatDate } from "../../company/format";
 import { ColumnKind, Period, columnPart, columnStarts, latestColumns } from "../../company/periods";
+import { OneOffLine, categoryName, gathered, hasOneOff, oneOffProfit } from "./oneOff";
 import { t } from "../../i18n/i18n";
 
 export interface TrendLine {
@@ -23,6 +24,9 @@ export interface TrendColumn {
   netProfit: number;
   // Monthly costs spread by day that borrowed last month's amount
   estimatedAccountIds?: number[];
+  // FIN-8: what of each account's amount is marked one-off, and what that did to the net profit
+  oneOff?: OneOffLine[];
+  oneOffProfit?: number;
 }
 
 /** What the trend shows: its columns and, unless the latest ones, the dates chosen. */
@@ -79,7 +83,7 @@ export const columnDates = (column: { from: string; to: string }) =>
 
 /* ================= Rows ================= */
 
-export type RowKind = "heading" | "account" | "total" | "result" | "percent";
+export type RowKind = "heading" | "account" | "category" | "total" | "result" | "percent";
 
 export interface TrendRow {
   key: string;
@@ -114,8 +118,8 @@ const accountRows = (columns: TrendColumn[], section: Section): TrendRow[] => {
     });
 };
 
-/** The rows of the trend, in the order of the profit and loss. */
-export const trendRows = (columns: TrendColumn[], withAccounts: boolean): TrendRow[] => {
+/** The rows of the trend, in the order of the profit and loss; category: expenses gathered by it (FIN-8). */
+export const trendRows = (columns: TrendColumn[], withAccounts: boolean, category?: (accountId: number) => string): TrendRow[] => {
   const sum = (key: string, kind: RowKind, label: string, pick: (c: TrendColumn) => number): TrendRow => {
     const values = columns.map((c) => Number(pick(c)));
     return { key, kind, label: t(label), values, total: added(values) };
@@ -130,12 +134,23 @@ export const trendRows = (columns: TrendColumn[], withAccounts: boolean): TrendR
   const percent = (key: string, label: string, of: TrendRow): TrendRow => ({
     key, kind: "percent", label: t(label), values: of.values.map((v, i) => share(v ?? 0, revenue.values[i] ?? 0)), total: share(of.total ?? 0, revenue.total ?? 0),
   });
+  // Each category with its accounts, or alone while the accounts aren't shown
+  const categories = category
+    ? gathered(accountRows(columns, "expenses"), (r) => r.accountId as number, category).flatMap((g): TrendRow[] => {
+        const values = columns.map((_, i) => added(g.items.map((r) => r.values[i] ?? 0)));
+        return [{ key: `c-${g.category}`, kind: "category", label: categoryName(g.category), values, total: added(values) }, ...(withAccounts ? g.items : [])];
+      })
+    : null;
+  const oneOff = sum("oneOff", "total", "Of which one-off items", (c) => oneOffProfit(c));
+  const without = sum("netWithout", "result", "Net profit without one-off items", (c) => round3(Number(c.netProfit) - oneOffProfit(c)));
   return [
     ...section("revenue", "Revenue"), revenue,
     ...section("costOfSales", "Cost of sales"), cost,
     gross, percent("grossPercent", "Gross margin %", gross),
-    ...section("expenses", "Expenses"), expenses,
+    ...(categories ? [heading("h-expenses", "Expenses"), ...categories] : section("expenses", "Expenses")),
+    categories ? { ...expenses, label: t("Total expenses") } : expenses,
     net, percent("netPercent", "Net margin %", net),
+    ...(hasOneOff(...columns) ? [oneOff, without, percent("withoutPercent", "Net margin %", without)] : []),
   ];
 };
 

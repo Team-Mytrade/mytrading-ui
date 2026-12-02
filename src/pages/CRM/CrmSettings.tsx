@@ -8,9 +8,11 @@ import { DEAL_STAGE_LABELS as STAGE_LABELS, apiError, fieldErrorOf } from "./crm
 import { CRM_SETTINGS_API, CrmSettings as Settings, rememberCrmSettings, useCrmSettings } from "./crmOwnership";
 import { t } from "../../i18n/i18n";
 import CrmWebForm from "./CrmWebForm";
+import CrmWhatsApp from "./CrmWhatsApp";
+import CrmMailboxes from "./CrmMailboxes";
 
 // The lists a company starts with (the service's defaults)
-const STANDARD_SOURCES = ["Walk-in", "Phone", "Website", "Exhibition", "Referral", "WhatsApp", "Social media", "Marketplace", "Other"];
+const STANDARD_SOURCES = ["Walk-in", "Phone", "Website", "Exhibition", "Referral", "WhatsApp", "Email", "Social media", "Marketplace", "Other"];
 const STANDARD_REASONS = ["Price", "Lost to competitor", "No budget", "No response", "Product not available", "Delivery time", "Other"];
 const MAX_ITEMS = 30;
 const MAX_LENGTH = 50;
@@ -609,6 +611,8 @@ export default function CrmSettings() {
         </section>
 
         {settings.canChange && <CrmWebForm />}
+      {settings.canChange && <CrmWhatsApp />}
+      {settings.canChange && <CrmMailboxes />}
       </div>
     </>
   );

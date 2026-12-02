@@ -26,6 +26,8 @@ import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../componen
 import { CONTACT_ROLE_OPTIONS, apiError, emailProblem, phoneProblem, phoneExample, fieldErrorOf } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
 import ContactConsent, { NothingAtAll } from "../../consent/ContactConsent";
+import SendMessage from "../../messages/SendMessage";
+import WhatsAppChat from "../../messages/WhatsAppChat";
 import { addressesOf, useBlocked } from "../../consent/consentApi";
 
 import { t } from "../../i18n/i18n";
@@ -785,7 +787,13 @@ const handleEditContact = async (e: FormEvent) => {
                row.fullName || row.name || `Contact #${row.id}`
                  }
              rowDetailsSubtitle={t("Contact details")}
-              rowDetailsExtra={(c) => <ContactConsent name={c.fullName} emails={[c.email]} phones={[c.phone]} />}
+              rowDetailsExtra={(c) => (
+               <>
+                 <SendMessage record="CONTACT" id={c.id} />
+                 <WhatsAppChat record="CONTACT" id={c.id} />
+                 <ContactConsent name={c.fullName} emails={[c.email]} phones={[c.phone]} record={{ place: "contacts", id: c.id }} />
+               </>
+             )}
              hiddenDetailKeys={[
                "id",
                "tenantId",

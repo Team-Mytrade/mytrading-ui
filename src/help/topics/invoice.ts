@@ -302,6 +302,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       },
       { title: "Correct a bill", steps: ["Click Debit note on the bill for a price difference or short supply: Amount, Date and Reason. It reduces what is owed."] },
       { title: "Let AI read the bill", steps: ["Use Read a Vendor Bill to fill a bill in from its PDF or photo."] },
+      { title: "Mark a bill one-off", steps: ["Tick One-off item on the bill, or click the flag in the list (also for a bill in a closed month): a large repair or a settlement then shows apart on the profit and loss."] },
     ],
     statuses: [
       { name: "Open / Partial", meaning: "Not (fully) paid yet." },
@@ -313,6 +314,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "The due date can't be before the invoice date.",
       "A bill with payments against it can't be deleted: delete its vendor payments first.",
       "Each accepted goods receipt is billed once.",
+      "Only a bill for services or expenses can be one-off: a bill for goods, landed costs or from before go-live isn't in the profit and loss. Its debit notes are one-off with it.",
     ],
     related: [
       { route: "/purchase-service/goods-receipt-notes", label: "Goods Receipt Notes" },
@@ -687,6 +689,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "One entry a month is posted on its date (checked every hour), the last one taking the rounding. Post the rest now ends it early with what's left in one entry.",
         ],
       },
+      {
+        title: "Mark an entry one-off",
+        steps: [
+          "Tick One-off item on the entry, or click the flag in the list, or Mark as one-off on an entry you opened: also one posted from a document (an asset sold) or in a closed month, as no amount changes.",
+          "One-off items shows only those. Financial Statements shows the profit with and without them.",
+        ],
+      },
     ],
     rules: [
       "An entry needs at least one debit and one credit line, and its debits and credits must be equal.",
@@ -696,6 +705,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Once the company has branches, a manual entry belongs to one Branch (all its lines): the one chosen, else your default branch. Entries from documents take the document's branch; stock takes its warehouse's.",
       "Once an entry has reversed itself, it and its reversal stand together: it can't be edited or deleted, so post a new entry to correct it. Until then it can change, and the reversal copies it as it is on the day.",
       "A recurring journal catches up the periods it missed (up to 12 at a time) and moves on; its entries are ordinary manual entries in its branch. If one can't be posted (a closed period, an account switched off), the reason shows on the template and it is tried again every hour. Resuming a paused one skips the periods that passed.",
+      "One-off: only an entry with an income or expense line can be one-off. Its reversal is marked with it, so a reversed one-off item leaves nothing. An entry of a bill or an expense entry marks the document itself, and a corrected posting keeps the mark.",
       "A spread schedule's months add up to its amount exactly: each is the amount ÷ months, the last takes the rest. Once a month is posted only its name and description can change; resuming a paused schedule catches up the months passed, since the amount is owed. Deleting it keeps the entries posted; what's left stays in its account.",
     ],
     related: [
@@ -754,6 +764,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Click a column's name for its profit and loss, an account for its ledger. Excel carries every account; PDF and Print hold up to 13 columns, more are printed as one row per period.",
         ],
       },
+      {
+        title: "See expenses by category, and the profit without one-off items",
+        steps: [
+          "Tick Expenses by category: the expense accounts are gathered under Rent and premises, Salaries and staff and the rest, each with its total.",
+          "Where entries, bills or expenses are marked one-off, the profit and loss ends with Of which one-off items and Net profit without one-off items. Tick Without one-off items to leave them out of every figure, compared columns and the trend too.",
+        ],
+      },
     ],
     rules: [
       "Profit trend: each column is the profit and loss of its own dates, for the same cost centre, branch and spreading of monthly costs. A column marked so far runs to today, and its point on the chart is hollow; part means the chosen dates cut it. Weeks start on the company's first day of the week, quarters follow its financial year, fortnights are those of This fortnight. At most 62 columns.",
@@ -763,6 +780,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Compared with the budget, each month counts its share of days, and months no budget covers are named above the statement. The whole company compares with the company's budget, a cost centre with its own; there is none for one branch. It needs access to Budgets.",
       "Change % shows — where there was nothing, or a loss, to measure it by.",
       "Profit to date is income less expenses since the last year-end close, which moves them to retained earnings.",
+      "One-off items are taken out of the accounts they were posted to; spread by day, their share is spread too, and a month not over is estimated from last month without last month's one-off items. Budgets have none.",
       "Accounts without a statement type are listed separately: give them a type on Chart of Accounts.",
       "A branch's statements read its own entries: invoices, bills, receipts, payments, expenses and journals in that branch, and stock moved in its warehouses. An invoice from a dispatch takes the branch of the warehouse the goods left from, and a bill from a goods receipt the receiving warehouse's, so sales and their cost land in the same branch. Stock transferred to another branch's warehouse moves its value through Inter-branch balances (1590): what the receiving branch owes the sending one, which nets to zero for the company. Each entry stays in one branch, so a branch's balance sheet balances. Opening balances typed on accounts, payroll and depreciation are under No branch for now.",
       "Spread monthly costs by day: an account spread counts each month's amount × the period's days in that month ÷ the month's days, wherever in the month it was posted. Which accounts: Chart of Accounts → an expense account → On a short-period P&L (Automatic spreads salaries, employer contributions, gratuity and depreciation; Spread by day for rent and other monthly costs; As posted). A month not over with nothing posted yet uses last month's amount, tagged as an estimate. Other accounts count as posted, and a whole month comes out the same either way.",
@@ -929,6 +947,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         title: "Post an older item",
         steps: ["Items recorded before automatic postings show Not posted: click Post to the ledger, only if it isn't already in the books (for example through its bank statement line)."],
       },
+      { title: "Mark one one-off", steps: ["Tick One-off item on it, or click the flag in the list: a fine or a settlement then shows apart on the profit and loss."] },
     ],
     rules: [
       "Only expenses and income post. Record transfers and adjustments as a journal entry.",
@@ -973,9 +992,17 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "See its postings", steps: ["Click the account: its General Ledger opens."] },
+      {
+        title: "Put expense accounts in categories",
+        steps: [
+          "Click Expense categories: every expense account with its category. Automatic goes by what the account is used for (salaries, depreciation, bank charges…) and the words of its name, in English or Arabic.",
+          "Choose another where it's wrong and Save changes. An account's own form has Expense category too.",
+        ],
+      },
     ],
     rules: [
       "Inactive accounts are hidden from pickers.",
+      "Categories are used by Financial Statements (Expenses by category) and Expenses by Account (By category). Bills not from a goods receipt all post to Purchases and expenses, so they count under its category: give expenses their own accounts through journal entries or Expense / Revenue for a finer view.",
       "An account with postings, or used by expense / income items, can't be deleted: make it inactive instead.",
     ],
     related: [

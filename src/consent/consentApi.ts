@@ -95,6 +95,7 @@ const SOURCE_LABELS: Record<string, string> = {
   STOP_REPLY: "Reply to a message",
   WHATSAPP_SETTINGS: "In WhatsApp",
   WEBSITE_FORM: "Website form",
+  ERASURE: "Asked to be erased",
 };
 export const sourceLabel = (source: string | null | undefined) => (source ? t(SOURCE_LABELS[source] ?? source) : "");
 

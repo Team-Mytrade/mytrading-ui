@@ -178,6 +178,11 @@ function Replies() {
                 ? "Subscribe to messages, and to user_preferences for WhatsApp's own \"Stop marketing messages\"."
                 : "A sender name can't be answered, only a number can. Where replies don't come back, send people their own page instead.")}
             </p>
+            {s.channel === "WHATSAPP" && (
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400" data-inbox-note>
+                {t("Messages people write to your number come in at the same address and go to the CRM (CRM Settings → WhatsApp messages).")}
+              </p>
+            )}
           </div>
         ))}
       </div>
