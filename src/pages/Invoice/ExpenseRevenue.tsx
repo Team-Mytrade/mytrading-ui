@@ -27,6 +27,8 @@ import {
 import { DialogFooter, StatusBadge } from "./invoiceUi";
 import { defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
+import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
+import { markOneOff } from "./oneOff";
 import { useMyBranches } from "../../company/branchesApi";
 
 import { t } from "../../i18n/i18n";
@@ -48,6 +50,8 @@ interface Item {
   posted?: boolean;
   // The company branch (BR-1); null = no branch
   branchId?: number | null;
+  // FIN-8: a one-off item
+  oneOff?: boolean | null;
 }
 
 // Each entry posts to the ledger, so only expenses and income are recorded here (the rest go in as journal entries)
@@ -82,6 +86,7 @@ const emptyForm = () => ({
   bankAccountId: "",
   // "": a new entry goes to the person's default branch, an edited one keeps its own (BR-1)
   branchId: "",
+  oneOff: false,
 });
 
 const ExpenseRevenue: React.FC = () => {
@@ -151,6 +156,7 @@ const ExpenseRevenue: React.FC = () => {
       generalAccountId: item.generalAccount?.id ? String(item.generalAccount.id) : "",
       bankAccountId: item.bankAccountId != null ? String(item.bankAccountId) : "",
       branchId: item.branchId != null ? String(item.branchId) : "",
+      oneOff: Boolean(item.oneOff),
     });
     setFormOpen(true);
   };
@@ -187,6 +193,7 @@ const ExpenseRevenue: React.FC = () => {
       generalAccount: form.generalAccountId ? { id: Number(form.generalAccountId) } : null,
       bankAccountId: form.bankAccountId ? Number(form.bankAccountId) : null,
       branchId: form.branchId ? Number(form.branchId) : null,
+      oneOff: form.oneOff,
     };
     setBusy(true);
     try {
@@ -203,6 +210,16 @@ const ExpenseRevenue: React.FC = () => {
       ToasterService.error(apiError(err, "Could not save the item"));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const toggleOneOff = async (item: Item) => {
+    try {
+      const { data } = (await markOneOff("expenses-revenue", item.id, !item.oneOff)) as { data: Item };
+      ToasterService.success(t(data.oneOff ? "{number} is marked one-off" : "{number} is no longer one-off", { number: item.referenceNumber ?? "" }));
+      await fetchAll();
+    } catch (err) {
+      ToasterService.error(apiError(err, t("The mark could not be changed")));
     }
   };
 
@@ -244,7 +261,7 @@ const ExpenseRevenue: React.FC = () => {
       render: (row) => (
         <span className="text-sm text-slate-800">
           <span className="font-medium">{row.description || "—"}</span>
-          <span className="block text-xs text-slate-400">{row.referenceNumber ?? ""}</span>
+          <span className="block text-xs text-slate-400">{row.referenceNumber ?? ""} {row.oneOff && <OneOffBadge />}</span>
         </span>
       ),
     },
@@ -297,6 +314,7 @@ const ExpenseRevenue: React.FC = () => {
       className: "text-right",
       render: (row) => (
         <div className="flex justify-end gap-0.5">
+          {canUpdate && <OneOffButton marked={Boolean(row.oneOff)} onClick={() => void toggleOneOff(row)} />}
           {canUpdate && (
             <button type="button" onClick={() => openEdit(row)} className="rounded-lg p-1.5 text-slate-400 hover:bg-cyan-50 hover:text-cyan-600" title={t("Edit")}>
               <PencilSquareIcon className="h-4 w-4" />
@@ -403,6 +421,9 @@ const ExpenseRevenue: React.FC = () => {
                     ...branches.filter((b) => b.active || String(b.id) === form.branchId).map((b) => ({ id: String(b.id), name: `${b.code} · ${b.name}` }))]}
                   onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value }))} />
               )}
+              <div className="sm:col-span-2">
+                <OneOffField checked={form.oneOff} onChange={(oneOff) => setForm((current) => ({ ...current, oneOff }))} />
+              </div>
             </div>
             <DialogFooter onCancel={() => setFormOpen(false)} submitLabel={t(editing ? "Save changes" : "Record")} busy={busy} />
           </form>

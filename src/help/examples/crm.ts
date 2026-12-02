@@ -81,6 +81,16 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "One lead is left, with both its notes, 3 tasks and the deal.",
   },
+  "privacy-requests": {
+    story: "Anna Haddad, who once enquired about racks, asks Gulf Electronics to be erased.",
+    data: [
+      { label: "Found", value: "1 lead with 3 tasks, 2 notes and a copy of her ID; 1 contact; 4 invoices of her company" },
+      { label: "Unticked", value: "A lead Another Anna with the same landline" },
+      { label: "Goes or is emptied", value: "Her lead, contact, notes and ID; the words of the tasks" },
+      { label: "Stays", value: "The 4 invoices" },
+    ],
+    result: "The request says A. H. · a**a@creekside.example, Erased, with what each module did. Nobody can write to her any more.",
+  },
   "consents": {
     story: "Anna of Creek Side Computers said yes to offers at GITEX. In June she answers a WhatsApp reminder with STOP.",
     data: [
@@ -116,6 +126,15 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
       { label: "When nobody follows up", value: "8 working hours, 2 times" },
     ],
     result: "Three enquiries arrive: one about racking goes to Huda, the others to Asha and Omar. Omar is away, so after 8 working hours without a follow-up his goes to Asha.",
+  },
+  "message-templates": {
+    story: "Asha answers Anna Haddad's website enquiry about racks, in Arabic.",
+    data: [
+      { label: "Template", value: "Thank you for your enquiry (English, Arabic), for leads" },
+      { label: "To", value: "anna@creekside.example" },
+      { label: "Filled in", value: "Anna; racks; Asha Menon; Gulf Electronics" },
+    ],
+    result: "The email comes from Asha Menon (Gulf Electronics), right to left. Anna's answer goes to Asha, and the lead shows the email among its interactions.",
   },
   "crm-settings": {
     story: "The sales team has grown to five, and Ahmed wants each salesperson to work only their own leads and deals.",

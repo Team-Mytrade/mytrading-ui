@@ -56,6 +56,11 @@ interface CommunicationEntry {
   contact?: ContactPerson | null;
   customer?: Customer | null;
   lead?: Lead | null;
+  // Sent from here (8.5.3): where it went and from which template. It stays as it was sent
+  sentTo?: string | null;
+  templateName?: string | null;
+  // A WhatsApp conversation (8.5.4): the number it is with
+  chatWith?: string | null;
 }
 
 interface ContactPerson {
@@ -507,7 +512,7 @@ const Interactions: React.FC = () => {
           className="max-w-[120px] flex items-center justify-end gap-1"
           onClick={(e) => e.stopPropagation()}
         >
-          {canUpdate && (
+          {canUpdate && !entry.sentTo && !entry.chatWith && (
             <button
               type="button"
               onClick={() => handleEdit(entry)}
@@ -772,7 +777,7 @@ const Interactions: React.FC = () => {
                       selectedEntry.type
                     )}`}
                   >
-                    {getTypeIcon(selectedEntry.type)} {selectedEntry.type}
+                    {getTypeIcon(selectedEntry.type)} {typeLabel(selectedEntry.type)}
                   </span>
                   <span className="text-xs text-gray-500 flex items-center gap-1">
                     <ClockIcon className="h-3 w-3" />{" "}
@@ -789,6 +794,18 @@ const Interactions: React.FC = () => {
                   </p>
                 </div>
                 <div className="mt-4 space-y-2 text-xs text-gray-500">
+                  {selectedEntry.chatWith && (
+                    <div className="flex items-center gap-2" data-chat-with>
+                      {selectedEntry.type === "EMAIL" ? <EnvelopeIcon className="h-3.5 w-3.5" /> : <PhoneIcon className="h-3.5 w-3.5" />}
+                      <span>{t(selectedEntry.type === "EMAIL" ? "Email with" : "WhatsApp with")}: <bdi dir="ltr">{selectedEntry.chatWith}</bdi></span>
+                    </div>
+                  )}
+                  {selectedEntry.sentTo && (
+                    <div className="flex items-center gap-2" data-sent-to>
+                      <EnvelopeIcon className="h-3.5 w-3.5" />
+                      <span>{t("Sent to")}: <bdi dir="ltr">{selectedEntry.sentTo}</bdi>{selectedEntry.templateName ? ` · ${selectedEntry.templateName}` : ""}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-2">
                     <UserIcon className="h-3.5 w-3.5" />
                     <span>{t("Contact:")} {getContactName(selectedEntry)}</span>

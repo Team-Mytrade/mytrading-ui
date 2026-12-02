@@ -112,6 +112,7 @@ export const COMMUNICATION_TYPE_OPTIONS = optionsOf({
   CALL: "Call",
   MEETING: "Meeting",
   VIDEO_CALL: "Video call",
+  WHATSAPP: "WhatsApp",
   CHAT: "Chat",
   SMS: "SMS",
   OTHER: "Other",

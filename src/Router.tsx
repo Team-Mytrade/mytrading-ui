@@ -114,7 +114,6 @@ const CampaignPage = lazy(() => import("./pages/Marketing/CampaignPage"));
 const CampaignReports = lazy(() => import("./pages/Marketing/CampaignReports"));
 const EmailMarketingPage = lazy(() => import("./pages/Marketing/EmailMarketingPage"));
 const SegmentationManager = lazy(() => import("./pages/Marketing/SegmentationManager"));
-const TemplatesManager = lazy(() => import("./pages/Marketing/TemplatesManager"));
 const SMSCampaignPage = lazy(() => import("./pages/Marketing/SMSCampaignPage"));
 const KnowledgeBase = lazy(() => import("./pages/Support/KnowledgeBase"));
 const SLAManagement = lazy(() => import("./pages/Support/SLAManagement"));
@@ -188,6 +187,7 @@ const CompanySettingsPage = lazy(() => import("./pages/company/CompanySettingsPa
 const MyPreferences = lazy(() => import("./pages/profile/MyPreferences"));
 const NotificationSettingsPage = lazy(() => import("./pages/company/NotificationSettingsPage"));
 const AuditLogPage = lazy(() => import("./pages/company/AuditLogPage"));
+const PrivacyRequestsPage = lazy(() => import("./pages/company/PrivacyRequestsPage"));
 const DataImportPage = lazy(() => import("./pages/company/DataImportPage"));
 const GettingStartedPage = lazy(() => import("./pages/company/GettingStartedPage"));
 const GoLiveCheckPage = lazy(() => import("./pages/company/GoLiveCheckPage"));
@@ -285,6 +285,7 @@ const CrmByTeamReport = lazy(() => import("./pages/reports/center/CrmTeamReports
 const CrmByTerritoryReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTerritory })));
 const CrmDuplicatesPage = lazy(() => import("./pages/CRM/Duplicates"));
 const ConsentsPage = lazy(() => import("./pages/CRM/Consents"));
+const MessageTemplatesPage = lazy(() => import("./pages/CRM/MessageTemplates"));
 const CrmTeamsPage = lazy(() => import("./pages/CRM/Teams"));
 const CrmTerritoriesPage = lazy(() => import("./pages/CRM/Territories"));
 const CrmAssignmentPage = lazy(() => import("./pages/CRM/LeadAssignment"));
@@ -338,6 +339,7 @@ export default function AppRouter() {
           <Route path="/crm-settings" element={<CrmSettingsPage />} />
           <Route path="/crm-duplicates" element={<CrmDuplicatesPage />} />
           <Route path="/consents" element={<ConsentsPage />} />
+          <Route path="/templates" element={<MessageTemplatesPage />} />
           <Route path="/crm-teams" element={<CrmTeamsPage />} />
           <Route path="/crm-territories" element={<CrmTerritoriesPage />} />
           <Route path="/crm-assignment" element={<CrmAssignmentPage />} />
@@ -350,6 +352,7 @@ export default function AppRouter() {
           <Route path="/company-settings" element={<CompanySettingsPage />} />
           <Route path="/notification-settings" element={<NotificationSettingsPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
+          <Route path="/privacy-requests" element={<PrivacyRequestsPage />} />
           <Route path="/system-health" element={<SystemHealthPage />} />
           <Route path="/data-import" element={<DataImportPage />} />
           {/* Go-live is now the HR, payroll & attendance tab of Data Import */}
@@ -645,7 +648,6 @@ export default function AppRouter() {
           <Route path="/campaigns" element={<Unfinished path="/campaigns" page={<CampaignPage />} />} />
           <Route path="/emailMarketing" element={<Unfinished path="/emailMarketing" page={<EmailMarketingPage />} />} />
           <Route path="/sms" element={<Unfinished path="/sms" page={<SMSCampaignPage />} />} />
-          <Route path="/templates" element={<Unfinished path="/templates" page={<TemplatesManager />} />} />
           <Route path="/segmentation" element={<Unfinished path="/segmentation" page={<SegmentationManager />} />} />
           <Route path="/campaignReports" element={<Unfinished path="/campaignReports" page={<CampaignReports />} />} />
 

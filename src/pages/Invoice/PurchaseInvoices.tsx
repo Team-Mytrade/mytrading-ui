@@ -21,6 +21,8 @@ import { usePermissions } from "../../access/usePermissions";
 import { CostCentre, INVOICE_API, apiError, costCentreLabel, dateLabel, labelOf, money, todayInput } from "./invoiceShared";
 import { ActionButton, DialogFooter } from "./invoiceUi";
 import BillFromGrnDialog from "./BillFromGrnDialog";
+import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
+import { markOneOff } from "./oneOff";
 import { companyCurrency } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -46,7 +48,15 @@ interface PurchaseInvoice {
   grnId?: number | null;
   grnNumber?: string | null;
   poNumber?: string | null;
+  landedCostReference?: string | null;
+  consignmentReference?: string | null;
+  opening?: boolean | null;
+  // FIN-8: a one-off item
+  oneOff?: boolean | null;
 }
+
+// A bill for goods, landed costs or from before go-live isn't in the profit and loss, so it can't be one-off
+const hasExpense = (bill: Partial<PurchaseInvoice>) => !bill.grnId && !bill.landedCostReference && !bill.consignmentReference && !bill.opening;
 
 /**
  * Fields accepted when creating or updating a purchase invoice. The payment status follows
@@ -63,6 +73,7 @@ interface PurchaseInvoicePayload {
   referenceNumber?: string;
   notes?: string;
   costCentreId: number | null;
+  oneOff?: boolean;
   vendor: { id: number };
 }
 
@@ -215,6 +226,7 @@ const PurchaseInvoices: React.FC = () => {
       referenceNumber: form.referenceNumber?.trim() || undefined,
       notes: form.notes?.trim() || undefined,
       costCentreId: form.costCentreId ? Number(form.costCentreId) : null,
+      ...(hasExpense(form) ? { oneOff: Boolean(form.oneOff) } : {}),
       vendor: { id: Number(form.vendorId) },
     };
 
@@ -254,6 +266,16 @@ const PurchaseInvoices: React.FC = () => {
     setShowFormModal(false);
     setEditingId(null);
     setForm({});
+  };
+
+  const toggleOneOff = async (invoice: PurchaseInvoice) => {
+    try {
+      const { data } = (await markOneOff("purchase-invoices", invoice.id, !invoice.oneOff)) as { data: PurchaseInvoice };
+      ToasterService.success(t(data.oneOff ? "{number} is marked one-off" : "{number} is no longer one-off", { number: invoice.invoiceNumber ?? "" }));
+      await fetchPurchaseInvoices();
+    } catch (err) {
+      ToasterService.error(apiError(err, t("The mark could not be changed")));
+    }
   };
 
   const handleDelete = (invoice: PurchaseInvoice) => {
@@ -322,6 +344,7 @@ const PurchaseInvoices: React.FC = () => {
           </div>
           <span className="text-sm font-semibold text-slate-900 truncate leading-snug">
             {invoice.invoiceNumber || "N/A"}
+            {invoice.oneOff && <span className="ms-1.5"><OneOffBadge /></span>}
             {invoice.grnNumber && (
               <span className="block text-xs font-normal text-slate-400">{t("from")} {invoice.grnNumber}{invoice.poNumber ? ` · ${invoice.poNumber}` : ""}</span>
             )}
@@ -409,6 +432,7 @@ const PurchaseInvoices: React.FC = () => {
       className: "w-[12%] text-right",
       render: (invoice) => (
         <div className="flex items-center justify-end gap-0.5">
+          {canUpdate && (hasExpense(invoice) || invoice.oneOff) && <OneOffButton marked={Boolean(invoice.oneOff)} onClick={() => void toggleOneOff(invoice)} />}
           {canCreate && ["OPEN", "PARTIALLY_PAID", "OVERDUE"].includes(invoice.purchaseInvoiceStatus ?? "") && (
             <button
               type="button"
@@ -642,6 +666,7 @@ const PurchaseInvoices: React.FC = () => {
                     .map((c) => ({ id: String(c.id), name: costCentreLabel(c) }))}
                   onChange={(e) => setForm({ ...form, costCentreId: e.target.value })}
                 />,
+                ...(hasExpense(form) ? [<OneOffField key="oneOff" checked={Boolean(form.oneOff)} onChange={(oneOff) => setForm({ ...form, oneOff })} />] : []),
               ],
             },
           ]}

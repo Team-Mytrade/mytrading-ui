@@ -19,7 +19,7 @@ export interface ComingSoonPage {
   seeInstead?: { path: string; label: string }[];
 }
 
-const CAMPAIGNS = "E1 / E2 Templates and bulk campaigns";
+const CAMPAIGNS = "E2 Bulk campaigns";
 const TICKETS = "S1 Service tickets";
 const WORKFLOW = "W1 / W2 Workflow rules";
 
@@ -28,7 +28,6 @@ export const COMING_SOON_PAGES: ComingSoonPage[] = [
   { path: "/campaigns", name: "Campaigns", backlog: CAMPAIGNS },
   { path: "/emailMarketing", name: "Email marketing", backlog: CAMPAIGNS },
   { path: "/sms", name: "SMS campaigns", backlog: CAMPAIGNS, seeInstead: [{ path: "/notification-settings", label: "Notification Settings" }] },
-  { path: "/templates", name: "Message templates", backlog: CAMPAIGNS },
   { path: "/segmentation", name: "Segmentation manager", backlog: "X1 Dynamic segments", seeInstead: [{ path: "/customer-segment", label: "Segments" }] },
   { path: "/campaignReports", name: "Campaign reports", backlog: CAMPAIGNS, seeInstead: [{ path: "/crm-reports", label: "CRM Reports" }] },
 

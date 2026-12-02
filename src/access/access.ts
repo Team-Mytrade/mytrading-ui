@@ -368,6 +368,10 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/crm-assignment", "CRM:ADMIN"],
   // Everyone's consents and opt-outs (8.5.1): CRM admins, and company administrators also without the CRM
   ["/consents", "CRM:ADMIN|USERS:ADMIN"],
+  // Message templates (8.5.3): the same people
+  ["/templates", "CRM:ADMIN|USERS:ADMIN"],
+  // Privacy requests (8.5.2): company administrators
+  ["/privacy-requests", "USERS:ADMIN"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],

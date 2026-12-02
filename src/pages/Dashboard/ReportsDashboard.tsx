@@ -12,6 +12,8 @@ import {
   mostCommon, sourcesForModules, sum, useDashboardSources,
 } from "./dashboardKit";
 import { companyCurrency } from "../../company/format";
+import ProfitPanel from "./ProfitPanel";
+import { type ProfitOverview, loadProfit } from "./profitFigures";
 
 import { t } from "../../i18n/i18n";
 // One page across the modules: headline figures and a way into every detailed report.
@@ -31,9 +33,9 @@ const SOURCES = {
   stock: () => getList<StockLevel>("/v1/api/inventory/stock-levels"),
   products: () => getList<Product>("/v1/api/common/products"),
 };
-const LABELS: Record<keyof typeof SOURCES, string> = {
+const LABELS: Record<keyof typeof SOURCES | "profit", string> = {
   sales: "sales report", finance: "finance report", tax: "tax report", orders: "purchase orders",
-  stock: "stock levels", products: "products",
+  stock: "stock levels", products: "products", profit: "profit",
 };
 
 const SOURCE_MODULES: Record<keyof typeof SOURCES, string> = {
@@ -56,7 +58,12 @@ const byMonthKey = (values?: Record<string, number>) => {
 
 export default function ReportsDashboard() {
   const { access } = useContext(AuthContext);
-  const sources = useMemo(() => sourcesForModules(SOURCES, SOURCE_MODULES, (m) => hasModule(access, m)), [access]);
+  // Profit (REP-9) shows what goods cost: the Gross Margin report's readers only
+  const withProfit = canAccessPath(access, "/reports/gross-margin");
+  const sources = useMemo(() => {
+    const own: Record<string, () => Promise<unknown>> = sourcesForModules(SOURCES, SOURCE_MODULES, (m) => hasModule(access, m));
+    return (withProfit ? { ...own, profit: () => loadProfit(canAccessPath(access, "/financialStatements")) } : own) as Record<keyof typeof LABELS, () => Promise<unknown>>;
+  }, [access, withProfit]);
   const { loading, data, failed } = useDashboardSources(sources, LABELS);
 
   const sales = data.sales as SalesReport | undefined;
@@ -106,6 +113,7 @@ export default function ReportsDashboard() {
   return (
     <DashboardLayout
       failed={failed}
+      panelClass={withProfit ? "lg:grid-cols-[minmax(310px,1fr)_minmax(0,1fr)_minmax(0,1fr)]" : undefined}
       links={links.length > 0 ? <ModuleTiles tiles={links} loading={loading} /> : undefined}
       kpis={
         <>
@@ -120,6 +128,8 @@ export default function ReportsDashboard() {
         </>
       }
     >
+        {withProfit && <ProfitPanel overview={data.profit as ProfitOverview | undefined} loading={loading} />}
+
         <Panel title={t("Sales, Billing and Purchases")} subtitle={t("Per month (last 6 months)")} icon={TrendingUp} iconClass="text-emerald-500">
           {!hasTrend ? (
             <EmptyState loading={loading}>{t("No sales, invoices or purchases in the last 6 months.")}</EmptyState>

@@ -19,6 +19,7 @@ import type { CompareKind } from "../../company/periods";
 
 import ProfitTrend, { TrendPicker } from "./ProfitTrend";
 import { TrendChoice, trendDates } from "./trendFigures";
+import { OneOffLine, categoryLookup, categoryName, effectOf, gathered, hasOneOff, oneOffProfit, useExpenseCategories, withoutOneOff } from "./oneOff";
 import { t } from "../../i18n/i18n";
 interface StatementLine {
   accountId: number;
@@ -60,6 +61,9 @@ interface ProfitAndLoss {
   spreadByDay?: boolean;
   spreadAccountIds?: number[];
   estimatedAccountIds?: number[];
+  // FIN-8: what of each account's amount is marked one-off, and what that did to the net profit
+  oneOff?: OneOffLine[];
+  oneOffProfit?: number;
 }
 
 interface BalanceSheet {
@@ -100,6 +104,7 @@ const STATEMENTS: { id: Statement; label: string }[] = [
 const INPUT = "h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 focus:border-cyan-400 focus:outline-none dark:border-gray-700 dark:bg-[#1f1f1f] dark:text-gray-100";
 // Room for the arrow, which lies over the text otherwise
 const SELECT = `${INPUT} pe-7`;
+const CHECK = "flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 dark:border-gray-700 dark:bg-[#1f1f1f] dark:text-gray-200";
 const near = (value: number) => Math.abs(value) < 0.005;
 const label = (line: { accountCode: string; accountName: string }) => `${line.accountCode} · ${line.accountName}`;
 
@@ -125,9 +130,9 @@ const FinancialStatements: React.FC = () => {
   const [statement, setStatement] = useState<Statement>("PNL");
   const [period, setPeriod] = useState<Period>(() => periodFor("this-year"));
   const { preset, from, to } = period;
-  const [pnl, setPnl] = useState<ProfitAndLoss | null>(null);
+  const [loadedPnl, setPnl] = useState<ProfitAndLoss | null>(null);
   const [compare, setCompare] = useState<Compare>({ kind: "", from: "", to: "" });
-  const [compared, setCompared] = useState<Compared | null>(null);
+  const [loadedCompared, setCompared] = useState<Compared | null>(null);
   const [compareNote, setCompareNote] = useState("");
   // REP-7: the profit and loss column by column
   const [trend, setTrend] = useState<TrendChoice>(() => ({ by: "month", latest: true, period: periodFor("this-year") }));
@@ -142,6 +147,16 @@ const FinancialStatements: React.FC = () => {
   const [branch, setBranch] = useState("");
   // FIN-2 step 3: spread monthly costs (rent, salaries, depreciation) by day, for a week's or a fortnight's profit
   const [spread, setSpread] = useState(false);
+  // FIN-8: the statement without the items marked one-off, and expenses gathered by category
+  const [leaveOut, setLeaveOut] = useState(false);
+  const [byCategory, setByCategory] = useState(false);
+  const { list: categories } = useExpenseCategories(byCategory);
+  const category = useMemo(() => (byCategory && categories ? categoryLookup(categories) : undefined), [byCategory, categories]);
+  const pnl = useMemo(() => (loadedPnl && leaveOut ? withoutOneOff(loadedPnl) : loadedPnl), [loadedPnl, leaveOut]);
+  const compared = useMemo(
+    () => (loadedCompared && leaveOut ? { ...loadedCompared, pnl: withoutOneOff(loadedCompared.pnl) } : loadedCompared),
+    [loadedCompared, leaveOut]
+  );
 
   useEffect(() => {
     axios.get<CostCentre[]>(`${INVOICE_API}/cost-centres`).then((r) => setCentres(Array.isArray(r.data) ? r.data : [])).catch(() => setCentres([]));
@@ -242,8 +257,9 @@ const FinancialStatements: React.FC = () => {
     const branchMeta = branch ? [{ label: "Branch", value: branch === "0" ? "No branch" : branchLabel(branches, Number(branch)) }] : [];
     const spreadMeta = statement === "PNL" && pnl?.spreadByDay ? [{ label: "Monthly costs", value: "Spread by day" }] : [];
     const then = statement === "PNL" ? compared : null;
+    const oneOffMeta = statement === "PNL" && leaveOut && hasOneOff(loadedPnl, loadedCompared?.pnl) ? [{ label: "One-off items", value: "Left out" }] : [];
     const compareMeta = then ? [{ label: "Compared with", value: then.budget ? `${then.label}: ${then.budget.budgets.join(", ")}` : then.label }] : [];
-    const common = { title, reportLabel: "Financial statement", includeSerialNumber: false, metadata: [{ label: "Range", value: range }, ...branchMeta, ...spreadMeta, ...compareMeta] };
+    const common = { title, reportLabel: "Financial statement", includeSerialNumber: false, metadata: [{ label: "Range", value: range }, ...branchMeta, ...spreadMeta, ...oneOffMeta, ...compareMeta] };
     if (statement === "TB" && trial) {
       exportListingPdf<TrialBalanceLine>({
         ...common,
@@ -270,9 +286,17 @@ const FinancialStatements: React.FC = () => {
       const { difference, percent } = changeOf(now, before ?? 0);
       return { then: money(before ?? 0), difference: signed(difference, money), percent: percentText(percent) };
     };
-    const section = (heading: string, lines: StatementLine[], totalLabel: string, total: number, before?: StatementLine[], beforeTotal?: number) => {
+    const section = (heading: string, lines: StatementLine[], totalLabel: string, total: number, before?: StatementLine[], beforeTotal?: number, grouped?: boolean) => {
       rows.push({ item: heading.toUpperCase(), amount: "" });
-      bothLines(lines, before).forEach(({ line, now, then: was }) => rows.push({ item: `    ${label(line)}`, amount: money(now), ...beside(now, was) }));
+      const both = bothLines(lines, before);
+      const add = ({ line, now, then: was }: BothLine, indent: string) => rows.push({ item: `${indent}${label(line)}`, amount: money(now), ...beside(now, was) });
+      if (grouped && category) {
+        gathered(both, (b) => b.line.accountId, category).forEach((g) => {
+          const [now, was] = groupTotals(g.items);
+          rows.push({ item: `    ${categoryName(g.category)}`, amount: money(now), ...beside(now, was) });
+          g.items.forEach((b) => add(b, "        "));
+        });
+      } else both.forEach((b) => add(b, "    "));
       rows.push({ item: totalLabel, amount: money(total), ...beside(total, beforeTotal) });
     };
     if (statement === "PNL" && pnl) {
@@ -280,10 +304,15 @@ const FinancialStatements: React.FC = () => {
       section("Revenue", pnl.revenue, "Total revenue", pnl.totalRevenue, was?.revenue, was?.totalRevenue);
       section("Cost of sales", pnl.costOfSales, "Total cost of sales", pnl.totalCostOfSales, was?.costOfSales, was?.totalCostOfSales);
       rows.push({ item: "Gross profit", amount: money(pnl.grossProfit), ...beside(pnl.grossProfit, was?.grossProfit) });
-      section("Expenses", pnl.expenses, "Total expenses", pnl.totalExpenses, was?.expenses, was?.totalExpenses);
+      section("Expenses", pnl.expenses, "Total expenses", pnl.totalExpenses, was?.expenses, was?.totalExpenses, true);
       // Compared, a loss is shown as a minus: the two figures and their difference must add up
       rows.push(was ? { item: "Net profit", amount: money(pnl.netProfit), ...beside(pnl.netProfit, was.netProfit) }
         : { item: pnl.netProfit < 0 ? "Net loss" : "Net profit", amount: money(Math.abs(pnl.netProfit)) });
+      if (hasOneOff(pnl, was)) {
+        rows.push({ item: "Of which one-off items", amount: signed(oneOffProfit(pnl), money), ...beside(oneOffProfit(pnl), oneOffProfit(was)) });
+        const now = pnl.netProfit - oneOffProfit(pnl);
+        rows.push({ item: "Net profit without one-off items", amount: money(now), ...beside(now, was ? was.netProfit - oneOffProfit(was) : 0) });
+      }
     } else if (statement === "BS" && sheet) {
       section("Assets", sheet.assets, "Total assets", sheet.totalAssets);
       section("Liabilities", sheet.liabilities, "Total liabilities", sheet.totalLiabilities);
@@ -388,6 +417,18 @@ const FinancialStatements: React.FC = () => {
                 {t("Spread monthly costs by day")}
               </label>
             )}
+            {(statement === "PNL" || statement === "TREND") && (
+              <>
+                <label className={CHECK} title={t("Expenses gathered under what an owner calls them; General Accounts sets the category of each account")}>
+                  <input type="checkbox" checked={byCategory} onChange={(e) => setByCategory(e.target.checked)} />
+                  {t("Expenses by category")}
+                </label>
+                <label className={CHECK} title={t("Leaves out journal entries, bills and expenses marked one-off")}>
+                  <input type="checkbox" checked={leaveOut} onChange={(e) => setLeaveOut(e.target.checked)} />
+                  {t("Without one-off items")}
+                </label>
+              </>
+            )}
             {branches.length > 0 && (
               <select className={SELECT} value={branch} onChange={(e) => setBranch(e.target.value)} aria-label={t("Branch")}>
                 <option value="">{branchesLimited ? t("All your branches") : t("All branches")}</option>
@@ -406,7 +447,7 @@ const FinancialStatements: React.FC = () => {
         {loading && !hasData && statement !== "TREND" && <p className="text-sm text-slate-500">{t("Working it out…")}</p>}
 
         {statement === "TREND" && (
-          <ProfitTrend choice={trend} centre={centre} branch={branch} spread={spread} onOpenAccount={openLedger}
+          <ProfitTrend choice={trend} centre={centre} branch={branch} spread={spread} category={category} leaveOutOneOff={leaveOut} onOpenAccount={openLedger}
             details={[
               ...(centre ? [{ label: "Cost centre", value: centre === "0" ? t("No cost centre") : labelOfCentre(centres, centre) }] : []),
               ...(branch ? [{ label: "Branch", value: branch === "0" ? t("No branch") : branchLabel(branches, Number(branch)) }] : []),
@@ -429,6 +470,12 @@ const FinancialStatements: React.FC = () => {
             {compared?.budget && !spread && !wholeMonths(from, to) && (
               <p className="text-xs text-slate-500 dark:text-gray-400">
                 {t("The budget counts each month's share of days, while rent and salaries count on the day they were posted. Tick Spread monthly costs by day to compare like with like.")}
+              </p>
+            )}
+            {leaveOut && hasOneOff(loadedPnl, loadedCompared?.pnl) && (
+              <p className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-800 dark:border-violet-400/30 dark:bg-violet-400/10 dark:text-violet-200">
+                {t("One-off items are left out; with them the net profit is {amount}.", { amount: money(loadedPnl?.netProfit) })}{" "}
+                <Link to="/journalEntries?oneOff=1" className="font-semibold underline">{t("See them")}</Link>
               </p>
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -459,11 +506,12 @@ const FinancialStatements: React.FC = () => {
               <ResultRow label={t("Gross profit")} amount={money(pnl.grossProfit)}
                 beside={compared && <BesideCells now={pnl.grossProfit} then={compared.pnl.grossProfit} better="up" money={money} />} />
               <Section title={t("Expenses")} lines={pnl.expenses} totalLabel="Total expenses" total={pnl.totalExpenses} onOpen={openLedger} money={money}
-                before={compared?.pnl.expenses} beforeTotal={compared?.pnl.totalExpenses} better="down"
+                before={compared?.pnl.expenses} beforeTotal={compared?.pnl.totalExpenses} better="down" category={category}
                 tag={(id) => pnl.estimatedAccountIds?.includes(id) ? t("estimate: last month's") : pnl.spreadAccountIds?.includes(id) ? t("spread by day") : null} />
               {/* Compared, a loss is shown as a minus: the two figures and their difference must add up */}
               <ResultRow label={t(pnl.netProfit < 0 && !compared ? "Net loss" : "Net profit")} amount={money(compared ? pnl.netProfit : Math.abs(pnl.netProfit))} strong
                 beside={compared && <BesideCells now={pnl.netProfit} then={compared.pnl.netProfit} better="up" money={money} />} />
+              {hasOneOff(pnl, compared?.pnl) && <OneOffRows pnl={pnl} then={compared?.pnl} money={money} />}
             </StatementTable>
             {pnl.spreadByDay && (
               <p className="text-xs text-slate-500 dark:text-gray-400">
@@ -577,8 +625,19 @@ const FinancialStatements: React.FC = () => {
 
 type Better = "up" | "down" | null;
 
+interface BothLine {
+  line: StatementLine;
+  now: number;
+  then?: number;
+}
+
+const groupTotals = (items: BothLine[]): [number, number] => [
+  items.reduce((sum, b) => sum + Number(b.now), 0),
+  items.reduce((sum, b) => sum + Number(b.then ?? 0), 0),
+];
+
 /** A section's accounts now and in what it is compared with, in account order; an account of only one of them has 0 in the other. */
-const bothLines = (lines: StatementLine[], before?: StatementLine[]): { line: StatementLine; now: number; then?: number }[] => {
+const bothLines = (lines: StatementLine[], before?: StatementLine[]): BothLine[] => {
   if (!before) return lines.map((line) => ({ line, now: line.amount }));
   const was = new Map(before.map((line) => [line.accountId, line]));
   const here = new Set(lines.map((line) => line.accountId));
@@ -642,7 +701,21 @@ const Section: React.FC<{
   before?: StatementLine[];
   beforeTotal?: number;
   better?: Better;
-}> = ({ title, lines, totalLabel, total, onOpen, money, extra, tag, before, beforeTotal, better = null }) => (
+  // FIN-8: the accounts gathered by category, each with its total
+  category?: (accountId: number) => string;
+}> = ({ title, lines, totalLabel, total, onOpen, money, extra, tag, before, beforeTotal, better = null, category }) => {
+  const account = ({ line, now, then }: BothLine, indent: string) => (
+    <tr key={line.accountId} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-gray-800 dark:hover:bg-[#222]" onClick={() => onOpen(line.accountId)}>
+      <td className={`px-4 py-2 text-slate-700 dark:text-gray-200 ${indent}`}>
+        {label(line)}
+        {tag?.(line.accountId) && <span className="ml-2 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-gray-800 dark:text-gray-400">{tag(line.accountId)}</span>}
+      </td>
+      <td className="px-4 py-2 text-right text-slate-700 dark:text-gray-200">{money(now)}</td>
+      {then !== undefined && <BesideCells now={now} then={then} better={better} money={money} />}
+    </tr>
+  );
+  const both = bothLines(lines, before);
+  return (
   <>
     <tr>
       <td colSpan={before ? 5 : 2} className="bg-slate-50/60 px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-[#1c1c1c] dark:text-gray-400">
@@ -654,16 +727,19 @@ const Section: React.FC<{
         <td colSpan={before ? 5 : 2} className="px-4 py-2 pl-8 text-slate-400">{t("Nothing posted")}</td>
       </tr>
     )}
-    {bothLines(lines, before).map(({ line, now, then }) => (
-      <tr key={line.accountId} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-gray-800 dark:hover:bg-[#222]" onClick={() => onOpen(line.accountId)}>
-        <td className="px-4 py-2 pl-8 text-slate-700 dark:text-gray-200">
-          {label(line)}
-          {tag?.(line.accountId) && <span className="ml-2 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-gray-800 dark:text-gray-400">{tag(line.accountId)}</span>}
-        </td>
-        <td className="px-4 py-2 text-right text-slate-700 dark:text-gray-200">{money(now)}</td>
-        {then !== undefined && <BesideCells now={now} then={then} better={better} money={money} />}
-      </tr>
-    ))}
+    {category ? gathered(both, (b) => b.line.accountId, category).map((g) => {
+      const [now, then] = groupTotals(g.items);
+      return (
+        <React.Fragment key={g.category}>
+          <tr className="border-t border-slate-100 dark:border-gray-800">
+            <td className="px-4 py-2 ps-8 font-medium text-slate-800 dark:text-gray-100">{categoryName(g.category)}</td>
+            <td className="px-4 py-2 text-right font-medium text-slate-800 dark:text-gray-100">{money(now)}</td>
+            {before && <BesideCells now={now} then={then} better={better} money={money} />}
+          </tr>
+          {g.items.map((b) => account(b, "ps-12"))}
+        </React.Fragment>
+      );
+    }) : both.map((b) => account(b, "pl-8"))}
     {extra}
     <tr className="border-t border-slate-200 dark:border-gray-700">
       <td className="px-4 py-2 font-medium text-slate-800 dark:text-gray-100">{t(totalLabel)}</td>
@@ -671,7 +747,40 @@ const Section: React.FC<{
       {before && <BesideCells now={total} then={beforeTotal ?? 0} better={better} money={money} />}
     </tr>
   </>
-);
+  );
+};
+
+/** FIN-8: what the items marked one-off did to the profit, account by account, and the profit without them. */
+const OneOffRows: React.FC<{ pnl: ProfitAndLoss; then?: ProfitAndLoss; money: (value?: number) => string }> = ({ pnl, then, money }) => {
+  const lines = (of?: ProfitAndLoss) => new Map((of?.oneOff ?? []).map((l) => [`${l.section}-${l.accountId}`, l]));
+  const now = lines(pnl), was = lines(then);
+  const keys = [...new Set([...now.keys(), ...was.keys()])];
+  const amountOf = (line?: OneOffLine) => (line ? effectOf(line) : 0);
+  const net = pnl.netProfit - oneOffProfit(pnl);
+  return (
+    <>
+      <tr className="border-t border-slate-200 dark:border-gray-700">
+        <td className="px-4 py-2 font-medium text-violet-700 dark:text-violet-300">
+          <Link to="/journalEntries?oneOff=1" className="hover:underline">{t("Of which one-off items")}</Link>
+        </td>
+        <td className="px-4 py-2 text-right font-medium text-slate-800 dark:text-gray-100"><bdi dir="ltr">{signed(oneOffProfit(pnl), money)}</bdi></td>
+        {then && <BesideCells now={oneOffProfit(pnl)} then={oneOffProfit(then)} better="up" money={money} />}
+      </tr>
+      {keys.map((key) => {
+        const line = (now.get(key) ?? was.get(key)) as OneOffLine;
+        return (
+          <tr key={key} className="border-t border-slate-100 text-slate-500 dark:border-gray-800 dark:text-gray-400">
+            <td className="px-4 py-1.5 ps-8">{label(line)}</td>
+            <td className="px-4 py-1.5 text-right"><bdi dir="ltr">{signed(amountOf(now.get(key)), money)}</bdi></td>
+            {then && <BesideCells now={amountOf(now.get(key))} then={amountOf(was.get(key))} better="up" money={money} />}
+          </tr>
+        );
+      })}
+      <ResultRow label={t("Net profit without one-off items")} amount={money(net)}
+        beside={then && <BesideCells now={net} then={then.netProfit - oneOffProfit(then)} better="up" money={money} />} />
+    </>
+  );
+};
 
 const ResultRow: React.FC<{ label: string; amount: string; strong?: boolean; beside?: React.ReactNode }> = ({ label: text, amount, strong, beside }) => (
   <tr className={`border-t-2 border-slate-200 dark:border-gray-700 ${strong ? "text-base font-semibold" : "font-semibold"}`}>

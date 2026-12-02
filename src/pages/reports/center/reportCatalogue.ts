@@ -89,7 +89,7 @@ export const REPORTS: ReportEntry[] = [
   {
     path: "/reports/gross-margin",
     title: "Gross Margin",
-    description: "Net sales less what the goods cost, by product, customer, category, sales person or month.",
+    description: "Net sales less what the goods cost, by product, customer, category, sales person, branch, day, week or month.",
     module: "sales",
     center: true,
     byBranch: true,

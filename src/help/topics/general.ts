@@ -27,11 +27,23 @@ export const HOME_TOPICS: HelpTopic[] = [
       },
       { title: "Open a dashboard", steps: ["Pick a module (Reports, Common, CRM, Sales, Purchase, Inventory, Delivery, Invoice, HRMS or Attendance) to load its dashboard."] },
       {
+        title: "See what you earned today, this week and this month",
+        steps: [
+          "Open the Reports dashboard. Profit shows the sales before tax, the gross profit (less what the goods cost) and the margin of today, this week and this month so far. Below each figure is the same point before: the same day last week, the same days last week, the same days last month.",
+          "Net profit this month comes from the books, with rent, salaries and other monthly costs spread by day. Costs not posted yet are counted as last month and named below.",
+          "Click a row for the Gross Margin report of those days, or Net profit this month for the Financial Statements.",
+        ],
+      },
+      {
         title: "Finish setting up (administrators)",
         steps: ["Until the company is set up, a Getting started banner shows the next step: click Continue setup, or Hide from the Command Center."],
       },
     ],
-    rules: ["Each queue shows only what your rights let you act on."],
+    rules: [
+      "Each queue shows only what your rights let you act on.",
+      "Profit shows what goods cost, so only people who can open the Gross Margin report see it; the net profit only those who can also open Financial Statements. Someone limited to some branches sees those branches' figures.",
+      "Today is still running, so it isn't given a percentage against a whole day last week.",
+    ],
     related: [
       { route: "/ask", label: "Ask MyTrade" },
       { route: "/getting-started", label: "Getting started" },
@@ -411,15 +423,23 @@ export const REPORT_TOPICS: HelpTopic[] = [
     route: "/reports/gross-margin",
     module: "Reports",
     title: "Gross Margin",
-    summary: "Net sales less what the goods cost when they left stock, for a period, by product, customer, category, sales person or month, with the margin in money and as a percentage.",
+    summary: "Net sales less what the goods cost when they left stock, for a period, by product, customer, category, sales person, branch, day, week or month, with the margin in money and as a percentage.",
     who: [{ role: "Anyone with Invoice access", can: "Read the report (it shows what goods cost, so Sales access alone doesn't open it). Excel, PDF and Print need the Invoice export right." }],
     tasks: [
       {
         title: "Read the margin",
         steps: [
           "Choose the Period and, if you need to, a Customer or Sales person.",
-          "Pick By product, By customer, By category, By sales person or By month. The cards show Net sales, Cost of goods, Gross margin (with Gross margin %) and the sales Without a cost.",
+          "Pick By product, By customer, By category, By sales person, By branch, By day, By week or By month. The cards show Net sales, Cost of goods, Gross margin (with Gross margin %) and the sales Without a cost.",
           "Click a row to look closer: a product shows who bought it, a category its products, a customer what they bought, a sales person their customers. Remove a filter with its ×.",
+        ],
+      },
+      {
+        title: "Follow the gross profit day by day or week by week",
+        steps: [
+          "Choose the Period (this month, the last 30 days) and By day or By week. Weeks start on the company's first day of the week; days without sales show too, and a week that isn't over is marked.",
+          "Read the two charts: the gross margin as bars (paler where the week isn't whole), and the margin as a percentage. Click a day or a week to see what was sold in it.",
+          "In Split by, choose Branch or Sales person: each gets a column (the six with the most, the rest under Others), with its gross margin, gross margin % or net sales.",
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print; the grouping and the filters are printed in the header."] },
@@ -435,6 +455,8 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "Services cost nothing from stock, so their margin is their whole value.",
       "A credit note for returned goods gives back the cost in the same share as the value it credits; a price, discount or correction credit note lowers sales only.",
       "Landed costs added after goods were sold are in the ledger's cost of goods sold but not here.",
+      "Sales count on the invoice's day and credit notes on their own: a day with only a return is negative. Gross profit leaves rent, salaries and other costs out; Profit trend (Financial Statements) has them.",
+      "While the rows are split by branch or sales person, Compare with shows on the totals only.",
       "If stock costs can't be read, goods show as Without a cost, with a warning. A period can be at most three years.",
     ],
     related: [
@@ -1024,14 +1046,14 @@ export const REPORT_TOPICS: HelpTopic[] = [
     route: "/reports/expenses",
     module: "Reports",
     title: "Expenses by Account",
-    summary: "What every expense account took in a period, by account, cost centre or month, with each one's breakdown and share.",
+    summary: "What every expense account took in a period, by account, category, cost centre or month, with each one's breakdown and share.",
     who: financeReader,
     tasks: [
       {
         title: "Analyse expenses",
         steps: [
           "Choose the Period and, if you need to, a Cost centre (or No cost centre).",
-          "Pick By account, By cost centre or By month. Each row shows its breakdown: an account by cost centre, a cost centre or month by account.",
+          "Pick By account, By category, By cost centre or By month. Each row shows its breakdown: an account by cost centre, a category, cost centre or month by account.",
           "Click a row to look closer: an account shows its months, a cost centre its accounts.",
         ],
       },
@@ -1040,6 +1062,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
     fields: [
       { name: "Amount", meaning: "Debits less credits on expense accounts, in the company currency; refunds and corrections lower it." },
       { name: "Without a cost centre", meaning: "Expense lines not charged to a cost centre." },
+      { name: "One-off", meaning: "The part of the amount from entries, bills or expenses marked one-off; shown when there are some." },
     ],
     rules: ["Year-end closing entries are left out.", "Cost of goods sold is an expense account, so it is included."],
     related: [
@@ -1310,7 +1333,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
     route: "/reports/stock-aging",
     module: "Reports",
     title: "Stock Aging",
-    summary: "The stock on hand today by how long it has been in: 0–30, 31–60, 61–90, 91–180 and 181–365 days, over a year, or of unknown age, with its value and when each product last sold.",
+    summary: "The stock on hand today by how long it has been in: 0–30, 31–60, 61–90, 91–180 and 181–365 days, over a year, or of unknown age, with its value, when each product last sold, how much of it is slow or excess and what keeping it costs.",
     who: [{ role: "Anyone with Inventory access", can: "Read the report. Excel, PDF and Print need the Inventory export right." }],
     tasks: [
       {
@@ -1321,11 +1344,28 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Sort by an age band or by Last sold to find slow and old stock.",
         ],
       },
+      {
+        title: "See what keeping the stock costs",
+        steps: [
+          "Slow stock is what came in longer ago than the slow age; Excess stock is what is more than the days of sales it should cover. Both are valued, with their own columns per product.",
+          "With a holding cost rate set, the cards show the Holding cost a month of all the stock, and what slow and excess stock cost a year.",
+        ],
+      },
+      {
+        title: "Set the holding cost (inventory administrators)",
+        who: "Inventory administrator",
+        steps: [
+          "Click Holding cost: enter the rate as a percent of the stock's value a year (money tied up, space, insurance, losses: often 15 to 30 %), choose when stock is slow (30, 60, 90, 180 or 365 days) and the days of sales stock should cover. Save.",
+          "Leave the rate empty to stop costing stock.",
+        ],
+      },
       { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
     ],
     rules: [
       "Stock goes out oldest first, so what is on hand is matched to the newest receipts; stock no receipt explains (from before the movement history) is of unknown age.",
       "Only your own warehouses count, not vendors' consignment stock. Transfers between warehouses don't make stock younger. Values are at the average cost.",
+      "Excess is measured on the last 90 days' sales: a product that didn't sell in them is all excess. Stock of unknown age is never counted as slow. Slow and excess stock can overlap, so don't add them up.",
+      "The holding cost is an estimate for decisions, not posted to the books. Until 90 days of sales history exist, excess reads high.",
     ],
     related: [
       { route: "/inventory-report", label: "Inventory Report" },
@@ -1719,11 +1759,68 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Reminder stages (optional, up to four) replace the repeating overdue reminder: each goes once, from its number of days after the due date, in its tone (Friendly, Firm or Final notice, each with its own template). A missed stage jumps to the one reached. A promise to pay logged on a CRM conversation holds automatic reminders to that customer until the promised day and three days after; sending by hand still works.",
       "Monthly statements: on the chosen day (1 to 28) each month, from 9:00 company time, every customer who owes you gets a statement of account by email: their open invoices oldest due first, what is overdue and the total (per currency). Send statements now sends one to everyone who owes today. Customers without an email are skipped and listed under Recent runs.",
       "Late payment fees: once a month on the chosen day, each issued invoice overdue by more than the grace days is charged once: a percent a month of what is still owed, or a fixed amount (fees below the smallest fee are left out). One customer's fees in one currency become one fee invoice, due on receipt, without tax, posted to Other income (4900) and never charged a fee itself. They are drafts to check and issue unless Issue fee invoices automatically is ticked; delete a draft or cancel an issued one to waive it. Preview this month shows what would be charged.",
-      "Morning summary: once a day at the chosen hour (5:00 to 11:00, company time), company admins, finance managers and/or sales managers get yesterday's sales invoiced and money received, cash and bank, what customers owe overdue and the bills due within a week, in the company's currency. It is a System alert, so it goes on the alert channels that carry System alerts. Show today's shows it without sending; Send now sends it at once.",
+      "Morning summary: once a day at the chosen hour (5:00 to 11:00, company time), company admins, finance managers and/or sales managers get yesterday's sales invoiced and money received, cash and bank, what customers owe overdue and the bills due within a week, in the company's currency. It is a System alert, so it goes on the alert channels that carry System alerts. Show today's shows it without sending; Send now sends it at once. Profit in it adds the gross profit and margin of yesterday, the last seven days and the month so far against the same days before, and (Gross and net profit) the month's net profit, an estimate with monthly costs spread by day. Until you choose, sales managers are not told the net profit. A text message is cut at 480 letters, so the month's figures come last.",
       "The bell shows each alert to the people who can act on it, and it clears once that's done. Approvals: purchase requests and orders, vendor payments over the limit, leave and attendance requests, exit requests, payroll runs, and sales orders on credit hold (go to whoever can release them). Stock: low and out of stock, and batches with stock left 30 and 7 days before they expire and once expired. Invoices: overdue invoices, e-invoices rejected by ZATCA or the UAE network, and till sales whose invoice couldn't be made. Reminders: CRM calls, meetings and tasks 30 minutes before they're due and again once overdue (to the person assigned), leads and open deals with no follow-up for the days set in CRM Settings and deals past their expected close date (to the owner), post-dated cheques the day before their date, letters of credit before their expiry and latest shipment dates, employee documents before they expire, and compensatory off a week before it lapses (to the employee). Deliveries: returned or failed, and still not delivered after their delivery day. System: online store orders that need attention, store syncs that fail, and API keys 14 and 3 days before they expire.",
       "WhatsApp: an optional Arabic template goes to people who use MyTrade in Arabic (their own language on My preferences, else the company's). An optional document template (a Document header and two body variables: the customer's name and what is sent) lets invoices, quotations and statements go to customers as PDFs.",
     ],
     related: [{ route: "/invoices", label: "Invoices" }],
+  },
+  {
+    id: "privacy-requests",
+    route: "/privacy-requests",
+    module: "Settings",
+    title: "Privacy requests",
+    summary: "Someone outside your company asks what you hold about them, for a correction, or to be erased. Finds them in every module, and keeps what you did as proof.",
+    who: [{ role: "Tenant Admin", can: "Note requests, download, correct and erase a person's data, and close requests." }],
+    tasks: [
+      {
+        title: "Note a request",
+        steps: [
+          "Click New request, or They ask for their data, or to be erased… on their lead, contact or customer page.",
+          "Choose what they ask for, and enter their email addresses and phone numbers. Both are looked for, however they are written.",
+          "Enter the day it came and how. It should be answered within 30 days.",
+          "Click Save and look: everything found is shown, module by module.",
+        ],
+      },
+      {
+        title: "Make sure that it is them",
+        steps: ["Call back on a number you already have, or see a document.", "Click Edit and write down how. Nothing is given out, changed or erased before."],
+      },
+      { title: "Give them a copy of their data", steps: ["Click Download their data: a ZIP with one table (CSV) for each kind of record.", "Send it to them in a safe way, and click Close as answered."] },
+      {
+        title: "Correct it",
+        steps: ["Click Correct…", "Enter the new name, or the new address instead of the old one.", "Untick leads and contacts that are somebody else's, and click Correct."],
+      },
+      {
+        title: "Erase it",
+        steps: [
+          "Look through what was found, and untick leads and contacts that are somebody else's.",
+          "Open what says Stays with Give them another address first, and change it there.",
+          "Click Erase…, read what it warns of, type ERASE and click Erase for good. It can't be undone.",
+          "If a module could not be asked, the request says Partly erased: click Erase… again later.",
+        ],
+      },
+      { title: "Refuse it", steps: ["Click Refuse… and write down why, as you told them. For example when it isn't them."] },
+    ],
+    fields: [
+      { name: "Goes", meaning: "The record is deleted: contacts, notes and documents with their files, one-time codes, waiting messages, a customer's or vendor's further addresses." },
+      { name: "Is emptied", meaning: "The record stays for your figures without the person in it: leads, the words of tasks and interactions, the name in deals, the messages sent." },
+      { name: "Stays", meaning: "Invoices, orders, quotations, proofs of delivery, logins, and the main address of a customer or vendor. The reason is written beside it." },
+    ],
+    rules: [
+      "A phone number matches with its country's code, or without it if it has at least eight digits. Look through the leads and contacts: what matches could be somebody else.",
+      "An erased lead is called Erased person and set to Lost, so nobody follows it up. One that became a customer stays converted.",
+      "Nothing is sent to them any more. Only their bare address is kept in Consent & Opt-outs, so that a list pasted in later doesn't have them written to again.",
+      "Erased, the request itself forgets them: their initials and a masked address are left, with what was done, when and by whom.",
+      "Invoices and other documents stay as they were issued, as tax law asks. So do the names in the Audit Log, until its own time is over.",
+      "Your own employees are HR's: they are shown, and nothing of them is changed here.",
+      "Files stored with a lead aren't in the download; give them on request. Customers' names and points of sale aren't searched, only addresses.",
+      "You are reminded a week and a day before a request is due, and when it is overdue.",
+    ],
+    related: [
+      { route: "/consents", label: "Consent & Opt-outs" },
+      { route: "/audit-log", label: "Audit Log", why: "That a request was answered, without the person." },
+    ],
   },
   {
     id: "audit-log",

@@ -40,7 +40,7 @@ const DEFAULTS: CrmSettings = {
   ownRecordsOnly: false,
   canChange: false,
   seesAll: true,
-  leadSources: ["Walk-in", "Phone", "Website", "Exhibition", "Referral", "WhatsApp", "Social media", "Marketplace", "Other"],
+  leadSources: ["Walk-in", "Phone", "Website", "Exhibition", "Referral", "WhatsApp", "Email", "Social media", "Marketplace", "Other"],
   lostReasons: ["Price", "Lost to competitor", "No budget", "No response", "Product not available", "Delivery time", "Other"],
   idleDays: 14,
   stageProbabilities: { PROSPECTING: 10, QUALIFIED: 25, NEGOTIATION: 60, WON: 100, LOST: 0 },
