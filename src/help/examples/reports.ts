@@ -370,6 +370,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Both views are exported to Excel and the figures entered on the GST portal.",
   },
+  "gst-returns": {
+    story: "Pune Trading files for November 2026 and checks its input tax.",
+    data: [
+      { label: "GSTR-1, registered customers", value: "42 documents · ₹ 5,50,000 · CGST 36,000 · SGST 36,000 · IGST 27,000" },
+      { label: "GSTR-2B, matched", value: "31 bills · tax 64,800" },
+      { label: "GSTR-2B, only in your books", value: "Kochi Pipes K-7 · tax 9,000" },
+    ],
+    result: "The JSON is uploaded on the GST portal, and Kochi Pipes is asked to report K-7 before its tax is claimed.",
+  },
   "vat-return": {
     story: "Finance prepares the VAT return for Oct – Dec 2026.",
     data: [

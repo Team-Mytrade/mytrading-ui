@@ -913,6 +913,51 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     flows: ["month-end"],
   },
   {
+    id: "projects",
+    route: "/projects",
+    module: "Invoice",
+    title: "Projects",
+    summary: "Jobs with their own costs: cost codes with budgets, what was spent against them, and the warehouses on site.",
+    who: SETUP_WHO("Add and change projects"),
+    tasks: [
+      {
+        title: "Set up a project",
+        who: "Finance Manager",
+        steps: [
+          "Click New project: the Code, Name, Customer, Status, dates and Contract value.",
+          "Click Add cost code for each part you want to follow: its Code, Name, Category and Budget for the whole project.",
+          "Under Site stores tick the warehouses kept on the site. Save.",
+        ],
+      },
+      {
+        title: "Put costs on it",
+        steps: ["On a bill, journal, recurring journal, spread cost or fixed asset choose the cost code as the cost centre, such as VILLA12-01."],
+      },
+      {
+        title: "Follow budget against cost",
+        steps: [
+          "Click the project: Budget, Cost, Left and Used per cost code and category. Red is over budget, amber is 90% used or more.",
+          "Open a cost code's arrow for its accounts, or Ledger lines for the postings. Choose Up to for an earlier day.",
+          "Export to Excel or PDF.",
+        ],
+      },
+      { title: "Close it", who: "Finance Manager", steps: ["Click Edit, set the Status to Closed and save. Set it back to Active to open it again."] },
+    ],
+    rules: [
+      "Each cost code is a cost centre named project code - cost code. It is changed here, not on Cost Centres.",
+      "Codes can't be changed and projects and cost codes aren't deleted; make them inactive or closed.",
+      "Projects that are on hold or closed take no new costs. A recurring journal that still uses one stops with an error.",
+      "Cost and income are ledger lines in the company's currency. Draft bills, open purchase orders and stock on site don't count.",
+      "A warehouse is the site store of one project at most. Stock values need the Inventory View right.",
+      "People limited to branches see only their branches' ledger lines against the whole budget.",
+    ],
+    related: [
+      { route: "/costCentres", label: "Cost Centres" },
+      { route: "/budgets", label: "Budgets" },
+      { route: "/warehouse", label: "Warehouses" },
+    ],
+  },
+  {
     id: "budgets",
     route: "/budgets",
     module: "Invoice",
@@ -1077,6 +1122,66 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     related: [{ route: "/postingAccounts", label: "Posting Accounts", why: "Month-end revaluation" }],
   },
   {
+    id: "consolidation",
+    route: "/consolidation",
+    module: "Invoice",
+    title: "Consolidation",
+    summary: "For the parent of a group of companies: the profit & loss and balance sheet of all its companies as one, in the parent's currency.",
+    who: [
+      { role: "Finance Manager of the parent company, working in every branch", can: "Read the statements" },
+      { role: "Finance administrator of the parent company", can: "Choose accounts and make entries" },
+    ],
+    tasks: [
+      {
+        title: "Read the group's statements",
+        steps: [
+          "Choose Profit & loss or Balance sheet, and the period.",
+          "Each company has a column; Eliminations are your entries, and Group is everything together.",
+          "Look at the yellow notes first: an old exchange rate, an account on a line of its own, books that don't balance.",
+          "Click Excel or PDF to save it (needs the export right).",
+        ],
+      },
+      {
+        title: "Bring accounts together",
+        steps: [
+          "Open Accounts and tick Only those on a line of their own.",
+          "Under Goes to, choose the parent's account. Only accounts of the same type are offered. Work out takes your choice back.",
+        ],
+      },
+      {
+        title: "Take out what the companies owe and sold each other",
+        steps: [
+          "Open Between companies, Customers and vendors: choose the company each one is, or click Accept all suggestions. From then on it is taken out by itself.",
+          "Under Reconciliation, look at the Difference and the documents that don't meet: a bill not entered yet, another amount, another exchange rate. What both books agree on is taken out; the rest stays.",
+        ],
+      },
+      {
+        title: "Make an entry for the rest",
+        steps: [
+          "Open Entries and click New entry: the date, what it is for, and the accounts with debits and credits that are equal.",
+          "Don't repeat what Between companies already takes out.",
+          "The parent's investment: debit the company's capital and, for what it earned before it joined, Profit of earlier periods; credit the investment.",
+          "For profit still in stock at month end, fill in Reverse on, so it comes back the next month.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Of which other shareholders", meaning: "Their percentage of each company's own profit and net assets, before eliminations." },
+      { name: "Translation difference", meaning: "What exchange rates did to a company that keeps its books in another currency." },
+      { name: "Profit of earlier periods", meaning: "Everything earned before the period (or before a company joined); year-end closing entries are left out." },
+    ],
+    rules: [
+      "Only the parent's people see it; the other companies see that they are in a group, and nothing else.",
+      "Balances are translated at the rate of the last day; income, expenses and equity at the rate of each entry's day. Rates come from the parent's Exchange Rates.",
+      "A company's income and expenses count from the day it joined the group.",
+      "Entries are on these statements only and change no company's books.",
+    ],
+    related: [
+      { route: "/financialStatements", label: "Financial Statements" },
+      { route: "/exchangeRates", label: "Exchange Rates" },
+    ],
+  },
+  {
     id: "cost-centres",
     route: "/costCentres",
     module: "Invoice",
@@ -1140,6 +1245,100 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     related: [
       { route: "/invoices", label: "Invoices" },
       { route: "/purchaseInvoices", label: "Purchase Invoices" },
+    ],
+  },
+  {
+    id: "tds",
+    route: "/tds",
+    module: "Invoice",
+    title: "TDS on payments",
+    summary: "For companies in India: income tax kept back from vendor payments and advances. The bill is paid in full, the vendor is given the rest, and the tax is owed in TDS payable.",
+    who: [
+      { role: "Finance Manager", can: "Set the sections and the vendors (needs Admin in Invoice)." },
+      { role: "Finance Executive", can: "See the register; tax is deducted when a payment is recorded." },
+    ],
+    tasks: [
+      { title: "Check the rates", steps: ["Open Sections and rates. Check each section's rates and limits with your accountant and change them with Edit."] },
+      { title: "Set up a vendor", steps: ["Under Vendors click Add vendor. Choose the vendor and the section, enter the PAN (taken from the GSTIN when there is one) and a lower rate certificate, if any."] },
+      { title: "Pay a vendor", steps: ["On Vendor Payments enter the full amount. Tax deducted (TDS) and what the vendor is given show before you record it.", "To deduct nothing, tick Don't deduct tax and say why."] },
+      { title: "See what was deducted", steps: ["Under Register choose the dates. Totals are by section."] },
+      { title: "Deposit the tax", steps: ["Under Deposits click Record deposit and tick the deductions it pays. When it is late, the interest is suggested.", "Enter the BSR code and challan number, now or later with Edit. The entry clears TDS payable from the bank."] },
+      { title: "Prepare 26Q", steps: ["Under 26Q enter the company's TAN (needs Admin) and choose the year and quarter. Fix what is listed in amber.", "Export deductees and challans to Excel, enter them in the government's return utility, then Mark as filed."] },
+    ],
+    rules: [
+      "GST shown on the bill isn't taxed. Tax is rounded to the rupee.",
+      "Below the limits nothing is deducted. A payment that passes the year's limit is taxed with the year's earlier untaxed payments, or only on what is above it for purchase of goods.",
+      "The fourth letter of the PAN tells a person (P) or family (H) from others. Without a PAN the higher rate is used.",
+      "Tax is deducted on payment and on advances, not when the bill is entered; a vendor has one section.",
+      "The tax is due by the 7th of the next month (March: 30 April); 26Q by 31 July, 31 October, 31 January and 31 May. Reminders go to people with Admin in Invoice.",
+      "A payment whose tax is deposited can't be changed or deleted: take it off the deposit first. The tax then shows as unused on the deposit.",
+      "Not covered: payments in other currencies, payments under letters of credit, the file to upload (the government's utility makes it) and Form 16A (from TRACES).",
+    ],
+    related: [{ route: "/vendorPayments", label: "Vendor Payments" }, { route: "/postingAccounts", label: "Posting Accounts" }],
+  },
+  {
+    id: "eway-bills",
+    route: "/eway-bills",
+    module: "Invoice",
+    title: "E-way bills",
+    summary: "For GST companies in India: the e-way bills that goods travel with, made from an invoice, or from a delivery note when the invoice comes later. The list shows which are valid, which expire soon and which aren't finished.",
+    who: [
+      { role: "Finance Manager / Executive", can: "Make, change, extend and cancel e-way bills (needs Create)." },
+      { role: "Delivery Manager / Executive", can: "The same on a delivery note (needs Create in Delivery)." },
+    ],
+    tasks: [
+      {
+        title: "Make an e-way bill",
+        steps: [
+          "Open the issued invoice, or the delivery note, and click Make e-way bill.",
+          "Check where the goods go, enter the distance and the vehicle number. Without a vehicle, enter the transporter's GSTIN or ID; the bill is valid once the vehicle is added.",
+          "Click Make e-way bill. Its number is on the invoice's PDF and on the delivery challan.",
+        ],
+      },
+      { title: "Change the vehicle", steps: ["Click Change vehicle, enter the new one, the place and state the goods are at and the reason, then Save."] },
+      { title: "Extend", steps: ["From 8 hours before it expires to 8 hours after, click Extend. Enter where the goods are, the remaining distance and the reason."] },
+      { title: "Goods have arrived", steps: ["Click Goods arrived. A confirmed delivery is noticed by itself."] },
+      { title: "Cancel", steps: ["Within 24 hours, click Cancel bill and enter the reason."] },
+    ],
+    rules: [
+      "Goods over ₹50,000 (with tax) need an e-way bill; some states set another limit inside the state.",
+      "A bill is valid one day for every 200 km or part of it, to midnight, India's time.",
+      "A document has one e-way bill at a time. Cancel it before you cancel the invoice.",
+      "The bell tells you when a bill ends within 8 hours and its goods haven't arrived.",
+      "The document must be at most 180 days old. Connect the company on India e-invoicing first; while the provider is Mock, the numbers are not real.",
+    ],
+    related: [
+      { route: "/invoices", label: "Invoices" },
+      { route: "/india-einvoicing", label: "India e-invoicing" },
+    ],
+  },
+  {
+    id: "india-einvoicing",
+    route: "/india-einvoicing",
+    module: "Invoice",
+    title: "India e-invoicing",
+    summary: "For GST companies in India: invoices to registered businesses, exports and SEZ supplies, and their credit notes, are sent to the invoice registration portal when issued. The portal gives the IRN, the acknowledgement number and the signed QR code, which the invoice and its PDF show.",
+    who: SETUP_WHO("Connect the portal"),
+    tasks: [
+      { title: "Connect", who: "Finance Manager", steps: ["Enter the GSTIN, address and PIN code in Company Settings.", "Choose E-invoices from (the first invoice date) and click Connect."] },
+      {
+        title: "Finish an e-invoice with missing details",
+        steps: [
+          "Under Not finished, click Open invoice.",
+          "Fill in what is missing (the buyer's address or PIN code, an HSN / SAC code) and click Fill in and check again. It is sent once nothing is missing.",
+          "For an invoice issued before you connected, click Make e-invoice on it.",
+        ],
+      },
+    ],
+    rules: [
+      "The bell tells you when details are missing, the portal rejects an e-invoice or can't be reached for long, and when one still has no IRN 25 days after its date.",
+      "Sales to consumers get no e-invoice. Invoice numbers have at most 16 characters, as India requires.",
+      "Cancelling an invoice within 24 hours of its IRN cancels the IRN too. Later, or once it has a credit note, it can't be cancelled; issue a credit note. Its number can't be used again. Make the PDF again after the IRN arrives.",
+      "While the provider is Mock, nothing is sent to the government and the IRN is not real.",
+    ],
+    related: [
+      { route: "/invoices", label: "Invoices" },
+      { route: "/company-settings", label: "Company Settings" },
     ],
   },
 ];

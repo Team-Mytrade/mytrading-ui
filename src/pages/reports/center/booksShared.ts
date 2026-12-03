@@ -34,6 +34,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   TRADE_REBATE: "Trade scheme rebate",
   BANK_GUARANTEE: "Bank guarantee",
   CORPORATE_TAX: "Corporate Tax",
+  TDS: "TDS deposit",
 };
 
 export const sourceLabel = (module?: string | null) => (module ? t(SOURCE_LABELS[module] ?? module) : "—");

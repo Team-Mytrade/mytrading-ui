@@ -69,6 +69,7 @@ const ReorderSuggestionsPage = lazy(() => import("./pages/purchase-service/Reord
 const RfqPage = lazy(() => import("./pages/purchase-service/RfqPage"));
 const ApprovalLimits = lazy(() => import("./pages/purchase-service/ApprovalLimits"));
 const CostCentres = lazy(() => import("./pages/Invoice/CostCentres"));
+const Projects = lazy(() => import("./pages/Invoice/Projects"));
 const Budgets = lazy(() => import("./pages/Invoice/Budgets"));
 const FixedAssets = lazy(() => import("./pages/Invoice/FixedAssets"));
 const DeliveryOrderPage = lazy(() => import("./pages/Delivery/DeliveryOrderPage"));
@@ -185,6 +186,7 @@ const TenantsPage = lazy(() => import("./pages/Platform/TenantsPage"));
 const PlansPage = lazy(() => import("./pages/Platform/PlansPage"));
 const MonitoringPage = lazy(() => import("./pages/Platform/MonitoringPage"));
 const AdoptionPage = lazy(() => import("./pages/company/AdoptionPage"));
+const CompanyGroupsPage = lazy(() => import("./pages/Platform/CompanyGroupsPage"));
 const PlatformAdoptionPage = lazy(() => import("./pages/Platform/PlatformAdoptionPage"));
 const SystemHealthPage = lazy(() => import("./pages/company/SystemHealthPage"));
 const CompanySettingsPage = lazy(() => import("./pages/company/CompanySettingsPage"));
@@ -224,6 +226,7 @@ const TaxRecords = lazy(() => import("./pages/Invoice/TaxRecords"));
 const PaymentReceipts = lazy(() => import("./pages/Invoice/PaymentReceipts"));
 const GeneralLedger = lazy(() => import("./pages/Invoice/GeneralLedger"));
 const PostingAccounts = lazy(() => import("./pages/Invoice/PostingAccounts"));
+const Consolidation = lazy(() => import("./pages/Invoice/Consolidation"));
 const FinancialStatements = lazy(() => import("./pages/Invoice/FinancialStatements"));
 const BankAccounts = lazy(() => import("./pages/Invoice/BankAccounts"));
 const OnlinePayments = lazy(() => import("./pages/Invoice/OnlinePayments"));
@@ -245,6 +248,9 @@ const BankReconciliation = lazy(() => import("./pages/Invoice/BankReconciliation
 const ExchangeRates = lazy(() => import("./pages/Invoice/ExchangeRates"));
 const ZatcaSettings = lazy(() => import("./pages/Invoice/ZatcaSettings"));
 const UaeEInvoicing = lazy(() => import("./pages/Invoice/UaeEInvoicing"));
+const TdsPage = lazy(() => import("./pages/Invoice/TdsPage"));
+const EwayBills = lazy(() => import("./pages/Invoice/EwayBills"));
+const IndiaEInvoicing = lazy(() => import("./pages/Invoice/IndiaEInvoicing"));
 const ExpenseRevenue = lazy(() => import("./pages/Invoice/ExpenseRevenue"));
 const AccountsReceivable = lazy(() => import("./pages/Invoice/AccountsReceivable"));
 const VatReturn = lazy(() => import("./pages/reports/VatReturn"));
@@ -273,6 +279,7 @@ const CustomerLedgerReport = lazy(() => import("./pages/reports/center/PartyLedg
 const VendorLedgerReport = lazy(() => import("./pages/reports/center/PartyLedger").then((m) => ({ default: m.VendorLedger })));
 const HeadcountReport = lazy(() => import("./pages/reports/center/Headcount"));
 const PayrollRegisterReport = lazy(() => import("./pages/reports/center/PayrollRegister"));
+const GstReturnsReport = lazy(() => import("./pages/reports/center/GstReturns"));
 const GstSummaryReport = lazy(() => import("./pages/reports/center/GstSummary"));
 const TdsRegisterReport = lazy(() => import("./pages/reports/center/TdsRegister"));
 const LeaveBalancesReport = lazy(() => import("./pages/reports/center/LeaveBalances"));
@@ -361,7 +368,7 @@ export default function AppRouter() {
           <Route path="/platform/monitoring" element={<MonitoringPage />} />
           <Route path="/company-settings" element={<CompanySettingsPage />} />
           <Route path="/notification-settings" element={<NotificationSettingsPage />} />
-          <Route path="/platform/adoption" element={<PlatformAdoptionPage />} />
+          <Route path="/platform/adoption" element={<PlatformAdoptionPage />} /><Route path="/platform/groups" element={<CompanyGroupsPage />} />
           <Route path="/adoption" element={<AdoptionPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
           <Route path="/privacy-requests" element={<PrivacyRequestsPage />} />
@@ -468,7 +475,7 @@ export default function AppRouter() {
           <Route path="/paymentReceipts" element={<PaymentReceipts />} />
           <Route path="/generalLedger" element={<GeneralLedger />} />
           <Route path="/postingAccounts" element={<PostingAccounts />} />
-          <Route path="/financialStatements" element={<FinancialStatements />} />
+          <Route path="/financialStatements" element={<FinancialStatements />} /><Route path="/consolidation" element={<Consolidation />} />
           <Route path="/bankAccounts" element={<BankAccounts />} />
           <Route path="/onlinePayments" element={<OnlinePayments />} />
           <Route path="/cheques" element={<Cheques />} />
@@ -485,10 +492,14 @@ export default function AppRouter() {
           <Route path="/bankAccounts/:id/reconcile" element={<BankReconciliation />} />
           <Route path="/exchangeRates" element={<ExchangeRates />} />
           <Route path="/costCentres" element={<CostCentres />} />
+          <Route path="/projects" element={<Projects />} />
           <Route path="/budgets" element={<Budgets />} />
           <Route path="/fixedAssets" element={<FixedAssets />} />
               <Route path="/zatca" element={<ZatcaSettings />} />
           <Route path="/uae-einvoicing" element={<UaeEInvoicing />} />
+          <Route path="/tds" element={<TdsPage />} />
+          <Route path="/eway-bills" element={<EwayBills />} />
+          <Route path="/india-einvoicing" element={<IndiaEInvoicing />} />
           <Route path="/expenseRevenue" element={<ExpenseRevenue />} />
           <Route path="/accountsReceivable" element={<AccountsReceivable />} />
           <Route path="/taxReport" element={<Navigate to="/vatReturn" replace />} />
@@ -533,6 +544,7 @@ export default function AppRouter() {
           <Route path="/reports/vendor-ledger" element={<VendorLedgerReport />} />
           <Route path="/reports/headcount" element={<HeadcountReport />} />
           <Route path="/reports/payroll-register" element={<PayrollRegisterReport />} />
+          <Route path="/reports/gst-returns" element={<GstReturnsReport />} />
           <Route path="/reports/gst-summary" element={<GstSummaryReport />} />
           <Route path="/reports/tds-register" element={<TdsRegisterReport />} />
           <Route path="/reports/leave-balances" element={<LeaveBalancesReport />} />

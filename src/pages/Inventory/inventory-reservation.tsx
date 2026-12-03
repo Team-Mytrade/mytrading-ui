@@ -33,22 +33,8 @@ import { formatDate } from "../../company/format";
 import { t } from "../../i18n/i18n";
 /**
  * =====================================================================================
- * WHY "Unknown customer" APPEARS — checked against the confirmed schema:
- *
- *   GET/POST /inventory-reservations returns: { id, reservationNo,
- *   salesOrderId, warehouseId, status, reservationDate, items }. There is NO
- *   customerId field on the Reservation entity at all. Customer name can only
- *   be resolved indirectly: salesOrderId -> look up that Sales Order in the
- *   separately-fetched sales orders list -> read ITS customerId -> look up
- *   the Customer. If salesOrderId doesn't match anything in the fetched
- *   sales orders list (stale id, order in a different tenant, sales orders
- *   endpoint not returning everything, etc.), none of that resolves and the
- *   fallback "Unknown customer" is shown — which is why every "Unknown
- *   customer" row also shows the generic "Sales Order" placeholder instead of
- *   a real order number. This is a real functional gap (not a display bug):
- *   ask backend whether reservations should carry customerId directly, since
- *   right now customer attribution silently fails whenever the sales-order
- *   link can't be resolved.
+ * A reservation names its sales order by id (made on this screen) or by order number in referenceNumber (made when the
+ * order is confirmed); its customer comes from that order, its products' names from the catalogue.
  *
  * CORRECTIONS MADE:
  *   1. Added PDF export (ListingPdfExportButton) — missing entirely before,
@@ -92,7 +78,9 @@ type ReservationStatus =
 type InventoryReservation = {
   id?: number;
   reservationNo: string;
-  salesOrderId: number;
+  referenceType?: string;
+  referenceNumber?: string;
+  salesOrderId: number | null;
   warehouseId: number;
   status: ReservationStatus;
   reservationDate: string;
@@ -127,6 +115,7 @@ type Customer = {
 type SalesOrder = {
   id: number;
   customerId: number;
+  customerName?: string;
   orderNumber?: string;
 };
 
@@ -327,7 +316,7 @@ const InventoryReservationManager: React.FC = () => {
         return {
           ...reservation,
           productId: firstItem?.productId || 0,
-          productName: firstItem?.productName || `Product #${firstItem?.productId || "Unknown"}`,
+          productName: firstItem?.productName,
           productCategory: firstItem?.productCategory || "",
           reservedQty: reservation.items?.[0]?.reservedQty || 0,
         };
@@ -547,7 +536,25 @@ const InventoryReservationManager: React.FC = () => {
   // Render-time resolvers (no raw ids shown)
   // =====================================================================
   const getReservationOrder = (reservation: InventoryReservation) =>
-    salesOrders.find((o) => Number(o.id) === Number(reservation.salesOrderId));
+    reservation.salesOrderId
+      ? salesOrders.find((o) => Number(o.id) === Number(reservation.salesOrderId))
+      : reservation.referenceType === "SALES_ORDER" && reservation.referenceNumber
+        ? salesOrders.find((o) => o.orderNumber === reservation.referenceNumber)
+        : undefined;
+
+  // The order's number; else what it was reserved for (an order number, or a CRM deal)
+  const getReservationOrderLabel = (reservation: InventoryReservation) => {
+    const order = getReservationOrder(reservation);
+    if (order) return getSalesOrderDisplayById(order.id);
+    const reference = reservation.referenceNumber ?? "";
+    if (reservation.referenceType === "CRM_DEAL") return reference.split("/")[0] || "—";
+    return reference && !/^\d+$/.test(reference) ? reference : "—";
+  };
+
+  const productNameOf = (productId?: number, name?: string) => {
+    const product = products.find((p) => Number(p.id) === Number(productId));
+    return name || product?.productName || product?.name || "—";
+  };
 
   const getReservationCustomer = (reservation: InventoryReservation) => {
     if (reservation.customerId) {
@@ -565,8 +572,7 @@ const InventoryReservationManager: React.FC = () => {
   const getReservationCustomerName = (reservation: InventoryReservation) => {
     const customer = getReservationCustomer(reservation);
     if (customer) return getCustomerName(customer);
-    // No order-id fallback — that showed "#77". Just say unknown.
-    return "Unknown customer";
+    return getReservationOrder(reservation)?.customerName || "—";
   };
 
   const getReservationCustomerId = (reservation: InventoryReservation) =>
@@ -657,16 +663,16 @@ const InventoryReservationManager: React.FC = () => {
           </Field>
 
           <Field label={t("Sales Order")}>
-            {reservation.salesOrderId ? (
+            {getReservationOrder(reservation) ? (
               <button
                 type="button"
-                onClick={() => goToSalesOrder(reservation.salesOrderId)}
+                onClick={() => goToSalesOrder(getReservationOrder(reservation)?.id)}
                 className="text-left text-sm font-semibold text-cyan-700 hover:text-cyan-800 hover:underline dark:text-cyan-400 dark:hover:text-cyan-300"
               >
-                {getSalesOrderDisplayById(reservation.salesOrderId)}
+                {getReservationOrderLabel(reservation)}
               </button>
             ) : (
-              <span>—</span>
+              <span>{getReservationOrderLabel(reservation)}</span>
             )}
           </Field>
 
@@ -714,10 +720,10 @@ const InventoryReservationManager: React.FC = () => {
                 >
                   <button
                     type="button"
-                    onClick={() => goToProduct(item.productId, item.productName)}
+                    onClick={() => goToProduct(item.productId, productNameOf(item.productId, item.productName))}
                     className="text-left text-sm font-medium text-cyan-700 hover:text-cyan-800 hover:underline dark:text-cyan-400 dark:hover:text-cyan-300"
                   >
-                    {item.productName || `Product #${item.productId}`}
+                    {productNameOf(item.productId, item.productName)}
                   </button>
                   <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                     {t("Qty:")} {item.reservedQty}
@@ -777,19 +783,20 @@ const InventoryReservationManager: React.FC = () => {
       key: "productName",
       label: "Product",
       sortable: true,
+      sortValueGetter: (reservation) => productNameOf(reservation.productId, reservation.productName),
       render: (reservation) => (
         <button
           type="button"
           className="flex items-center gap-2 text-sm text-slate-700 transition-colors hover:text-cyan-600 hover:underline dark:text-slate-300 dark:hover:text-cyan-400"
           onClick={(e) => {
             e.stopPropagation();
-            goToProduct(reservation.productId, reservation.productName);
+            goToProduct(reservation.productId, productNameOf(reservation.productId, reservation.productName));
           }}
         >
           <CubeIcon className="h-4 w-4 text-slate-400 dark:text-slate-500" />
           <div className="text-left">
             <p className="text-sm text-slate-700 dark:text-slate-300">
-              {reservation.productName || "--"}
+              {productNameOf(reservation.productId, reservation.productName)}
             </p>
             {reservation.productCategory && reservation.productCategory !== "--" && (
               <p className="text-xs text-slate-400 dark:text-slate-500">
@@ -804,10 +811,10 @@ const InventoryReservationManager: React.FC = () => {
       key: "salesOrderId",
       label: "Sales Order",
       sortable: true,
-      sortValueGetter: (reservation) => getSalesOrderDisplayById(reservation.salesOrderId),
+      sortValueGetter: (reservation) => getReservationOrderLabel(reservation),
       render: (reservation) => {
-        const orderId = reservation.salesOrderId;
-        const label = getSalesOrderDisplayById(orderId);
+        const orderId = getReservationOrder(reservation)?.id;
+        const label = getReservationOrderLabel(reservation);
         return (
           <button
             type="button"
@@ -991,10 +998,10 @@ const InventoryReservationManager: React.FC = () => {
             columns={[
               { header: "Reservation No", accessor: (row) => row.reservationNo || "-" },
               { header: "Customer", accessor: (row) => getReservationCustomerName(row) },
-              { header: "Product", accessor: (row) => row.productName || "-" },
+              { header: "Product", accessor: (row) => productNameOf(row.productId, row.productName) },
               {
                 header: "Sales Order",
-                accessor: (row) => getSalesOrderDisplayById(row.salesOrderId),
+                accessor: (row) => getReservationOrderLabel(row),
               },
               {
                 header: "Warehouse",

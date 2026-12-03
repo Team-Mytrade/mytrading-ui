@@ -60,6 +60,8 @@ const USED_FOR: Record<string, string> = {
   OUTPUT_CGST: "CGST on sales, and owed under reverse charge.",
   OUTPUT_SGST: "SGST / UTGST on sales, and owed under reverse charge.",
   OUTPUT_IGST: "IGST on sales, and owed under reverse charge.",
+  TDS_INTEREST: "Interest and fees for tax deposited or reported late (India).",
+  TDS_PAYABLE: "Income tax kept back from vendor payments (India), until it is deposited.",
   GOODS_RECEIVED_NOT_BILLED: "Goods received into stock until their bill is recorded (cleared by bills and debit notes).",
   PURCHASES: "Bills that are not for received goods (services, expenses), and expenses recorded without an account.",
   OTHER_INCOME: "Income recorded on Expenses & Revenue without an account of its own.",

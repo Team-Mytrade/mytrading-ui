@@ -209,7 +209,8 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Approve a return", steps: ["Open the till's shift: returns over the limit show Awaiting a supervisor.", "Click Approve to pay it back and put the goods into stock, or Reject with a reason."], who: "Sales Manager" },
-      { title: "Exchange an item", steps: ["Make the return with Refund by Exchange: the credit appears on the sale panel.", "Scan the new items (worth at least the credit) and take any difference in cash or card.", "Complete the sale. An unused credit can be paid out in cash or to the card from the shift's returns."] },
+      { title: "Approve at the cashier's till", steps: ["Once, the supervisor clicks My till PIN and sets 6 to 8 digits.", "At the till, the cashier clicks Approve with PIN on the waiting return.", "Choose the supervisor; they type their PIN. Five wrong tries lock it for 15 minutes."], who: "Sales Manager" },
+      { title: "Exchange an item", steps: ["Make the return with Refund by Exchange: the credit appears on the sale panel.", "Scan the new items (worth at least the credit) and take any difference in cash or card.", "Complete the sale. An unused credit can be paid out in cash or to the card; credits from other tills and shifts are under Unused exchange credits from other shifts."] },
       { title: "Close the shift", steps: ["Click Close shift: it shows the cash expected (float + cash sales − cash refunds).", "Count the cash and enter it under Cash counted, with notes if needed.", "Close it: any difference is posted to the ledger. Returns awaiting a supervisor or unfinished stop the close."] },
     ],
     fields: [
@@ -225,7 +226,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       { name: "Not finished", meaning: "Finance or stock couldn't be reached: click Retry the return; nothing is done twice." },
     ],
     rules: [
-      "Only a supervisor can sell below the price or give a discount.",
+      "Selling below the price or giving a discount needs a supervisor: signed in, or with their PIN at the till when the sale is completed.",
       "Money goes back the way it came: no more in cash than the sale took in cash, no more to a card than by card.",
       "Returned goods go back into the till's warehouse, into the same batch and serial numbers.",
       "If the cash difference couldn't be posted, the page shows it with Post it now.",

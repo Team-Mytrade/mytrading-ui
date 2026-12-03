@@ -61,6 +61,8 @@ interface PosReturn {
 }
 type ReturnForm = { number: string; sale: ReturnableSale | null; quantities: Record<number, string>; serials: Record<number, string[]>; reason: string; restock: boolean; method: RefundMethod; reference: string };
 const blankReturn = (number = ""): ReturnForm => ({ number, sale: null, quantities: {}, serials: {}, reason: "", restock: true, method: "CASH", reference: newReference() });
+// A carton of 24 has 24 serial numbers
+const serialsPerUnit = (line?: ReturnableLine) => (line && line.returnable > 0 ? Math.max(1, Math.round((line.serialNumbers?.length ?? 0) / line.returnable)) : 1);
 const methodLabel = (method: string) => (method === "CASH" ? "Cash" : method === "CARD" ? "Card" : "Exchange");
 interface SaleLine { productCode: string | null; productName: string | null; quantity: number; unitCode?: string | null; unitPrice: number; discountAmount: number | null; taxRate: number | null; taxAmount: number | null; lineTotal: number }
 interface Sale {
@@ -136,6 +138,12 @@ export default function PointOfSale() {
   // An exchange return whose credit pays for this sale
   const [exchange, setExchange] = useState<PosReturn | null>(null);
   const [lastReturn, setLastReturn] = useState<PosReturn | null>(null);
+  // Exchange credits no sale has used, from any till or shift
+  const [openCredits, setOpenCredits] = useState<PosReturn[]>([]);
+  // A supervisor approving at this till with their PIN: a return, paying a credit out (payOut: how), or (no item) the sale's prices
+  const [pinAsk, setPinAsk] = useState<{ item: PosReturn | null; payOut: "CASH" | "CARD" | null; supervisorId: string; pin: string } | null>(null);
+  const [supervisors, setSupervisors] = useState<{ userId: string; username: string | null }[]>([]);
+  const [myPin, setMyPin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -175,6 +183,15 @@ export default function PointOfSale() {
       setShiftLoaded(true);
     }
   }, [tillId]);
+
+  // Again with each load of the shift, so a credit just given, used or paid out shows as it is
+  useEffect(() => {
+    if (!shift) {
+      setOpenCredits([]);
+      return;
+    }
+    axios.get(`${POS}/returns/open-credits`, { params: { currency } }).then((r) => setOpenCredits(asArray<PosReturn>(r.data))).catch(() => setOpenCredits([]));
+  }, [shift, currency]);
 
   useEffect(() => {
     setShiftLoaded(false);
@@ -309,15 +326,13 @@ export default function PointOfSale() {
     searchRef.current?.focus();
   };
 
-  const complete = async () => {
+  // Lines below their price or with a discount: a supervisor's, or allowed with a supervisor's PIN
+  const lowered = cart.filter((l) => (l.listPrice !== "" && Number(l.unitPrice) < Number(l.listPrice) - 0.005) || Number(l.discount) > 0);
+
+  const complete = async (approval?: { supervisorId: string; pin: string }) => {
     if (!shift || cart.length === 0) return;
     if (cart.some((l) => !(Number(l.quantity) > 0) || l.unitPrice === "" || Number(l.unitPrice) < 0)) {
       ToasterService.error("Each item needs a quantity and a price.");
-      return;
-    }
-    const lowered = !canApprove && cart.find((l) => (l.listPrice !== "" && Number(l.unitPrice) < Number(l.listPrice) - 0.005) || Number(l.discount) > 0);
-    if (lowered) {
-      ToasterService.error(t("{product}: only a supervisor can sell below the price or give a discount.", { product: lowered.product.productCode ?? "" }));
       return;
     }
     // One serial number per piece (a carton of 24 has 24)
@@ -339,9 +354,14 @@ export default function PointOfSale() {
       ToasterService.error(t("The payment is {amount} short.", { amount: money(short) }));
       return;
     }
+    if (lowered.length > 0 && !canApprove && !approval) {
+      await askPin(null, null);
+      return;
+    }
     setBusy(true);
     try {
       const { data } = await axios.post<Sale>(`${POS}/sales`, {
+        approval: approval ?? null,
         clientReference: reference, shiftId: shift.id, customerId: exchange ? null : customerId ? Number(customerId) : null,
         exchangeReturnId: exchange?.id ?? null,
         cashTendered: tendered, cardAmount, cardReference: cardReference.trim() || null,
@@ -354,9 +374,11 @@ export default function PointOfSale() {
       setLastSale(data);
       if (data.status === "COMPLETED") ToasterService.success(`${data.saleNumber}: ${t("sale complete")}.`);
       else ToasterService.error(t("The goods are sold but the invoice is pending. Retry it from the shift's sales."), data.invoiceError ?? undefined);
+      setPinAsk(null);
       resetSale();
       await loadShift();
     } catch (err) {
+      setPinAsk((ask) => (ask ? { ...ask, pin: "" } : ask));
       ToasterService.error("The sale could not be completed", errorText(err, "Please try again."));
     } finally {
       setBusy(false);
@@ -414,7 +436,7 @@ export default function PointOfSale() {
       ToasterService.error(t("Only {count} of {product} can still come back.", { count: tooMany.returnable, product: tooMany.productCode ?? "" }));
       return;
     }
-    const serialsMissing = lines.find((l) => l.serialNumbers && l.serialNumbers.length !== l.quantity);
+    const serialsMissing = lines.find((l) => l.serialNumbers && l.serialNumbers.length !== l.quantity * serialsPerUnit(sale.lines.find((s) => s.saleLineId === l.saleLineId)));
     if (serialsMissing) {
       ToasterService.error("Tick one serial number for each unit coming back.");
       return;
@@ -485,8 +507,77 @@ export default function PointOfSale() {
     }
   };
 
+  const askPin = async (item: PosReturn | null, method: "CASH" | "CARD" | null) => {
+    try {
+      const { data } = await axios.get(`${POS}/supervisors`);
+      const list = asArray<{ userId: string; username: string | null }>(data);
+      if (list.length === 0) {
+        ToasterService.error("No supervisor has a till PIN yet. They set it on this page with My till PIN.");
+        return;
+      }
+      setSupervisors(list);
+      setPinAsk({ item, payOut: method, supervisorId: list.length === 1 ? list[0].userId : "", pin: "" });
+    } catch (err) {
+      ToasterService.error("The supervisors could not be loaded", errorText(err, "Please try again."));
+    }
+  };
+
+  const submitPin = async () => {
+    if (!pinAsk || !shift) return;
+    if (!pinAsk.supervisorId || !pinAsk.pin) {
+      ToasterService.error("Choose the supervisor and enter their PIN.");
+      return;
+    }
+    const approval = { supervisorId: pinAsk.supervisorId, pin: pinAsk.pin };
+    if (!pinAsk.item) {
+      await complete(approval);
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data } = pinAsk.payOut
+        ? await axios.post<PosReturn>(`${POS}/returns/${pinAsk.item.id}/pay-out`, { shiftId: shift.id, refundMethod: pinAsk.payOut, approval })
+        : await axios.post<PosReturn>(`${POS}/returns/${pinAsk.item.id}/approve-by-pin`, approval);
+      if (pinAsk.payOut && exchange?.id === pinAsk.item.id) setExchange(null);
+      setPinAsk(null);
+      returned(data);
+      await loadShift();
+    } catch (err) {
+      setPinAsk((ask) => (ask ? { ...ask, pin: "" } : ask));
+      ToasterService.error("Not approved", errorText(err, "Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveMyPin = async (remove: boolean) => {
+    setBusy(true);
+    try {
+      await (remove ? axios.post(`${POS}/my-pin/remove`) : axios.post(`${POS}/my-pin`, { pin: myPin }));
+      setMyPin(null);
+      ToasterService.success(t(remove ? "Your till PIN is removed." : "Your till PIN is set."));
+    } catch (err) {
+      ToasterService.error("The PIN could not be saved", errorText(err, "Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // An unused exchange credit: for the sale being rung up, or paid out (over the limit: with a supervisor's PIN)
+  const creditActions = (r: PosReturn) => (
+    <>
+      {exchange?.id !== r.id && <button type="button" className={`${SECONDARY_BUTTON} me-1`} onClick={() => setExchange(r)}>{t("Use for a sale")}</button>}
+      <button type="button" className={`${SECONDARY_BUTTON} me-1`} disabled={busy} onClick={() => void payOut(r, "CASH")}>{t("Pay out in cash")}</button>
+      <button type="button" className={`${SECONDARY_BUTTON} me-1`} disabled={busy} onClick={() => void payOut(r, "CARD")}>{t("Pay out to card")}</button>
+    </>
+  );
+
   const payOut = async (item: PosReturn, method: "CASH" | "CARD") => {
     if (!shift) return;
+    if (needsApproval(Number(item.refundAmount))) {
+      await askPin(item, method);
+      return;
+    }
     setBusy(true);
     try {
       const { data } = await axios.post<PosReturn>(`${POS}/returns/${item.id}/pay-out`, { shiftId: shift.id, refundMethod: method });
@@ -689,6 +780,7 @@ export default function PointOfSale() {
               </button>
             )}
             {canCreate && <button type="button" className={SECONDARY_BUTTON} onClick={() => setTillForm(newTillForm())}><Plus className="h-4 w-4" /> {t("New till")}</button>}
+            {canApprove && myPin === null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setMyPin("")}>{t("My till PIN")}</button>}
           </div>
           {shift && (
             <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-gray-300">
@@ -799,6 +891,52 @@ export default function PointOfSale() {
           </div>
         )}
 
+        {pinAsk && shift && (
+          <form className={`${CARD} space-y-3 p-4`} onSubmit={(e) => { e.preventDefault(); void submitPin(); }}>
+            <h2 className={CARD_TITLE}>{t("Supervisor's approval")}: {pinAsk.item
+              ? <>{pinAsk.item.returnNumber} · {money(pinAsk.item.refundAmount)} · {t(methodLabel(pinAsk.payOut ?? pinAsk.item.refundMethod))}</>
+              : <>{t("prices and discounts")} · {money(totals.total)}</>}</h2>
+            {/* Live from the sale, so the supervisor sees what their PIN allows */}
+            {!pinAsk.item && (
+              <ul className="space-y-1 text-sm text-slate-700 dark:text-gray-200">
+                {lowered.map((l) => (
+                  <li key={l.key}>{l.product.productName}: {Number(l.quantity)} × {money(Number(l.unitPrice))}
+                    {l.listPrice !== "" && Number(l.unitPrice) < Number(l.listPrice) ? ` (${t("price")} ${money(Number(l.listPrice))})` : ""}
+                    {Number(l.discount) > 0 ? ` · ${t("Discount")} ${money(Number(l.discount))}` : ""}</li>
+                ))}
+              </ul>
+            )}
+            <div className="grid gap-3 md:grid-cols-3">
+              <div><label className={LABEL} htmlFor="pin-who">{t("Supervisor")}</label>
+                <select id="pin-who" className={INPUT} value={pinAsk.supervisorId} onChange={(e) => setPinAsk({ ...pinAsk, supervisorId: e.target.value })}>
+                  <option value="">—</option>
+                  {supervisors.map((s) => <option key={s.userId} value={s.userId}>{s.username ?? s.userId}</option>)}
+                </select>
+              </div>
+              <div><label className={LABEL} htmlFor="pin-code">{t("PIN")}</label>
+                <input id="pin-code" type="password" inputMode="numeric" autoComplete="off" maxLength={8} autoFocus className={INPUT} value={pinAsk.pin} onChange={(e) => setPinAsk({ ...pinAsk, pin: e.target.value.replace(/\D/g, "") })} /></div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setPinAsk(null)}>{t("Close")}</button>
+              <button type="submit" className={PRIMARY_BUTTON} disabled={busy}>{t("Approve")}</button>
+            </div>
+          </form>
+        )}
+
+        {myPin !== null && (
+          <form className={`${CARD} space-y-3 p-4`} onSubmit={(e) => { e.preventDefault(); void saveMyPin(false); }}>
+            <h2 className={CARD_TITLE}>{t("My till PIN")}</h2>
+            <p className="text-sm text-slate-600 dark:text-gray-300">{t("6 to 8 digits. With it you approve returns, lower prices and discounts at a cashier's till; keep it to yourself.")}</p>
+            <div className="max-w-xs"><label className={LABEL} htmlFor="my-pin">{t("PIN")}</label>
+              <input id="my-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} autoFocus className={INPUT} value={myPin} onChange={(e) => setMyPin(e.target.value.replace(/\D/g, ""))} /></div>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setMyPin(null)}>{t("Close")}</button>
+              <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void saveMyPin(true)}>{t("Remove my PIN")}</button>
+              <button type="submit" className={PRIMARY_BUTTON} disabled={busy || myPin.length < 6}>{t("Save")}</button>
+            </div>
+          </form>
+        )}
+
         {returning && shift && (
           <div className={`${CARD} space-y-3 p-4`}>
             <h2 className={CARD_TITLE}>{t("Return goods")}</h2>
@@ -827,7 +965,7 @@ export default function PointOfSale() {
                                 const quantity = Math.min(l.returnable, Math.max(0, Math.floor(Number(e.target.value) || 0)));
                                 const serials = (l.serialNumbers?.length ?? 0) > 0 && quantity === l.returnable ? l.serialNumbers ?? [] : returning.serials[l.saleLineId] ?? [];
                                 setReturning({ ...returning, quantities: { ...returning.quantities, [l.saleLineId]: e.target.value === "" ? "" : String(quantity) },
-                                  serials: { ...returning.serials, [l.saleLineId]: serials.slice(0, quantity) } });
+                                  serials: { ...returning.serials, [l.saleLineId]: serials.slice(0, quantity * serialsPerUnit(l)) } });
                               }} />
                             {l.batchNumber && <div className="mt-1 text-xs text-slate-500">{t("Batch")}: {l.batchNumber}</div>}
                             {(l.serialNumbers?.length ?? 0) > 0 && (Number(returning.quantities[l.saleLineId]) || 0) > 0 && (
@@ -953,12 +1091,12 @@ export default function PointOfSale() {
                               <button type="button" className={ROW_ICON_BUTTON} aria-label={t("More")} onClick={() => setLine(l.key, { quantity: String(Number(l.quantity) + 1) })}><Plus className="h-3.5 w-3.5" /></button>
                             </div>
                           </td>
-                          {/* Below the listed price, or a discount, needs a supervisor (Sales approve); the server checks too */}
-                          <td className={TD}><input type="number" min={canApprove || l.listPrice === "" ? "0" : l.listPrice} step="any" className={CELL} aria-label={t("Price")}
-                            title={!canApprove && l.listPrice !== "" ? t("Only a supervisor can sell below the price") : undefined}
+                          {/* Below the listed price, or a discount, needs a supervisor (Sales approve) or their PIN; the server checks too */}
+                          <td className={TD}><input type="number" min="0" step="any" className={CELL} aria-label={t("Price")}
+                            title={!canApprove && l.listPrice !== "" ? t("Below the price needs a supervisor's PIN") : undefined}
                             value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} /></td>
-                          <td className={TD}><input type="number" min="0" step="any" className={CELL} aria-label={t("Discount")} disabled={!canApprove}
-                            title={!canApprove ? t("Only a supervisor can give a discount") : undefined}
+                          <td className={TD}><input type="number" min="0" step="any" className={CELL} aria-label={t("Discount")}
+                            title={!canApprove ? t("A discount needs a supervisor's PIN") : undefined}
                             value={l.discount} onChange={(e) => setLine(l.key, { discount: e.target.value })} /></td>
                           <td className={`${TD} whitespace-nowrap text-end`}>{money(a.tax)}<div className="text-xs text-slate-500">{a.rate}%</div></td>
                           <td className={`${TD} whitespace-nowrap text-end font-medium`}>{money(a.total)}</td>
@@ -1011,7 +1149,7 @@ export default function PointOfSale() {
                 <span className={short > 0 ? "text-rose-600" : "text-emerald-700"}>{money(short > 0 ? short : change)}</span>
               </div>
               {canCreate && (
-                <button type="button" className={`${PRIMARY_BUTTON} w-full justify-center`} disabled={busy || cart.length === 0 || short > 0 || creditTooBig} onClick={complete}>
+                <button type="button" className={`${PRIMARY_BUTTON} w-full justify-center`} disabled={busy || cart.length === 0 || short > 0 || creditTooBig} onClick={() => void complete()}>
                   {t(busy ? "Working..." : "Complete sale")}
                 </button>
               )}
@@ -1072,6 +1210,31 @@ export default function PointOfSale() {
               </div>
             )}
 
+            {openCredits.some((c) => !returns.some((r) => r.id === c.id)) && (
+              <div className={`${CARD} overflow-hidden lg:col-span-3`}>
+                <h3 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{t("Unused exchange credits from other shifts")}</h3>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+                    <thead className="bg-slate-50 dark:bg-[#222222]">
+                      <tr><th className={TH}>{t("Return")}</th><th className={TH}>{t("Sale")}</th><th className={TH}>{t("Time")}</th><th className={TH}>{t("Credit note")}</th><th className={`${TH} text-end`}>{t("Exchange credit")}</th><th className={TH} aria-label={t("Actions")} /></tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+                      {openCredits.filter((c) => !returns.some((r) => r.id === c.id)).map((c) => (
+                        <tr key={c.id}>
+                          <td className={`${TD} font-medium`}>{c.returnNumber}</td>
+                          <td className={TD}>{c.saleNumber}</td>
+                          <td className={`${TD} whitespace-nowrap`}>{formatDateTime(c.returnedAt)}</td>
+                          <td className={TD}>{c.creditNoteNumber ?? "—"}</td>
+                          <td className={`${TD} text-end font-medium`}>{money(c.refundAmount)}</td>
+                          <td className={`${TD} whitespace-nowrap text-end`}>{canCreate && creditActions(c)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
             {returns.length > 0 && (
               <div className={`${CARD} overflow-hidden lg:col-span-3`}>
                 <h3 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{t("This shift's returns")}</h3>
@@ -1108,15 +1271,10 @@ export default function PointOfSale() {
                                   <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void decide(r, false)}>{t("Reject")}</button>
                                 </>
                               )}
-                              {openCredit && canCreate && exchange?.id !== r.id && (
-                                <button type="button" className={`${SECONDARY_BUTTON} me-1`} onClick={() => setExchange(r)}>{t("Use for a sale")}</button>
+                              {r.status === "AWAITING_APPROVAL" && !canApprove && canCreate && (
+                                <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void askPin(r, null)}>{t("Approve with PIN")}</button>
                               )}
-                              {openCredit && canCreate && (
-                                <>
-                                  <button type="button" className={`${SECONDARY_BUTTON} me-1`} disabled={busy} onClick={() => void payOut(r, "CASH")}>{t("Pay out in cash")}</button>
-                                  <button type="button" className={`${SECONDARY_BUTTON} me-1`} disabled={busy} onClick={() => void payOut(r, "CARD")}>{t("Pay out to card")}</button>
-                                </>
-                              )}
+                              {openCredit && canCreate && creditActions(r)}
                               {r.status === "COMPLETED" && (
                                 <button type="button" className={ROW_ICON_BUTTON} title={t("Print return slip")} aria-label={t("Print return slip")} onClick={() => void printReturn(r)}><Printer className="h-4 w-4" /></button>
                               )}

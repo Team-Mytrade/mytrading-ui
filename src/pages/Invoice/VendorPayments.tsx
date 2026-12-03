@@ -16,6 +16,7 @@ import { DialogFooter } from "./invoiceUi";
 import { defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
 
+import { TdsPreview } from "./tdsShared";
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/vendor-payments`;
 const PAGE_SIZE = 10;
@@ -39,6 +40,8 @@ interface VendorPayment {
   // Over the company's payment approval limit: PENDING until someone else approves or rejects it
   approvalStatus?: string | null;
   rejectReason?: string | null;
+  // India: kept back as tax
+  tdsAmount?: number | null;
   // Whether it pays its bill (not awaiting approval, rejected or a cancelled cheque)
   active?: boolean;
 }
@@ -61,6 +64,7 @@ interface VendorAdvance {
   reference?: string;
   amount: number;
   appliedAmount: number;
+  tdsAmount?: number | null;
   remainingAmount: number;
   currency?: string;
   applications?: { id: number; invoice?: { id: number; invoiceNumber?: string }; amount: number; appliedOn?: string }[];
@@ -76,6 +80,8 @@ const emptyPayForm = () => ({
   paymentReference: "",
   chequeDate: "",
   paidBy: "",
+  skipTds: false,
+  tdsReason: "",
   // Amount per bill (purchase invoice id)
   amounts: {} as Record<string, string>,
 });
@@ -184,7 +190,7 @@ const VendorPayments: React.FC = () => {
   const payTotal = Number(payForm.total || 0);
   const extra = Math.round((payTotal - allocated) * 1000) / 1000;
 
-  const chooseVendor = (vendorId: string) => setPayForm((current) => ({ ...current, vendorId, currency: "", amounts: {} }));
+  const chooseVendor = (vendorId: string) => setPayForm((current) => ({ ...current, vendorId, currency: "", amounts: {}, skipTds: false, tdsReason: "" }));
 
   // Spreads the amount paid over the bills, the oldest due first
   const fillOldestFirst = () => {
@@ -218,6 +224,7 @@ const VendorPayments: React.FC = () => {
         paymentReference: payForm.paymentReference.trim() || null,
         paidBy: payForm.paidBy.trim() || null,
         chequeDate: payForm.paymentMethod === "CHEQUE" && payForm.chequeDate ? payForm.chequeDate : null,
+        ...(payForm.skipTds ? { skipTds: true, tdsReason: payForm.tdsReason.trim() || null } : {}),
         allocations: billsToPay
           .map((row) => ({ invoiceId: row.purchaseInvoice?.id, amount: Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0) }))
           .filter((line) => line.amount > 0),
@@ -476,6 +483,7 @@ const VendorPayments: React.FC = () => {
       render: (row) => (
         <span className={`text-sm font-semibold ${row.approvalStatus === "REJECTED" ? "text-slate-400 line-through" : "text-slate-900"}`}>
           {money(row.amountPaid, row.invoice?.currency)}
+          {Number(row.tdsAmount || 0) > 0 && <span className="block text-xs font-normal text-slate-500">TDS {money(row.tdsAmount, row.invoice?.currency)}</span>}
           {row.approvalStatus === "PENDING" && <span className="block text-xs font-medium text-amber-700">{t("Awaiting approval")}</span>}
           {row.approvalStatus === "REJECTED" && (
             <span className="block text-xs font-medium text-red-600 no-underline" title={row.rejectReason ?? undefined}>
@@ -534,7 +542,12 @@ const VendorPayments: React.FC = () => {
     { key: "reference", label: "Reference", sortable: true, render: (row) => <span className="text-sm text-slate-600">{row.reference || "—"}</span> },
     {
       key: "amount", label: "Paid", sortable: true, headerClassName: "text-right", className: "text-right",
-      render: (row) => <span className="text-sm text-slate-700">{money(row.amount, row.currency)}</span>,
+      render: (row) => (
+        <span className="text-sm text-slate-700">
+          {money(row.amount, row.currency)}
+          {Number(row.tdsAmount || 0) > 0 && <span className="block text-xs text-slate-500">TDS {money(row.tdsAmount, row.currency)}</span>}
+        </span>
+      ),
     },
     {
       key: "remainingAmount", label: "Left", sortable: true, headerClassName: "text-right", className: "text-right",
@@ -769,6 +782,9 @@ const VendorPayments: React.FC = () => {
                   )}
                 </div>
               )}
+              <TdsPreview vendorId={payForm.vendorId} date={payForm.paymentDate} total={payTotal} skip={payForm.skipTds} reason={payForm.tdsReason}
+                lines={billsToPay.map((row) => ({ invoiceId: row.purchaseInvoice?.id, amount: Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0) }))}
+                onSkip={(skipTds) => setPayForm((current) => ({ ...current, skipTds }))} onReason={(tdsReason) => setPayForm((current) => ({ ...current, tdsReason }))} />
               <FloatingInput label={t("Payment date")} name="payDate" type="date" value={payForm.paymentDate}
                 onChange={(event) => setPayForm((current) => ({ ...current, paymentDate: event.target.value }))} />
               <FloatingSelect1 label={t("Method")} name="payMethod" value={payForm.paymentMethod} options={PAYMENT_METHOD_OPTIONS} includeEmptyOption={false}
