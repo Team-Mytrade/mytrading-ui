@@ -25,6 +25,7 @@ import { formatDateTime, dateLocale } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
+import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 const BASE_URL = "/v1/api/crm";
 
@@ -645,6 +646,9 @@ export default function CrmViewPage() {
                 )}
                 {(requestFrom === "contacts" || requestFrom === "leads") && (
                   <WhatsAppChat record={requestFrom === "leads" ? "LEAD" : "CONTACT"} id={data.id} />
+                )}
+                {(requestFrom === "contacts" || requestFrom === "leads") && (
+                  <EmailChat record={requestFrom === "leads" ? "LEAD" : "CONTACT"} id={data.id} />
                 )}
                 {(requestFrom === "contacts" || requestFrom === "leads") && (
                   <ContactConsent variant="card" name={typeof nameField === "string" ? nameField : undefined} emails={[data.email]} phones={[data.phone]} record={{ place: requestFrom, id: data.id }} />

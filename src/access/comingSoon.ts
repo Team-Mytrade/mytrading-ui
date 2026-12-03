@@ -37,11 +37,10 @@ export const COMING_SOON_PAGES: ComingSoonPage[] = [
   { path: "/sLAManagement", name: "SLA management", backlog: TICKETS },
   { path: "/SupportReports", name: "Support reports", backlog: "R6 Ticket report" },
 
-  // CRM Workflow (pages/Workflow)
-  { path: "/workflowRules", name: "Workflow rules", backlog: WORKFLOW },
-  { path: "/triggerSettings", name: "Trigger settings", backlog: WORKFLOW },
-  { path: "/automationLogs", name: "Automation logs", backlog: WORKFLOW, seeInstead: [{ path: "/audit-log", label: "Audit Log" }] },
-  { path: "/scheduledActions", name: "Scheduled actions", backlog: WORKFLOW },
+  // CRM Workflow (pages/Workflow): CRM → Workflow rules (8.6.1) does their jobs: triggers, date actions and the run log
+  { path: "/triggerSettings", name: "Trigger settings", backlog: WORKFLOW, redirect: "/workflowRules" },
+  { path: "/automationLogs", name: "Automation logs", backlog: WORKFLOW, redirect: "/workflowRules" },
+  { path: "/scheduledActions", name: "Scheduled actions", backlog: WORKFLOW, redirect: "/workflowRules" },
 
   // Settings (pages/Settings)
   { path: "/customFields", name: "Custom fields", backlog: "X2 Custom fields" },

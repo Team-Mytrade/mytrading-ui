@@ -11,7 +11,7 @@ import { branchLabel, useMyBranches } from "../../../company/branchesApi";
 import { INVOICE_API, apiError, money } from "../../Invoice/invoiceShared";
 import { ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { Change, ComparePicker, datesOf, rangeText, signed, useCompare } from "./compareKit";
-import { EFFECTS, Effects, MixRow, tx } from "./profitChange";
+import { COST_PARTS, EFFECTS, Effects, MixRow, costIsSplit, shownEffects, tx } from "./profitChange";
 import { t } from "../../../i18n/i18n";
 
 type GroupBy = "PRODUCT" | "CUSTOMER" | "SALES_PERSON" | "BRANCH";
@@ -80,8 +80,9 @@ const PriceVolumeMix: React.FC = () => {
     r.key.endsWith("-") ? t(r.label ?? "") : groupBy === "BRANCH" ? branchLabel(branches, Number(r.key.slice(1))) : r.label ?? r.key;
   const rows: Row[] = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.key })), [report]);
   const totals = report?.totals;
-  // Parts nothing has are left out
-  const parts = EFFECTS.filter((e) => ["volume", "mix", "price", "discount", "cost"].includes(e.key) || rows.some((r) => num(r.effects[e.key]) !== 0));
+  // Parts nothing has are left out; the cost of goods shows as its parts where it is split (9.1.20)
+  const parts = shownEffects(rows.map((r) => r.effects), ["volume", "mix", "price", "discount", "cost"]);
+  const split = totals ? costIsSplit([totals, ...rows.map((r) => r.effects)]) : false;
 
   const openRow = (r: Row) => {
     const id = /^[A-Z]\d+$/.test(r.key) ? r.key.slice(1) : null;
@@ -195,7 +196,22 @@ const PriceVolumeMix: React.FC = () => {
           </TotalCard>
           <TotalCard label={tx("Volume and mix")} value={totals ? sum(totals.volume, totals.mix) : "—"} hint={totals ? `${tx("Product mix")} ${sum(totals.mix)}` : undefined} />
           <TotalCard label={tx("Price and discounts")} value={totals ? sum(totals.price, totals.discount) : "—"} hint={totals ? `${tx("Discounts")} ${sum(totals.discount)}` : undefined} />
-          <TotalCard label={tx("Cost of goods a unit")} value={totals ? sum(totals.cost) : "—"} hint={tx("Dearer or cheaper goods: purchase prices, exchange rates and landed costs")} />
+          <TotalCard
+            label={tx("Cost of goods a unit")}
+            value={totals ? sum(totals.cost) : "—"}
+            hint={totals && split ? undefined : tx("Dearer or cheaper goods: purchase prices, exchange rates and landed costs")}
+          >
+            {totals && split && (
+              <ul className="mt-0.5 space-y-0.5 text-xs text-slate-500">
+                {COST_PARTS.filter((c) => num(totals[c.key]) !== 0).map((c) => (
+                  <li key={c.key} className="flex justify-between gap-2">
+                    <span>{tx(c.label)}</span>
+                    <bdi dir="ltr" className="whitespace-nowrap">{sum(totals[c.key])}</bdi>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </TotalCard>
         </div>
 
         <details className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-600">
@@ -204,6 +220,15 @@ const PriceVolumeMix: React.FC = () => {
             {EFFECTS.map((e) => (
               <li key={e.key}>
                 <span className="font-medium text-slate-700">{tx(e.label)}:</span> {tx(e.hint)}
+                {e.key === "cost" && (
+                  <ul className="mt-1 space-y-1 ps-4">
+                    {COST_PARTS.map((c) => (
+                      <li key={c.key}>
+                        <span className="font-medium text-slate-700">{tx(c.label)}:</span> {tx(c.hint)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

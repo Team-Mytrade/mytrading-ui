@@ -10,6 +10,7 @@ import { t } from "../../i18n/i18n";
 import CrmWebForm from "./CrmWebForm";
 import CrmWhatsApp from "./CrmWhatsApp";
 import CrmMailboxes from "./CrmMailboxes";
+import CrmAdLeads from "./CrmAdLeads";
 
 // The lists a company starts with (the service's defaults)
 const STANDARD_SOURCES = ["Walk-in", "Phone", "Website", "Exhibition", "Referral", "WhatsApp", "Email", "Social media", "Marketplace", "Other"];
@@ -613,6 +614,7 @@ export default function CrmSettings() {
         {settings.canChange && <CrmWebForm />}
       {settings.canChange && <CrmWhatsApp />}
       {settings.canChange && <CrmMailboxes />}
+      {settings.canChange && <CrmAdLeads />}
       </div>
     </>
   );

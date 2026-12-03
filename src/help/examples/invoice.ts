@@ -230,6 +230,7 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
       { label: "Project", value: "VILLA12 · contract AED 180,000" },
       { label: "Cost code", value: "01 · Cabling, budget AED 40,000" },
       { label: "Bill", value: "AED 36,500 → VILLA12-01" },
+      { label: "Progress claim", value: "Work AED 60,000 less 10% retention = AED 54,000 + VAT" },
     ],
     result: "Cabling shows 91.3% used and AED 3,500 left.",
   },
@@ -327,7 +328,15 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Emirates IT Mart receives the e-invoice through the UAE network.",
   },
-  tds: {
+  tcs: {
+    story: "Pune Trading sells scrap to Om Metals for ₹1,18,000 with GST.",
+    data: [
+      { label: "Invoice", value: "₹1,18,000" },
+      { label: "TCS at 2%", value: "₹2,360" },
+      { label: "Om Metals pays", value: "₹1,20,360" },
+    ],
+    result: "Sales and GST show the invoice; ₹2,360 waits in TCS payable.",
+  },  tds: {
     story: "Pune Trading pays Fit-out Works ₹47,200 for a bill with ₹7,200 GST, under section 194C.",
     data: [
       { label: "Taxed amount", value: "₹40,000" },

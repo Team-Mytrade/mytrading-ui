@@ -45,6 +45,7 @@ import { CrmDocuments } from "./crmDocuments";
 import { CrmNotes } from "./crmNotes";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
+import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
@@ -82,6 +83,8 @@ interface Lead {
   country: string;
   city: string;
   interest: string;
+  // 8.5.6: the campaign, ad or kind of enquiry it came from (Meta Lead Ads, IndiaMART)
+  campaign: string;
   expectedValue: number | null;
   currencyCode: string;
   notes: string;
@@ -176,6 +179,7 @@ const normalizeLead = (
     country: text(lead.country),
     city: text(lead.city),
     interest: text(lead.interest),
+    campaign: text(lead.campaign),
     expectedValue: lead.expectedValue == null || String(lead.expectedValue) === "" ? null : Number(lead.expectedValue),
     currencyCode: text(lead.currencyCode),
     notes: text(lead.notes),
@@ -213,6 +217,7 @@ const emptyForm = (owner: string): LeadForm => ({
   country: "",
   city: "",
   interest: "",
+  campaign: "",
   expectedValue: "",
   currencyCode: "",
   notes: "",
@@ -232,6 +237,7 @@ const formOf = (lead: Lead): LeadForm => ({
   country: lead.country,
   city: lead.city,
   interest: lead.interest,
+  campaign: lead.campaign,
   expectedValue: lead.expectedValue == null ? "" : String(lead.expectedValue),
   currencyCode: lead.currencyCode,
   notes: lead.notes,
@@ -387,7 +393,7 @@ const Leads: React.FC = () => {
       .filter((lead) => {
         const matchesSearch =
           !term ||
-          [lead.name, lead.companyName, lead.email, lead.phone, lead.status, lead.source]
+          [lead.name, lead.companyName, lead.email, lead.phone, lead.status, lead.source, lead.campaign]
             .some((value) => value.toLowerCase().includes(term));
         const matchesStatus = selectedStatus
           ? lead.status === selectedStatus
@@ -463,6 +469,7 @@ const Leads: React.FC = () => {
         country: formData.country,
         city: formData.city,
         interest: formData.interest,
+        campaign: formData.campaign,
         expectedValue: formData.expectedValue.trim() === "" ? null : Number(formData.expectedValue),
         currencyCode: formData.currencyCode || null,
         notes: formData.notes,
@@ -496,7 +503,7 @@ const Leads: React.FC = () => {
       const message = apiError(err, "Failed to save lead");
       // A field the service refused is shown under that field
       const onField = fieldErrorOf(message);
-      const shown = ["name", "email", "phone", "lostReason", "expectedValue", "companyName", "jobTitle", "city", "interest", "notes"];
+      const shown = ["name", "email", "phone", "lostReason", "expectedValue", "companyName", "jobTitle", "city", "interest", "campaign", "notes"];
       if (Object.keys(onField).some((f) => shown.includes(f))) setFormErrors((prev) => ({ ...prev, ...onField }));
       else ToasterService.error(Object.values(onField)[0] || message);
     } finally {
@@ -777,7 +784,12 @@ const Leads: React.FC = () => {
       key: "source",
       label: "Source",
       sortable: true,
-      render: (lead) => <span className="text-sm text-gray-600">{lead.source || "-"}</span>,
+      render: (lead) => (
+        <span className="text-sm text-gray-600">
+          {lead.source || "-"}
+          {lead.campaign && <span className="block text-xs text-gray-400" data-campaign>{lead.campaign}</span>}
+        </span>
+      ),
     },
     // 8.4.10: shown once the company has territories
     ...(territories.length > 0
@@ -971,6 +983,7 @@ const Leads: React.FC = () => {
               <>
                 <SendMessage record="LEAD" id={l.id} />
                 <WhatsAppChat record="LEAD" id={l.id} />
+                <EmailChat record="LEAD" id={l.id} />
                 <CrmNotes ownerType="LEAD" ownerId={l.id} variant="drawer" />
                 <CrmDocuments ownerType="LEAD" ownerId={l.id} variant="drawer" />
                 <ContactConsent name={l.name} emails={[l.email]} phones={[l.phone]} record={{ place: "leads", id: l.id }} />
@@ -1181,6 +1194,15 @@ const Leads: React.FC = () => {
                 onChange={(e) => editField("source", e.target.value)}
                 options={sourceOptions(formData.source)}
                 emptyOptionLabel="Not known"
+              />,
+              <FloatingInput
+                key="campaign"
+                label={t("Campaign")}
+                name="campaign"
+                value={formData.campaign}
+                onChange={(e) => editField("campaign", e.target.value)}
+                example={t("e.g. Winter racks offer, IndiaMART buy-lead")}
+                error={formErrors.campaign}
               />,
               <FloatingSelect
                 key="owner"

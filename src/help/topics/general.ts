@@ -459,6 +459,10 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
     fields: [
       { name: "Volume, Product mix, Selling price, Discounts, Cost of goods a unit", meaning: "What sales did, as in Price, Volume and Mix." },
+      {
+        name: "Purchase prices, Exchange rates on purchases, Landed costs",
+        meaning: "The cost of goods a unit, split: suppliers' prices at the earlier exchange rates, the change in the rate of a currency the goods were bought in, and freight, duty and insurance a unit. What can't be split shows as Cost of goods, not split.",
+      },
       { name: "Other sales and cost entries", meaning: "Sales and cost of sales in the books that the invoices' own margins don't explain: landed cost added after the goods were sold, goods dispatched in one period and invoiced in another, journals by hand." },
       { name: "One-off items", meaning: "Income and costs marked as one-off, taken out of their own causes." },
     ],
@@ -495,7 +499,10 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { name: "Product mix", meaning: "The rest of the change in quantities: more of what earns more, or of what earns less." },
       { name: "Selling price", meaning: "The change in price before discount, times the quantity sold now." },
       { name: "Discounts", meaning: "The change in discount a unit, times the quantity sold now." },
-      { name: "Cost of goods a unit", meaning: "The change in what a unit cost when it left stock, times the quantity sold now. Purchase price, exchange rate and landed cost are together in it." },
+      {
+        name: "Cost of goods a unit",
+        meaning: "The change in what a unit cost when it left stock, times the quantity sold now. Where it can be split it shows as Purchase prices, Exchange rates on purchases and Landed costs; the rest as Cost of goods, not split.",
+      },
       { name: "Newly sold, No longer sold", meaning: "The whole margin of what was sold in only one of the two periods." },
       { name: "Sales returns, Other credit notes", meaning: "The margin given back with returned goods, and credit notes for price, discount or corrections." },
     ],
@@ -503,6 +510,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "The parts of a row add up to its change, and the rows to the total.",
       "By customer, prices are compared customer by customer, so selling to one who pays less is mix; by product it is price.",
       "Goods without a known cost stand by themselves, at their sales.",
+      "The cost of goods is split for goods received since stock kept its purchases by currency and landed cost, where at least half of a product's cost in each period is known that way. Buying a product from another supplier or in another currency than before counts as purchase price.",
     ],
     related: [
       { route: "/reports/profit-bridge", label: "Profit Bridge" },
@@ -2082,7 +2090,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     rules: [
       "The receiver must answer with any 2xx within 10 seconds; otherwise the call is tried again after 1, 5 and 15 minutes, then 1, 3, 6 and 12 hours.",
       "New signing secret stops the old one at once.",
-      "CRM events: lead.created (also from the website form and imports), lead.converted, deal.won and deal.lost.",
+      "CRM events: lead.created (also from the website form and imports), lead.converted, deal.won and deal.lost; crm.workflow when a workflow rule tells the webhooks.",
     ],
     related: [{ route: "/api-keys", label: "API keys" }],
   },

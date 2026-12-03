@@ -114,7 +114,7 @@ export const AR_INVOICE_EXAMPLES: Record<string, ExampleText> = {
   },
   projects: {
     story: "تجهّز Gulf Electronics فيلا وتتابع تكلفة التمديدات.",
-    labels: ["المشروع", "بند التكلفة", "فاتورة المورد"],
+    labels: ["المشروع", "بند التكلفة", "فاتورة المورد", "مطالبة أعمال"],
     result: "يظهر بند التمديدات مستخدمًا بنسبة 91.3% وبقي 3,500 درهم.",
   },
   budgets: {
@@ -167,7 +167,11 @@ export const AR_INVOICE_EXAMPLES: Record<string, ExampleText> = {
     labels: ["المزوّد", "الفاتورة", "الحالة"],
     result: "يستلم «Emirates IT Mart» الفاتورة الإلكترونية عبر الشبكة الإماراتية.",
   },
-  tds: {
+  tcs: {
+    story: "تبيع Pune Trading خردة إلى Om Metals بمبلغ ₹1,18,000 مع GST.",
+    labels: ["الفاتورة", "TCS بنسبة 2%", "تدفع Om Metals"],
+    result: "تظهر الفاتورة في المبيعات وGST، وتبقى ₹2,360 في حساب TCS.",
+  },  tds: {
     story: "تدفع Pune Trading إلى Fit-out Works مبلغ ₹47,200 عن فاتورة فيها GST بقيمة ₹7,200، ضمن البند 194C.",
     labels: ["المبلغ الخاضع", "الضريبة المقتطعة", "يُدفع للمورد"],
     result: "تُسدَّد الفاتورة بمبلغ ₹47,200، وتبقى ₹800 في حساب TDS.",

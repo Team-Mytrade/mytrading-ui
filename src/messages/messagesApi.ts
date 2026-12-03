@@ -72,6 +72,8 @@ export interface Composer {
   templates: { id: number; name: string; kind: MessageKind; purpose: MessagePurpose; languages: string[] }[];
   whatsApp: boolean;
   language: string | null;
+  // Company mailboxes an email can go from (8.5.5)
+  mailboxes?: { id: number; address: string }[] | null;
 }
 
 export interface Rendered {

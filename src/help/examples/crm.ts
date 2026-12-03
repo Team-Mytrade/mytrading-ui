@@ -127,6 +127,15 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Three enquiries arrive: one about racking goes to Huda, the others to Asha and Omar. Omar is away, so after 8 working hours without a follow-up his goes to Asha.",
   },
+  "workflow-rules": {
+    story: "Gulf Electronics wants a welcome call on every new lead, and a reminder before a customer's trade licence runs out.",
+    data: [
+      { label: "Rule 1", value: "When a lead is added · Task \"Call ${name}\" for the owner, due in 1 day" },
+      { label: "Rule 2", value: "30 days before a document's Expiry date · Only if Document type is Trade licence · Bell alert to the owner" },
+      { label: "Trade licence of Creekside Trading", value: "Expires 15 March" },
+    ],
+    result: "Anna Haddad's website enquiry arrives and Asha gets the task Call Anna Haddad for tomorrow. On 13 February, from 8 in the morning, Huda gets an alert about Creekside's licence. The run log shows both.",
+  },
   "message-templates": {
     story: "Asha answers Anna Haddad's website enquiry about racks, in Arabic.",
     data: [

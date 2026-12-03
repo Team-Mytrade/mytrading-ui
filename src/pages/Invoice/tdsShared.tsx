@@ -7,6 +7,7 @@ import { language, t } from "../../i18n/i18n";
 import { INVOICE_API, money, todayInput } from "./invoiceShared";
 
 export const TDS_API = `${INVOICE_API}/tds`;
+export const TCS_API = `${INVOICE_API}/tcs`;
 
 const AR: Record<string, string> = {
   "TDS on payments": "الضريبة المقتطعة TDS",
@@ -70,6 +71,37 @@ const AR: Record<string, string> = {
   "From": "من",
   "To": "إلى",
   "On": "على",
+  "TCS on sales": "الضريبة المحصلة TCS",
+  "Collections": "التحصيلات",
+  "Tax collected": "الضريبة المحصلة",
+  "Nothing was collected in this period.": "لم يُحصَّل شيء في هذه الفترة.",
+  "Buyers to Excel": "المشترون إلى Excel",
+  "A customer has no PAN.": "عميل بلا PAN.",
+  "Products": "المنتجات",
+  "Customers": "العملاء",
+  "Goods and rates": "البضائع والنسب",
+  "Goods": "البضائع",
+  "Amount with GST": "المبلغ مع GST",
+  "Rate %": "النسبة %",
+  "Only when one costs more than": "فقط إذا زاد سعر الواحد على",
+  "Declaration (27C)": "الإقرار (27C)",
+  "Declaration to": "الإقرار حتى",
+  "Collection code": "رمز التحصيل",
+  "Add product": "إضافة منتج",
+  "Add customer": "إضافة عميل",
+  "Add goods": "إضافة بضائع",
+  "Tax on a product": "الضريبة على منتج",
+  "Choose the product": "اختر المنتج",
+  "Choose the customer": "اختر العميل",
+  "Choose what the goods are": "اختر نوع البضائع",
+  "Tax is collected on no product.": "لا تُحصَّل الضريبة على أي منتج.",
+  "No customer is added.": "لم يُضف عميل.",
+  "What was collected stays.": "يبقى ما حُصِّل.",
+  "When an invoice with one of these products is issued, a second document (TCS debit note) asks the customer for the tax. Sales, GST and e-invoices don't change.":
+    "عند إصدار فاتورة فيها أحد هذه المنتجات يُصدر مستند ثانٍ (إشعار TCS) يطلب الضريبة من العميل. لا تتغير المبيعات وGST والفواتير الإلكترونية.",
+  "The PAN is read from the GSTIN. Add customers without one, or with a declaration that the goods are used to make things: then no tax is collected.":
+    "يُقرأ PAN من GSTIN. أضف العملاء الذين لا GSTIN لهم أو لديهم إقرار بأن البضائع للتصنيع، فلا تُحصَّل الضريبة حينها.",
+  "Check these with your accountant: they are the usual rates, and the law changes them.": "راجعها مع محاسبك: هي النسب المعتادة، والقانون يغيّرها.",
   "Deposits": "الإيداعات",
   "To deposit": "للإيداع",
   "Record deposit": "تسجيل إيداع",

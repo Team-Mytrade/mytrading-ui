@@ -190,6 +190,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/warehouse", "INVENTORY"],
   ["/bins", "INVENTORY"],
   ["/pick-pack", "INVENTORY"],
+  ["/assembly", "INVENTORY"],
   ["/consignment", "INVENTORY"],
   ["/quality-inspection", "INVENTORY"],
   ["/batch", "INVENTORY"],
@@ -240,6 +241,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/fixedAssets", "INVOICE"],
   ["/zatca", "INVOICE"],
   ["/uae-einvoicing", "INVOICE"],
+  ["/tcs", "INVOICE"],
   ["/tds", "INVOICE"],
   ["/eway-bills", "INVOICE"],
   ["/india-einvoicing", "INVOICE"],
@@ -378,6 +380,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/crm-territories", "CRM:VIEW"],
   // Who new leads go to (8.4.9): CRM admins, reading too
   ["/crm-assignment", "CRM:ADMIN"],
+  // Workflow rules and their run log (8.6.1): CRM admins, reading too
+  ["/workflowRules", "CRM:ADMIN"],
   // Everyone's consents and opt-outs (8.5.1): CRM admins, and company administrators also without the CRM
   ["/consents", "CRM:ADMIN|USERS:ADMIN"],
   // Message templates (8.5.3): the same people

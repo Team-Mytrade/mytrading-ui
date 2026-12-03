@@ -86,6 +86,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       { name: "Email", meaning: "Required; used when the lead becomes a customer." },
       { name: "Company", meaning: "When the lead is a person: the company they buy for. On convert the company becomes the customer and the person its main contact." },
       { name: "Source", meaning: "Where the lead came from, from your company's list (CRM Settings)." },
+      { name: "Campaign", meaning: "The campaign, ad or kind of enquiry it came from: filled in for leads from Meta Lead Ads and IndiaMART, and yours to type for any other." },
       { name: "Expected value", meaning: "What the business could be worth, in the currency chosen (the company's when none)." },
       { name: "Lost reason", meaning: "Why a Lost lead was lost, from your company's list; asked whenever a lead is set to Lost." },
       { name: "Owner", meaning: "Who looks after the lead. A new lead is yours unless you pick someone else; Unassigned means nobody yet." },
@@ -722,6 +723,95 @@ export const CRM_TOPICS: HelpTopic[] = [
       { route: "/leads", label: "Leads" },
       { route: "/crm-territories", label: "Territories" },
       { route: "/crm-settings", label: "CRM Settings", why: "The website form and whom its leads go to." },
+      { route: "/workflowRules", label: "Workflow rules", why: "A rule can give leads out by these rules later, such as when one is qualified." },
+    ],
+  },
+  {
+    id: "workflow-rules",
+    route: "/workflowRules",
+    module: "CRM",
+    title: "Workflow rules",
+    summary: "Rules that act on leads, deals and documents for you: when one is added, changes, reaches a date or is left alone, and meets the conditions, the rule gives it to someone, adds a task, sends a template, sets a field, sends a bell alert or tells your webhooks. The run log shows what each rule did.",
+    who: [{ role: "CRM admin", can: "See, add, change, switch off and delete the rules, try them on a record and read the run log." }],
+    tasks: [
+      {
+        title: "Add a welcome call for every new lead",
+        steps: [
+          "Click Add rule, name it and choose Works on: Leads.",
+          "Under Starts when, choose It is added.",
+          "Under Then, choose Add a task, write a title such as Call ${name}, and Due in 1 day. Leave Task for on The owner to give it to the lead's owner.",
+          "Click Save.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Be told 30 days before a trade licence expires",
+        steps: [
+          "Click Add rule and choose Works on: Documents.",
+          "Under Starts when, choose A date comes, 30 days before, and the Expiry date.",
+          "Under Only if, add Document type is Trade licence.",
+          "Under Then, add Send a bell alert to the owner, or Add a task. Save.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Act when a deal reaches a stage",
+        steps: [
+          "Choose Works on: Deals and It changes, the field Stage and changes to, for example, Negotiation.",
+          "Add the conditions it must meet too, such as Amount is more than 50,000.",
+          "Add the actions: a task for the owner, a bell alert to the owner's team managers, or Set a field such as Probability %. Save.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Remind the owner of a lead nobody works on",
+        steps: [
+          "Choose Works on: Leads and Nothing is done on it for some days, with the days.",
+          "Add a task or a bell alert for the owner. Save.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Try a rule before you switch it on",
+        steps: [
+          "Open the rule and, under Try it on a record, search for a lead, deal or document and click Try.",
+          "You see each condition with the record's value, whether it meets them all, and what the rule would do. Nothing is done.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "See what the rules did",
+        steps: [
+          "Open Run log, or click Run log on a rule. Each row is one time a rule ran on a record: when, which record it ran on, what started it, and what each action did.",
+          "Filter by rule or result. Click a record to open it.",
+        ],
+        who: "CRM admin",
+      },
+    ],
+    fields: [
+      { name: "Works on", meaning: "Leads, deals or documents (trade licences, contracts and the others under Documents on a lead, deal or customer)." },
+      { name: "Starts when", meaning: "What starts the rule: the record is added, it changes (any field, or one field, or to one value), a date comes, or nothing is done on it for some days. Documents only start on a date." },
+      { name: "Only once for each record", meaning: "The rule runs on a record once, however often it is started again." },
+      { name: "Only if", meaning: "The conditions, all of which must hold. None means every record it starts on." },
+      { name: "Then", meaning: "The actions, done in turn." },
+      { name: "${record}, ${owner}…", meaning: "Put in a task, alert or field's text to have the record's value written there: ${record} is its name, ${rule} the rule's, and each field has its own, such as ${name} or ${stage}." },
+      { name: "In use", meaning: "Untick it to switch a rule off without deleting it." },
+    ],
+    rules: [
+      "Changes a workflow rule makes, and records brought in by Data Import, start no rule. So one rule never starts another.",
+      "One action that fails stops no other. The run log says what each did, and the result is Done, Partly done or Failed.",
+      "Date rules are checked every hour from 8 in the morning, in your company's time. Dates that passed before the rule was switched on are left alone, and each record is acted on once for each date.",
+      "Nothing is done means no change, task, interaction or note, and no task planned ahead. Only open leads and active deals count, and the rule acts once for each quiet stretch.",
+      "Give it to someone only gives to people who use the CRM. Giving out by the lead assignment rules is only for a lead without an owner.",
+      "A template goes to the first person on the record with an email address (or a mobile, for WhatsApp), only when every field it uses is known, and never to someone who said no to messages.",
+      "A document on a customer has no owner: send its alert or task to people, or to everyone with a right.",
+      "Up to 50 rules, with 10 conditions and 10 actions each. Runs are kept for 90 days.",
+      "Tell the webhooks needs a webhook that listens to crm.workflow.",
+    ],
+    related: [
+      { route: "/crm-assignment", label: "Lead Assignment", why: "Give it out by the lead assignment rules uses them." },
+      { route: "/templates", label: "Message templates", why: "The emails and WhatsApp messages a rule can send." },
+      { route: "/webhooks", label: "Webhooks", why: "Where crm.workflow is sent." },
     ],
   },
   {
@@ -861,9 +951,31 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Under Email messages, click Add a mailbox and enter its address (sales@…), its incoming mail server (IMAP), the user name and the password. Gmail, Outlook.com and Yahoo need an app password made in their security settings.",
           "Choose whether someone nobody knows becomes a new lead, and whose. Click Save: MyTrade tries the mailbox first and says why if it can't read it.",
           "From then on mail to it is read every minute. A mail from a contact, customer or lead goes with them as an interaction (one per email conversation); someone nobody knows becomes a New lead with source Email. Its owner, or else the CRM admins, gets a bell alert.",
+          "To send from it too, fill in its outgoing mail server (SMTP); it uses the same user name and password. Save tries that server as well.",
+          "Count when mails are opened and links clicked (off at first) adds a hidden picture to what you send and leads its links through MyTrade. Each sent mail then shows when it was opened and which links were clicked.",
           "Check now tries it again; Switch off pauses it; the bin stops reading it.",
         ],
         who: "CRM admin",
+      },
+      {
+        title: "Take leads from Facebook, Instagram and IndiaMART",
+        steps: [
+          "Meta Lead Ads: in your Meta app, make a long-lived page token (a system user with leads_retrieval, pages_manage_metadata, pages_show_list and pages_read_engagement). Under Leads from ads and marketplaces enter the page ID, the token and the app secret, choose whose new leads they are and click Connect: MyTrade checks the page and subscribes it.",
+          "In the Meta app → Webhooks → Page, enter the Callback URL and the Verify token shown, and subscribe to leadgen. Each lead then comes in the moment it is filled in; the page's forms are also read every half hour for any the webhook missed.",
+          "IndiaMART: in IndiaMART's Lead Manager, ⋮ → Import/Export Leads → Pull API → Generate Key. Enter the key and click Connect. Enquiries, buy-leads and calls are fetched every 5 minutes; for leads at once, give IndiaMART's Push API the address shown too.",
+          "Each one becomes a New lead with its source and campaign (Meta's campaign, or IndiaMART's kind of enquiry). Someone with an open lead already (the same email or phone) gets the new enquiry noted on that lead instead, and its owner is told.",
+        ],
+        who: "CRM admin",
+      },
+      {
+        title: "Answer an email",
+        steps: [
+          "Open the lead, contact, deal or customer. Email shows what they wrote to your mailboxes and what was sent to them from there, oldest first. Show the whole mail adds the earlier mails they quoted.",
+          "Click Answer under a mail, write and click Send. It goes from the mailbox the mail came to, in your name, and stays in the same conversation in their mail program.",
+          "Their next mail is shown there too and added to the same interaction. The bell alert closes when you answer.",
+          "For a new conversation use Send a message: From offers the mailboxes that can send.",
+        ],
+        who: "Sales (create in CRM)",
       },
       {
         title: "Choose when owners are reminded to follow up",
@@ -915,11 +1027,19 @@ export const CRM_TOPICS: HelpTopic[] = [
         meaning:
           "Up to 5 company mailboxes MyTrade reads over IMAP with SSL or STARTTLS. Only mail that arrives after a mailbox is added is read; nothing in it is marked read, moved or deleted. The password is kept encrypted and never shown again.",
       },
+      {
+        name: "Leads from ads and marketplaces",
+        meaning:
+          "One Facebook / Instagram page (Meta Lead Ads) and one IndiaMART account a company. The page token, the app secret and the IndiaMART key are kept encrypted and never shown again. A source that can't be fetched tells the CRM admins and company administrators once.",
+      },
     ],
     rules: [
       "Out-of-office answers, bounces, newsletters and mailing lists, and mail from your own colleagues (the mailbox's own domain) are kept but make no lead or interaction.",
       "A mail that came to two of your mailboxes counts once. A mailbox that can't be read is tried every quarter of an hour, and the CRM admins and company administrators are told once.",
+      "Opened and clicked are an indication: some mail programs open mails themselves, others show no pictures. Looks within 10 seconds and by known mail filters aren't counted; only times and counts are kept. Nobody who said no to news and offers is counted.",
+      "Emails go only to the addresses on the record, and never to someone who asked for no messages. Mail your people send from Outlook or a phone isn't shown here, and a mail sent from here may not be in the mailbox's own Sent folder.",
       "Microsoft 365 work mailboxes can't be read with a password yet: forward their mail to a mailbox that can.",
+      "A lead from Meta or IndiaMART gets the source Meta ads (else Social media) or IndiaMART (else Marketplace) when your list of lead sources has it; add them to the list to report on them by name. The campaign is kept on the lead either way.",
       "CRM admins and Tenant Admins always see everything.",
       "Unassigned leads and deals stay visible to everyone, so anyone can take one by making themselves its owner.",
       "Tasks and interactions about a customer only stay visible to everyone: customers are shared by the whole company.",

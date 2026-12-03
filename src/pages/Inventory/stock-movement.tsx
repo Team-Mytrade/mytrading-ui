@@ -105,6 +105,7 @@ type StockMovement = {
   warehouse?: Warehouse | string;
   batch?: Batch | string | null;
   serialNumber?: SerialNumber | string | null;
+  costCentreId?: number | null;
 };
 
 type MovementForm = {
@@ -117,7 +118,14 @@ type MovementForm = {
   productId: string;
   batchId: string;
   serialNumberId: string;
+  costCentreId: string;
 };
+
+type CostCentre = { id: number; code: string; name: string; active?: boolean };
+
+const COST_CENTRES_API_URL = "/v1/api/invoice/cost-centres";
+// Types that can be for a project or department (PRJ-3)
+const COST_CENTRE_TYPES = ["ISSUE", "RETURN"];
 
 const API_URL = "/v1/api/inventory/stock-movements";
 const ENUMS_API_URL = "/v1/api/inventory/enums";
@@ -142,6 +150,7 @@ const emptyForm: MovementForm = {
   productId: "",
   batchId: "",
   serialNumberId: "",
+  costCentreId: "",
 };
 
 // Dark-mode-aware badge palette
@@ -351,6 +360,15 @@ const StockMovementsManager: React.FC = () => {
     }
   };
 
+  // Finance's cost centres and project cost codes; people without the Invoice View right don't choose one
+  const [costCentres, setCostCentres] = useState<CostCentre[]>([]);
+  useEffect(() => {
+    axios
+      .get<CostCentre[]>(COST_CENTRES_API_URL, { skipSessionExpiredHandling: true } as object)
+      .then((res) => setCostCentres(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setCostCentres([]));
+  }, []);
+
   const fetchMovementTypeOptions = async () => {
     try {
       const res = await axios.get(ENUMS_API_URL, {
@@ -407,6 +425,9 @@ const StockMovementsManager: React.FC = () => {
       payload.id = editingId;
     }
 
+    if (form.costCentreId && COST_CENTRE_TYPES.includes(form.movementType)) {
+      payload.costCentreId = toNumber(form.costCentreId);
+    }
     if (form.batchId) {
       payload.batch = { id: toNumber(form.batchId) };
     }
@@ -717,6 +738,15 @@ const StockMovementsManager: React.FC = () => {
           {getSerialValue(movement.serialNumber, serialNumbers) || "N/A"}
         </Field>
 
+        {movement.costCentreId && (
+          <Field label={t("Project or cost centre")} full>
+            {(() => {
+              const c = costCentres.find((x) => x.id === movement.costCentreId);
+              return c ? `${c.code} · ${c.name}` : `#${movement.costCentreId}`;
+            })()}
+          </Field>
+        )}
+
         {movement.createdBy && (
           <Field label={t("Created By")}>{movement.createdBy}</Field>
         )}
@@ -992,6 +1022,18 @@ const StockMovementsManager: React.FC = () => {
                   onChange={handleChange}
                   options={fromWarehouseOptions}
                   required
+                />
+              ),
+              COST_CENTRE_TYPES.includes(form.movementType) && costCentres.length > 0 && (
+                <FloatingSelect
+                  key="costCentreId"
+                  label={t("Project or cost centre")}
+                  name="costCentreId"
+                  value={form.costCentreId}
+                  onChange={handleChange}
+                  options={costCentres
+                    .filter((c) => c.active !== false)
+                    .map((c) => ({ id: String(c.id), name: `${c.code} · ${c.name}` }))}
                 />
               ),
               needsTo && (

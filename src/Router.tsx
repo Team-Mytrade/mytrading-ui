@@ -121,7 +121,6 @@ const SLAManagement = lazy(() => import("./pages/Support/SLAManagement"));
 const SupportReports = lazy(() => import("./pages/Support/SupportReports"));
 const TicketSupport = lazy(() => import("./pages/Support/TicketSupport"));
 const AutomationLogs = lazy(() => import("./pages/Workflow/AutomationLogs"));
-const AutomationWorkflowRules = lazy(() => import("./pages/Workflow/AutomationWorkflowRules"));
 const ScheduledActions = lazy(() => import("./pages/Workflow/ScheduledActions"));
 const TriggerSettings = lazy(() => import("./pages/Workflow/TriggerSettings"));
 const CustomFieldsManager = lazy(() => import("./pages/Settings/CustomFieldsManager"));
@@ -237,6 +236,7 @@ const CorporateTax = lazy(() => import("./pages/Invoice/corporateTax/CorporateTa
 const ExportEvidence = lazy(() => import("./pages/Invoice/ExportEvidence"));
 const BinsPutaway = lazy(() => import("./pages/Inventory/BinsPutaway"));
 const PickPack = lazy(() => import("./pages/Inventory/PickPack"));
+const KitsAssembly = lazy(() => import("./pages/Inventory/KitsAssembly"));
 const Consignment = lazy(() => import("./pages/Inventory/Consignment"));
 const RecurringInvoices = lazy(() => import("./pages/Invoice/RecurringInvoices"));
 const SalesCommission = lazy(() => import("./pages/Invoice/SalesCommission"));
@@ -248,6 +248,7 @@ const BankReconciliation = lazy(() => import("./pages/Invoice/BankReconciliation
 const ExchangeRates = lazy(() => import("./pages/Invoice/ExchangeRates"));
 const ZatcaSettings = lazy(() => import("./pages/Invoice/ZatcaSettings"));
 const UaeEInvoicing = lazy(() => import("./pages/Invoice/UaeEInvoicing"));
+const TcsPage = lazy(() => import("./pages/Invoice/TcsPage"));
 const TdsPage = lazy(() => import("./pages/Invoice/TdsPage"));
 const EwayBills = lazy(() => import("./pages/Invoice/EwayBills"));
 const IndiaEInvoicing = lazy(() => import("./pages/Invoice/IndiaEInvoicing"));
@@ -303,6 +304,7 @@ const MessageTemplatesPage = lazy(() => import("./pages/CRM/MessageTemplates"));
 const CrmTeamsPage = lazy(() => import("./pages/CRM/Teams"));
 const CrmTerritoriesPage = lazy(() => import("./pages/CRM/Territories"));
 const CrmAssignmentPage = lazy(() => import("./pages/CRM/LeadAssignment"));
+const WorkflowRulesPage = lazy(() => import("./pages/CRM/WorkflowRules"));
 const Reports = lazy(() => import("./pages/CRM/Reports"));
 export default function AppRouter() {
   return (
@@ -407,6 +409,7 @@ export default function AppRouter() {
           <Route path="/warehouse" element={<Warehouse />} />
           <Route path="/bins" element={<BinsPutaway />} />
           <Route path="/pick-pack" element={<PickPack />} />
+          <Route path="/assembly" element={<KitsAssembly />} />
           <Route path="/consignment" element={<Consignment />} />
            <Route path="/products" element={<Navigate to="/common/products" replace />} />
           <Route path="/inventory" element={<InventoryModule />} />
@@ -497,6 +500,7 @@ export default function AppRouter() {
           <Route path="/fixedAssets" element={<FixedAssets />} />
               <Route path="/zatca" element={<ZatcaSettings />} />
           <Route path="/uae-einvoicing" element={<UaeEInvoicing />} />
+          <Route path="/tcs" element={<TcsPage />} />
           <Route path="/tds" element={<TdsPage />} />
           <Route path="/eway-bills" element={<EwayBills />} />
           <Route path="/india-einvoicing" element={<IndiaEInvoicing />} />
@@ -684,7 +688,8 @@ export default function AppRouter() {
           <Route path="/sLAManagement" element={<Unfinished path="/sLAManagement" page={<SLAManagement />} />} />
           <Route path="/SupportReports" element={<Unfinished path="/SupportReports" page={<SupportReports />} />} />
 
-          <Route path="/workflowRules" element={<Unfinished path="/workflowRules" page={<AutomationWorkflowRules />} />} />
+          {/* Workflow rules (8.6.1); the other three demo pages go to it */}
+          <Route path="/workflowRules" element={<WorkflowRulesPage />} />
           <Route path="/triggerSettings" element={<Unfinished path="/triggerSettings" page={<TriggerSettings />} />} />
           <Route path="/automationLogs" element={<Unfinished path="/automationLogs" page={<AutomationLogs />} />} />
           <Route path="/scheduledActions" element={<Unfinished path="/scheduledActions" page={<ScheduledActions />} />} />

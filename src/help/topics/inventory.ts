@@ -136,12 +136,14 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "Receive stock", steps: ["Click Add Stock Movement.", "Choose an incoming movement type (such as a receipt or customer return), the product, the warehouse and the quantity (with batch or serial if tracked).", "Save."] },
       { title: "Move stock between warehouses", steps: ["Click Add Stock Movement and choose a transfer.", "Choose From Warehouse and To Warehouse (not the same one), the product and quantity.", "Save."] },
+      { title: "Issue stock to a project", steps: ["Click Add Stock Movement, choose an issue, the product, warehouse and quantity.", "Choose the cost code under Project or cost centre; its cost goes there. Take stock back with a return and the same cost code.", "Save."] },
       { title: "Look up a movement", steps: ["Click View Details on a row: date, type, reference, locations, batch and serial."] },
     ],
     rules: [
       "Only products in stock are shown for issues and transfers: receive a product first to move it.",
       "Movements can't be deleted: correct a mistake with another movement or an adjustment.",
       "Goods receipts, dispatches and returns make their movements on their own.",
+      "Project or cost centre is listed for people with the Invoice View right.",
     ],
     related: [
       { route: "/stock-adjustment", label: "Stock Adjustments" },
@@ -223,6 +225,30 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       { route: "/bins", label: "Bins & Putaway" },
     ],
     flows: ["order-to-cash"],
+  },
+  {
+    id: "assembly",
+    route: "/assembly",
+    module: "Inventory",
+    title: "Kits & Assembly",
+    summary: "Make a product from its components by a recipe, or take it apart again, with stock and cost following.",
+    who: INVENTORY_WHO,
+    tasks: [
+      { title: "Add a recipe", steps: ["Open Recipes and click Add recipe.", "Choose the product, how many the recipe makes, and the labour and other cost for the whole recipe.", "Add the components with their quantity and waste %, and save."] },
+      { title: "Make a product", steps: ["Click Make or take apart (or Make on a recipe).", "Choose the product, warehouse and quantity: you see what is needed, free and short, and what it costs.", "Change Used when more or less went in, enter serial numbers or the batch, and click Post."] },
+      { title: "Take one apart", steps: ["Click Make or take apart, choose Take apart and the quantity.", "Change Comes back for what broke, and click Post."] },
+      { title: "Undo", steps: ["Click Undo on the line and say why. Needs the Delete right."] },
+    ],
+    rules: [
+      "Components leave at their average cost; the product comes in at that plus labour and other cost. Taken apart, its cost is shared over the components.",
+      "Stock moves in whole base units: needs are rounded up, what comes back is rounded down.",
+      "Batch components are used first-expiring first; expired batches aren't used. Components without a cost can't be used.",
+      "In the books both sides meet in Goods in production (1410); labour and other cost are credited to Production cost recovered (5110).",
+      "One recipe per product. After something was made with it, a change becomes its next version.",
+      "Undone by opposite movements today, while what came in is still in the warehouse.",
+      "Only your own warehouses, not consignment locations.",
+    ],
+    related: [{ route: "/stock-level", label: "Stock Levels" }, { route: "/stock-movement", label: "Stock Movements" }],
   },
   {
     id: "consignment",

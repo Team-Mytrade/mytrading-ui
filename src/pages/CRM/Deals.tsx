@@ -32,6 +32,7 @@ import { DealStageHistory } from "./dealStageHistory";
 import { CrmDocuments } from "./crmDocuments";
 import { CrmNotes } from "./crmNotes";
 import SendMessage from "../../messages/SendMessage";
+import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
@@ -1066,6 +1067,7 @@ export default function Deals() {
             <>
               <SendMessage record="DEAL" id={o.id} />
                 <WhatsAppChat record="DEAL" id={o.id} />
+                <EmailChat record="DEAL" id={o.id} />
                 <CrmNotes ownerType="DEAL" ownerId={o.id} variant="drawer" />
               <DealStageHistory dealId={o.id} />
               <CrmDocuments ownerType="DEAL" ownerId={o.id} variant="drawer" />
