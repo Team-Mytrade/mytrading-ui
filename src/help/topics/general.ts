@@ -1875,6 +1875,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Change the Subject and Message templates if you like (Use built-in text restores them), then Save template.",
         ],
       },
+      {
+        title: "Reminders to approvers",
+        steps: [
+          "Under Reminders to approvers, set Remind after (days): a leave, attendance or comp-off request still waiting that many days later is emailed to its approver again, in the morning (company time), then every as many days, at most 3 times. 0 = no reminders; until you choose, 2 days.",
+          "Reminders go only when approval emails are on (the Email channel carries Approvals).",
+        ],
+      },
     ],
     rules: [
       "Reminders are emailed in the morning (company time) to the customer email on each unpaid invoice; Send payment reminder on Invoices sends one by hand. Tick Also by SMS / Also by WhatsApp to text them too, to the phone on the customer (that channel must be on under Alert channels).",

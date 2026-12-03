@@ -33,6 +33,12 @@ interface LeaveRow {
   approverRemarks?: string | null;
   actionBy?: string | null;
   createdDate?: string;
+  /** Cancelling this approved leave needs the approver (its leave policy says so). */
+  cancellationNeedsApproval?: boolean;
+  /** A cancellation asked for this approved leave: PENDING, APPROVED, REJECTED or CANCELLED (withdrawn). */
+  cancellationStatus?: string | null;
+  cancellationRemarks?: string | null;
+  cancellationDecidedBy?: string | null;
 }
 
 const DAY_TYPES = [
@@ -186,8 +192,48 @@ const LeaveRequestPage: React.FC = () => {
       ToasterService.success("Leave request withdrawn.");
       loadMyLeaves();
       loadLeaveBalances();
-    } catch (err) {
+    } catch (err: unknown) {
+      // The leave policy wants cancelling an approved leave approved: ask for it instead
+      if (axios.isAxiosError(err) && err.response?.status === 409 && err.response?.data?.cancellationApprovalRequired) {
+        setCancelling(row);
+        setCancelReason("");
+        return;
+      }
       ToasterService.error(apiError(err, "Could not withdraw the request."));
+    }
+  };
+
+  // Cancelling an approved leave whose policy wants that approved
+  const [cancelling, setCancelling] = useState<LeaveRow | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
+
+  const requestCancellation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancelling || !cancelReason.trim()) return;
+    setCancelBusy(true);
+    try {
+      await axios.post(`${LEAVE_API_URL}/${cancelling.id}/cancellation-request`, { reason: cancelReason.trim() },
+        { params: employeeId ? { employeeId } : undefined });
+      ToasterService.success("Cancellation requested. Your leave stays approved until your approver agrees.");
+      setCancelling(null);
+      loadMyLeaves();
+    } catch (err) {
+      ToasterService.error(apiError(err, "Could not request the cancellation."));
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
+  const withdrawCancellation = async (row: LeaveRow) => {
+    if (!window.confirm(`Take back your request to cancel the ${leaveTypeLabel(row.leaveType).toLowerCase()} leave for ${row.fromDate}? The leave stays approved.`)) return;
+    try {
+      await axios.put(`${LEAVE_API_URL}/${row.id}/cancellation-request/withdraw`, null,
+        { params: employeeId ? { employeeId } : undefined });
+      ToasterService.success("Cancellation request taken back.");
+      loadMyLeaves();
+    } catch (err) {
+      ToasterService.error(apiError(err, "Could not take back the cancellation request."));
     }
   };
 
@@ -268,7 +314,10 @@ const LeaveRequestPage: React.FC = () => {
   };
 
   const today = todayIso();
-  const canWithdraw = (row: LeaveRow) => row.approvalStatus === 'PENDING' || (row.approvalStatus === 'APPROVED' && row.fromDate > today);
+  // An approved leave whose policy wants its cancelling approved is asked for instead (even once it has started)
+  const needsCancellationRequest = (row: LeaveRow) => row.approvalStatus === 'APPROVED' && !!row.cancellationNeedsApproval;
+  const canWithdraw = (row: LeaveRow) => !needsCancellationRequest(row)
+    && (row.approvalStatus === 'PENDING' || (row.approvalStatus === 'APPROVED' && row.fromDate > today));
 
   const historyColumns: ColumnDef<LeaveRow>[] = [
     { key: 'id', label: 'Req ID', sortable: true, render: (row) => <span className="font-mono text-cyan-600 dark:text-cyan-400 font-bold">#{row.id}</span> },
@@ -296,10 +345,22 @@ const LeaveRequestPage: React.FC = () => {
           st === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-transparent dark:text-gray-400 dark:border-transparent' :
           st === 'CANCELLED' ? 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-transparent dark:text-gray-500 dark:border-transparent' :
           'bg-amber-50 text-amber-700 border-amber-200 dark:bg-transparent dark:text-gray-300 dark:border-transparent';
+        const cancellation = st === 'APPROVED' && (row.cancellationStatus === 'PENDING' || row.cancellationStatus === 'REJECTED')
+          ? row.cancellationStatus : null;
         return (
-          <span title={row.approverRemarks ? `${row.actionBy ? `${row.actionBy}: ` : ''}${row.approverRemarks}` : undefined}
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}`}>
-            {st.charAt(0) + st.slice(1).toLowerCase()}
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <span title={row.approverRemarks ? `${row.actionBy ? `${row.actionBy}: ` : ''}${row.approverRemarks}` : undefined}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}`}>
+              {st.charAt(0) + st.slice(1).toLowerCase()}
+            </span>
+            {cancellation && (
+              <span title={row.cancellationRemarks ? `${row.cancellationDecidedBy ? `${row.cancellationDecidedBy}: ` : ''}${row.cancellationRemarks}` : undefined}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap ${cancellation === 'PENDING'
+                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-transparent dark:text-amber-300 dark:border-amber-900'
+                  : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-transparent dark:text-rose-300 dark:border-rose-900'}`}>
+                {cancellation === 'PENDING' ? t("Cancellation pending") : t("Cancellation rejected")}
+              </span>
+            )}
           </span>
         );
       } 
@@ -312,6 +373,18 @@ const LeaveRequestPage: React.FC = () => {
           className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer">
           <XCircle className="w-3.5 h-3.5" /> {t("Withdraw")}
         </button>
+      ) : needsCancellationRequest(row) ? (
+        row.cancellationStatus === 'PENDING' ? (
+          <button type="button" onClick={() => withdrawCancellation(row)}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-800 dark:text-gray-300 cursor-pointer whitespace-nowrap">
+            <XCircle className="w-3.5 h-3.5" /> {t("Withdraw cancellation")}
+          </button>
+        ) : (
+          <button type="button" onClick={() => { setCancelling(row); setCancelReason(""); }}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer whitespace-nowrap">
+            <XCircle className="w-3.5 h-3.5" /> {t("Request cancellation")}
+          </button>
+        )
       ) : null,
     },
   ];
@@ -530,6 +603,41 @@ const LeaveRequestPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {cancelling && (
+        <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <form onSubmit={requestCancellation} data-overlay-panel
+            className="bg-white dark:bg-[#191919] rounded-2xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:border-transparent space-y-4 text-slate-900 dark:text-white">
+            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#2a2a2a]">
+              <h3 className="text-sm font-bold">{t("Request cancellation")}</h3>
+              <button type="button" onClick={() => setCancelling(null)} className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-lg cursor-pointer">
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-gray-300">
+              {leaveTypeLabel(cancelling.leaveType)} · {cancelling.fromDate}{cancelling.toDate !== cancelling.fromDate ? ` → ${cancelling.toDate}` : ''} · {formatDays(cancelling.totalDays)} {t(Number(cancelling.totalDays) === 1 ? 'day' : 'days')}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-gray-400">
+              {t("Cancelling an approved leave needs your approver's OK. The leave stays approved until they agree; then the days come back to your balance.")}
+            </p>
+            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+              {t("Reason for cancelling *")}
+              <textarea rows={3} value={cancelReason} maxLength={1000} required autoFocus onChange={(e) => setCancelReason(e.target.value)}
+                className="mt-1 w-full py-2 px-3 bg-gray-50 dark:bg-[#222222] border border-gray-200 dark:border-[#303030] rounded-md text-xs text-gray-800 dark:text-white focus:ring-1 focus:ring-cyan-500 outline-none resize-none" />
+            </label>
+            <div className="pt-3 border-t border-gray-100 dark:border-[#2a2a2a] flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setCancelling(null)}
+                className="px-4 py-2 border border-gray-200 dark:border-transparent bg-white dark:bg-[#222222] rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2a2a2a] cursor-pointer">
+                {t("Close")}
+              </button>
+              <SubmitButton disabled={cancelBusy || !cancelReason.trim()}
+                className="px-5 py-2 text-white rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                {cancelBusy ? t("Sending…") : t("Send to approver")}
+              </SubmitButton>
+            </div>
+          </form>
+        </div>
+      )}
     </>
   );
 };

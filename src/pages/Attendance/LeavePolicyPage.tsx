@@ -81,6 +81,10 @@ export interface LeavePolicyModel {
   effectiveTo: string;
   description: string;
   active: boolean;
+  /** Cancelling an approved leave waits for the approver (off: the employee cancels it directly). */
+  cancellationNeedsApproval?: boolean;
+  /** Employees may ask to cancel an approved comp-off while unused; their approver decides (off by default). */
+  allowCompOffCancellation?: boolean;
   policyDetails: PolicyDetailItem[];
   [key: string]: any;
 }
@@ -275,6 +279,8 @@ const LeavePolicyPage: React.FC = () => {
           effectiveTo: form.effectiveTo,
           description: form.description,
           active: Boolean(form.active),
+          cancellationNeedsApproval: Boolean(form.cancellationNeedsApproval),
+          allowCompOffCancellation: Boolean(form.allowCompOffCancellation),
           policyDetails: form.policyDetails.map(detailPayload)
         };
 
@@ -293,6 +299,8 @@ const LeavePolicyPage: React.FC = () => {
           effectiveTo: form.effectiveTo,
           description: form.description,
           active: Boolean(form.active),
+          cancellationNeedsApproval: Boolean(form.cancellationNeedsApproval),
+          allowCompOffCancellation: Boolean(form.allowCompOffCancellation),
           policyDetails: form.policyDetails.map((d) => ({ ...detailPayload(d), id: undefined, active: true }))
         };
 
@@ -363,6 +371,8 @@ const LeavePolicyPage: React.FC = () => {
       effectiveTo: raw.effectiveTo,
       description: raw.description || "",
       active: raw.active !== false,
+      cancellationNeedsApproval: raw.cancellationNeedsApproval === true,
+      allowCompOffCancellation: raw.allowCompOffCancellation === true,
       policyDetails: raw.policyDetails || []
     });
     setFormErrors({});
@@ -718,7 +728,7 @@ const LeavePolicyPage: React.FC = () => {
                               <td colSpan={5} className="px-3 pb-2 pt-1">
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                                   <label className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-gray-300">
-                                    {t("Given")}
+                                    {t("Credit timing")}
                                     <select value={detail.accrualFrequency || 'UPFRONT'} className="h-7 min-w-[9.5rem] rounded-md border border-slate-300 bg-white py-0 pl-2 pr-7 text-[11px] leading-[26px] dark:border-gray-700 dark:bg-[#191919] dark:text-white"
                                       onChange={(e) => update({ accrualFrequency: e.target.value as PolicyDetailItem['accrualFrequency'] })}>
                                       <option value="UPFRONT">{t("At the year start")}</option>
@@ -781,6 +791,32 @@ const LeavePolicyPage: React.FC = () => {
                     </table>
                   )}
                 </div>
+
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.cancellationNeedsApproval)}
+                    onChange={(e) => setForm(p => ({ ...p, cancellationNeedsApproval: e.target.checked }))}
+                    className="rounded text-cyan-600 mt-0.5"
+                  />
+                  <span>
+                    <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300">{t("Cancelling an approved leave needs approval")}</span>
+                    <span className="block text-[11px] text-gray-500 dark:text-gray-400">{t("Employees ask with a reason; the leave stays approved until their approver agrees. Off: they cancel it themselves before it starts. HR can always cancel.")}</span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.allowCompOffCancellation)}
+                    onChange={(e) => setForm(p => ({ ...p, allowCompOffCancellation: e.target.checked }))}
+                    className="rounded text-cyan-600 mt-0.5"
+                  />
+                  <span>
+                    <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300">{t("Allow cancelling an approved comp off")}</span>
+                    <span className="block text-[11px] text-gray-500 dark:text-gray-400">{t("While none of it is used, employees ask with a reason; their approver decides and the days leave the balance.")}</span>
+                  </span>
+                </label>
 
                 <div className="pt-3 border-t border-gray-100 dark:border-[#303030] flex items-center justify-between">
                   <label className="flex items-center gap-2 cursor-pointer">

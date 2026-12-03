@@ -1,6 +1,7 @@
 import { t } from "../../i18n/i18n";
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import { useSearchParams } from 'react-router-dom';
 import { Check, Eye, X } from 'lucide-react';
 import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import TableToolbar from '../../components/common/TableToolbar';
@@ -36,12 +37,18 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
   const [remarks, setRemarks] = useState('');
   const [halfDay, setHalfDay] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // ?requestId= (from an approval email or notification): that request opens once the pending list is in
+  const [searchParams] = useSearchParams();
+  const focusId = Number(searchParams.get('requestId')) || null;
+  const focused = useRef(false);
+  const [loadedTab, setLoadedTab] = useState<Tab | null>(null);
 
   const load = useCallback(async (tab: Tab, signal?: AbortSignal) => {
     setLoading(true);
     try {
       const res = await axios.get(config.list(tab), { signal });
       setRows(config.toRows(Array.isArray(res.data) ? res.data : []));
+      setLoadedTab(tab);
     } catch (err: any) {
       if (axios.isCancel(err)) return;
       setRows([]);
@@ -56,6 +63,13 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
     load(activeTab, controller.signal);
     return () => controller.abort();
   }, [activeTab, load]);
+
+  useEffect(() => {
+    if (!focusId || focused.current || loading || loadedTab !== 'pending' || activeTab !== 'pending') return;
+    const row = rows.find((r) => r.id === focusId);
+    focused.current = true;
+    if (row) open(row, 'view');
+  }, [focusId, rows, loading, loadedTab, activeTab]);
 
   const open = (row: ApprovalRow, type: 'approve' | 'reject' | 'view') => {
     setSelected(row);

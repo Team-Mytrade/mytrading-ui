@@ -20,6 +20,7 @@ import PageLoadBoundary from "../pwa/PageLoadBoundary";
 // Also installs the branch view's request interceptor (reports and dashboards for one branch)
 import { viewedBranch } from "../company/branchView";
 import "../styles/SalesDarkMode.css";
+import { saveReturnPath } from "../utils/sessionRecovery";
 
 const LayoutContent: React.FC = () => {
   const { isExpanded, isHovered, sidebarWidth, isResizing } = useSidebar();
@@ -109,6 +110,12 @@ const LayoutContent: React.FC = () => {
 const AppLayout: React.FC = () => {
   const { isLoggedIn, loading, access } = useContext(AuthContext);
   const hasStoredSession = !!localStorage.getItem("accessToken");
+  const location = useLocation();
+
+  // A request opened from an approval email or notification (?requestId=): back to it after signing in
+  useEffect(() => {
+    if (!loading && !isLoggedIn && /[?&]requestId=/.test(location.search)) saveReturnPath();
+  }, [loading, isLoggedIn, location.search]);
 
   // A customer's portal account never sees the staff application
   if (isLoggedIn && access.portalCustomerId != null) {
