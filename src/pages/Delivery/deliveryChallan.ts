@@ -40,6 +40,16 @@ async function orderValues(id?: number | null): Promise<OrderValues | null> {
     return null;
   }
 }
+/** India's e-way bill of the note's goods; empty when there is none or it can't be read. */
+async function ewayBillNo(deliveryNoteId?: number): Promise<string> {
+  if (!deliveryNoteId) return "";
+  try {
+    const { data } = await axios.get<{ status: string; ewayBillNo?: string | null }[]>("/v1/api/invoice/eway-bills", { params: { deliveryNoteId }, skipSessionExpiredHandling: true } as object);
+    return (Array.isArray(data) ? data : []).find((bill) => bill.status === "GENERATED")?.ewayBillNo ?? "";
+  } catch {
+    return "";
+  }
+}
 const cents = (value: number) => Math.round(value * 100) / 100;
 
 /** Proof of delivery from Driver Mode, with its pictures as data URLs (DEL-1). */
@@ -77,6 +87,7 @@ export async function challanProof(query: Record<string, number>): Promise<Chall
 
 export interface ChallanData {
   proof?: ChallanProof | null;
+  deliveryNoteId?: number;
   deliveryNo: string;
   deliveryDate?: string;
   status?: string;
@@ -104,7 +115,7 @@ const LINE: [number, number, number] = [226, 232, 240];
 export async function printDeliveryChallan(data: ChallanData): Promise<void> {
   const [company, logo] = await Promise.all([loadCompany(), loadCompanyLogo()]);
   // India: value and tax of what is delivered, at the order's prices
-  const order = company?.taxRegime === "GST" ? await orderValues(data.salesOrderId) : null;
+  const [order, eway] = company?.taxRegime === "GST" ? await Promise.all([orderValues(data.salesOrderId), ewayBillNo(data.deliveryNoteId)]) : [null, ""];
   const values = order ? data.lines.map((line) => {
     const matches = order.items!.filter((i) => (line.salesOrderItemId ? i.id === line.salesOrderItemId : i.productId === line.productId));
     const item = matches.length === 1 ? matches[0] : undefined;
@@ -173,6 +184,7 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
     ["Delivery order", t(data.deliveryOrderNumber), "Vehicle", t(data.vehiclePlate)],
     ["Sales order", t(data.salesOrderLabel), "Transporter", t(data.transporterName)],
     ["Dispatch", t(data.salesDispatchNumber), "Status", t(data.confirmedAt ? `Delivered ${formatDateTime(data.confirmedAt)}` : data.status)],
+    ...(eway ? [["E-way bill", t(eway), "", ""]] : []),
   ], columnStyles: { 0: { cellWidth: 30, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 61 }, 2: { cellWidth: 30, fontStyle: "bold", textColor: [71, 85, 105] }, 3: { cellWidth: 61 } } });
   y = tableEnd() + 5;
 

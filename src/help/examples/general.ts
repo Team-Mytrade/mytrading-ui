@@ -185,6 +185,14 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "They open the ServiceDown runbook, restart eventnotify, then open Company health for Gulf Electronics.",
   },
+  "platform-groups": {
+    story: "Gulf Electronics and its free zone company ask to be read together.",
+    data: [
+      { label: "Parent company", value: "Gulf Electronics Trading LLC" },
+      { label: "Company", value: "Gulf Electronics FZE, 80%, since 1 Jan 2026" },
+    ],
+    result: "Gulf Electronics' finance manager sees Consolidation; the free zone company's people don't.",
+  },
   "platform-adoption": {
     story: "The platform admin prepares the two-weekly customer calls.",
     data: [

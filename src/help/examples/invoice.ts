@@ -224,6 +224,15 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Running depreciation each month posts AED 2,200 to depreciation expense.",
   },
+  projects: {
+    story: "Gulf Electronics fits out a villa and follows its cabling cost.",
+    data: [
+      { label: "Project", value: "VILLA12 · contract AED 180,000" },
+      { label: "Cost code", value: "01 · Cabling, budget AED 40,000" },
+      { label: "Bill", value: "AED 36,500 → VILLA12-01" },
+    ],
+    result: "Cabling shows 91.3% used and AED 3,500 left.",
+  },
   budgets: {
     story: "Finance compares marketing spend with the budget.",
     data: [
@@ -281,6 +290,15 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The USD 37,900 LC shows as AED 139,187.75 in the books.",
   },
+  consolidation: {
+    story: "Gulf Electronics owns 80% of a free zone company and reads November for both.",
+    data: [
+      { label: "Net profit", value: "AED 54,480" },
+      { label: "Of which other shareholders", value: "AED 7,000" },
+      { label: "Eliminations", value: "Sales AED −120,000, cost of sales AED −120,000" },
+    ],
+    result: "The sales between the two companies are out, and AED 47,480 of the profit is the owners'.",
+  },
   "cost-centres": {
     story: "Costs are split between the warehouse and the showroom.",
     data: [
@@ -308,5 +326,31 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
       { label: "Status", value: "Sent · accepted" },
     ],
     result: "Emirates IT Mart receives the e-invoice through the UAE network.",
+  },
+  tds: {
+    story: "Pune Trading pays Fit-out Works ₹47,200 for a bill with ₹7,200 GST, under section 194C.",
+    data: [
+      { label: "Taxed amount", value: "₹40,000" },
+      { label: "Tax deducted", value: "₹800 (2%)" },
+      { label: "The vendor is given", value: "₹46,400" },
+    ],
+    result: "The bill is paid by ₹47,200; ₹800 waits in TDS payable.",
+  },  "eway-bills": {
+    story: "Pune Trading sends goods worth ₹1,18,000 to Surat by truck, 450 km away.",
+    data: [
+      { label: "Invoice", value: "INV-202612-00031" },
+      { label: "Vehicle", value: "MH12AB1234" },
+      { label: "Distance", value: "450 km" },
+    ],
+    result: "The e-way bill is valid for 3 days, to midnight of the third.",
+  },
+  "india-einvoicing": {
+    story: "Pune Trading issues an invoice to a registered business in Surat; its PIN code was missing.",
+    data: [
+      { label: "Invoice", value: "INV-202612-00031" },
+      { label: "Filled in", value: "PIN code 395002" },
+      { label: "Status", value: "IRN received" },
+    ],
+    result: "The invoice and its PDF show the IRN and the signed QR code.",
   },
 };

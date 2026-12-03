@@ -85,6 +85,8 @@ export interface Invoice {
   currencyCode?: string;
   // Company currency per unit of the invoice's, fixed when issued
   exchangeRate?: number | null;
+  // DOMESTIC, EXPORT, RE_EXPORT or DESIGNATED_ZONE (SEZ)
+  supplyType?: string | null;
   paymentTerms?: string;
   customerReference?: string;
   subTotal?: number;
@@ -211,6 +213,8 @@ export interface CostCentre {
   name: string;
   description?: string | null;
   active: boolean;
+  /** Set on a project's cost code (PRJ-1). */
+  projectId?: number | null;
 }
 
 export const costCentreLabel = (centre: CostCentre) => `${centre.code} · ${centre.name}`;

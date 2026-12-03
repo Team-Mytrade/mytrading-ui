@@ -286,6 +286,13 @@ export const REPORTS: ReportEntry[] = [
     center: true,
     byBranch: true,
   },
+  {
+    path: "/reports/gst-returns",
+    title: "GST Returns (India)",
+    description: "GSTR-1 and GSTR-3B with the JSON for the GST portal, and your bills checked against GSTR-2B.",
+    module: "finance",
+    center: true,
+  },
   { path: "/cashFlowForecast", title: "Cash Flow Forecast", description: "Expected money in and out over the coming weeks.", module: "finance" },
   { path: "/budgets", title: "Budgets", description: "Budget against actual by account.", module: "finance" },
 

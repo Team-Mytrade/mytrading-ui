@@ -12,6 +12,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUT
 import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import HrDataImport from "./HrDataImport";
+import TallyTransfer from "./TallyTransfer";
 import {
   ALERT_BAD, ALERT_GOOD, CARD_HEAD, EMPTY, INTRO, KIND_ICON, NOTE, TABLE_BOX, TBODY, TD, TH, THEAD, WARN_TEXT, saveBlob,
 } from "./importUi";
@@ -22,7 +23,7 @@ import { t } from "../../i18n/i18n";
 const BUSINESS_PERMISSIONS = ["PRODUCT_CATALOGUE:CREATE", "CRM:CREATE", "INVENTORY:CREATE", "INVOICE:CREATE", "INVOICE:ADMIN"];
 const HR_PERMISSION = "HRM:ADMIN";
 
-type Tab = "business" | "hr";
+type Tab = "business" | "tally" | "hr";
 
 /**
  * Settings → Data Import: bring existing records in from Excel. Two tabs, each shown to those who may use it:
@@ -36,16 +37,20 @@ export default function DataImportPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const business = BUSINESS_PERMISSIONS.some((perm) => hasPermission(access, perm));
   const hr = hasPermission(access, HR_PERMISSION);
+  const tallyExport = hasPermission(access, "INVOICE:EXPORT");
+  // A list made from Tally's file, to be checked as an uploaded one
+  const [handed, setHanded] = useState<{ type: string; file: File } | null>(null);
   const tabs: [Tab, string][] = [
     ...(business ? [["business", "Business records"] as [Tab, string]] : []),
+    ...(business || tallyExport ? [["tally", "Tally"] as [Tab, string]] : []),
     ...(hr ? [["hr", "HR, payroll & attendance"] as [Tab, string]] : []),
   ];
-  const asked = params.get("tab") === "hr" ? "hr" : "business";
+  const asked = params.get("tab") === "hr" ? "hr" : params.get("tab") === "tally" ? "tally" : "business";
   const tab: Tab | null = tabs.some(([key]) => key === asked) ? asked : tabs[0]?.[0] ?? null;
 
   const choose = (next: Tab) => setParams((all) => {
     const copy = new URLSearchParams(all);
-    if (next === "hr") copy.set("tab", "hr");
+    if (next !== "business") copy.set("tab", next);
     else copy.delete("tab");
     return copy;
   }, { replace: true });
@@ -73,9 +78,15 @@ export default function DataImportPage() {
             ))}
           </div>
         )}
+        {/* Kept while its lists are imported one by one */}
+        {(business || tallyExport) && (
+          <div className={tab === "tally" ? "" : "hidden"}>
+            <TallyTransfer active={tab === "tally"} importing={business} onCheck={(type, file) => { setHanded({ type, file }); choose("business"); }} />
+          </div>
+        )}
         {tab === "hr" ? <HrDataImport refreshKey={refreshKey} />
-          : tab === "business" ? <BusinessDataImport refreshKey={refreshKey} />
-            : <div className={`${CARD} p-8 text-center ${EMPTY}`}>{t("You don't have permission to import data.")}</div>}
+          : tab === "business" ? <BusinessDataImport refreshKey={refreshKey} handed={handed} onTaken={() => setHanded(null)} />
+            : tab === "tally" ? null : <div className={`${CARD} p-8 text-center ${EMPTY}`}>{t("You don't have permission to import data.")}</div>}
       </div>
     </>
   );
@@ -85,7 +96,7 @@ export default function DataImportPage() {
  * Business records from Excel: choose what to import, download its template, upload the filled file. Every row is
  * checked first and nothing is saved until the whole file is right; then one click imports all of it.
  */
-function BusinessDataImport({ refreshKey }: { refreshKey: number }) {
+function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: number; handed: { type: string; file: File } | null; onTaken: () => void }) {
   const [types, setTypes] = useState<ImportType[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -132,19 +143,33 @@ function BusinessDataImport({ refreshKey }: { refreshKey: number }) {
     }
   };
 
-  const check = async (picked: File) => {
-    if (!type) return;
+  const check = async (picked: File, of: ImportType | null = type) => {
+    if (!of) return;
     setFile(picked);
     setResult(null);
     setBusy("check");
     try {
-      setResult(await importApi.check(type, picked));
+      setResult(await importApi.check(of, picked));
     } catch (err) {
       ToasterService.error("The file could not be checked", errorText(err, "Please try again."));
     } finally {
       setBusy(null);
     }
   };
+
+  useEffect(() => {
+    if (!handed || !types) return;
+    onTaken();
+    const of = types.find((x) => x.type === handed.type);
+    if (!of?.allowed) {
+      ToasterService.error(of ? `${t("Needs the permission")} ${of.permission}` : t("No imports are available right now."));
+      return;
+    }
+    setSelected(of.type);
+    setShowColumns(false);
+    check(handed.file, of);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handed, types]);
 
   const runImport = async () => {
     if (!type || !file) return;

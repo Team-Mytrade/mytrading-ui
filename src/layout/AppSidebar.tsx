@@ -337,10 +337,13 @@ export const navItems: NavItem[] = [
       { name: "Journal Entries", path: "/journalEntries", icon: BookOpen, section: "Accounting" },
       { name: "General Ledger", path: "/generalLedger", icon: BookMarked, section: "Accounting" },
       { name: "Financial Statements", path: "/financialStatements", icon: FileSpreadsheet, section: "Accounting" },
+      { name: "Consolidation", path: "/consolidation", permission: "INVOICE:APPROVE", icon: Network, section: "Accounting" },
       { name: "Fixed Assets", path: "/fixedAssets", icon: Building2, section: "Accounting" },
+      { name: "Projects", path: "/projects", icon: FolderTree, section: "Accounting" },
       { name: "Budgets", path: "/budgets", icon: Target, section: "Accounting" },
       { name: "Expense / Revenue", path: "/expenseRevenue", icon: Scale, section: "Accounting" },
       { name: "Tax Records", path: "/taxRecords", icon: Percent, section: "Accounting" },
+      { name: "TDS on payments", path: "/tds", icon: Percent, section: "Accounting", regions: ["IN"] },
       { name: "Corporate Tax (UAE)", path: "/corporateTax", icon: Landmark, section: "Accounting" },
       { name: "Chart of Accounts", path: "/generalAccounts", icon: Landmark, section: "Set-up" },
       { name: "Posting Accounts", path: "/postingAccounts", icon: BookmarkCheck, section: "Set-up" },
@@ -348,6 +351,8 @@ export const navItems: NavItem[] = [
       { name: "Cost Centres", path: "/costCentres", icon: Network, section: "Set-up" },
           { name: "ZATCA e-invoicing", path: "/zatca", icon: ShieldCheck, section: "Set-up" },
       { name: "UAE e-invoicing", path: "/uae-einvoicing", icon: ShieldCheck, section: "Set-up" },
+      { name: "E-way bills", path: "/eway-bills", icon: Truck, section: "Set-up", regions: ["IN"] },
+      { name: "India e-invoicing", path: "/india-einvoicing", icon: ShieldCheck, section: "Set-up", regions: ["IN"] },
     ],
   },
 
@@ -456,12 +461,13 @@ export const navItems: NavItem[] = [
       { name: "Webhooks", path: "/webhooks", permission: "USERS:ADMIN", icon: Webhook, section: "Company" },
       { name: "Customer Portal", path: "/portal-accounts", permission: "USERS:VIEW", icon: Store, section: "Company" },
       // Moving a company's HR, payroll and leave data in (tenant data migration): HR admins only
-      { name: "Data Import", path: "/data-import", permission: "PRODUCT_CATALOGUE:CREATE|CRM:CREATE|INVENTORY:CREATE|INVOICE:CREATE|INVOICE:ADMIN|HRM:ADMIN", icon: FileUp, section: "Company" },
+      { name: "Data Import", path: "/data-import", permission: "PRODUCT_CATALOGUE:CREATE|CRM:CREATE|INVENTORY:CREATE|INVOICE:CREATE|INVOICE:ADMIN|INVOICE:EXPORT|HRM:ADMIN", icon: FileUp, section: "Company" },
       // Super Admins only: /platform pages are PLATFORM routes in access.ts, so nobody else sees this
       { name: "Tenants & Modules", path: "/platform/tenants", icon: Building2, section: "Platform" },
       { name: "Plans", path: "/platform/plans", icon: CreditCard, section: "Platform" },
       { name: "Monitoring", path: "/platform/monitoring", icon: Activity, section: "Platform" },
       { name: "Adoption", path: "/platform/adoption", icon: Gauge, section: "Platform" },
+      { name: "Company Groups", path: "/platform/groups", icon: Network, section: "Platform" },
     ],
   },
 

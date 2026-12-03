@@ -1547,6 +1547,50 @@ export const REPORT_TOPICS: HelpTopic[] = [
     flows: ["month-end"],
   },
   {
+    id: "gst-returns",
+    route: "/reports/gst-returns",
+    module: "Reports",
+    title: "GST Returns (India)",
+    summary: "GSTR-1 and GSTR-3B of a month or quarter with the JSON for the GST portal, and your bills checked against GSTR-2B.",
+    who: moduleReader("Invoice"),
+    tasks: [
+      {
+        title: "Prepare GSTR-1 or GSTR-3B",
+        steps: [
+          "Choose the return month. If you file quarterly, choose the quarter's last month and tick Whole quarter (QRMP).",
+          "Choose GSTR-1 or GSTR-3B.",
+          "Read Check before you file: what may be refused, and the documents left out of the return. Correct them and open the page again.",
+          "Click Download JSON (needs the Export right) and upload the file on the GST portal or in its offline tool.",
+        ],
+      },
+      {
+        title: "Check your bills against GSTR-2B",
+        steps: [
+          "On the GST portal download the month's GSTR-2B as JSON.",
+          "Choose GSTR-2B here, click Choose GSTR-2B file and pick it (needs the right to create invoices). The file itself isn't kept.",
+          "Matched: the same number and amounts. Amounts differ: correct your bill, or ask the vendor to correct theirs.",
+          "Probably the same: the same vendor and amounts under another number, or the same number and amounts on a bill whose vendor has no GSTIN.",
+          "Only in GSTR-2B: a bill you haven't entered. Only in your books: a bill of that month the vendor hasn't reported, so its tax can't be claimed yet.",
+          "Excel, PDF and Print give the rows you see.",
+        ],
+      },
+    ],
+    rules: [
+      "A return is for the whole company and its own GSTIN: it can't be opened for one branch, and invoices issued with another GSTIN are left out.",
+      "Issued invoices and credit notes count by their own date, in rupees at the invoice's rate. Documents whose tax isn't divided are left out and listed.",
+      "Sales to customers without a GSTIN in another state are listed one by one above 1,00,000 rupees an invoice (2,50,000 before August 2024). The others are summed by state and rate after credit notes.",
+      "HSN quantities are after returned goods. Services have no quantity.",
+      "In GSTR-3B all tax on your bills counts as input tax, less debit notes. Take off on the portal what you may not claim, and add IGST paid to customs.",
+      "The check allows a difference of 1 rupee and ignores spaces, dashes, capitals and leading zeros in numbers. It looks at bills from 18 months before the month to 2 months after it.",
+      "Nothing is sent to the portal: you upload and file there yourself.",
+    ],
+    related: [
+      { route: "/reports/gst-summary", label: "GST Summary (India)" },
+      { route: "/reports/sales-register", label: "Sales Register" },
+    ],
+    flows: ["month-end"],
+  },
+  {
     id: "vat-return",
     route: "/vatReturn",
     module: "Reports",
@@ -2058,7 +2102,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     route: "/data-import",
     module: "Settings",
     title: "Data Import",
-    summary: "Bring your existing records in from Excel. Business records: products, customers and vendors, then opening stock, unpaid invoices and bills, and ledger balances on the go-live date, and CRM leads at any time. HR, payroll & attendance: employees, salaries, leave and attendance from the old HR system, step by step, then go live.",
+    summary: "Bring your existing records in from Excel or Tally, and send the books to Tally. Business records: products, customers and vendors, then opening stock, unpaid invoices and bills, and ledger balances on the go-live date, and CRM leads at any time. HR, payroll & attendance: employees, salaries, leave and attendance from the old HR system, step by step, then go live.",
     who: [
       { role: "Anyone with the right to create the records", can: "Use Business records; each import shows the permission it needs." },
       { role: "HR administrator (HRM admin)", can: "Use HR, payroll & attendance and go live." },
@@ -2071,6 +2115,24 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Fill it in and upload it. Every row is checked first.",
           "If problems are listed, nothing was saved: fix them in the file (Download list) and upload it again.",
           "Check the First rows, as they will be saved, and click Import.",
+        ],
+      },
+      {
+        title: "Move from Tally",
+        steps: [
+          "In Tally export All Masters as XML, with closing balances as opening and the bills of bill-wise ledgers.",
+          "Open the Tally tab, click Choose Tally file, and set the date of the balances, the customer type, and the category and warehouse for names that aren't in MyTrade.",
+          "Choose the account of each other ledger. Those left Not imported stay in opening balance equity.",
+          "Work down the lists: click Check, look at the result, and Import. Come back to the Tally tab for the next list.",
+          "Open To look at: advances and stock below zero, which aren't imported, and bank balances to enter on Bank Accounts.",
+        ],
+      },
+      {
+        title: "Send the books to Tally",
+        steps: [
+          "On the Tally tab, under To Tally, choose the days (a year at most; needs the finance Export right).",
+          "Download 1. Ledgers, with opening balances the first time, and then 2. Vouchers.",
+          "In Tally import the ledgers, then the vouchers, first into a copy of the company.",
         ],
       },
       {
@@ -2089,6 +2151,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Past imports lists what was imported, by whom.",
       "Products: Other units lists each unit with how many base units it holds, optionally its barcode: CARTON=24@6291041500220; PACK=6. Buying unit and Selling unit name one of them (blank = the base unit).",
       "Leads (needs CRM create): the Source must be one of the lead sources in CRM Settings; Owner is a login's username or email (empty = unassigned); Status is New, Contacted or Qualified. A row whose email or phone is already on a lead, a customer or another row is a problem unless Allow duplicate is Yes. Owners get no bell alert for imported leads.",
+      "From Tally: ledgers under Sundry Debtors become customers and those under Sundry Creditors vendors. Their open bills become open invoices and bills; whatever the bills don't explain is one document named OB- and the code. Past vouchers aren't imported.",
+      "Tally: new records get codes TP-, TC- and TV- (a stock item's alias is its code). Records of the same name already in MyTrade are used as they are. The GST rate becomes the tax code, such as GST18.",
+      "To Tally: every journal entry is a voucher, with one ledger per customer and vendor; hand-made journals stay on the receivables or payables account. Bills aren't allocated, and stock items and year-end closing entries aren't sent.",
     ],
     related: [{ route: "/getting-started", label: "Getting started" }, { route: "/leads", label: "Leads" }],
     flows: ["company-setup"],
@@ -2182,6 +2247,23 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       { title: "Find companies that need help", steps: ["Choose the last 4, 8 or 12 weeks.", "The companies at the top use MyTrade least: see their modules not used and when anyone last worked."] },
     ],
     rules: ["The score is worked out as on the company's own Adoption page. Suspended and closed companies are left out."],
+    related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
+  },
+  {
+    id: "platform-groups",
+    route: "/platform/groups",
+    module: "Settings",
+    title: "Company Groups",
+    summary: "Which companies a parent company reads as one: its consolidated statements.",
+    who: SUPER_ADMIN,
+    tasks: [
+      { title: "Set up a group", steps: ["Click New group: its name, the parent company, and each company it owns with the share and the day it joined (empty: always).", "Save. The parent finds Consolidation under Finance, Accounting."] },
+    ],
+    rules: [
+      "The share must be more than 50%. A company can be in one group only.",
+      "People of the parent with finance approval rights in every branch read the books of every company in the group: make sure all of them agree first.",
+      "Each change is in the audit log of every company concerned.",
+    ],
     related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
   },
   {

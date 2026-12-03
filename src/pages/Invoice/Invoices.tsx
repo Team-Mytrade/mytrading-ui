@@ -48,6 +48,8 @@ import PaymentLinkDialog from "./PaymentLinkDialog";
 
 import { t } from "../../i18n/i18n";
 import { GstHsnTable, GstLine, GstNeedsState, GstPlace, GstTotals, PlaceOfSupplyField, type GstSummary } from "./gst";
+import { EwayBillPanel } from "./ewayBill";
+import { IndiaEInvoicePanel } from "./indiaEInvoice";
 import { ProofOfDelivery } from "../Delivery/proofOfDelivery";
 const API_URL = `${INVOICE_API}/invoices`;
 const PAGE_SIZE = 10;
@@ -850,6 +852,13 @@ const Invoices: React.FC = () => {
                   ))}
                 </ul>
               </div>
+            )}
+            {selected.status !== "DRAFT" && (selected.gst || selected.gstNeedsState) && (
+              <IndiaEInvoicePanel invoiceId={selected.id} lines={selected.items ?? []} version={`${selected.status}-${creditNotes.filter((n) => n.status === "ISSUED").length}`} canEdit={canCreate} canExport={canExport}
+                eligible={!["CANCELLED", "VOID"].includes(selected.status) && (/^\d{2}[A-Z0-9]{13}$/i.test((selected.customerTaxNumber ?? "").trim()) || (selected.supplyType ?? "DOMESTIC") !== "DOMESTIC")} />
+            )}
+            {selected.status !== "DRAFT" && (selected.gst || selected.gstNeedsState) && (
+              <EwayBillPanel key={`${selected.id}-${selected.status}`} invoiceId={selected.id} open={!["CANCELLED", "VOID"].includes(selected.status)} canEdit={canCreate} />
             )}
             {uaeDocs.length > 0 && (
               <div>

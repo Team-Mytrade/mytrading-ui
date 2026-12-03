@@ -97,6 +97,11 @@ export const AR_GENERAL_EXAMPLES: Record<string, ExampleText> = {
     labels: ["الخدمات العاملة", "التنبيهات النشطة", "شركات لديها شيء عالق"],
     result: "يفتح دليل معالجة ServiceDown، ويعيد تشغيل eventnotify، ثم يفتح «صحة الشركة» لـ Gulf Electronics.",
   },
+  "platform-groups": {
+    story: "تطلب Gulf Electronics وشركتها في المنطقة الحرة قراءتهما معًا.",
+    labels: ["الشركة الأم", "الشركة"],
+    result: "يرى مدير المالية في Gulf Electronics «القوائم الموحّدة»، ولا يراها موظفو شركة المنطقة الحرة.",
+  },
   "platform-adoption": {
     story: "يُعدّ مسؤول المنصة مكالمات العملاء نصف الشهرية.",
     labels: ["الشركة", "الدرجة", "غير مستخدمة"],

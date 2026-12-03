@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { Pencil, Plus } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -123,12 +124,12 @@ export default function CostCentres() {
                 <tr><td colSpan={5} className="px-3 py-8 text-center text-sm text-slate-400">{t("No cost centres yet.")}</td></tr>
               ) : centres.map((c) => (
                 <tr key={c.id}>
-                  <td className={`${TD} font-medium`}>{c.code}</td>
+                  <td className={`${TD} font-medium`}>{c.projectId ? <Link className="text-cyan-700 hover:underline dark:text-cyan-400" to={`/projects?project=${c.projectId}`}>{c.code}</Link> : c.code}</td>
                   <td className={TD}>{c.name}</td>
                   <td className={TD}>{c.description ?? "—"}</td>
                   <td className={TD}>{t(c.active ? "Active" : "Inactive")}</td>
                   <td className={`${TD} text-end`}>
-                    {editable && (
+                    {editable && !c.projectId && (
                       <button type="button" className={ROW_ICON_BUTTON} title={t("Edit")} aria-label={t("Edit")}
                         onClick={() => setForm({ id: c.id, code: c.code, name: c.name, description: c.description ?? "", active: c.active })}>
                         <Pencil className="h-4 w-4" />
