@@ -105,6 +105,8 @@ export interface NotificationSettings {
   // Payment reminders also by SMS / WhatsApp to the customer's phone (needs that alert channel on)
   dunningSms?: boolean;
   dunningWhatsApp?: boolean;
+  // Remind approvers of a request still waiting after this many days (again every as many days, at most 3); 0 = never
+  approvalReminderDays?: number;
 }
 
 export interface EmailTemplate {

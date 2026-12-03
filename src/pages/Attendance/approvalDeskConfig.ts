@@ -1,10 +1,11 @@
 import { ATTENDANCE_API, formatDays, hoursOf, leaveTypeLabel, timeOf } from './attendanceApi';
 
 /**
- * Leave, regularization, on-duty / work-from-home and comp-off requests waiting for a decision (ApprovalDesk, and the
- * Approvals page). Each kind has its own endpoints; ids are never shared between kinds.
+ * Leave, regularization, on-duty / work-from-home and comp-off requests, and cancellations of approved leave (when the
+ * leave policy wants them approved), waiting for a decision (ApprovalDesk, and the Approvals page). Each kind has its
+ * own endpoints; ids are never shared between kinds (a leave cancellation uses its leave's id).
  */
-export type ApprovalKind = 'leave' | 'regularization' | 'request' | 'compoff';
+export type ApprovalKind = 'leave' | 'regularization' | 'request' | 'compoff' | 'leavecancel' | 'requestcancel' | 'compoffcancel';
 export type Tab = 'pending' | 'approved' | 'rejected';
 
 export interface ApprovalRow {
@@ -147,6 +148,90 @@ export const APPROVAL_CONFIG: Record<ApprovalKind, {
         remarks: r.approverRemarks || undefined,
         canHalve: r.status === 'PENDING' && r.daysRequested === 1,
         warning: r.hoursHint === 'BELOW_HALF_DAY' ? 'Hours worked are below the half-day minimum' : undefined,
+      };
+    }),
+  },
+  leavecancel: {
+    list: (tab) => `${ATTENDANCE_API}/leave-approvals/cancellations/${tab}`,
+    act: (id, action) => `${ATTENDANCE_API}/leave-approvals/${id}/cancellation/${action}`,
+    body: (_action, remarks) => ({ remarks: remarks || null }),
+    toRows: (data) => data.map((l) => ({
+      id: l.id,
+      employeeId: l.employeeId,
+      employee: l.employeeName || `Employee #${l.employeeId}`,
+      employeeCode: l.employeeCode || '',
+      type: `Cancel ${leaveTypeLabel(l.leaveType)} leave`,
+      dates: range(l.fromDate, l.toDate),
+      days: `${formatDays(l.totalDays)} day(s)`,
+      reason: l.cancellationReason || '',
+      status: l.cancellationStatus,
+      details: [
+        l.actionDate && `Leave approved on ${dateOnly(l.actionDate)}${l.actionBy ? ` by ${l.actionBy}` : ''}`,
+        l.reason && `Leave reason: ${l.reason}`,
+        'Approving cancels the leave and gives the days back',
+        ...routeLines(l.approval),
+      ].filter(Boolean) as string[],
+      decidedBy: l.cancellationDecidedBy || undefined,
+      decidedOn: dateOnly(l.cancellationDecidedAt),
+      remarks: l.cancellationRemarks || undefined,
+    })),
+  },
+  // Cancelling approved on-duty / WFH days still to come (when the attendance policy allows it)
+  requestcancel: {
+    list: (tab) => `${ATTENDANCE_API}/attendance-approvals/cancellations/${tab}`,
+    act: (id, action) => `${ATTENDANCE_API}/attendance-approvals/${id}/cancellation/${action}`,
+    body: (_action, remarks) => ({ remarks: remarks || null }),
+    toRows: (data) => data.map((r) => {
+      const details: any[] = (Array.isArray(r.responseDetails) ? [...r.responseDetails] : [])
+        .sort((a, b) => String(a.fromDate).localeCompare(String(b.fromDate)));
+      const first = details[0] || {};
+      const c = r.cancellation || {};
+      return {
+        id: r.id,
+        employeeId: r.employeeId,
+        employee: r.employeeName || `Employee #${r.employeeId}`,
+        employeeCode: r.employeeCode || '',
+        type: `Cancel ${(REQUEST_TYPE_LABEL[first.requestType] || first.requestType || 'request').toLowerCase()}`,
+        dates: `${range(first.fromDate, details[details.length - 1]?.toDate)}${details.length > 1 ? ` (${details.length} days)` : ''}`,
+        reason: c.reason || '',
+        status: c.status,
+        details: [
+          ...details.map((d) => `${String(d.fromDate)}: ${String(d.approvalStatus || '').toLowerCase()}`),
+          'Approving cancels the approved days still to come',
+          ...routeLines(r.approval),
+        ],
+        decidedBy: c.decidedBy || undefined,
+        decidedOn: dateOnly(c.decidedAt),
+        remarks: c.remarks || undefined,
+      };
+    }),
+  },
+  // Cancelling an approved comp-off while unused (when the leave policy allows it)
+  compoffcancel: {
+    list: (tab) => `${ATTENDANCE_API}/comp-off-requests/cancellations/${tab}`,
+    act: (id, action) => `${ATTENDANCE_API}/comp-off-requests/${id}/cancellation/${action}`,
+    body: (_action, remarks) => ({ remarks: remarks || null }),
+    toRows: (data) => data.map((r) => {
+      const c = r.cancellation || {};
+      const days = r.daysApproved ?? r.daysRequested;
+      return {
+        id: r.id,
+        employeeId: r.employeeId,
+        employee: r.employeeName || `Employee #${r.employeeId}`,
+        employeeCode: r.employeeCode || '',
+        type: 'Cancel comp off',
+        dates: r.workedDate,
+        days: `${formatDays(days)} day${days === 1 ? '' : 's'}`,
+        reason: c.reason || '',
+        status: c.status,
+        details: [
+          r.dayLabel && `Worked: ${r.dayLabel}`,
+          'Approving takes the credit back off the balance',
+          ...routeLines(r.approval),
+        ].filter(Boolean) as string[],
+        decidedBy: c.decidedBy || undefined,
+        decidedOn: dateOnly(c.decidedAt),
+        remarks: c.remarks || undefined,
       };
     }),
   },

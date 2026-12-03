@@ -26,6 +26,7 @@ const EMAIL = /^[^\s@]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
 const DEFAULTS: NotificationSettings = {
   emailApprovals: false, emailLowStock: false, emailOverdueInvoices: false, dunningEnabled: false,
   dunningDaysBefore: 3, dunningRepeatDays: 7, dunningMaxReminders: 3, replyTo: "", dunningSms: false, dunningWhatsApp: false,
+  approvalReminderDays: 2,
 };
 
 const sectionTitle = (Icon: React.ComponentType<{ className?: string }>, text: string) => (
@@ -142,7 +143,7 @@ export default function NotificationSettingsPage() {
 
   const dirty = useMemo(() => saved !== null && JSON.stringify(saved) !== JSON.stringify(form), [saved, form]);
   const set = <K extends keyof NotificationSettings>(key: K, value: NotificationSettings[K]) => setForm((f) => ({ ...f, [key]: value }));
-  const number = (key: "dunningDaysBefore" | "dunningRepeatDays" | "dunningMaxReminders") => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const number = (key: "dunningDaysBefore" | "dunningRepeatDays" | "dunningMaxReminders" | "approvalReminderDays") => (e: React.ChangeEvent<HTMLInputElement>) =>
     set(key, Math.max(0, Math.round(Number(e.target.value) || 0)));
 
   const save = async (e: React.FormEvent) => {
@@ -193,6 +194,20 @@ export default function NotificationSettingsPage() {
                 {t("Only a Tenant Administrator can change these settings.")}
               </p>
             )}
+
+            <section className={`${CARD} p-5`}>
+              {sectionTitle(Send, "Reminders to approvers")}
+              <div className="grid gap-4 md:grid-cols-4">
+                <div>
+                  <label className={LABEL} htmlFor="ns-approval-reminder">{t("Remind after (days)")}</label>
+                  <input id="ns-approval-reminder" type="number" min={0} max={30} className={INPUT} value={form.approvalReminderDays ?? 2}
+                    disabled={!editable} onChange={number("approvalReminderDays")} />
+                </div>
+                <p className={`${HINT} md:col-span-3 md:mt-6`}>
+                  {t("A leave, attendance or comp-off request still waiting this many days later is emailed to its approver again, in the morning (company time), and again every as many days, at most 3 times. 0 = no reminders.")}
+                </p>
+              </div>
+            </section>
 
             <section className={`${CARD} p-5`}>
               {sectionTitle(Send, "Payment reminders to customers")}

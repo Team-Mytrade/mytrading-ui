@@ -33,6 +33,14 @@ const approvalTasks = (what: string) => [
       "Approved and Rejected list what was decided.",
     ],
   },
+  {
+    title: "Decide from the email",
+    steps: [
+      "When a request arrives you get an email with Approve, Reject and View request buttons (if your company emails approvals: Notification settings).",
+      "Approve is done as soon as the page opens; you sign in first if you aren't already. Reject asks for the reason first.",
+      "A request already decided shows who decided it and when; one that isn't yours to decide says why.",
+    ],
+  },
 ];
 
 const APPROVAL_STATUSES = [
@@ -117,6 +125,14 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Withdraw", steps: ["Open Request History and click Withdraw on a pending request, or an approved one that hasn't started yet."] },
+      {
+        title: "Cancel an approved leave that needs approval",
+        steps: [
+          "When your leave policy says so, an approved leave shows Request cancellation instead of Withdraw (also once it has started).",
+          "Give the reason and Send to approver. The leave stays approved, with its days, until your approver agrees.",
+          "While it waits it shows Cancellation pending; Withdraw cancellation takes the request back.",
+        ],
+      },
     ],
     statuses: [
       { name: "Pending", meaning: "Waiting for approval." },
@@ -128,6 +144,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
       "Working days only: weekly offs and holidays are not counted. A half day counts 0.5.",
       "Your leave policy must cover the dates; no leave before your joining date.",
       MONTH_LOCK_RULE,
+      "A cancellation that is approved gives the days back; a rejected one keeps the leave, with the approver's reason.",
     ],
     related: [
       { route: "/att_attendanceApproval", label: "Leave Approvals" },
@@ -255,9 +272,18 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     title: "Leave Approvals",
     summary: "Leave requests waiting for a decision, and the ones already decided.",
     who: APPROVER_WHO,
-    tasks: approvalTasks("leave requests"),
+    tasks: [
+      ...approvalTasks("leave requests"),
+      {
+        title: "Decide a cancellation",
+        steps: [
+          "Cancellation requests lists employees asking to cancel an approved leave (when their leave policy wants that approved).",
+          "Approve cancels the leave and gives the days back; Reject keeps the leave and tells the employee why.",
+        ],
+      },
+    ],
     statuses: APPROVAL_STATUSES,
-    rules: [...APPROVAL_RULES, "Approved leave comes off the employee's balance."],
+    rules: [...APPROVAL_RULES, "Approved leave comes off the employee's balance.", "The approver of the leave also decides its cancellation."],
     related: [
       { route: "/att_leaveManagerDashboard", label: "Manager Leave Dashboard" },
       { route: "/att_leaveRequest", label: "Leave Requests" },
@@ -284,7 +310,9 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     who: APPROVER_WHO,
     tasks: approvalTasks("on-duty and work-from-home requests"),
     statuses: APPROVAL_STATUSES,
-    rules: [...APPROVAL_RULES, "Approving a request approves every day in it."],
+    rules: [...APPROVAL_RULES, "Approving a request here approves every day in it.",
+      "From the approval email you can decide some days: the page lists each day; untick any to leave for later, then Approve selected, or Reject selected with the reason. The rest still wait.",
+      "When the attendance policy allows it, employees can ask to cancel approved days still to come: Cancellation requests lists them; approving puts those days back to normal attendance."],
     related: [{ route: "/att_requests", label: "On-Duty Requests" }],
   },
   {
@@ -305,6 +333,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
       "Approving credits the employee's Comp off balance; it lapses after the leave policy's days if not taken.",
       "While a request is pending or approved, that day's overtime is not paid. A day whose overtime has already gone to payroll can't earn comp off.",
       "A request HR raised for an employee goes to their reporting manager; whoever raised it can't decide it.",
+      "When the leave policy allows it, employees can ask to cancel an approved comp off while none of it is used: Cancellation requests lists them; approving takes the days back off the balance, rejecting keeps them.",
     ],
     related: [
       { route: "/att_leaveYear", label: "Leave Year & Comp Off" },
@@ -428,6 +457,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     rules: [
       "Each day uses the employee's policy assigned for that date, else the company default.",
       "With no policy at all, punches are refused.",
+      "Allow cancelling approved on-duty / WFH days (off by default): employees ask with a reason to cancel approved days still to come, and their approver decides; approved, those days go back to normal attendance. Days already past stay as they are.",
     ],
     related: [
       { route: "/att_shift", label: "Shift Master" },
@@ -448,7 +478,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
           "Click Create Leave Policy and choose what to Start from: Standard (casual, sick, earned), UAE labour law or Saudi labour law.",
           "Enter the Policy Code, Policy Name, Financial Year, Effective From and Effective To.",
           "Add each leave type (+ Add leave type; the types come from Leave Types): the Days per year, Carry forward and Max carry forward.",
-          "Per type, choose how it is Given (At the year start, Monthly or Quarterly) and tick what applies: Pro-rata for joiners, Encashable, Negative balance, Sandwich rule (weekly offs and holidays between leave days count as leave), Document required. Comp off lapses after its days (0 = never) and is requested within its days of working (0 = any time). Save.",
+          "Per type, choose its Credit timing (At the year start, Monthly or Quarterly) and tick what applies: Pro-rata for joiners, Encashable, Negative balance, Sandwich rule (weekly offs and holidays between leave days count as leave), Document required. Comp off lapses after its days (0 = never) and is requested within its days of working (0 = any time). Save.",
         ],
       },
       { title: "Give it to employees", steps: ["Click Assign Policy to Employees, Select Employees and assign: they get its leave balances."] },
@@ -458,6 +488,8 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
       "Policy codes are unique within your company.",
       "Editing a policy doesn't change balances already given to employees: adjust them on Manager Leave Dashboard if needed.",
       "Monthly and quarterly leave is credited by the nightly accrual (Leave Year & Comp Off).",
+      "Cancelling an approved leave needs approval (off by default): employees then ask with a reason and their approver decides; off, they cancel it themselves before it starts. HR can always cancel.",
+      "Allow cancelling an approved comp off (off by default): while none of it is used, employees ask with a reason and their approver decides; approved, the days leave the balance.",
     ],
     related: [
       { route: "/att_leaveType", label: "Leave Types" },

@@ -155,6 +155,7 @@ const AttendanceReportsPage = lazy(() => import("./pages/Attendance/AttendanceRe
 const AttendanceTrackingPage = lazy(() => import("./pages/Attendance/AttendanceTrackingPage"));
 const AttendanceRequestsPage = lazy(() => import("./pages/Attendance/AttendanceRequestsPage"));
 const OnDutyApprovalPage = lazy(() => import("./pages/Attendance/OnDutyApprovalPage"));
+const ApprovalActionPage = lazy(() => import("./pages/Attendance/ApprovalActionPage"));
 const CompOffApprovalPage = lazy(() => import("./pages/Attendance/CompOffApprovalPage"));
 const AttendanceRegularizationApprovalPage = lazy(() => import("./pages/Attendance/AttendanceRegularizationApprovalPage"));
 const OvertimeRulePage = lazy(() => import("./pages/Attendance/OvertimeRulePage"));
@@ -316,6 +317,9 @@ export default function AppRouter() {
 
         {/* Customers' own window: no sidebar, nothing of the staff application */}
         <Route path="/portal" element={<CustomerPortal />} />
+
+        {/* Approve / Reject from an approval email: full screen, signs in first and comes back */}
+        <Route path="/approval-action" element={<ApprovalActionPage />} />
 
         {/* Driver's, sales rep's and storekeeper's phone: full screen, no sidebar */}
         <Route element={<DriverLayout />}>

@@ -17,6 +17,8 @@ interface CompOffRequestRow {
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
   approverRemarks?: string | null;
   grantId?: number | null;
+  cancellation?: { status?: string | null; remarks?: string | null } | null;
+  cancellationAllowed?: boolean;
 }
 
 interface CompOffGrantRow {
@@ -24,7 +26,7 @@ interface CompOffGrantRow {
   workedDate: string;
   days: number;
   expiresOn?: string | null;
-  status: 'GRANTED' | 'LAPSED';
+  status: 'GRANTED' | 'LAPSED' | 'CANCELLED';
   lapsedDays?: number | null;
   grantedBy?: string | null;
   /** Still to take from this grant (leave uses the oldest grants first); 0 once taken. */
@@ -36,12 +38,16 @@ interface Item {
   workedDate: string;
   label: string;
   days: number;
-  status: 'PENDING' | 'GRANTED' | 'TAKEN' | 'LAPSED' | 'REJECTED';
+  status: 'PENDING' | 'GRANTED' | 'TAKEN' | 'LAPSED' | 'REJECTED' | 'CANCELLED';
   /** Credited grants: what is still to take (less than days once part is used). */
   left?: number | null;
   note?: string;
   expiresOn?: string | null;
   requestId?: number;
+  /** A credited comp-off's request: it may be asked to be cancelled (while unused), or such a request is waiting. */
+  approvedRequestId?: number;
+  cancellationAllowed?: boolean;
+  cancellationStatus?: string | null;
 }
 
 const STATUS: Record<Item['status'], { text: string; cls: string }> = {
@@ -50,6 +56,7 @@ const STATUS: Record<Item['status'], { text: string; cls: string }> = {
   TAKEN: { text: 'Taken', cls: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:ring-sky-900' },
   LAPSED: { text: 'Lapsed', cls: 'bg-slate-100 text-slate-500 ring-slate-200 dark:bg-[#222222] dark:text-gray-400 dark:ring-[#303030]' },
   REJECTED: { text: 'Rejected', cls: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:ring-rose-900' },
+  CANCELLED: { text: 'Cancelled', cls: 'bg-slate-100 text-slate-500 ring-slate-200 dark:bg-[#222222] dark:text-gray-400 dark:ring-[#303030]' },
 };
 
 const daysBetween = (from: string, to: string) =>
@@ -78,6 +85,7 @@ const MyCompOffsCard: React.FC<{
     const requests = reqRes.status === 'fulfilled' && Array.isArray(reqRes.value.data) ? reqRes.value.data : [];
     const grants = grantRes.status === 'fulfilled' && Array.isArray(grantRes.value.data) ? grantRes.value.data : [];
     const labelOf = new Map(requests.map((r) => [r.workedDate, r.dayKind === 'HOLIDAY' ? r.dayLabel || 'Holiday' : 'Weekly off']));
+    const requestOfGrant = new Map(requests.filter((r) => r.grantId != null).map((r) => [r.grantId as number, r]));
     const list: Item[] = [
       ...requests.filter((r) => r.status === 'PENDING' || r.status === 'REJECTED').map((r): Item => ({
         key: `r${r.id}`, workedDate: r.workedDate, label: labelOf.get(r.workedDate) || '', days: r.daysRequested,
@@ -90,6 +98,9 @@ const MyCompOffsCard: React.FC<{
         status: g.status === 'GRANTED' && g.leftDays === 0 ? 'TAKEN' : g.status, expiresOn: g.expiresOn,
         left: g.status === 'GRANTED' ? g.leftDays : null,
         note: g.status === 'LAPSED' && g.lapsedDays ? `${formatDays(g.lapsedDays)} ${t('day(s) lapsed')}` : undefined,
+        approvedRequestId: requestOfGrant.get(g.id)?.id,
+        cancellationAllowed: !!requestOfGrant.get(g.id)?.cancellationAllowed,
+        cancellationStatus: requestOfGrant.get(g.id)?.cancellation?.status ?? null,
       })),
     ].sort((a, b) => b.workedDate.localeCompare(a.workedDate));
     setItems(list);
@@ -106,6 +117,39 @@ const MyCompOffsCard: React.FC<{
       load();
     } catch (err) {
       ToasterService.error(apiError(err, 'The request was not withdrawn.'));
+    } finally {
+      setCancelling(null);
+    }
+  };
+
+  // A credited, unused comp-off: asked to be cancelled (the approver decides), or that request taken back
+  const askCancel = async (id: number) => {
+    const reason = window.prompt(t('Why cancel this comp off? Your approver decides; until then it stays credited.'));
+    if (reason == null) return;
+    if (!reason.trim()) {
+      ToasterService.error(t('Give a reason for cancelling.'));
+      return;
+    }
+    setCancelling(id);
+    try {
+      await axios.post(`${ATTENDANCE_API}/comp-off-requests/${id}/cancellation-request`, { reason: reason.trim() });
+      ToasterService.success(t('Cancellation requested. The comp off stays credited until your approver agrees.'));
+      load();
+    } catch (err) {
+      ToasterService.error(apiError(err, 'Could not request the cancellation.'));
+    } finally {
+      setCancelling(null);
+    }
+  };
+
+  const withdrawCancel = async (id: number) => {
+    setCancelling(id);
+    try {
+      await axios.put(`${ATTENDANCE_API}/comp-off-requests/${id}/cancellation-request/withdraw`);
+      ToasterService.success(t('Cancellation request taken back.'));
+      load();
+    } catch (err) {
+      ToasterService.error(apiError(err, 'Could not take back the cancellation request.'));
     } finally {
       setCancelling(null);
     }
@@ -173,6 +217,22 @@ const MyCompOffsCard: React.FC<{
                       {t('Withdraw')}
                     </button>
                   )}
+                  {item.approvedRequestId && item.cancellationStatus === 'PENDING' ? (
+                    <>
+                      <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900">
+                        {t('Cancellation pending')}
+                      </span>
+                      <button type="button" disabled={cancelling === item.approvedRequestId} onClick={() => withdrawCancel(item.approvedRequestId!)}
+                        className="text-[11px] font-semibold text-slate-600 hover:text-slate-800 dark:text-gray-300 disabled:opacity-60 cursor-pointer">
+                        {t('Withdraw cancellation')}
+                      </button>
+                    </>
+                  ) : item.approvedRequestId && item.cancellationAllowed && item.status === 'GRANTED' ? (
+                    <button type="button" disabled={cancelling === item.approvedRequestId} onClick={() => askCancel(item.approvedRequestId!)}
+                      className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 disabled:opacity-60 cursor-pointer">
+                      {t('Request cancellation')}
+                    </button>
+                  ) : null}
                 </div>
               </li>
             );

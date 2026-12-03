@@ -31,6 +31,8 @@ interface AttendancePolicyModel {
   allowOnDuty: boolean;
   // Weekly offs / holidays worked can earn compensatory off (empty on older policies = allowed)
   allowCompOff?: boolean | null;
+  // Employees may ask to cancel approved on-duty / WFH days still to come; their approver decides (off by default)
+  allowOnDutyCancellation?: boolean | null;
   permissionHoursPerMonth: number;
   active: boolean;
 }
@@ -965,6 +967,19 @@ const AttendancePolicyPage: React.FC = () => {
                       className="rounded text-cyan-600 w-4 h-4"
                     />
                     <span className="text-xs font-bold text-gray-800 dark:text-white">{t("Allow Comp Off")}</span>
+                  </label>
+
+                  <label className="flex items-start gap-2 p-2 bg-gray-50 dark:bg-[#222222] border border-gray-200 dark:!border-transparent rounded-lg cursor-pointer sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={form.allowOnDutyCancellation === true}
+                      onChange={(e) => setForm(p => ({ ...p, allowOnDutyCancellation: e.target.checked }))}
+                      className="rounded text-cyan-600 w-4 h-4 mt-0.5"
+                    />
+                    <span>
+                      <span className="block text-xs font-bold text-gray-800 dark:text-white">{t("Allow cancelling approved on-duty / WFH days")}</span>
+                      <span className="block text-[11px] text-gray-500 dark:text-gray-400">{t("Employees ask with a reason to cancel approved days still to come; their approver decides.")}</span>
+                    </span>
                   </label>
                 </div>
               </div>

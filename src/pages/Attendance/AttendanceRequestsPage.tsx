@@ -54,6 +54,10 @@ export interface AttendanceRequestModel {
   createdDate?: string;
   actionDate?: string | null;
   responseDetails: RequestDetail[];
+  /** A request to cancel its approved days still to come (when the attendance policy allows it). */
+  cancellation?: { status?: string | null; reason?: string | null; remarks?: string | null; decidedBy?: string | null } | null;
+  /** The employee may ask to cancel the approved days still to come now. */
+  cancellationAllowed?: boolean;
 }
 
 interface RequestForm {
@@ -292,6 +296,34 @@ const AttendanceRequestsPage: React.FC = () => {
     }
   };
 
+  // Approved days still to come: asked to be cancelled (the approver decides), or that request taken back
+  const requestCancellation = async (row: AttendanceRequestModel) => {
+    const reason = window.prompt(t("Why cancel the approved days still to come? Your approver decides; until then they stay approved."));
+    if (reason == null) return;
+    if (!reason.trim()) {
+      ToasterService.error(t("Give a reason for cancelling."));
+      return;
+    }
+    try {
+      await axios.post(`${BASE_REQUESTS_URL}/${row.id}/cancellation-request`, { reason: reason.trim() }, { params: { employeeId } });
+      ToasterService.success(t("Cancellation requested. The days stay approved until your approver agrees."));
+      fetchMyRequests();
+    } catch (err) {
+      ToasterService.error(apiError(err, 'Could not request the cancellation.'));
+    }
+  };
+
+  const withdrawCancellation = async (row: AttendanceRequestModel) => {
+    if (!window.confirm(t("Take back your request to cancel these days? They stay approved."))) return;
+    try {
+      await axios.put(`${BASE_REQUESTS_URL}/${row.id}/cancellation-request/withdraw`, null, { params: { employeeId } });
+      ToasterService.success(t("Cancellation request taken back."));
+      fetchMyRequests();
+    } catch (err) {
+      ToasterService.error(apiError(err, 'Could not take back the cancellation request.'));
+    }
+  };
+
   const daysInMonth = (month: number, year: number) => new Date(year, month + 1, 0).getDate();
   const firstDayOfMonth = (month: number, year: number) => leadingDays(year, month);
 
@@ -411,9 +443,20 @@ const AttendanceRequestsPage: React.FC = () => {
       sortable: true,
       render: (row) => {
         const status = (row.overallStatus || 'PENDING').toUpperCase();
+        const c = row.cancellation?.status === 'PENDING' || row.cancellation?.status === 'REJECTED' ? row.cancellation : null;
         return (
-          <span title={row.approverRemarks || undefined} className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${statusClass(status)}`}>
-            {status.replace(/_/g, ' ')}
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <span title={row.approverRemarks || undefined} className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${statusClass(status)}`}>
+              {status.replace(/_/g, ' ')}
+            </span>
+            {c && (
+              <span title={c.remarks ? `${c.decidedBy ? `${c.decidedBy}: ` : ''}${c.remarks}` : undefined}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap ${c.status === 'PENDING'
+                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-transparent dark:text-amber-300 dark:border-amber-900'
+                  : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-transparent dark:text-rose-300 dark:border-rose-900'}`}>
+                {c.status === 'PENDING' ? t("Cancellation pending") : t("Cancellation rejected")}
+              </span>
+            )}
           </span>
         );
       }
@@ -441,6 +484,17 @@ const AttendanceRequestsPage: React.FC = () => {
               <XCircle className="w-3.5 h-3.5" />
             </button>
           )}
+          {row.cancellation?.status === 'PENDING' ? (
+            <button type="button" onClick={() => withdrawCancellation(row)}
+              className="text-[11px] font-semibold text-slate-600 hover:text-slate-800 dark:text-gray-300 cursor-pointer">
+              {t("Withdraw cancellation")}
+            </button>
+          ) : row.cancellationAllowed ? (
+            <button type="button" onClick={() => requestCancellation(row)}
+              className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer">
+              {t("Request cancellation")}
+            </button>
+          ) : null}
         </div>
       )
     }

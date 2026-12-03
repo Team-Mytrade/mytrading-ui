@@ -141,6 +141,9 @@ const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
   attendance("corrections", "regularization", "Attendance corrections", employeeId),
   attendance("requests", "request", "On duty and work from home", employeeId),
   attendance("compoff", "compoff", "Comp off", employeeId),
+  attendance("leavecancel", "leavecancel", "Leave cancellations", employeeId),
+  attendance("requestcancel", "requestcancel", "On-duty / WFH cancellations", employeeId),
+  attendance("compoffcancel", "compoffcancel", "Comp-off cancellations", employeeId),
 ];
 
 /** The queues this person may decide: the module, its approve right, and the page's own access. */
