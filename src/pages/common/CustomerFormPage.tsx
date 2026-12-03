@@ -132,6 +132,8 @@ interface SalesFigures {
   customerCode?: string;
   currentCredit: number;
   outstandingBalance: number;
+  // false: the limit and balance are left out for this person (the server keeps the limit as it is)
+  figuresShown?: boolean;
 }
 
 interface SalesPerson {
@@ -440,6 +442,7 @@ const CustomerFormPage: React.FC = () => {
           customerCode: data.customerCode,
           currentCredit: Number(data.currentCredit) || 0,
           outstandingBalance: Number(data.outstandingBalance) || 0,
+          figuresShown: data.figuresShown !== false,
         });
       })
       .catch((err) => {
@@ -1022,7 +1025,7 @@ const CustomerFormPage: React.FC = () => {
                   options={currencySelectOptions}
                   includeEmptyOption={false}
                 />
-                {form.paymentMode === "CREDIT" && (
+                {form.paymentMode === "CREDIT" && salesFigures.figuresShown !== false && (
                   <>
                     <FloatingInput
                       label={t("Credit limit")}
@@ -1061,12 +1064,14 @@ const CustomerFormPage: React.FC = () => {
                       <dt className="text-gray-500 dark:text-gray-400">{t("Customer code")}</dt>
                       <dd className="font-mono text-gray-900 dark:text-gray-100">{salesFigures.customerCode ?? "—"}</dd>
                     </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-500 dark:text-gray-400">{t("Outstanding balance")}</dt>
-                      <dd className="font-semibold text-gray-900 dark:text-gray-100">
-                        {formatMoney(salesFigures.outstandingBalance, form.currencyCode || companyCurrency())}
-                      </dd>
-                    </div>
+                    {salesFigures.figuresShown !== false && (
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-gray-500 dark:text-gray-400">{t("Outstanding balance")}</dt>
+                        <dd className="font-semibold text-gray-900 dark:text-gray-100">
+                          {formatMoney(salesFigures.outstandingBalance, form.currencyCode || companyCurrency())}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
                 </Section>
               ) : (

@@ -338,6 +338,7 @@ const DeliveryNote: React.FC = () => {
         customerCode: order?.customerNumber,
         deliveryAddress: order?.deliveryAddress,
         deliveryOrderNumber: note.deliveryOrderNumber ?? (note.deliveryOrderId ? orderNumber(note.deliveryOrderId) : null),
+        salesOrderId: note.salesOrderId,
         salesOrderLabel: note.salesOrderId ? lookups.salesOrderLabel(note.salesOrderId) : null,
         salesDispatchNumber: note.salesDispatchNumber ?? order?.salesDispatchNumber,
         vehiclePlate: order?.vehiclePlate,
@@ -346,6 +347,9 @@ const DeliveryNote: React.FC = () => {
           productName: i.productName || lookups.productName(i.productId),
           orderedQty: Number(i.orderedQty),
           deliveredQty: i.deliveredQty == null ? null : Number(i.deliveredQty),
+          salesOrderItemId: i.salesOrderItemId,
+          productId: i.productId,
+          hsCode: lookups.products.find((p) => p.id === i.productId)?.hsCode,
         })),
       });
     } catch (err) {

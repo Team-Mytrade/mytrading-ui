@@ -4,11 +4,12 @@ import { jsPDF } from "jspdf";
 import { createPdf } from "../../utils/pdfDocument";
 import autoTable from "jspdf-autotable";
 import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company/companyApi";
-import { formatDateHijri, formatDateTime, formatNumber, pdfText } from "../../company/format";
+import { formatAmount, formatDateHijri, formatDateTime, formatNumber, pdfText } from "../../company/format";
 import { fitLogo } from "../../components/common/export";
 
 import { brandShade } from "../../company/brand";
 import axios from "axios";
+import { GstAddress, gstPlaceOfSale, gstRows, placeLabel } from "../../utils/indiaGst";
 import { DeliveryProof, PROOF_API, imageDataUrl, officeFileUrl } from "./proofOfDelivery";
 
 const imageFormat = (dataUrl: string) => (dataUrl.startsWith("data:image/png") ? "PNG" : "JPEG");
@@ -16,7 +17,30 @@ export interface ChallanLine {
   productName: string;
   orderedQty: number;
   deliveredQty?: number | null;
+  // India (the sales order's line and the product's HSN): what a delivery challan for a supply must show
+  salesOrderItemId?: number | null;
+  productId?: number | null;
+  hsCode?: string | null;
 }
+
+interface OrderValues {
+  currencyCode?: string;
+  billingAddress?: GstAddress | null;
+  shippingAddress?: GstAddress | null;
+  items?: { id: number; productId?: number | null; quantity?: number; taxableAmount?: number; taxAmount?: number; taxRate?: number }[];
+}
+
+/** The order's prices; null when it can't be read (the challan then prints without values). */
+async function orderValues(id?: number | null): Promise<OrderValues | null> {
+  if (!id) return null;
+  try {
+    const { data } = await axios.get<OrderValues>(`/v1/api/sales/sales-orders/${id}`, { skipSessionExpiredHandling: true } as object);
+    return Array.isArray(data?.items) ? data : null;
+  } catch {
+    return null;
+  }
+}
+const cents = (value: number) => Math.round(value * 100) / 100;
 
 /** Proof of delivery from Driver Mode, with its pictures as data URLs (DEL-1). */
 export interface ChallanProof {
@@ -61,6 +85,7 @@ export interface ChallanData {
   customerCode?: string | null;
   deliveryAddress?: string | null;
   deliveryOrderNumber?: string | null;
+  salesOrderId?: number | null;
   salesOrderLabel?: string | null;
   salesDispatchNumber?: string | null;
   vehiclePlate?: string | null;
@@ -78,6 +103,16 @@ const LINE: [number, number, number] = [226, 232, 240];
 /** Builds the challan and opens it in a new tab to print (downloads it when pop-ups are blocked). */
 export async function printDeliveryChallan(data: ChallanData): Promise<void> {
   const [company, logo] = await Promise.all([loadCompany(), loadCompanyLogo()]);
+  // India: value and tax of what is delivered, at the order's prices
+  const order = company?.taxRegime === "GST" ? await orderValues(data.salesOrderId) : null;
+  const values = order ? data.lines.map((line) => {
+    const matches = order.items!.filter((i) => (line.salesOrderItemId ? i.id === line.salesOrderItemId : i.productId === line.productId));
+    const item = matches.length === 1 ? matches[0] : undefined;
+    if (!item || !Number(item.quantity)) return null;
+    const share = Number(line.deliveredQty ?? line.orderedQty ?? 0) / Number(item.quantity);
+    return { taxable: cents(Number(item.taxableAmount || 0) * share), tax: cents(Number(item.taxAmount || 0) * share), rate: Number(item.taxRate || 0) };
+  }) : [];
+  const valued = values.length > 0 && values.every((v) => v !== null);
   const doc = await createPdf({ unit: "mm", format: "a4" });
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
@@ -143,7 +178,37 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
 
   const totalOrdered = data.lines.reduce((sum, l) => sum + Number(l.orderedQty || 0), 0);
   const totalDelivered = data.lines.reduce((sum, l) => sum + Number(l.deliveredQty ?? l.orderedQty ?? 0), 0);
-  autoTable(doc, {
+  const end = (content: string) => ({ content, styles: { halign: "right" as const } });
+  const gstCompany = company?.taxRegime === "GST";
+  if (gstCompany) {
+    autoTable(doc, {
+      ...table,
+      startY: y,
+      head: [["#", "ITEM", "HSN", "ORDERED", "DELIVERED", ...(valued ? ["GST", "TAXABLE"] : []), "RECEIVED OK"]],
+      body: data.lines.map((line, i) => [
+        String(i + 1), t(line.productName), t(line.hsCode), formatNumber(line.orderedQty, 3), formatNumber(line.deliveredQty ?? line.orderedQty, 3),
+        ...(valued ? [`${values[i]!.rate}%`, formatAmount(values[i]!.taxable, order?.currencyCode)] : []), "",
+      ]),
+      foot: [["", `${data.lines.length} item(s)`, "", end(formatNumber(totalOrdered, 3)), end(formatNumber(totalDelivered, 3)),
+        ...(valued ? ["", end(formatAmount(values.reduce((s, v) => s + v!.taxable, 0), order?.currencyCode))] : []), ""]],
+      footStyles: { fillColor: [241, 245, 249], textColor: INK, fontStyle: "bold" },
+      columnStyles: { 0: { cellWidth: 8, halign: "center" }, 2: { cellWidth: 22 }, 3: { cellWidth: 21, halign: "right" }, 4: { cellWidth: 22, halign: "right" },
+        ...(valued ? { 5: { cellWidth: 14, halign: "right" as const }, 6: { cellWidth: 27, halign: "right" as const }, 7: { cellWidth: 20 } } : { 5: { cellWidth: 26 } }) },
+      didDrawPage: header,
+    });
+    if (valued) {
+      const at = gstPlaceOfSale(company, { shipping: order?.shippingAddress, billing: order?.billingAddress });
+      const taxable = values.reduce((s, v) => s + v!.taxable, 0);
+      const tax = cents(values.reduce((s, v) => s + v!.tax, 0));
+      const rows = gstRows(at, tax, values.map((v) => v!.tax)) ?? [["GST", tax] as [string, number]];
+      autoTable(doc, { ...table, startY: tableEnd() + 3, margin: { ...table.margin, left: 106 }, tableWidth: 90, body: [
+        ...(at ? [["Place of supply", t(placeLabel(at))]] : []),
+        ["Taxable value", formatAmount(taxable, order?.currencyCode)],
+        ...rows.map(([label, value]) => [label, formatAmount(value, order?.currencyCode)]),
+        ["Value of goods", formatAmount(cents(taxable + tax), order?.currencyCode)],
+      ], columnStyles: { 0: { cellWidth: 36, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 54, halign: "right" } }, didDrawPage: header });
+    }
+  } else autoTable(doc, {
     ...table,
     startY: y,
     head: [["#", "ITEM", "QTY ORDERED", "QTY DELIVERED", "RECEIVED OK"]],

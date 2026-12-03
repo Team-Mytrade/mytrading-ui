@@ -50,6 +50,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         steps: [
           "Click Email quotation to the customer: the PDF goes with the email, and a draft becomes Sent.",
           "Or choose Sent in the status box if you gave it another way. Export quotation as PDF downloads it.",
+          "India: the tax shows as CGST and SGST, or IGST, by the state of the delivery address; without a known state it stays one amount.",
         ],
       },
       { title: "Record the customer's answer", steps: ["A Sales Manager sets the status to Accepted or Rejected."], who: "Sales Manager" },
@@ -136,7 +137,7 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Save the dispatch. A Sales Manager confirms it: the stock leaves the warehouse and the dispatch can be invoiced.",
         ],
       },
-      { title: "Give a proforma invoice", steps: ["Click Proforma invoice to print or email it, for example to ask for an advance."] },
+      { title: "Give a proforma invoice", steps: ["Click Proforma invoice to print or email it, for example to ask for an advance.", "India: its tax shows as CGST and SGST, or IGST, with the place of supply."] },
       {
         title: "Stop an order",
         steps: [
@@ -378,8 +379,9 @@ export const SALES_TOPICS: HelpTopic[] = [
     title: "Credit Limit",
     summary: "Check a customer's credit before you sell: their limit, what they owe and what is still available, with a history of credit actions.",
     who: [
-      { role: "Sales Manager / Executive", can: "Check credit and see the history." },
-      { role: "With SALES:EXPORT", can: "Export the credit history." },
+      { role: "Sales Manager and finance", can: "Check credit and see the history (INVOICE:VIEW or SALES:APPROVE)." },
+      { role: "Sales Executive", can: "Doesn't see this page: an order only says whether it fits the customer's credit." },
+      { role: "With SALES:EXPORT as well", can: "Export the credit history." },
     ],
     tasks: [
       { title: "Check a customer's credit for an order", steps: ["Choose the customer.", "Choose Check Credit and enter the order amount.", "Run Credit Check: it says whether the credit is sufficient and how much is available."] },

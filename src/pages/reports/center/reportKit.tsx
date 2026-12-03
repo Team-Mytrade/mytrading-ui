@@ -12,6 +12,7 @@ import { INVOICE_API, money } from "../../Invoice/invoiceShared";
 import { t } from "../../../i18n/i18n";
 import { BRANCH_PARAM, BranchViewPicker, viewedBranch } from "../../../company/branchView";
 import { branchLabel, useBranches } from "../../../company/branchesApi";
+import { ReportViewsMenu } from "./reportViews";
 
 /* ================= Periods ================= */
 
@@ -157,7 +158,10 @@ export const FilterBar: React.FC<{ children: React.ReactNode; actions?: React.Re
       {children}
       <BranchViewPicker />
     </div>
-    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    <div className="flex flex-wrap items-center gap-2">
+      <ReportViewsMenu />
+      {actions}
+    </div>
   </div>
 );
 

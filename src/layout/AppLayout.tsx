@@ -14,7 +14,7 @@ import { useRegionalVersion } from "../company/companyApi";
 import { useLanguage } from "../i18n/i18n";
 
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import PageLoading from "../components/common/PageLoading";
 import PageLoadBoundary from "../pwa/PageLoadBoundary";
 // Also installs the branch view's request interceptor (reports and dashboards for one branch)
@@ -31,6 +31,10 @@ const LayoutContent: React.FC = () => {
   const [isLargeScreen, setIsLargeScreen] = useState(window.innerWidth >= 1024);
   // The company a Super Admin works in: switching it reloads the open page with that company's data
   const [tenantId, setTenantId] = useState(getSelectedTenant());
+
+  // A saved report view opened (REP-1): the report is drawn again with its filters. Kept after the report rewrites its address
+  const openedView = useRef(0);
+  openedView.current = (location.state as { reportView?: number } | null)?.reportView ?? openedView.current;
 
   useEffect(() => {
     const update = () => setTenantId(getSelectedTenant());
@@ -90,7 +94,7 @@ const LayoutContent: React.FC = () => {
             // Pages are loaded on demand; header and sidebar stay while one loads. A new language, regional
             // setting or company (Super Admin) draws the page again.
             // A report or dashboard viewed for another branch (BR-1 step 5) is drawn again too, reading that branch
-            <Suspense key={`${regional.version}-${lang}-${tenantId ?? "all"}-${viewedBranch() ?? ""}`} fallback={<PageLoading />}>
+            <Suspense key={`${regional.version}-${lang}-${tenantId ?? "all"}-${viewedBranch() ?? ""}-${openedView.current}`} fallback={<PageLoading />}>
               <PageLoadBoundary><Outlet /></PageLoadBoundary>
             </Suspense>
           ) : (

@@ -72,6 +72,24 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Rahul's shortages are discussed and his cash is counted mid-shift for a week.",
   },
+  "profit-bridge": {
+    story: "The owner asks why November earned less than October.",
+    data: [
+      { label: "Net profit", value: "AED 31,200 in October · AED 24,900 in November" },
+      { label: "Discounts", value: "-4,100, most of it on Lenovo ThinkPad E14" },
+      { label: "Delivery and vehicles", value: "-2,200" },
+    ],
+    result: "Discounts on the ThinkPad are capped and the courier contract is renegotiated.",
+  },
+  "price-volume-mix": {
+    story: "Sales grew in November but the margin did not.",
+    data: [
+      { label: "Volume", value: "+5,300" },
+      { label: "Product mix", value: "-3,900 (more laptops, fewer accessories)" },
+      { label: "Cost of goods a unit", value: "-1,600" },
+    ],
+    result: "Sales people offer an accessory with every laptop.",
+  },
   "gross-margin": {
     story: "Finance checks the margin on November's sales.",
     data: [
@@ -342,6 +360,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
       { label: "Deira Showroom Store", value: "AED 48,230" },
     ],
     result: "Exported as PDF for the insurance renewal.",
+  },
+  "gst-summary": {
+    story: "Pune Trading prepares its GST returns for November 2026.",
+    data: [
+      { label: "Registered customers, Maharashtra, 18%", value: "₹ 4,00,000 · CGST 36,000 · SGST 36,000" },
+      { label: "Registered customers, Gujarat, 18%", value: "₹ 1,50,000 · IGST 27,000" },
+      { label: "Credit note, Maharashtra, 18%", value: "₹ −10,000 · CGST −900 · SGST −900" },
+    ],
+    result: "Both views are exported to Excel and the figures entered on the GST portal.",
   },
   "vat-return": {
     story: "Finance prepares the VAT return for Oct – Dec 2026.",

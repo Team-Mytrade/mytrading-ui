@@ -83,6 +83,8 @@ type SellerProfile = {
   // "TRN: …", "TIN: …" or "GSTIN: …" by the company's tax regime (empty when none)
   taxLine?: string;
   addressLines: string[];
+  // India: the company's registration and state, to divide the tax
+  gst?: { taxRegime?: string; gstin?: string | null; state?: string | null };
 };
 
 type QuotationPreviewTemplateProps = {

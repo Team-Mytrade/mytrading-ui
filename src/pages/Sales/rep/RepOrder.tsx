@@ -47,7 +47,8 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
   const [priceFailed, setPriceFailed] = useState(false);
   const [priceTry, setPriceTry] = useState(0);
   const [schemes, setSchemes] = useState<{ code: string; name: string; effect: string }[]>([]);
-  const [over, setOver] = useState<number | null>(null);
+  // How far over the credit; "some" when the amount isn't shown to this person
+  const [over, setOver] = useState<number | "some" | null>(null);
   const [saved, setSaved] = useState<SavedOrder | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
 
@@ -161,7 +162,7 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
           return sum + taxable + roundMoney((taxable * i.taxRate) / 100, currency);
         }, 0);
         repApi.availableCredit(tenant, customer.id, roundMoney(value, currency))
-          .then((c) => live && setOver(!c.sufficient && c.availableCredit != null ? roundMoney(value - Number(c.availableCredit), currency) : null))
+          .then((c) => live && setOver(c.sufficient ? null : c.availableCredit != null ? roundMoney(value - Number(c.availableCredit), currency) : "some"))
           .catch(() => live && setOver(null));
       } catch {
         if (live) setPriceFailed(true);
@@ -216,8 +217,10 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
           <p className="mt-2 text-2xl font-bold">{formatMoney(saved.grandTotal, { currency: saved.currencyCode || currency })}</p>
         </div>
         {saved.creditHold && (
-          <Notice tone="amber">{t("It is {amount} over the customer's available credit: it waits on credit hold until someone with approval rights releases it.",
-            { amount: formatMoney(saved.creditShortfall ?? 0, { currency: saved.currencyCode || currency }) })}</Notice>
+          <Notice tone="amber">{saved.creditShortfall == null
+            ? t("It is over the customer's available credit: it waits on credit hold until someone with approval rights releases it.")
+            : t("It is {amount} over the customer's available credit: it waits on credit hold until someone with approval rights releases it.",
+              { amount: formatMoney(saved.creditShortfall, { currency: saved.currencyCode || currency }) })}</Notice>
         )}
         <ul className={`${PHONE_CARD} space-y-1 text-sm`}>
           {saved.items.map((i) => (
@@ -324,8 +327,10 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
           <ul>{schemes.map((s, i) => <li key={i}>{s.name}: {s.effect}</li>)}</ul>
         </Notice>
       )}
-      {over != null && over > 0 && priced && (
-        <Notice tone="amber">{t("This is {amount} over the customer's available credit. It will be saved on credit hold until someone with approval rights releases it.", { amount: formatMoney(over, { currency }) })}</Notice>
+      {over != null && (over === "some" || over > 0) && priced && (
+        <Notice tone="amber">{over === "some"
+          ? t("This is over the customer's available credit. It will be saved on credit hold until someone with approval rights releases it.")
+          : t("This is {amount} over the customer's available credit. It will be saved on credit hold until someone with approval rights releases it.", { amount: formatMoney(over, { currency }) })}</Notice>
       )}
       {priceFailed && (
         <Notice tone="red">

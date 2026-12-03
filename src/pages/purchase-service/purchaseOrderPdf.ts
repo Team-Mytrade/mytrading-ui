@@ -6,6 +6,7 @@ import { createPdf } from "../../utils/pdfDocument";
 import autoTable from "jspdf-autotable";
 import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company/companyApi";
 import { formatAmount, formatDate, formatDateHijri, formatMoney, formatNumber, pdfText } from "../../company/format";
+import { gstPlaceOfPurchase, gstRows } from "../../utils/indiaGst";
 import { fitLogo } from "../../components/common/export";
 
 import { brandShade } from "../../company/brand";
@@ -109,6 +110,8 @@ export async function purchaseOrderPdf({ po, vendor, terms }: PurchaseOrderDoc):
     : regime === "TIN" && company?.taxNumber ? `TIN: ${company.taxNumber}`
     : regime !== "NONE" && company?.gstin ? `GSTIN: ${company.gstin}` : "";
   const taxLabel = regime === "VAT" ? "VAT" : regime === "GST" ? "GST" : "Tax";
+  // India: CGST and SGST, or IGST, by the vendor's state
+  const taxRows = gstRows(gstPlaceOfPurchase(company, vendor), Number(po.taxAmount || 0), (po.items || []).map((i) => Number(i.taxAmount || 0)));
   const approved = isPoApproved(po);
 
   const header = () => {
@@ -207,7 +210,7 @@ export async function purchaseOrderPdf({ po, vendor, terms }: PurchaseOrderDoc):
     body: [
       ["Subtotal", formatAmount(po.subtotal, currency)],
       ["Discount", `- ${formatAmount(po.discountAmount, currency)}`],
-      [taxLabel, formatAmount(po.taxAmount, currency)],
+      ...(taxRows ?? [[taxLabel, Number(po.taxAmount || 0)] as [string, number]]).map(([label, value]) => [label, formatAmount(value, currency)]),
       [{ content: "Total", styles: { fontStyle: "bold" } }, { content: t(formatMoney(po.totalAmount, { currency })), styles: { fontStyle: "bold" } }],
     ],
     columnStyles: { 0: { cellWidth: 34, ...label }, 1: { cellWidth: 46, halign: "right" } },

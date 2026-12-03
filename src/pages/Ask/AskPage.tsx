@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
 import { AlertTriangle, ArrowUpRight, Lock, RotateCcw, Send, Sparkles } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -24,6 +24,7 @@ interface Turn { id: number; question: string; answer?: Answer; error?: string }
 const EXAMPLES = [
   "Which customers owe us the most, and how much of it is overdue?",
   "What was our profit last month?",
+  "Why did our profit change last month?",
   "What should we reorder this week?",
   "Will our cash drop below zero in the next 8 weeks?",
   "How are sales doing this month?",
@@ -38,7 +39,12 @@ export default function AskPage() {
   const isAdmin = hasPermission(access, "USERS:ADMIN");
   const [status, setStatus] = useState<Status | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [question, setQuestion] = useState("");
+  // A page may hand over a question (the profit bridge); it is sent only when the person clicks Ask
+  const location = useLocation();
+  const [question, setQuestion] = useState(() => {
+    const handed = (location.state as { question?: unknown } | null)?.question;
+    return typeof handed === "string" ? handed.slice(0, 1000) : "";
+  });
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const nextId = useRef(1);
@@ -124,11 +130,11 @@ export default function AskPage() {
                     <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 dark:border-gray-800">
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t("From")}</span>
                       {turn.answer.sources.map((s) => s.refused ? (
-                        <span key={s.tool} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-gray-800 dark:text-gray-400" title={t("You don't have access to this report")}>
+                        <span key={`${s.tool} ${s.link}`} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-gray-800 dark:text-gray-400" title={t("You don't have access to this report")}>
                           <Lock className="h-3 w-3" /> {t(s.title)}
                         </span>
                       ) : (
-                        <Link key={s.tool} to={s.link} className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2 py-0.5 text-xs font-medium text-cyan-800 hover:bg-cyan-100 dark:bg-cyan-950/40 dark:text-cyan-200">
+                        <Link key={s.link + s.tool} to={s.link} className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2 py-0.5 text-xs font-medium text-cyan-800 hover:bg-cyan-100 dark:bg-cyan-950/40 dark:text-cyan-200">
                           {t(s.title)} <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       ))}

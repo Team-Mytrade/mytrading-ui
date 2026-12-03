@@ -58,6 +58,8 @@ interface Customer {
   outstandingBalance?: number | null;
   invoiceOutstanding?: number | null;
   manualAdjustment?: number | null;
+  // false: the limit and balances are left out for this person
+  figuresShown?: boolean | null;
   paymentTerms?: string | null;
   currencyCode?: string | null;
   salesPersonName?: string | null;
@@ -148,6 +150,7 @@ export default function CustomerViewPage() {
   const money = (v: number | null) => formatMoney(v ?? 0, currency);
   const balance = num(customer?.outstandingBalance) ?? 0;
   const limit = num(customer?.creditLimit);
+  const figures = customer?.figuresShown !== false;
   const used = limit && limit > 0 ? Math.round((balance / limit) * 100) : null;
   const addresses = useMemo(
     () => [...(customer?.addresses ?? [])].sort((a, b) => Number(!!b.defaultAddress) - Number(!!a.defaultAddress)),
@@ -241,8 +244,8 @@ export default function CustomerViewPage() {
             </section>
 
             {/* Money: what they owe against their credit, and on what terms */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className={`${CARD} p-4`}>
+            <div className={`grid grid-cols-2 gap-3 ${figures ? "lg:grid-cols-4" : ""}`}>
+              {figures && <><div className={`${CARD} p-4`}>
                 <p className={LABEL}>{t("Outstanding balance")}</p>
                 <p className={`mt-1 text-xl font-bold tabular-nums ${balance > 0 ? "text-slate-900 dark:text-white" : "text-emerald-600 dark:text-emerald-400"}`}>{money(balance)}</p>
                 <p className="mt-0.5 text-[11px] text-slate-500 dark:text-gray-400">{t(balance > 0 ? "Owed to you" : "Nothing owed")}</p>
@@ -264,7 +267,7 @@ export default function CustomerViewPage() {
                     <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400">{t("{percent}% used · {amount} available", { percent: used!, amount: money(Math.max(limit - balance, 0)) })}</p>
                   </div>
                 )}
-              </div>
+              </div></>}
               <div className={`${CARD} p-4`}>
                 <p className={LABEL}>{t(isCash ? "Payment terms" : "Credit days (payment terms)")}</p>
                 <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{customer.paymentTerms || "—"}</p>
@@ -365,8 +368,8 @@ export default function CustomerViewPage() {
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               {/* Where the balance comes from */}
-              <Section title="Balance" icon={CreditCard}>
-                <dl className="space-y-2.5 text-sm">
+              <Section title={figures ? "Balance" : "Record Details"} icon={figures ? CreditCard : ClipboardList}>
+                {figures && <dl className="space-y-2.5 text-sm">
                   <div className="flex justify-between gap-3">
                     <dt className="text-slate-500 dark:text-gray-400">{t("Open invoices")}</dt>
                     <dd className="font-medium tabular-nums text-slate-900 dark:text-gray-100">{money(num(customer.invoiceOutstanding))}</dd>
@@ -379,7 +382,7 @@ export default function CustomerViewPage() {
                     <dt className="font-semibold text-slate-700 dark:text-gray-200">{t("Outstanding balance")}</dt>
                     <dd className="font-bold tabular-nums text-slate-900 dark:text-white">{money(balance)}</dd>
                   </div>
-                </dl>
+                </dl>}
                 {(customer.createdAt || customer.updatedAt) && (
                   <p className="mt-4 text-[11px] text-slate-400 dark:text-gray-500">
                     {customer.createdAt && <>{t("Added")} {formatDateTime(customer.createdAt)}</>}

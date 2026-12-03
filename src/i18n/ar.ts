@@ -5622,6 +5622,7 @@ export const ar: Record<string, string> = {
   "The sign-in took too long or was started in another browser. Please try again.": "استغرق تسجيل الدخول وقتًا طويلًا أو بدأ في متصفح آخر. يرجى المحاولة مرة أخرى.",
   // Audit log (5.4)
   "Audit Log": "سجل التدقيق",
+  "Adoption": "مدى الاستخدام",
   "Summary": "الملخص",
   "IP address": "عنوان IP",
   "Field": "الحقل",
@@ -6463,6 +6464,12 @@ export const ar: Record<string, string> = {
   // Credit-limit override (backlog 6.2 step 3)
   "this order requires": "يتطلب هذا الأمر",
   "It will be saved on credit hold: it can't be confirmed until someone with approval rights, other than you, releases the hold.": "سيُحفظ معلّقًا ائتمانيًا: لا يمكن تأكيده حتى يرفع التعليق شخص لديه صلاحية الاعتماد غيرك.",
+  "Over the customer's available credit": "يتجاوز الائتمان المتاح للعميل",
+  "It is over the customer's available credit": "يتجاوز الائتمان المتاح للعميل",
+  "This order is over the customer's available credit": "يتجاوز هذا الأمر الائتمان المتاح للعميل",
+  "Credit check passed.": "اجتاز فحص الائتمان.",
+  "It is over the customer's available credit: it waits on credit hold until someone with approval rights releases it.": "يتجاوز الائتمان المتاح للعميل: ينتظر موقوفًا ائتمانيًا حتى يفرج عنه من له حق الاعتماد.",
+  "This is over the customer's available credit. It will be saved on credit hold until someone with approval rights releases it.": "يتجاوز هذا الائتمان المتاح للعميل. سيُحفظ موقوفًا ائتمانيًا حتى يفرج عنه من له حق الاعتماد.",
   "Over the customer's available credit by": "يتجاوز الائتمان المتاح للعميل بمقدار",
   "Credit hold released": "رُفع التعليق الائتماني",
   "Release credit hold": "رفع التعليق الائتماني",
@@ -7475,6 +7482,7 @@ export const ar: Record<string, string> = {
   "This month's AI allowance is used.": "استُخدم رصيد الذكاء الاصطناعي لهذا الشهر.",
   "Try asking": "جرّب أن تسأل",
   "Which customers owe us the most, and how much of it is overdue?": "أي العملاء مدينون لنا بأكبر المبالغ، وكم منها متأخر؟",
+  "Why did our profit change last month?": "لماذا تغيّر ربحنا الشهر الماضي؟",
   "What was our profit last month?": "كم كان ربحنا الشهر الماضي؟",
   "What should we reorder this week?": "ما الذي يجب أن نعيد طلبه هذا الأسبوع؟",
   "Will our cash drop below zero in the next 8 weeks?": "هل سينخفض نقدنا تحت الصفر في الأسابيع الثمانية القادمة؟",
@@ -7711,6 +7719,10 @@ export const ar: Record<string, string> = {
     "مرتجعات أوامر البيع حسب تاريخ طلبها، ومرتجعات نقطة البيع حسب يومها. القيمة هي ما يردّه كل إرجاع، مع الضريبة، بعملة الشركة؛ وتُعرض المرتجعات المرفوضة ولا تُحتسب.",
   "Search returns or customers": "ابحث في المرتجعات أو العملاء",
 
+  "Profit Bridge": "تحليل تغيّر الربح",
+  "Why the net profit changed against another period or the budget, cause by cause.": "لماذا تغيّر صافي الربح مقارنةً بفترة أخرى أو بالموازنة، سببًا بسبب.",
+  "Price, Volume and Mix": "السعر والحجم والمزيج",
+  "Why the gross margin changed: volume, product mix, price, discount, cost, new and stopped products, returns.": "لماذا تغيّر هامش الربح: الحجم ومزيج المنتجات والسعر والخصم والتكلفة والمنتجات الجديدة والمتوقفة والمرتجعات.",
   // ---------------- Report Center: gross margin (8.2.1.3) ----------------
   // Not "Margin %": that key is the letter-of-credit cash margin
   "Gross margin": "هامش الربح الإجمالي",
@@ -7840,6 +7852,8 @@ export const ar: Record<string, string> = {
     "بعض البضائع ليست لها تكلفة معروفة (مخزون من قبل احتساب التكلفة، أو بيعت دون صرف من المخزون)، لذا استُبعدت من الهامش.",
 
   // ---------------- Report Center: purchase & payables (8.2.1.4) ----------------
+  "GST Summary (India)": "ملخص GST (الهند)",
+  "GST on sales by kind of supply, state and rate, and by HSN / SAC code, after credit notes.": "ضريبة GST على المبيعات حسب نوع التوريد والولاية والنسبة، وحسب رمز HSN / SAC، بعد الإشعارات الدائنة.",
   "Purchase Register": "سجل المشتريات",
   "Vendor bills and debit notes in a period": "فواتير الموردين وإشعارات الخصم في فترة",
   "Every vendor bill and debit note in the period, with net, tax and total.": "كل فاتورة مورد وإشعار خصم في الفترة، مع الصافي والضريبة والإجمالي.",

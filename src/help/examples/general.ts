@@ -111,6 +111,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Emirates IT Mart gets an email 3 days before invoice INV-2026-00318 falls due.",
   },
+  "adoption": {
+    story: "Two months after going live, the owner wants to know who still works on paper.",
+    data: [
+      { label: "Adoption score", value: "58 · Partly used (before 41)" },
+      { label: "People", value: "14 of 22 active" },
+      { label: "Not used", value: "Delivery, CRM" },
+    ],
+    result: "Eight people get a short training and the delivery team starts using delivery notes.",
+  },
   "audit-log": {
     story: "A customer's credit limit changed and the finance manager wants to know who did it.",
     data: [
@@ -175,6 +184,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
       { label: "Companies with something stuck", value: "Gulf Electronics Trading LLC · 3 waiting · oldest 25 min" },
     ],
     result: "They open the ServiceDown runbook, restart eventnotify, then open Company health for Gulf Electronics.",
+  },
+  "platform-adoption": {
+    story: "The platform admin prepares the two-weekly customer calls.",
+    data: [
+      { label: "Company", value: "Gulf Electronics Trading LLC" },
+      { label: "Score", value: "32 · Low" },
+      { label: "Not used", value: "Purchase, Delivery" },
+    ],
+    result: "Gulf Electronics is called first, about purchase orders and deliveries.",
   },
   "system-health": {
     story: "Gulf Electronics' administrator opens System health after a cashier says receipts are slow.",

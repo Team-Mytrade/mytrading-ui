@@ -46,7 +46,14 @@ interface ReturnableSale {
   lines: ReturnableLine[]; cashRefundable?: number; cardRefundable?: number;
 }
 type RefundMethod = "CASH" | "CARD" | "EXCHANGE";
+// India: the invoice's or credit note's tax by kind
+interface SlipGst { stateTax: string; cgst: number; sgst: number; igst: number }
+const gstOf = (gst: SlipGst | null | undefined, regime: string | undefined, tax: number): [string, number][] =>
+  regime !== "GST" || !gst ? [[regime === "GST" ? "GST" : "VAT", tax]]
+    : Number(gst.igst) !== 0 ? [["IGST", Number(gst.igst)]] : [["CGST", Number(gst.cgst)], [gst.stateTax || "SGST", Number(gst.sgst)]];
+
 interface PosReturn {
+  gst?: SlipGst | null;
   id: number; returnNumber: string; saleNumber: string; returnedAt: string; returnedBy: string | null; reason: string | null; restock: boolean; refundMethod: string; refundAmount: number;
   currencyCode: string; creditNoteNumber: string | null; status: string; errorMessage: string | null; taxAmount?: number | null;
   approvedBy?: string | null; rejectedReason?: string | null; creditId?: number | null; exchangeSaleId?: number | null; exchangeSaleNumber?: string | null;
@@ -63,6 +70,7 @@ interface Sale {
   creditAmount?: number | null; exchangeReturnNumber?: string | null;
   // The tax invoice QR (PNG data URI) for the receipt; none outside VAT
   receiptQr?: string | null;
+  gst?: SlipGst | null;
 }
 // COM-2: the product's other units (CARTON of 24, own barcode and price); uom is the base unit
 interface ProductUnit { unitCode: string; factor: number; barcode?: string | null; sellingPrice?: number | null }
@@ -601,7 +609,7 @@ export default function PointOfSale() {
       <p>${escapeHtml(sale.saleNumber)}${sale.soldBy ? ` · ${escapeHtml(sale.soldBy)}` : ""}</p>
       <table>${sale.lines.map((l) => `<tr><td colspan="2">${escapeHtml(l.productName ?? l.productCode)}</td></tr>
         <tr><td>${Number(l.quantity)}${l.unitCode ? ` ${escapeHtml(l.unitCode)}` : ""} x ${escapeHtml(amount(l.unitPrice))}${Number(l.discountAmount) ? ` - ${escapeHtml(amount(l.discountAmount))}` : ""}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}</td><td class="r">${escapeHtml(amount(l.lineTotal))}</td></tr>`).join("")}</table>
-      <table>${line("Subtotal", amount(sale.subTotal), true)}${line(company?.taxRegime === "GST" ? "GST" : "VAT", amount(sale.taxAmount))}${line("Total", amount(sale.grandTotal), true)}
+      <table>${line("Subtotal", amount(sale.subTotal), true)}${gstOf(sale.gst, company?.taxRegime, sale.taxAmount).map(([label, value]) => line(label, amount(value))).join("")}${line("Total", amount(sale.grandTotal), true)}
       ${Number(sale.creditAmount) ? line(`Exchange credit ${sale.exchangeReturnNumber ?? ""}`, amount(sale.creditAmount ?? 0)) : ""}
       ${sale.cashAmount ? line("Cash", amount(sale.cashTendered)) : ""}${sale.cardAmount ? line("Card", amount(sale.cardAmount)) : ""}${sale.changeGiven ? line("Change", amount(sale.changeGiven)) : ""}</table>
       ${sale.receiptQr && sale.receiptQr.startsWith("data:image/png;base64,") ? `<p style="margin-top:6px"><img src="${escapeHtml(sale.receiptQr)}" width="140" height="140" alt="QR"></p>` : ""}
@@ -640,7 +648,7 @@ export default function PointOfSale() {
       <p>Original: ${escapeHtml(sale?.invoiceNumber ?? "")} ${escapeHtml(item.saleNumber)}</p>
       <table>${item.lines.map((l) => `<tr><td colspan="2">${escapeHtml(l.productName ?? l.productCode)}</td></tr>
         <tr><td>${Number(l.quantity)}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}${l.batchNumber ? ` · ${escapeHtml(l.batchNumber)}` : ""}${l.serialNumbers ? ` · ${escapeHtml(l.serialNumbers)}` : ""}</td><td class="r">${escapeHtml(amount(l.amount))}</td></tr>`).join("")}</table>
-      <table>${row("Net", amount(Number(item.refundAmount) - tax), true)}${row(company?.taxRegime === "GST" ? "GST" : "VAT", amount(tax))}${row("Total", amount(item.refundAmount), true)}
+      <table>${row("Net", amount(Number(item.refundAmount) - tax), true)}${gstOf(item.gst, company?.taxRegime, tax).map(([label, value]) => row(label, amount(value))).join("")}${row("Total", amount(item.refundAmount), true)}
       ${row(paid, amount(item.refundAmount))}</table>
       <p style="margin-top:6px">${escapeHtml(item.reason ?? "")}</p>
       <p style="margin-top:12px">Customer signature ____________</p></body></html>`;

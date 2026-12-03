@@ -207,14 +207,14 @@ function CustomerCard({ customer, tenant, userId, rights, onOrder, onCollect }: 
         </div>
       </section>
 
-      <section className={`${PHONE_CARD} grid grid-cols-2 gap-3 text-sm`}>
+      {customer.figuresShown !== false && <section className={`${PHONE_CARD} grid grid-cols-2 gap-3 text-sm`}>
         <div><p className="text-xs text-slate-500">{t("Owes")}</p><p className="text-lg font-semibold">{formatMoney(owed, {})}</p></div>
         <div>
           <p className="text-xs text-slate-500">{t("Available credit")}</p>
           <p className={`text-lg font-semibold ${limit != null && limit - owed <= 0 ? "text-rose-600" : ""}`}>{limit == null ? t("No limit") : formatMoney(Math.max(0, limit - owed), {})}</p>
         </div>
         {overdue.length > 0 && <p className="col-span-2 font-medium text-rose-600">{t("{count} overdue invoice(s)", { count: overdue.length })}</p>}
-      </section>
+      </section>}
 
       {blocked && <Notice tone="red">{t("This customer is {status}: no new orders.", { status: t(formatEnumLabel(customer.status ?? "")) })}</Notice>}
       {customer.status === "CREDIT_HOLD" && <Notice tone="amber">{t("This customer is on credit hold.")}</Notice>}

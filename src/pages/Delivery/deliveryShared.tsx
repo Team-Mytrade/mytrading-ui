@@ -114,7 +114,7 @@ export const DELETABLE_ORDER_STATUSES: DeliveryStatus[] = ["PENDING", "CANCELLED
 /* ================= Lookups from other modules ================= */
 
 export interface CustomerOption { id: number; customerName: string; customerCode?: string }
-export interface ProductOption { id: number; productName: string; productCode?: string }
+export interface ProductOption { id: number; productName: string; productCode?: string; hsCode?: string | null }
 export interface VehicleOption { id: number; licensePlate: string; status?: string }
 export interface TransporterOption { id: number; name: string }
 export interface WarehouseOption { id: number; name: string; code?: string }

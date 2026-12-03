@@ -22,6 +22,8 @@ export interface RepCustomer {
   // None = no limit (0 blocks orders)
   creditLimit?: number | null;
   outstandingBalance?: number | null;
+  // false: the two above are left out for this person
+  figuresShown?: boolean | null;
   salesPersonId?: number | null;
   salesChannelId?: number | null;
   addresses?: RepAddress[];

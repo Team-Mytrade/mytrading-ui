@@ -183,6 +183,8 @@ const UsersPage = lazy(() => import("./pages/roleconfig/UsersPage"));
 const TenantsPage = lazy(() => import("./pages/Platform/TenantsPage"));
 const PlansPage = lazy(() => import("./pages/Platform/PlansPage"));
 const MonitoringPage = lazy(() => import("./pages/Platform/MonitoringPage"));
+const AdoptionPage = lazy(() => import("./pages/company/AdoptionPage"));
+const PlatformAdoptionPage = lazy(() => import("./pages/Platform/PlatformAdoptionPage"));
 const SystemHealthPage = lazy(() => import("./pages/company/SystemHealthPage"));
 const CompanySettingsPage = lazy(() => import("./pages/company/CompanySettingsPage"));
 const MyPreferences = lazy(() => import("./pages/profile/MyPreferences"));
@@ -253,6 +255,8 @@ const DispatchedNotInvoiced = lazy(() => import("./pages/reports/center/Dispatch
 const QuotationConversion = lazy(() => import("./pages/reports/center/QuotationConversion"));
 const ReturnsRefunds = lazy(() => import("./pages/reports/center/ReturnsRefunds"));
 const GrossMargin = lazy(() => import("./pages/reports/center/GrossMargin"));
+const ProfitBridge = lazy(() => import("./pages/reports/center/ProfitBridge"));
+const PriceVolumeMix = lazy(() => import("./pages/reports/center/PriceVolumeMix"));
 const PurchaseRegisterReport = lazy(() => import("./pages/reports/center/PurchaseRegister"));
 const PurchaseAnalysisReport = lazy(() => import("./pages/reports/center/PurchaseAnalysis"));
 const OpenPurchaseOrdersReport = lazy(() => import("./pages/reports/center/OpenPurchaseOrders"));
@@ -268,6 +272,7 @@ const CustomerLedgerReport = lazy(() => import("./pages/reports/center/PartyLedg
 const VendorLedgerReport = lazy(() => import("./pages/reports/center/PartyLedger").then((m) => ({ default: m.VendorLedger })));
 const HeadcountReport = lazy(() => import("./pages/reports/center/Headcount"));
 const PayrollRegisterReport = lazy(() => import("./pages/reports/center/PayrollRegister"));
+const GstSummaryReport = lazy(() => import("./pages/reports/center/GstSummary"));
 const TdsRegisterReport = lazy(() => import("./pages/reports/center/TdsRegister"));
 const LeaveBalancesReport = lazy(() => import("./pages/reports/center/LeaveBalances"));
 const StockAgingReport = lazy(() => import("./pages/reports/center/StockAging"));
@@ -352,6 +357,8 @@ export default function AppRouter() {
           <Route path="/platform/monitoring" element={<MonitoringPage />} />
           <Route path="/company-settings" element={<CompanySettingsPage />} />
           <Route path="/notification-settings" element={<NotificationSettingsPage />} />
+          <Route path="/platform/adoption" element={<PlatformAdoptionPage />} />
+          <Route path="/adoption" element={<AdoptionPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
           <Route path="/privacy-requests" element={<PrivacyRequestsPage />} />
           <Route path="/system-health" element={<SystemHealthPage />} />
@@ -499,6 +506,8 @@ export default function AppRouter() {
           <Route path="/reports/quotation-conversion" element={<QuotationConversion />} />
           <Route path="/reports/returns-refunds" element={<ReturnsRefunds />} />
           <Route path="/reports/gross-margin" element={<GrossMargin />} />
+          <Route path="/reports/profit-bridge" element={<ProfitBridge />} />
+          <Route path="/reports/price-volume-mix" element={<PriceVolumeMix />} />
           <Route path="/reports/purchase-register" element={<PurchaseRegisterReport />} />
           <Route path="/reports/purchase-analysis" element={<PurchaseAnalysisReport />} />
           <Route path="/reports/open-purchase-orders" element={<OpenPurchaseOrdersReport />} />
@@ -520,6 +529,7 @@ export default function AppRouter() {
           <Route path="/reports/vendor-ledger" element={<VendorLedgerReport />} />
           <Route path="/reports/headcount" element={<HeadcountReport />} />
           <Route path="/reports/payroll-register" element={<PayrollRegisterReport />} />
+          <Route path="/reports/gst-summary" element={<GstSummaryReport />} />
           <Route path="/reports/tds-register" element={<TdsRegisterReport />} />
           <Route path="/reports/leave-balances" element={<LeaveBalancesReport />} />
           <Route path="/reports/stock-aging" element={<StockAgingReport />} />

@@ -82,6 +82,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
     rules: [
       "To stop using a customer, set it Inactive rather than deleting it: its documents and history stay intact.",
       "The cards at the top count all customers, active ones, leads and those on credit hold.",
+      "What a customer owes and its credit limit are shown only to people who can see invoices (INVOICE:VIEW) or approve sales (SALES:APPROVE). Others don't see them, can't change the limit of an existing customer, and can't turn a customer with a limit into a cash customer.",
     ],
     related: [
       { route: "/leads", label: "Leads", why: "A won lead becomes a customer." },

@@ -347,8 +347,14 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/quotation-conversion", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/returns-refunds", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/till-report", "SALES:APPROVE"],
+  // What customers owe and their credit limits: finance and the sales approvers who release credit
+  ["/credit-limit", "INVOICE:VIEW|SALES:APPROVE"],
   // Shows what goods cost: finance only
   ["/reports/gross-margin", "INVOICE:VIEW"],
+  // Why the profit changed (9.1.20)
+  ["/reports/profit-bridge", "INVOICE:VIEW"],
+  ["/reports/gst-summary", "INVOICE:VIEW"],
+  ["/reports/price-volume-mix", "INVOICE:VIEW"],
   // Purchase reports (8.2.1.4): purchasing and finance
   ["/reports/purchase-register", "PURCHASE:VIEW|INVOICE:VIEW"],
   ["/reports/purchase-analysis", "PURCHASE:VIEW|INVOICE:VIEW"],
@@ -372,6 +378,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/templates", "CRM:ADMIN|USERS:ADMIN"],
   // Privacy requests (8.5.2): company administrators
   ["/privacy-requests", "USERS:ADMIN"],
+  // Adoption score (9.1.23): company administrators
+  ["/adoption", "USERS:ADMIN"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],
@@ -432,6 +440,10 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/att_leavePolicy", "ATTENDANCE:ADMIN"],
   ["/att_leaveType", "ATTENDANCE:ADMIN"],
 ];
+
+/** Who may see what customers owe and their credit limits (the services leave them out for everyone else). */
+export const canSeeCustomerFigures = (access: AccessInfo): boolean =>
+  access.superAdmin || hasPermission(access, "INVOICE:VIEW") || hasPermission(access, "SALES:APPROVE");
 
 const routePermissionOk = (access: AccessInfo, pathname: string): boolean => {
   const rule = ROUTE_PERMISSIONS.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));

@@ -449,6 +449,7 @@ export const navItems: NavItem[] = [
       { name: "Branches", path: "/branches", permission: "USERS:ADMIN", icon: GitBranch, section: "Company" },
       { name: "Notification Settings", path: "/notification-settings", permission: "USERS:ADMIN", icon: BellRing, section: "Company" },
       { name: "Audit Log", path: "/audit-log", permission: "USERS:ADMIN", icon: History, section: "Company" },
+      { name: "Adoption", path: "/adoption", permission: "USERS:ADMIN", icon: Gauge, section: "Company" },
       { name: "Privacy requests", path: "/privacy-requests", permission: "USERS:ADMIN", icon: UserX, section: "Company" },
       { name: "System health", path: "/system-health", permission: "USERS:ADMIN", icon: HeartPulse, section: "Company" },
       { name: "API keys", path: "/api-keys", permission: "USERS:ADMIN", icon: KeyRound, section: "Company" },
@@ -460,6 +461,7 @@ export const navItems: NavItem[] = [
       { name: "Tenants & Modules", path: "/platform/tenants", icon: Building2, section: "Platform" },
       { name: "Plans", path: "/platform/plans", icon: CreditCard, section: "Platform" },
       { name: "Monitoring", path: "/platform/monitoring", icon: Activity, section: "Platform" },
+      { name: "Adoption", path: "/platform/adoption", icon: Gauge, section: "Platform" },
     ],
   },
 

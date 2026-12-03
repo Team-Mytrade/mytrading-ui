@@ -145,6 +145,8 @@ export const lineError = (line: QuotationLine): string | null => {
 };
 
 type Props = {
+  // India: the tax by kind (CGST, SGST or IGST)
+  taxRows?: (tax: number) => [string, number][] | null;
   lines: QuotationLine[];
   onChange: (lines: QuotationLine[]) => void;
   products: QuotationProduct[];
@@ -188,6 +190,7 @@ export default function QuotationItemsEditor({
   customerId,
   priceDate,
   insightFor,
+  taxRows,
 }: Props) {
   const totals = quotationTotals(lines, additionalDiscount, currency);
   const code = currency || companyCurrency();
@@ -533,6 +536,12 @@ export default function QuotationItemsEditor({
             <dt className="text-slate-500 dark:text-gray-400">{t("Tax")}</dt>
             <dd className="font-medium text-slate-800 dark:text-gray-100">{formatPrice(totals.tax, currency)}</dd>
           </div>
+          {taxRows?.(totals.tax)?.map(([label, value]) => (
+            <div key={label} className="flex justify-between text-xs text-slate-500 dark:text-gray-400">
+              <dt>{label}</dt>
+              <dd>{formatPrice(value, currency)}</dd>
+            </div>
+          ))}
           <div className="flex items-center justify-between gap-3">
             <dt className="text-slate-500 dark:text-gray-400">{t("Additional Discount ({currency})", { currency: code })}</dt>
             <dd className="w-28">

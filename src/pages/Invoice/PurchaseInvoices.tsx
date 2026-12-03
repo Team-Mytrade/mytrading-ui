@@ -24,6 +24,8 @@ import BillFromGrnDialog from "./BillFromGrnDialog";
 import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
 import { markOneOff } from "./oneOff";
 import { companyCurrency } from "../../company/format";
+import { useCompany } from "../../company/companyApi";
+import { BillGst, BillGstField, BillGstLine, billTg } from "./billGst";
 
 import { t } from "../../i18n/i18n";
 interface PurchaseInvoice {
@@ -53,6 +55,9 @@ interface PurchaseInvoice {
   opening?: boolean | null;
   // FIN-8: a one-off item
   oneOff?: boolean | null;
+  // TAX-3: India's tax by kind; gstTreatment is the person's choice (INTRA, INTER), none = the vendor's state
+  gst?: BillGst | null;
+  gstTreatment?: string | null;
 }
 
 // A bill for goods, landed costs or from before go-live isn't in the profit and loss, so it can't be one-off
@@ -74,6 +79,7 @@ interface PurchaseInvoicePayload {
   notes?: string;
   costCentreId: number | null;
   oneOff?: boolean;
+  gstTreatment?: string | null;
   vendor: { id: number };
 }
 
@@ -109,6 +115,8 @@ const statusTone = (status?: string) => {
 
 const PurchaseInvoices: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const { company } = useCompany();
+  const gstCompany = company?.taxRegime === "GST";
   const token = localStorage.getItem("accessToken");
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
@@ -227,6 +235,8 @@ const PurchaseInvoices: React.FC = () => {
       notes: form.notes?.trim() || undefined,
       costCentreId: form.costCentreId ? Number(form.costCentreId) : null,
       ...(hasExpense(form) ? { oneOff: Boolean(form.oneOff) } : {}),
+      // Always sent, as an update without it goes back to the vendor's state
+      gstTreatment: form.gstTreatment || null,
       vendor: { id: Number(form.vendorId) },
     };
 
@@ -400,7 +410,7 @@ const PurchaseInvoices: React.FC = () => {
     },
     {
       key: "taxAmount",
-      label: "VAT",
+      label: gstCompany ? billTg("GST") : "VAT",
       sortable: true,
       headerClassName: "w-[10%] text-right",
       className: "w-[10%] text-right",
@@ -409,6 +419,7 @@ const PurchaseInvoices: React.FC = () => {
         <span className="text-sm text-slate-600" title={invoice.reverseCharge ? "Reverse charge: self-assessed, not paid to the vendor" : undefined}>
           {invoice.taxAmount ? money(invoice.taxAmount, invoice.currency) : "—"}
           {invoice.reverseCharge ? " (RC)" : ""}
+          {gstCompany && Boolean(invoice.taxAmount) && !invoice.opening && <BillGstLine gst={invoice.gst} currency={invoice.currency} />}
         </span>
       ),
     },
@@ -618,7 +629,9 @@ const PurchaseInvoices: React.FC = () => {
                 />,
                 <FloatingInput
                   key="taxAmount"
-                  label={t(form.reverseCharge ? "VAT you account for (reverse charge)" : "VAT on the bill (input VAT)")}
+                  label={gstCompany
+                    ? billTg(form.reverseCharge ? "GST you account for (reverse charge)" : "GST on the bill (input tax)")
+                    : t(form.reverseCharge ? "VAT you account for (reverse charge)" : "VAT on the bill (input VAT)")}
                   name="taxAmount"
                   type="number"
                   value={form.taxAmount ?? ""}
@@ -634,6 +647,9 @@ const PurchaseInvoices: React.FC = () => {
                   />
                   Reverse charge (imported service: the vendor charged no VAT; you account for it)
                 </label>,
+                ...(gstCompany && !form.opening
+                  ? [<BillGstField key="gstTreatment" value={form.gstTreatment} onChange={(gstTreatment) => setForm({ ...form, gstTreatment })} />]
+                  : []),
                 <FloatingInput
                   key="currency"
                   label={t("Currency")}

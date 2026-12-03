@@ -6,6 +6,7 @@ import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
 import { AuthContext } from "../../../context/AuthContext";
 import { canAccessPath } from "../../../access/access";
 import { REPORTS, REPORT_MODULES, ReportEntry, ReportModule } from "./reportCatalogue";
+import { SavedViewsSection } from "./reportViews";
 import { t } from "../../../i18n/i18n";
 
 const ReportCard: React.FC<{ report: ReportEntry }> = ({ report }) => (
@@ -65,6 +66,8 @@ const ReportCenter: React.FC<{ module?: ReportModule }> = ({ module }) => {
             />
           </label>
         </div>
+
+        <SavedViewsSection module={module} search={search} />
 
         {groups.length === 0 && (
           <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white py-10 text-center">
