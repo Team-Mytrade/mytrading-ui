@@ -11,7 +11,7 @@ import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import TableToolbar from '../../components/common/TableToolbar';
 import { ToasterService } from '../../Services/ToasterService';
 import { todayIso } from "../../utils/localDate";
-import { usePermissions } from "../../access/usePermissions";
+import { useAttendanceSetupRights } from "../../access/useAttendanceSetupRights";
 import { apiError } from "./attendanceApi";
 import { leadingDays, weekdayLabels, liveMonthNames, formatHijri, hijriDay, hijriEnabled } from "../../company/format";
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
@@ -47,7 +47,8 @@ export interface HolidayCalendarModel {
 
 const HolidayCalendarPage: React.FC = () => {
   // Everyone may view holidays here (self-service page); changing them needs ATTENDANCE permissions
-  const { canCreate, canDelete, canUpdate } = usePermissions("ATTENDANCE");
+  // Changing the attendance set-up is for Attendance administrators; everyone else reads it
+  const { canCreate, canDelete, canUpdate } = useAttendanceSetupRights();
   // ── States ─────────────────────────────────────────────────────────────
   const [calendars, setCalendars] = useState<HolidayCalendarModel[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -1341,7 +1342,8 @@ const HolidayCalendarPage: React.FC = () => {
 
 // Employees only read the holidays; the master editor is for those who maintain calendars
 const HolidayCalendarRoute: React.FC = () => {
-  const { canCreate, canUpdate, canDelete } = usePermissions("ATTENDANCE");
+  // Changing the attendance set-up is for Attendance administrators; everyone else reads it
+  const { canCreate, canUpdate, canDelete } = useAttendanceSetupRights();
   return canCreate || canUpdate || canDelete ? <HolidayCalendarPage /> : <HolidayListView />;
 };
 

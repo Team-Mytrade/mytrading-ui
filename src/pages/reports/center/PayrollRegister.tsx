@@ -10,11 +10,13 @@ import { apiError, money, monthLabel } from "../../Invoice/invoiceShared";
 import { ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, SelectField, TotalCard, count, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { t } from "../../../i18n/i18n";
 
-type GroupBy = "EMPLOYEE" | "DEPARTMENT" | "MONTH";
+type GroupBy = "EMPLOYEE" | "DEPARTMENT" | "LOCATION" | "DEPARTMENT_LOCATION" | "MONTH";
 
 const GROUPS: { value: GroupBy; label: string; column: string }[] = [
   { value: "EMPLOYEE", label: "By employee", column: "Employee" },
   { value: "DEPARTMENT", label: "By department", column: "Department" },
+  { value: "LOCATION", label: "By location", column: "Location" },
+  { value: "DEPARTMENT_LOCATION", label: "By department and location", column: "Department and location" },
   { value: "MONTH", label: "By month", column: "Month" },
 ];
 
@@ -31,6 +33,8 @@ interface RegisterRow {
   employerContributions: number;
   lossOfPay: number;
   months: Record<string, number>;
+  // Where an employee was paid
+  location?: string | null;
 }
 
 interface Register {
@@ -39,11 +43,13 @@ interface Register {
   totals: { employees: number; payslips: number; gross: number; deductions: number; net: number; employerContributions: number; lossOfPay: number; awaitingApproval: number };
   currencies: string[];
   warnings: string[];
+  // Every location paid in the period, for the filter
+  locations?: string[];
 }
 
 type Row = RegisterRow & { id: string };
 const MODULES = ["HRM"];
-const ownLabel = (label: string) => (label === "No department" ? t(label) : label);
+const ownLabel = (label: string) => (label === "No department" || label === "No location" ? t(label) : label);
 
 /** What each employee was paid, month by month (backlog 8.2.1.6), from approved payroll runs. */
 const PayrollRegister: React.FC = () => {
@@ -52,6 +58,8 @@ const PayrollRegister: React.FC = () => {
   const [groupBy, setGroupBy] = useState<GroupBy>(() => GROUPS.find((g) => g.value === params.get("groupBy"))?.value ?? "EMPLOYEE");
   const [department, setDepartment] = useState(params.get("department") ?? "");
   const [departments, setDepartments] = useState<string[]>([]);
+  const [location, setLocation] = useState(params.get("location") ?? "");
+  const [locations, setLocations] = useState<string[]>([]);
   const [report, setReport] = useState<Register | null>(null);
   const [loading, setLoading] = useState(false);
   const from = period.from.slice(0, 7), to = period.to.slice(0, 7);
@@ -61,10 +69,13 @@ const PayrollRegister: React.FC = () => {
     try {
       setLoading(true);
       const res = await axios.get<Register>("/v1/api/payroll/reports/register", {
-        params: { from, to, groupBy, department: department || undefined },
+        params: { from, to, groupBy, department: department || undefined, location: location || undefined },
         skipSessionExpiredHandling: true,
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
+      if (Array.isArray(res.data?.locations) && res.data.locations.length > 0) {
+        setLocations((known) => Array.from(new Set([...known, ...res.data.locations!])).sort());
+      }
       if (groupBy === "DEPARTMENT" && !department) setDepartments((res.data?.rows ?? []).map((r) => r.label).sort());
     } catch (err) {
       setReport(null);
@@ -72,7 +83,7 @@ const PayrollRegister: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [from, to, groupBy, department]);
+  }, [from, to, groupBy, department, location]);
 
   useEffect(() => {
     load();
@@ -87,7 +98,7 @@ const PayrollRegister: React.FC = () => {
       .catch(() => setDepartments([]));
   }, [from, to, departments.length]);
 
-  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, department });
+  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, department, location });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
   const rows: Row[] = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.key })), [report]);
@@ -106,7 +117,7 @@ const PayrollRegister: React.FC = () => {
         <span className="text-sm">
           <span className="font-semibold text-slate-900">{label(r)}</span>
           <span className="block text-xs text-slate-500">
-            {groupBy === "EMPLOYEE" ? [r.code, r.department ? ownLabel(r.department) : null].filter(Boolean).join(" · ") : count(r.employees, "employee", "employees")}
+            {groupBy === "EMPLOYEE" ? [r.code, r.department ? ownLabel(r.department) : null, r.location ? ownLabel(r.location) : null].filter(Boolean).join(" · ") : count(r.employees, "employee", "employees")}
           </span>
         </span>
       ),
@@ -131,7 +142,8 @@ const PayrollRegister: React.FC = () => {
 
   const exportColumns: ReportColumn<Row>[] = [
     { label: group.column, value: (r) => (r.key === "totals" ? r.label : label(r)) },
-    ...(groupBy === "EMPLOYEE" ? [{ label: "Code", value: (r: Row) => r.code ?? "" }, { label: "Department", value: (r: Row) => (r.department ? ownLabel(r.department) : "") }] : []),
+    ...(groupBy === "EMPLOYEE" ? [{ label: "Code", value: (r: Row) => r.code ?? "" }, { label: "Department", value: (r: Row) => (r.department ? ownLabel(r.department) : "") },
+      { label: "Location", value: (r: Row) => (r.location ? ownLabel(r.location) : "") }] : []),
     ...(groupBy !== "MONTH" ? months.map((m) => ({ label: monthLabel(m), value: (r: Row) => num(r.months?.[m]), format: "money" }) as ReportColumn<Row>) : []),
     { label: "Payslips", value: (r) => r.payslips, format: "number" },
     { label: "Gross", value: (r) => num(r.gross), format: "money" },
@@ -142,7 +154,8 @@ const PayrollRegister: React.FC = () => {
   const totalsRow: Row | undefined = totals
     ? { id: "totals", key: "totals", label: t("Total"), employees: totals.employees, payslips: totals.payslips, gross: totals.gross, deductions: totals.deductions, net: totals.net, employerContributions: totals.employerContributions, lossOfPay: totals.lossOfPay, months: Object.fromEntries(months.map((m) => [m, rows.reduce((s, r) => s + num(r.months?.[m]), 0)])) }
     : undefined;
-  const details = [{ label: "Grouped", value: t(group.label) }, ...(department ? [{ label: "Department", value: ownLabel(department) }] : [])];
+  const details = [{ label: "Grouped", value: t(group.label) }, ...(department ? [{ label: "Department", value: ownLabel(department) }] : []),
+    ...(location ? [{ label: "Location", value: ownLabel(location) }] : [])];
   const currency = report?.currencies?.length === 1 ? report.currencies[0] : undefined;
   const fmt = (v?: number) => money(v, currency);
 
@@ -155,6 +168,7 @@ const PayrollRegister: React.FC = () => {
         <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Payroll Register", period, columns: exportColumns, rows, totals: totalsRow, details }} />}>
           <PeriodPicker value={period} onChange={setPeriod} />
           {departments.length > 0 && <SelectField label="Department" value={department} options={departments.map((d) => ({ value: d, label: ownLabel(d) }))} allLabel="All departments" onChange={setDepartment} />}
+          {locations.length > 0 && <SelectField label="Location" value={location} options={locations.map((l) => ({ value: l, label: ownLabel(l) }))} allLabel="All locations" onChange={setLocation} />}
         </FilterBar>
 
         <div className="flex flex-wrap gap-2" role="tablist">
@@ -191,7 +205,7 @@ const PayrollRegister: React.FC = () => {
           pageSize={25}
           loading={loading}
           searchable={groupBy === "EMPLOYEE"}
-          searchFields={["label", "code", "department"]}
+          searchFields={["label", "code", "department", "location"]}
           searchPlaceholder={t("Search employees")}
           defaultSortKey={groupBy === "MONTH" ? "label" : "net"}
           defaultSortOrder={groupBy === "MONTH" ? "asc" : "desc"}

@@ -63,7 +63,10 @@ type MonthlySummary = {
 };
 
 const StatutoryCompliancesPage: React.FC = () => {
-  const { canCreate, canExport } = usePermissions();
+  // Pay set-up (components, pay splits, salary structures, statutory components) is for HR approvers (HRM:APPROVE), as
+  // the payroll service requires: everyone else reads it
+  const { canExport, canApprove } = usePermissions();
+  const canCreate = canApprove;
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
 

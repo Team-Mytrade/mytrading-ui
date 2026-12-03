@@ -10,7 +10,7 @@ import PageMeta from '../../components/common/PageMeta';
 import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import TableToolbar from '../../components/common/TableToolbar';
 import { ToasterService } from '../../Services/ToasterService';
-import { usePermissions } from "../../access/usePermissions";
+import { useAttendanceSetupRights } from "../../access/useAttendanceSetupRights";
 import { companyWeekendDays } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -70,7 +70,8 @@ export interface ShiftModel {
 }
 
 const ShiftPage: React.FC = () => {
-  const { canCreate, canDelete, canUpdate } = usePermissions();
+  // Changing the attendance set-up is for Attendance administrators; everyone else reads it
+  const { canCreate, canDelete, canUpdate } = useAttendanceSetupRights();
   // ── States ─────────────────────────────────────────────────────────────
   const [shifts, setShifts] = useState<ShiftModel[]>([]);
   const [loading, setLoading] = useState(false);

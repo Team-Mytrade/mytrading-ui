@@ -15,6 +15,7 @@ interface Person {
   employeeCode?: string | null;
   name: string;
   department: string;
+  location?: string | null;
   designation?: string | null;
   employmentType?: string | null;
   joiningDate?: string | null;
@@ -28,6 +29,8 @@ interface Report {
   months: { month: string; joiners: number; leavers: number; headcount: number }[];
   joiners: Person[];
   leavers: Person[];
+  // Every employee location, for the filter
+  locations?: string[];
 }
 
 type DeptRow = Report["departments"][number] & { id: string };
@@ -41,6 +44,8 @@ const Headcount: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-year"));
   const [department, setDepartment] = useState(params.get("department") ?? "");
   const [departments, setDepartments] = useState<string[]>([]);
+  const [location, setLocation] = useState(params.get("location") ?? "");
+  const [locations, setLocations] = useState<string[]>([]);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -48,25 +53,26 @@ const Headcount: React.FC = () => {
     try {
       setLoading(true);
       const res = await axios.get<Report>("/v1/api/common/employee/reports/headcount", {
-        params: { from: period.from, to: period.to, department: department || undefined },
+        params: { from: period.from, to: period.to, department: department || undefined, location: location || undefined },
         skipSessionExpiredHandling: true,
       } as object);
       setReport(res.data && res.data.totals ? res.data : null);
       // Remember the departments seen, so the filter keeps them while one is chosen
       setDepartments((known) => Array.from(new Set([...known, ...(res.data?.departments ?? []).map((d) => d.department)])).sort());
+      if (Array.isArray(res.data?.locations)) setLocations(res.data.locations);
     } catch (err) {
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the headcount"));
     } finally {
       setLoading(false);
     }
-  }, [period.from, period.to, department]);
+  }, [period.from, period.to, department, location]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  useSyncedParams(setParams, { from: period.from, to: period.to, department });
+  useSyncedParams(setParams, { from: period.from, to: period.to, department, location });
 
   const totals = report?.totals;
   const rows: DeptRow[] = useMemo(() => (report?.departments ?? []).map((d) => ({ ...d, id: d.department })), [report]);
@@ -90,7 +96,8 @@ const Headcount: React.FC = () => {
     { label: "Closing", value: (r) => r.closing, format: "number" },
   ];
   const totalsRow = totals ? { id: "totals", department: t("Total"), opening: totals.opening, joiners: totals.joiners, leavers: totals.leavers, closing: totals.closing } : undefined;
-  const details = department ? [{ label: "Department", value: dept(department) }] : [];
+  const details = [...(department ? [{ label: "Department", value: dept(department) }] : []),
+    ...(location ? [{ label: "Location", value: location }] : [])];
 
   const people = (title: string, list: Person[], leaving: boolean) => (
     <section className="rounded-xl border border-slate-200 bg-white p-4">
@@ -105,7 +112,7 @@ const Headcount: React.FC = () => {
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
               <span>
                 <span className="font-medium text-slate-900">{p.name}</span>
-                <span className="ms-2 text-xs text-slate-500">{[p.employeeCode, dept(p.department), p.designation, p.employmentType ? labelOf(p.employmentType) : null].filter(Boolean).join(" · ")}</span>
+                <span className="ms-2 text-xs text-slate-500">{[p.employeeCode, dept(p.department), p.location, p.designation, p.employmentType ? labelOf(p.employmentType) : null].filter(Boolean).join(" · ")}</span>
               </span>
               <span className="text-xs text-slate-600">
                 {dateLabel(leaving ? p.leavingDate : p.joiningDate)}
@@ -127,6 +134,7 @@ const Headcount: React.FC = () => {
         <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || !report} report={{ title: "Headcount", period, columns: exportColumns, rows, totals: totalsRow, details }} />}>
           <PeriodPicker value={period} onChange={setPeriod} />
           {departments.length > 0 && <SelectField label="Department" value={department} options={departments.map((d) => ({ value: d, label: dept(d) }))} allLabel="All departments" onChange={setDepartment} />}
+          {locations.length > 0 && <SelectField label="Location" value={location} options={locations.map((l) => ({ value: l, label: l }))} allLabel="All locations" onChange={setLocation} />}
         </FilterBar>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

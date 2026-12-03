@@ -68,7 +68,11 @@ interface CompensationFormData {
 
 const EmployeeCompensationPage: React.FC = () => {
     const payrollRegion = usePayrollRegion();
-  const { canDelete, canExport, canUpdate } = usePermissions();
+  // Pay set-up (components, pay splits, salary structures, statutory components) is for HR approvers (HRM:APPROVE), as
+  // the payroll service requires: everyone else reads it
+  const { canExport, canApprove } = usePermissions();
+  const canUpdate = canApprove;
+  const canDelete = canApprove;
     const [compensations, setCompensations] = useState<CompensationItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [showForm, setShowForm] = useState(false);
@@ -476,13 +480,13 @@ const EmployeeCompensationPage: React.FC = () => {
                                 )}
                             </div>
                         )}
-                        <AddButton
+                        {canApprove && (<AddButton
                             label={t("Add Role Compensation")}
                             onClick={() => {
                                 resetForm();
                                 setShowForm(true);
                             }}
-                        />
+                        />)}
                     </div>
                 )}
             />

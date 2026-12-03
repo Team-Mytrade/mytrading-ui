@@ -89,6 +89,7 @@ export const HR_TOPICS: HelpTopic[] = [
       { name: "Cancelled", meaning: "The document was deleted." },
     ],
     rules: [
+      "Filter by Department, Location or both. Location is matched ignoring capitals and extra spaces, so “bengaluru ” and “Bengaluru” are one location; different spellings stay apart.",
       "Only documents with an expiry date show here; add the date on HRMS → Documents.",
       "Each reminder goes once; reminders follow the company's own calendar.",
       "An older copy of a document that has a later renewed copy is not reminded again.",
@@ -134,7 +135,7 @@ export const HR_TOPICS: HelpTopic[] = [
       },
       { title: "See the totals", steps: ["The cards show the Total CTC Value, Avg Basic (yearly) and Avg Gross / Month; each row shows its gross per year and per month."] },
     ],
-    rules: ["Amounts are yearly; each month's payroll pays one twelfth."],
+    rules: ["Filter by Department, Location or both. Location is matched ignoring capitals and extra spaces, so “bengaluru ” and “Bengaluru” are one location; different spellings stay apart.", "Amounts are yearly; each month's payroll pays one twelfth."],
     related: [
       { route: "/employeeSalary", label: "Salary" },
       { route: "/payrollEngine", label: "Payroll Engine" },
@@ -239,8 +240,17 @@ export const HR_TOPICS: HelpTopic[] = [
           "When the salaries are paid, click Record Payment: Paid on and Paid from. It clears the run's salaries payable.",
         ],
       },
+      {
+        title: "Close a paid month (Super Admin)",
+        steps: [
+          "On Batch History, Month close lists each month with a payroll run and whether it is Open or Closed.",
+          "A Super Admin clicks Close month once no run of the month waits for approval.",
+          "To correct a closed month, a Super Admin clicks Reopen… and says why, makes the change, then closes it again.",
+        ],
+      },
     ],
     rules: [
+      "While a month is closed, nobody can run payroll for it, roll back or reopen its runs, or upload or remove its files; viewing, payslips, the books and recording the payment still work.",
       "The attendance file needs 'working days' and 'lop days' columns, the earnings / deductions file an 'amount' column: start from the downloaded template.",
       "An employee is paid once a month; those already paid are left out of a new run.",
       "Employees serving notice are held out of the regular payroll from the month before their last working day; Full & Final pays them.",
@@ -286,6 +296,7 @@ export const HR_TOPICS: HelpTopic[] = [
       { name: "Processed", meaning: "Paid in a payroll run." },
       { name: "Draft", meaning: "Not run yet." },
     ],
+    rules: ["India payslips show the employee's UAN and PF number, all but the last 4 characters hidden, when they are filled in on the employee; Gulf payslips have neither."],
     related: [{ route: "/payrollEngine", label: "Payroll Engine" }],
     flows: ["hire-to-pay"],
   },
@@ -428,6 +439,7 @@ export const HR_TOPICS: HelpTopic[] = [
     summary: "A month's payroll cost per department: employees, gross cost, deductions and net paid.",
     who: HR_REPORT_WHO,
     tasks: [{ title: "Compare departments", steps: ["Choose the Payroll month.", "Read the Salary Breakdown by Department and the Employee Distribution."] }],
+    rules: ["Filter by Location and Group by Department, Location or Department and location. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location."],
     related: [
       { route: "/payrollSummary", label: "Payroll Summary" },
       { route: "/employeeDepartments", label: "Departments" },
@@ -438,13 +450,14 @@ export const HR_TOPICS: HelpTopic[] = [
     route: "/departmentSalary",
     module: "Payroll Reports",
     title: "Department Salary",
-    summary: "Salary cost by department from the payroll runs, for a month or the financial year to date: gross, income tax, net paid and cost to company, down to each employee.",
+    summary: "Salary cost by department or by employee from the payroll runs, for a month, quarter, year, the year to date or a custom range of months: gross, income tax, net paid and cost to company, with totals.",
     who: HR_REPORT_WHO,
     tasks: [
       {
         title: "Choose the period",
         steps: [
-          "Choose the Month, then Month or Year to date (from April of that financial year up to the month).",
+          "Choose the Month, then Month, Quarter or Year (the company's financial quarter or year holding the month, up to it), or Year to date (from April of that financial year up to the month).",
+          "Or choose Custom and pick the first and last month (up to 24 months).",
           "Keep All departments, or choose one department to see only it, with its people open.",
         ],
       },
@@ -453,8 +466,10 @@ export const HR_TOPICS: HelpTopic[] = [
         steps: [
           "The cards show Employees paid, Gross pay, Net paid (with the income tax) and Cost to company.",
           "Cost to company by department shows each department's share; click a slice or a name to open that department in the table.",
-          "In the table, click a department to show or hide its employees, each with their yearly CTC.",
-          "Click Export for an Excel workbook: every employee, each department's total and the grand total.",
+          "By department: click a department to show or hide its employees, each with their yearly CTC; the last row is the grand total.",
+          "By employee: one list of everyone paid, with their department and the grand total; click a column heading to sort by it.",
+          "For more than one month, tick Show months and choose the Amount: one column per month, then the total, in either view; a month without a salary shows –.",
+          "Click Export for an Excel workbook of the view on screen, with its totals.",
         ],
       },
     ],
@@ -463,7 +478,9 @@ export const HR_TOPICS: HelpTopic[] = [
       { name: "Avg yearly CTC", meaning: "The average yearly CTC of the department's employees." },
     ],
     rules: [
-      "Each salary counts in the department it was paid under.",
+      "Filter by Location as well as Department, and Group by Department, Location or Department and location. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.",
+      "Each salary counts in the department it was paid under, so someone who moved department in the period has a row in each.",
+      "Periods are whole months, as salaries are paid by month.",
       "Only months with a payroll run count; a month without one shows nothing.",
       "With more than seven departments, the smallest are put together as Other in the chart.",
     ],

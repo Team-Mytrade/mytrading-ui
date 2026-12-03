@@ -1257,6 +1257,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { name: "Leaving date", meaning: "The last working day, or the exit date when there is none." },
     ],
     rules: [
+      "Filter by Location too (the employee's location now), alone or with a department.",
       "Someone counts from their joining date to their leaving date; opening + joiners − leavers = closing.",
       "An employee made inactive without an exit date can't be placed, so they are left out, with a note saying how many.",
     ],
@@ -1287,6 +1288,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { name: "Employer contributions", meaning: "What the company pays on top of gross pay: employer PF and ESI, and the employer's share of Gulf pension and social insurance." },
     ],
     rules: [
+      "Filter by Location too, and group By location or By department and location. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.",
       "Only salaries of processed payroll runs count. A run still waiting for approval is left out, with a warning.",
       "If the employee list can't be read, employees show by their number.",
     ],
@@ -1328,6 +1330,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { name: "Budget", meaning: "The department's monthly overtime budget times the months chosen; Over budget is overtime pay above it." },
     ],
     rules: [
+      "Filter by Location too; the rows stay by department, as overtime budgets are per department. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.",
       "Only salaries of processed payroll runs count. A run still waiting for approval is left out, with a warning.",
     ],
     related: [

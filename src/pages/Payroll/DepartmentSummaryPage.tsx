@@ -8,6 +8,7 @@ import Table from "../../components/common/Table";
 import StatsCard from "../../components/common/Statscard";
 import { CARD, CARD_TITLE, PAGE_BODY, STATS_ROW } from "./hrmsUi";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
+import ToolbarSelect from "../../components/common/ToolbarSelect";
 import { todayIso } from "../../utils/localDate";
 import { formatMoney, formatNumber as companyFormatNumber } from "../../company/format";
 
@@ -20,6 +21,11 @@ const DepartmentSummaryPage: React.FC = () => {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     });
     const [departmentSummary, setDepartmentSummary] = useState<any[]>([]);
+    // Narrow to one location, and group by department (as before), location, or both ("Engineering · Bengaluru")
+    const [location, setLocation] = useState("");
+    const [groupBy, setGroupBy] = useState<"DEPARTMENT" | "LOCATION" | "DEPARTMENT_LOCATION">("DEPARTMENT");
+    const [locations, setLocations] = useState<string[]>([]);
+    const groupLabel = groupBy === "LOCATION" ? "Location" : groupBy === "DEPARTMENT_LOCATION" ? "Department and location" : "Department";
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +33,14 @@ const DepartmentSummaryPage: React.FC = () => {
         if (salaryMonth) {
             fetchDepartmentSummary();
         }
+    }, [salaryMonth, location, groupBy]);
+
+    // The month's locations, for the filter
+    useEffect(() => {
+        if (!salaryMonth) return;
+        axios.get(`/v1/api/payroll/reports/department-summary`, { params: { payrollMonth: salaryMonth, groupBy: "LOCATION" } })
+            .then((res) => setLocations((Array.isArray(res.data) ? res.data : []).map((r: any) => r.departmentName).filter(Boolean).sort()))
+            .catch(() => setLocations([]));
     }, [salaryMonth]);
 
     const fetchDepartmentSummary = async () => {
@@ -34,7 +48,7 @@ const DepartmentSummaryPage: React.FC = () => {
         setError(null);
         try {
             const deptRes = await axios.get(`/v1/api/payroll/reports/department-summary`, {
-                params: { payrollMonth: salaryMonth }
+                params: { payrollMonth: salaryMonth, ...(location ? { location } : {}), ...(groupBy !== "DEPARTMENT" ? { groupBy } : {}) }
             });
 
             if (deptRes.status === 200 || deptRes.status === 201) {
@@ -72,7 +86,18 @@ const DepartmentSummaryPage: React.FC = () => {
             <PageBreadcrumb
                 pageTitle="Department Summary"
                 actions={
-                    <MonthSwitcher value={salaryMonth} onChange={setSalaryMonth} max={todayIso().slice(0, 7)} ariaLabel={t("Payroll month")} />
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <MonthSwitcher value={salaryMonth} onChange={setSalaryMonth} max={todayIso().slice(0, 7)} ariaLabel={t("Payroll month")} />
+                        <ToolbarSelect aria-label={t("Location")} value={location} onChange={(e) => setLocation(e.target.value)}>
+                            <option value="">{t("All locations")}</option>
+                            {locations.map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
+                        </ToolbarSelect>
+                        <ToolbarSelect aria-label={t("Group by")} value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
+                            <option value="DEPARTMENT">{t("Group by")}: {t("Department")}</option>
+                            <option value="LOCATION">{t("Group by")}: {t("Location")}</option>
+                            <option value="DEPARTMENT_LOCATION">{t("Group by")}: {t("Department and location")}</option>
+                        </ToolbarSelect>
+                    </div>
                 }
             />
 
@@ -177,7 +202,7 @@ const DepartmentSummaryPage: React.FC = () => {
                         <Table
                             data={departmentSummary.map((d, i) => ({ ...d, id: d.id || i }))}
                             columns={[
-                                { key: "departmentName", label: "Department", render: (row: any) => <span className="text-sm font-semibold text-slate-900 dark:text-white">{row.departmentName || row.department || 'Unknown'}</span> },
+                                { key: "departmentName", label: groupLabel, render: (row: any) => <span className="text-sm font-semibold text-slate-900 dark:text-white">{row.departmentName || row.department || 'Unknown'}</span> },
                                 { key: "employeeCount", label: "Employees", render: (row: any) => formatNumber(row.employeeCount || row.totalEmployees), className: "text-right text-slate-600 dark:text-slate-300", headerClassName: "text-right" },
                                 { key: "totalGrossSalary", label: "Total Gross", render: (row: any) => formatCurrency(row.totalGrossSalary || row.grossSalary), className: "text-right text-slate-700 dark:text-slate-300", headerClassName: "text-right" },
                                 { key: "totalDeductions", label: "Total Deductions", render: (row: any) => formatCurrency(row.totalDeductions || row.deductions), className: "text-right text-slate-700 dark:text-slate-300", headerClassName: "text-right" },

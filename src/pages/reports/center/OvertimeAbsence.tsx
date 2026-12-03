@@ -54,6 +54,8 @@ interface Report {
   hoursKnown: boolean;
   currencies: string[];
   warnings: string[];
+  // Every location paid in the period, for the filter
+  locations?: string[];
 }
 
 interface BudgetLine {
@@ -68,6 +70,7 @@ const MODULES = ["HRM"];
 const AR: Record<string, string> = {
   "Overtime & Absence": "العمل الإضافي والغياب",
   "All departments": "كل الأقسام",
+  "All locations": "كل المواقع",
   "Overtime pay": "أجر العمل الإضافي",
   "Overtime hours": "ساعات العمل الإضافي",
   "Loss of pay": "خصم الغياب",
@@ -113,6 +116,8 @@ const OvertimeAbsence: React.FC = () => {
   const [view, setView] = useState<View>("department");
   const [report, setReport] = useState<Report | null>(null);
   const [departments, setDepartments] = useState<string[]>([]);
+  const [location, setLocation] = useState(params.get("location") ?? "");
+  const [locations, setLocations] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [budgets, setBudgets] = useState<BudgetLine[]>([]);
   const [editing, setEditing] = useState(false);
@@ -124,18 +129,19 @@ const OvertimeAbsence: React.FC = () => {
     try {
       setLoading(true);
       const res = await axios.get<Report>("/v1/api/payroll/reports/overtime-absence", {
-        params: { from, to, department: department || undefined }, skipSessionExpiredHandling: true,
+        params: { from, to, department: department || undefined, location: location || undefined }, skipSessionExpiredHandling: true,
       } as object);
       const data = res.data && Array.isArray(res.data.departments) ? res.data : null;
       setReport(data);
-      if (data && !department) setDepartments(data.departments.map((d) => d.department).sort());
+      if (data && !department && !location) setDepartments(data.departments.map((d) => d.department).sort());
+      if (data && Array.isArray(data.locations)) setLocations(data.locations);
     } catch (err) {
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the overtime and absence report"));
     } finally {
       setLoading(false);
     }
-  }, [from, to, department]);
+  }, [from, to, department, location]);
 
   useEffect(() => {
     load();
@@ -147,7 +153,7 @@ const OvertimeAbsence: React.FC = () => {
   }, []);
   useEffect(loadBudgets, [loadBudgets]);
 
-  useSyncedParams(setParams, { from: period.from, to: period.to, department: department || undefined });
+  useSyncedParams(setParams, { from: period.from, to: period.to, department: department || undefined, location: location || undefined });
 
   const startEditing = () => {
     const known = new Set(budgets.map((b) => b.department));
@@ -260,6 +266,13 @@ const OvertimeAbsence: React.FC = () => {
             <option value="">{tx("All departments")}</option>
             {departments.map((d) => <option key={d} value={d}>{deptLabel(d)}</option>)}
           </select>
+          {locations.length > 0 && (
+            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm" value={location} aria-label={t("Location")}
+              onChange={(e) => setLocation(e.target.value)}>
+              <option value="">{tx("All locations")}</option>
+              {locations.map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
+            </select>
+          )}
         </FilterBar>
 
         <ReportWarnings warnings={report?.warnings?.map((w) => tx(w))} />

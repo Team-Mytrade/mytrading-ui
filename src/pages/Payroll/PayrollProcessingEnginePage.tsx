@@ -21,6 +21,7 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
 import { ReusableTable, ColumnDef } from "../../components/common/Table";
 import PayrollRunReviewDialog from "./PayrollRunReviewDialog";
+import PayrollMonthCloseCard, { closedMonthNote, usePayrollMonths } from "./PayrollMonthCloseCard";
 import { usePermissions } from "../../access/usePermissions";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
@@ -116,6 +117,9 @@ const PayrollProcessingEnginePage: React.FC = () => {
     // Approval (maker-checker): the company's setting and the run open for review
     const [approvalSettings, setApprovalSettings] = useState<{ approvalRequired: boolean; varianceThresholdPercent: number } | null>(null);
     const [reviewingRef, setReviewingRef] = useState<string | null>(null);
+    // Months a Super Admin closed: nothing changes their payroll (the server refuses it too)
+    const payrollMonths = usePayrollMonths(canApprove);
+    const monthClosed = payrollMonths.isClosed(salaryMonth);
 
     const loadApprovalSettings = async () => {
         try {
@@ -589,8 +593,8 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                     </p>
                                                     <button
                                                         onClick={handleFileUpload}
-                                                        disabled={isUploading || !selectedFile || (uploadKind !== "attendance" && !componentName.trim())}
-                                                        title={!selectedFile || (uploadKind !== "attendance" && !componentName.trim()) ? t("Fill in the required fields (*) first") : undefined}
+                                                        disabled={isUploading || monthClosed || !selectedFile || (uploadKind !== "attendance" && !componentName.trim())}
+                                                        title={monthClosed ? closedMonthNote(salaryMonth) : !selectedFile || (uploadKind !== "attendance" && !componentName.trim()) ? t("Fill in the required fields (*) first") : undefined}
                                                         className="inline-flex items-center justify-center px-4 py-2 shadow-sm text-sm font-medium rounded-md text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                                     >
                                                         {isUploading ? <ArrowPathIcon className="animate-spin -ml-1 mr-2 h-5 w-5" /> : <DocumentPlusIcon className="-ml-1 mr-2 h-5 w-5" />}
@@ -751,13 +755,17 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                 <div className="text-center">
                                                     {canApprove && (<button
                                                         onClick={handleProcessAll}
-                                                        disabled={isProcessing || !canRun}
+                                                        disabled={isProcessing || !canRun || monthClosed}
+                                                        title={monthClosed ? closedMonthNote(salaryMonth) : undefined}
                                                         className="inline-flex items-center px-8 py-3 border border-transparent shadow-lg text-base font-medium rounded-xl text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                                     >
                                                         {isProcessing ? (
                                                             <><ArrowPathIcon className="animate-spin -ml-1 mr-3 h-5 w-5" /> Running payroll...</>
                                                         ) : `Run Payroll for ${salaryMonth}`}
                                                     </button>)}
+                                                    {monthClosed && (
+                                                        <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{closedMonthNote(salaryMonth)}</p>
+                                                    )}
                                                     {review.employeesToPay === 0 && (
                                                         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
                                                             {review.alreadyPaid > 0 ? `Everyone due pay for ${salaryMonth} is already paid.` : `No employees are due pay for ${salaryMonth}.`}
@@ -783,6 +791,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                         {/* Batch Processing Status (History Tab) */}
                         {activeTab === 'history' && (
                             <div>
+                                {canApprove && <PayrollMonthCloseCard months={payrollMonths.months} reload={payrollMonths.reload} />}
                                 <div className="flex justify-between items-center mb-6">
                                     <h4 className="text-xl font-semibold text-gray-900 dark:text-white">{t("Batch Processing Status")}</h4>
                                     <div className="flex flex-wrap items-center gap-3">
@@ -937,8 +946,9 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                     {canApprove && row.approvalState === "APPROVED" && !row.paidOn && (
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); reopenRun(row); }}
-                                                            className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200 dark:bg-[#222222] dark:text-gray-300 cursor-pointer"
-                                                            title={t("Unlock the run to correct it; it needs approving again")}
+                                                            disabled={payrollMonths.isClosed(row.salaryMonth)}
+                                                            className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200 dark:bg-[#222222] dark:text-gray-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                                                            title={payrollMonths.isClosed(row.salaryMonth) ? closedMonthNote(String(row.salaryMonth).slice(0, 7)) : t("Unlock the run to correct it; it needs approving again")}
                                                         >
                                                             {t("Reopen")}
                                                         </button>
