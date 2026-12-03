@@ -72,7 +72,13 @@ interface Receipt {
   status: string;
   reversedAt?: string;
   reversalReason?: string;
+  // India: income tax the customer kept back (TDS); it settles invoices with the money
+  tdsAmount?: number | null;
+  tdsSection?: string | null;
 }
+
+// The sections customers deduct under most often when paying a supplier (any other can be typed)
+const CUSTOMER_TDS_SECTIONS = ["194Q", "194C", "194J(a)", "194J(b)", "194H", "194I(a)", "194I(b)", "194A", "194O"];
 
 const emptyForm = () => ({
   customerId: "",
@@ -86,6 +92,9 @@ const emptyForm = () => ({
   // Cheques only: a date after the payment date makes it post-dated (held until it clears)
   chequeDate: "",
   chequeBank: "",
+  // India, rupee receipts only: TDS the customer deducted, and its section
+  tdsAmount: "",
+  tdsSection: "",
   notes: "",
 });
 
@@ -189,12 +198,16 @@ const PaymentReceipts: React.FC = () => {
   }, []);
 
   const amountReceived = Number(form.amount) || 0;
+  // TAX-6: an Indian company's rupee receipt can carry the tax the customer kept back
+  const tdsAllowed = companyCurrency() === "INR" && (form.currency || companyCurrency()).toUpperCase() === "INR";
+  const tdsDeducted = tdsAllowed ? Math.round((Number(form.tdsAmount) || 0) * 100) / 100 : 0;
+  const settles = amountReceived + Math.max(0, tdsDeducted);
   const totalAllocated = Object.values(allocations).reduce((sum, value) => sum + (Number(value) || 0), 0);
-  const advance = Math.max(0, amountReceived - totalAllocated);
+  const advance = Math.max(0, settles - totalAllocated);
 
-  // Oldest due first, up to what was received
+  // Oldest due first, up to what was received (with any tax deducted)
   const autoAllocate = () => {
-    let left = amountReceived;
+    let left = settles;
     const next: Record<number, string> = {};
     outstanding.forEach((invoice) => {
       const take = Math.min(left, Number(invoice.balanceAmount || 0));
@@ -210,7 +223,10 @@ const PaymentReceipts: React.FC = () => {
     event.preventDefault();
     if (!form.customerId) return ToasterService.error("Choose the customer");
     if (amountReceived <= 0) return ToasterService.error("Enter the amount received");
-    if (totalAllocated - amountReceived > 0.001) return ToasterService.error("The allocations add up to more than the amount received");
+    if (tdsDeducted < 0) return ToasterService.error("The tax deducted can't be negative");
+    if (tdsDeducted > 0 && tdsDeducted >= amountReceived) return ToasterService.error("The tax deducted is more than the money received");
+    if (totalAllocated - settles > 0.001)
+      return ToasterService.error(tdsDeducted > 0 ? "The allocations add up to more than the money and the tax deducted" : "The allocations add up to more than the amount received");
     const over = outstanding.find((invoice) => (Number(allocations[invoice.id]) || 0) - Number(invoice.balanceAmount || 0) > 0.001);
     if (over) return ToasterService.error(`${over.invoiceNumber} has only ${money(over.balanceAmount)} due`);
 
@@ -227,6 +243,8 @@ const PaymentReceipts: React.FC = () => {
         referenceNumber: form.referenceNumber.trim() || null,
         chequeDate: form.paymentMethod === "CHEQUE" && form.chequeDate ? form.chequeDate : null,
         chequeBank: form.paymentMethod === "CHEQUE" ? form.chequeBank.trim() || null : null,
+        tdsAmount: tdsDeducted > 0 ? tdsDeducted : null,
+        tdsSection: tdsDeducted > 0 ? form.tdsSection.trim() || null : null,
         notes: form.notes.trim() || null,
         allocations: Object.entries(allocations)
           .filter(([, value]) => Number(value) > 0)
@@ -313,7 +331,16 @@ const PaymentReceipts: React.FC = () => {
       sortable: true,
       headerClassName: "text-right",
       className: "text-right",
-      render: (receipt) => <span className="text-sm font-medium text-slate-800">{money(receipt.totalAmountReceived, receipt.currency)}</span>,
+      render: (receipt) => (
+        <span className="text-sm font-medium text-slate-800">
+          {money(receipt.totalAmountReceived, receipt.currency)}
+          {Number(receipt.tdsAmount) > 0 ? (
+            <span className="block text-xs font-normal text-slate-500">
+              + {t("TDS")} {money(receipt.tdsAmount, receipt.currency)}
+            </span>
+          ) : null}
+        </span>
+      ),
     },
     {
       key: "unallocatedAmount",
@@ -425,6 +452,22 @@ const PaymentReceipts: React.FC = () => {
                     )}
                   </>
                 )}
+                {tdsAllowed && (
+                  <>
+                    <FloatingInput label={`${t("TDS deducted by the customer")} (INR)`} name="tdsAmount" type="number" min={0} step="0.01" value={form.tdsAmount}
+                      onChange={(event) => setForm((current) => ({ ...current, tdsAmount: event.target.value }))} />
+                    <FloatingInput label={t("TDS section")} name="tdsSection" list="customer-tds-sections" maxLength={20} value={form.tdsSection}
+                      onChange={(event) => setForm((current) => ({ ...current, tdsSection: event.target.value }))} />
+                    <datalist id="customer-tds-sections">
+                      {CUSTOMER_TDS_SECTIONS.map((section) => <option key={section} value={section} />)}
+                    </datalist>
+                    {tdsDeducted > 0 && (
+                      <p className="text-xs text-slate-600 sm:col-span-2 dark:text-gray-400">
+                        {t("The tax kept back settles the invoices with the money and is booked as TDS receivable (1520). Check it against the customer's Form 16A and your Form 26AS under Invoice → TDS on payments → Deducted by customers.")}
+                      </p>
+                    )}
+                  </>
+                )}
                 <FloatingInput label={t("Notes")} name="notes" value={form.notes}
                   onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} />
               </div>
@@ -474,8 +517,11 @@ const PaymentReceipts: React.FC = () => {
                     </table>
                   )}
                   <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t border-slate-100 px-3 py-2 text-sm">
+                    {tdsDeducted > 0 && (
+                      <span className="text-slate-500">{t("Money + TDS")} <strong className="text-slate-800">{money(settles)}</strong></span>
+                    )}
                     <span className="text-slate-500">{t("Allocated")} <strong className="text-slate-800">{money(totalAllocated)}</strong></span>
-                    <span className={totalAllocated > amountReceived + 0.001 ? "font-semibold text-red-600" : "text-slate-500"}>
+                    <span className={totalAllocated > settles + 0.001 ? "font-semibold text-red-600" : "text-slate-500"}>
                       {t("Advance")} <strong className="text-slate-800">{money(advance)}</strong>
                     </span>
                   </div>
@@ -502,6 +548,10 @@ const PaymentReceipts: React.FC = () => {
                   <div><dt className="text-xs text-slate-500">{t("Received")}</dt><dd className="font-semibold text-slate-900">{money(selected.totalAmountReceived)}</dd></div>
                   <div><dt className="text-xs text-slate-500">{t("Method")}</dt><dd className="text-slate-800">{paymentMethodLabel(selected.paymentMethod)}</dd></div>
                   <div><dt className="text-xs text-slate-500">{t("Reference")}</dt><dd className="text-slate-800">{selected.referenceNumber || "—"}</dd></div>
+                  {Number(selected.tdsAmount) > 0 && (
+                    <div><dt className="text-xs text-slate-500">{t("TDS deducted by the customer")}</dt>
+                      <dd className="text-slate-800">{money(selected.tdsAmount, selected.currency)}{selected.tdsSection ? ` · ${selected.tdsSection}` : ""}</dd></div>
+                  )}
                   {selected.chequeStatus && (
                     <div><dt className="text-xs text-slate-500">{t("Post-dated cheque")}</dt>
                       <dd className="text-slate-800">{dateLabel(selected.chequeDate)}{selected.chequeBank ? ` · ${selected.chequeBank}` : ""} · {t(chequeStatusLabel(selected.chequeStatus))}</dd></div>

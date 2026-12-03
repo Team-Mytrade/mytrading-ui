@@ -30,6 +30,8 @@ function MessageDialog({ record, id, onClose, onSent }: { record: MessageRecord;
   // Typed over what the template said: another address doesn't throw it away
   const [edited, setEdited] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  // The company mailbox an email goes from; null: the company's address
+  const [mailboxId, setMailboxId] = useState<number | null>(null);
   const [consent, setConsent] = useState<ConsentState | null>(null);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
@@ -40,6 +42,7 @@ function MessageDialog({ record, id, onClose, onSent }: { record: MessageRecord;
       if (!live) return;
       setComposer(res.data);
       setTo(res.data.addresses[0]?.address ?? "");
+      setMailboxId(res.data.mailboxes?.[0]?.id ?? null);
     }).catch(() => live && setComposer("failed"));
     return () => {
       live = false;
@@ -122,6 +125,7 @@ function MessageDialog({ record, id, onClose, onSent }: { record: MessageRecord;
       setBusy(true);
       const { data } = await axios.post<SentMessage>(`${api}/send`, {
         templateId, kind, marketing, language: language || null, to, subject: kind === "EMAIL" ? subject : null, body: kind === "WHATSAPP" ? null : body, variables: kind === "WHATSAPP" ? variables : null,
+        mailboxId: kind === "EMAIL" ? mailboxId : null,
       });
       if (!data.logged) ToasterService.warning(t("It went out, but could not be noted as an interaction. Please note it yourself."));
       onSent?.();
@@ -165,6 +169,15 @@ function MessageDialog({ record, id, onClose, onSent }: { record: MessageRecord;
                 {ready.addresses.map((a) => <option key={a.address} value={a.address}>{`${a.name ? `${a.name} · ` : ""}${a.address}`}</option>)}
               </select>
             </label>
+            {email && (ready.mailboxes?.length ?? 0) > 0 && (
+              <label className="block">
+                <span className={LABEL}>{t("From")}</span>
+                <select className={INPUT} value={mailboxId ?? ""} disabled={busy} onChange={(e) => setMailboxId(e.target.value ? Number(e.target.value) : null)} data-from>
+                  {ready.mailboxes?.map((m) => <option key={m.id} value={m.id}>{m.address}</option>)}
+                  <option value="">{t("Your company's usual address")}</option>
+                </select>
+              </label>
+            )}
             <label className="block">
               <span className={LABEL}>{t("Template")}</span>
               <select className={INPUT} value={templateId ?? ""} disabled={busy} onChange={(e) => choose(e.target.value ? Number(e.target.value) : null)} data-template>
@@ -220,7 +233,8 @@ function MessageDialog({ record, id, onClose, onSent }: { record: MessageRecord;
             </label>
           )}
           <p className="text-xs text-slate-500 dark:text-gray-400">
-            {t(kind === "EMAIL" ? "It comes from your company's address in your name; their answer comes to your email. It is noted as an interaction."
+            {t(kind === "EMAIL" && mailboxId !== null ? "It comes from this mailbox in your name; their answer comes back to it and is shown on this record. It is noted as an interaction."
+              : kind === "EMAIL" ? "It comes from your company's address in your name; their answer comes to your email. It is noted as an interaction."
               : kind === "WHATSAPP" ? "It goes from your company's WhatsApp number and is noted as an interaction."
               : "WhatsApp opens with this text on your own phone or computer; you press send there. It is noted as an interaction.")}
           </p>

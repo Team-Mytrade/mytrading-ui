@@ -13,7 +13,7 @@ import BankAccountField from "./BankAccountField";
 import { defaultBankAccountId, useBankAccounts } from "./bankShared";
 import { apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { DialogFooter } from "./invoiceUi";
-import { FinancialYearSelect, TDS_API, currentFinancialYear, tt } from "./tdsShared";
+import { FinancialYearSelect, TCS_API, TDS_API, currentFinancialYear, tt } from "./tdsShared";
 
 interface OpenRow {
   id: number; date: string; vendorName?: string | null; pan?: string | null; section: string; head: string; reference?: string | null; tax: number; due: string; interest: number;
@@ -30,7 +30,10 @@ const right = { headerClassName: "text-right", className: "text-right" };
 const text = "text-sm text-slate-700 dark:text-gray-200";
 const sum = (rows: OpenRow[], of: (row: OpenRow) => number) => rows.reduce((total, row) => total + Number(of(row) || 0), 0);
 
-const TdsDeposits: React.FC = () => {
+/** collected: the tax collected on sales (TCS) instead. */
+const TdsDeposits: React.FC<{ collected?: boolean }> = ({ collected }) => {
+  const api = collected ? TCS_API : TDS_API;
+  const entriesLabel = collected ? "Collections" : "Deductions";
   const { canCreate, canUpdate, canDelete } = usePermissions("INVOICE");
   const [year, setYear] = useState(currentFinancialYear);
   const [open, setOpen] = useState<OpenRow[]>([]);
@@ -44,7 +47,7 @@ const TdsDeposits: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [openRes, depositRes] = await Promise.all([axios.get<OpenRow[]>(`${TDS_API}/deposits/open`), axios.get<Deposit[]>(`${TDS_API}/deposits`, { params: { year } })]);
+      const [openRes, depositRes] = await Promise.all([axios.get<OpenRow[]>(`${api}/deposits/open`), axios.get<Deposit[]>(`${api}/deposits`, { params: { year } })]);
       setOpen(Array.isArray(openRes.data) ? openRes.data : []);
       setDeposits(Array.isArray(depositRes.data) ? depositRes.data : []);
     } catch (err) {
@@ -52,7 +55,7 @@ const TdsDeposits: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [year]);
+  }, [year, api]);
   useEffect(() => { void load(); }, [load]);
 
   const start = () => setForm({
@@ -69,11 +72,11 @@ const TdsDeposits: React.FC = () => {
   useEffect(() => {
     if (!formDate) return;
     let stale = false;
-    axios.get<OpenRow[]>(`${TDS_API}/deposits/open`, { params: { on: formDate } })
+    axios.get<OpenRow[]>(`${api}/deposits/open`, { params: { on: formDate } })
       .then((res) => { if (!stale && Array.isArray(res.data)) setForm((f) => f && f.id === null ? { ...f, rows: res.data } : f); })
       .catch(() => undefined);
     return () => { stale = true; };
-  }, [formDate]);
+  }, [formDate, api]);
 
   const chosen = form ? form.rows.filter((r) => form.chosen.includes(r.id)) : [];
   const chosenTax = sum(chosen, (r) => r.tax);
@@ -97,14 +100,14 @@ const TdsDeposits: React.FC = () => {
     if (!form) return;
     if (form.id === null && chosen.length === 0) return ToasterService.error(tt("Choose the deductions it pays"));
     const body = { entryIds: chosen.map((r) => r.id), bsrCode: form.bsrCode.trim() || null, challanNo: form.challanNo.trim() || null, reference: form.reference.trim() || null };
-    return send(() => (form.id !== null ? axios.put(`${TDS_API}/deposits/${form.id}`, body) : axios.post(`${TDS_API}/deposits`, {
+    return send(() => (form.id !== null ? axios.put(`${api}/deposits/${form.id}`, body) : axios.post(`${api}/deposits`, {
       ...body, date: form.date || null, interest: form.interest ? Number(form.interest) : null, fee: form.fee ? Number(form.fee) : null,
       bankAccountId: form.bankAccountId ? Number(form.bankAccountId) : null,
     })), () => setForm(null));
   };
   const undo = (event: React.FormEvent) => {
     event.preventDefault();
-    if (undoing) void send(() => axios.post(`${TDS_API}/deposits/${undoing.deposit.id}/undo`, { reason: undoing.reason }), () => setUndoing(null));
+    if (undoing) void send(() => axios.post(`${api}/deposits/${undoing.deposit.id}/undo`, { reason: undoing.reason }), () => setUndoing(null));
   };
 
   const months = [...new Set(open.map((r) => r.due))].sort().map((due) => ({ due, rows: open.filter((r) => r.due === due) }));
@@ -123,7 +126,7 @@ const TdsDeposits: React.FC = () => {
       render: (r) => (
         <span className={text}>
           {money(r.tax, "INR")}
-          <span className="block text-xs text-slate-500">{r.entries.length} {tt("Deductions")}</span>
+          <span className="block text-xs text-slate-500">{r.entries.length} {tt(entriesLabel)}</span>
           {Number(r.unused) > 0 && <span className="block text-xs text-amber-700">{tt("Unused")} {money(r.unused, "INR")}</span>}
         </span>
       ),
@@ -152,7 +155,7 @@ const TdsDeposits: React.FC = () => {
         {months.length === 0 && <p className="pt-1 text-xs text-slate-500">{tt("Nothing is waiting to be deposited.")}</p>}
         {months.map(({ due, rows }) => (
           <p key={due} className="flex flex-wrap justify-between gap-x-4 pt-1">
-            <span className={due < todayInput() ? "text-red-600" : ""}>{tt("Due by")} {dateLabel(due)} · {rows.length} {tt("Deductions")}</span><span>{money(sum(rows, (r) => r.tax), "INR")}</span>
+            <span className={due < todayInput() ? "text-red-600" : ""}>{tt("Due by")} {dateLabel(due)} · {rows.length} {tt(entriesLabel)}</span><span>{money(sum(rows, (r) => r.tax), "INR")}</span>
           </p>
         ))}
       </section>

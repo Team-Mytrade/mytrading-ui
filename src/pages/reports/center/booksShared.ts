@@ -34,6 +34,9 @@ export const SOURCE_LABELS: Record<string, string> = {
   TRADE_REBATE: "Trade scheme rebate",
   BANK_GUARANTEE: "Bank guarantee",
   CORPORATE_TAX: "Corporate Tax",
+  PROJECT_CLAIM: "Project claim",
+  PROJECT_LABOUR: "Project labour",
+  PROJECT_SUBCONTRACT: "Project subcontract",
   TDS: "TDS deposit",
 };
 

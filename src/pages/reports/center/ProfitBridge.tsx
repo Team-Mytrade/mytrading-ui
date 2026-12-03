@@ -15,7 +15,7 @@ import { INVOICE_API, apiError, money } from "../../Invoice/invoiceShared";
 import { categoryName } from "../../Invoice/oneOff";
 import { ExportButtons, Field, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { Change, Compare, CompareOptions, chooseKind, datesOf, percentText, rangeText, signed } from "./compareKit";
-import { CAUSES, EFFECTS, MixRow, tx, waterfall } from "./profitChange";
+import { CAUSES, COST_PARTS, EFFECTS, MixRow, effectOn, tx, waterfall } from "./profitChange";
 import { t } from "../../../i18n/i18n";
 
 interface AccountRow {
@@ -64,7 +64,12 @@ const COLORS = {
   dark: { up: "#3987e5", down: "#e66767", total: "#9ca3af" },
 };
 const lineKey = (l: Line) => `${l.cause}:${l.category ?? ""}`;
-const lineName = (l: Line) => (l.cause === "EXPENSE" ? categoryName(l.category) : tx(CAUSES[l.cause]?.label ?? l.cause));
+// 9.1.20: beside purchase prices, exchange rates and landed costs, the cost of goods is what of it couldn't be split
+const NOT_SPLIT = COST_PARTS.find((c) => c.cause === "GOODS_COST");
+const splitIn = (lines: Line[]) => lines.some((l) => l.cause !== "GOODS_COST" && COST_PARTS.some((c) => c.cause === l.cause));
+const causeOf = (l: Line, split: boolean) => (split && l.cause === "GOODS_COST" && NOT_SPLIT ? NOT_SPLIT : CAUSES[l.cause]);
+const salesCause = (cause: string) => EFFECTS.some((e) => e.cause === cause) || COST_PARTS.some((c) => c.cause === cause);
+const lineName = (l: Line, split = false) => (l.cause === "EXPENSE" ? categoryName(l.category) : tx(causeOf(l, split)?.label ?? l.cause));
 const monthLabel = (ym: string) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
 
 /**
@@ -128,6 +133,8 @@ const ProfitBridge: React.FC = () => {
 
   // Causes that changed nothing are left out of the chart; the order is the service's: sales, costs, income, one-off
   const lines = useMemo(() => (bridge?.lines ?? []).filter((l) => num(l.amount) !== 0), [bridge]);
+  const split = splitIn(lines);
+  const name = (l: Line) => lineName(l, split);
   const chart = useMemo(() => waterfall(num(bridge?.before), lines.map((l) => num(l.amount))), [bridge, lines]);
   const helped = lines.filter((l) => num(l.amount) > 0).reduce((s, l) => s + num(l.amount), 0);
   const hurt = lines.filter((l) => num(l.amount) < 0).reduce((s, l) => s + num(l.amount), 0);
@@ -144,7 +151,7 @@ const ProfitBridge: React.FC = () => {
   const compared: Record<string, string> = dates ? { compare: "custom", compareFrom: dates.from, compareTo: dates.to } : {};
   const links = (l: Line): { label: string; path: string; href: string }[] =>
     [
-      ...(EFFECTS.some((e) => e.cause === l.cause)
+      ...(salesCause(l.cause)
         ? [
             { label: "All products and customers", path: "/reports/price-volume-mix", href: to("/reports/price-volume-mix", compared) },
             { label: "Open Gross Margin", path: "/reports/gross-margin", href: to("/reports/gross-margin", compared) },
@@ -176,25 +183,26 @@ const ProfitBridge: React.FC = () => {
   );
 
   const detail = (l: Line) => {
-    const effect = EFFECTS.find((e) => e.cause === l.cause);
-    const products = effect
+    const sales = salesCause(l.cause);
+    const moved = (p: MixRow) => num(effectOn(l.cause, p.effects));
+    const products = sales
       ? (bridge?.products ?? [])
-          .filter((p) => num(p.effects[effect.key]) !== 0)
-          .sort((a, b) => Math.abs(num(b.effects[effect.key])) - Math.abs(num(a.effects[effect.key])))
+          .filter((p) => moved(p) !== 0)
+          .sort((a, b) => Math.abs(moved(b)) - Math.abs(moved(a)))
           .slice(0, 5)
       : [];
-    const hint = CAUSES[l.cause]?.hint;
+    const hint = causeOf(l, split)?.hint;
     return (
       <div className="space-y-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-[#222222] dark:text-gray-300">
         {hint && <p>{tx(hint)}</p>}
-        {effect && products.length > 0 && (
+        {sales && products.length > 0 && (
           <div>
             <p className="font-medium text-slate-700 dark:text-gray-200">{tx("Products that moved it most")}</p>
             {products.map((p) => (
               <p key={p.key} className="flex items-center justify-between gap-4 py-0.5">
                 {/* Only the service's own names (keys ending in "-") are translated, never a product's */}
                 <span className="truncate">{p.key.endsWith("-") ? t(p.label ?? "") : p.label ?? p.key}</span>
-                {amountText(num(p.effects[effect.key]))}
+                {amountText(moved(p))}
               </p>
             ))}
           </div>
@@ -265,7 +273,7 @@ const ProfitBridge: React.FC = () => {
   );
 
   const exportColumns: ReportColumn<Line>[] = [
-    { label: tx("Cause"), value: lineName },
+    { label: tx("Cause"), value: name },
     { label: budget ? "Budget" : tx("Before"), value: (l) => (l.before === null || l.before === undefined ? "" : num(l.before)), format: "money" },
     { label: tx("Now"), value: (l) => (l.now === null || l.now === undefined ? "" : num(l.now)), format: "money" },
     { label: tx("Effect on profit"), value: (l) => num(l.amount), format: "money" },
@@ -376,10 +384,10 @@ const ProfitBridge: React.FC = () => {
                     <button type="button" aria-expanded={shown} onClick={() => toggle(key)} className={`${GRID} rounded-lg text-start hover:bg-slate-50 dark:hover:bg-[#222222]`}>
                       <span className="flex min-w-0 items-center gap-1 text-sm text-slate-700 dark:text-gray-200">
                         {shown ? <ChevronDownIcon className="h-3.5 w-3.5 shrink-0" /> : <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" />}
-                        <span className="truncate">{lineName(l)}</span>
+                        <span className="truncate">{name(l)}</span>
                       </span>
                       <span className="order-last col-span-2 sm:order-none sm:col-span-1">
-                        {track(i + 1, amount > 0 ? colors.up : colors.down, `${lineName(l)}: ⁦${signed(amount, money)}⁩`)}
+                        {track(i + 1, amount > 0 ? colors.up : colors.down, `${name(l)}: ⁦${signed(amount, money)}⁩`)}
                       </span>
                       <span className="text-end text-sm">{amountText(amount)}</span>
                       <bdi dir="ltr" title={tx("Share of the change")} className="hidden text-end text-xs text-slate-500 sm:block dark:text-gray-400">

@@ -36,6 +36,12 @@ export interface Mailbox {
   lastMailAt: string | null;
   problem: string | null;
   problemSince: string | null;
+  // Where it sends through; null: it is only read
+  smtpHost?: string | null;
+  smtpPort?: number | null;
+  smtpSecurity?: "SSL" | "STARTTLS" | null;
+  // Opened mails and clicked links are counted
+  track?: boolean;
 }
 
 interface Draft {
@@ -48,6 +54,10 @@ interface Draft {
   folder: string;
   newLeads: boolean;
   leadOwner: string;
+  smtpHost: string;
+  smtpPort: string;
+  smtpSecurity: "SSL" | "STARTTLS";
+  track: boolean;
 }
 
 /** Where the usual providers keep their mail: picked from the address's domain. */
@@ -63,12 +73,34 @@ export const KNOWN_SERVERS: Record<string, string> = {
   "icloud.com": "imap.mail.me.com",
 };
 
+/** Where the same providers take outgoing mail, and how. */
+export const KNOWN_SENDERS: Record<string, { host: string; security: "SSL" | "STARTTLS" }> = {
+  "gmail.com": { host: "smtp.gmail.com", security: "SSL" },
+  "googlemail.com": { host: "smtp.gmail.com", security: "SSL" },
+  "outlook.com": { host: "smtp-mail.outlook.com", security: "STARTTLS" },
+  "hotmail.com": { host: "smtp-mail.outlook.com", security: "STARTTLS" },
+  "live.com": { host: "smtp-mail.outlook.com", security: "STARTTLS" },
+  "yahoo.com": { host: "smtp.mail.yahoo.com", security: "SSL" },
+  "zoho.com": { host: "smtp.zoho.com", security: "SSL" },
+  "zohomail.com": { host: "smtp.zoho.com", security: "SSL" },
+  "icloud.com": { host: "smtp.mail.me.com", security: "STARTTLS" },
+};
+
+const SMTP_PORT = { SSL: "465", STARTTLS: "587" };
+
+/** What is filled in for a known provider, until something is typed there. */
+export const senderFor = (address: string): Partial<Pick<Draft, "smtpHost" | "smtpPort" | "smtpSecurity">> => {
+  const known = KNOWN_SENDERS[address.trim().toLowerCase().split("@")[1] ?? ""];
+  return known ? { smtpHost: known.host, smtpSecurity: known.security, smtpPort: SMTP_PORT[known.security] } : {};
+};
+
 export const serverFor = (address: string) => KNOWN_SERVERS[address.trim().toLowerCase().split("@")[1] ?? ""] ?? "";
 
-const EMPTY: Draft = { address: "", host: "", port: "993", security: "SSL", username: "", password: "", folder: "INBOX", newLeads: true, leadOwner: "" };
+const EMPTY: Draft = { address: "", host: "", port: "993", security: "SSL", username: "", password: "", folder: "INBOX", newLeads: true, leadOwner: "", smtpHost: "", smtpPort: "587", smtpSecurity: "STARTTLS", track: false };
 
 const draftOf = (m: Mailbox): Draft => ({
   address: m.address, host: m.host, port: String(m.port), security: m.security, username: m.username, password: "", folder: m.folder, newLeads: m.newLeads, leadOwner: m.leadOwner ?? "",
+  smtpHost: m.smtpHost ?? "", smtpPort: m.smtpPort ? String(m.smtpPort) : "587", smtpSecurity: m.smtpSecurity === "SSL" ? "SSL" : "STARTTLS", track: m.track === true,
 });
 
 export default function CrmMailboxes() {
@@ -94,6 +126,7 @@ export default function CrmMailboxes() {
     const body = {
       address: d.address.trim(), host: d.host.trim(), port: Number(d.port) || null, security: d.security, username: d.username.trim() || null, password: d.password || null,
       folder: d.folder.trim() || "INBOX", newLeads: d.newLeads, leadOwner: d.leadOwner || " ", leadOwnerName: owner ? owner.fullName || owner.username : null,
+      ...(d.smtpHost.trim() ? { smtpHost: d.smtpHost.trim(), smtpPort: Number(d.smtpPort) || null, smtpSecurity: d.smtpSecurity, track: d.track } : { smtpHost: " ", track: false }),
     };
     try {
       setBusy(true);
@@ -173,6 +206,9 @@ export default function CrmMailboxes() {
               <bdi dir="ltr">{box.host}:{box.port}</bdi> · {box.security} · {box.folder} ·{" "}
               {box.newLeads ? t("Someone new becomes a lead of {owner}", { owner: box.leadOwnerName || box.leadOwner || t("the assignment rules") }) : t("No new leads")}
             </p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400" data-sends>
+              {box.smtpHost ? <>{t("Sends through")} <bdi dir="ltr">{box.smtpHost}:{box.smtpPort}</bdi> · {box.smtpSecurity}{box.track && <> · {t("Opened mails and clicked links are counted")}</>}</> : t("Only read: nothing is sent from it")}
+            </p>
             {box.problem ? (
               <p className="mt-1 text-xs font-semibold text-rose-600" data-problem>
                 {box.problem}{box.problemSince ? ` (${t("since {time}", { time: crmDateTime(box.problemSince) })})` : ""}
@@ -189,7 +225,7 @@ export default function CrmMailboxes() {
             <label className="block">
               <span className={LABEL}>{t("Mailbox address")}</span>
               <input className={INPUT} dir="ltr" inputMode="email" autoComplete="off" value={d.address} disabled={busy || editing.id !== null} placeholder="sales@yourcompany.com"
-                onChange={(e) => set({ address: e.target.value, host: d.host || serverFor(e.target.value) })} onBlur={() => !d.host && set({ host: serverFor(d.address) })} />
+                onChange={(e) => set({ address: e.target.value, host: d.host || serverFor(e.target.value), ...(d.smtpHost ? {} : senderFor(e.target.value)) })} onBlur={() => !d.host && set({ host: serverFor(d.address) })} />
             </label>
             <label className="block">
               <span className={LABEL}>{t("Incoming mail server (IMAP)")}</span>
@@ -220,6 +256,36 @@ export default function CrmMailboxes() {
               <span className={LABEL}>{t("Folder")}</span>
               <input className={INPUT} dir="ltr" value={d.folder} disabled={busy} onChange={(e) => set({ folder: e.target.value })} />
             </label>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 border-t border-cyan-100 pt-3 sm:grid-cols-3 dark:border-cyan-900" data-smtp>
+            <label className="block sm:col-span-3">
+              <span className={LABEL}>{t("Outgoing mail server (SMTP), to send from this mailbox")}</span>
+              <input className={INPUT} dir="ltr" value={d.smtpHost} disabled={busy} placeholder={t("Empty: it is only read")} onChange={(e) => set({ smtpHost: e.target.value })} />
+            </label>
+            {d.smtpHost.trim() && (
+              <>
+                <label className="block">
+                  <span className={LABEL}>{t("Encryption of outgoing mail")}</span>
+                  <select className={INPUT} value={d.smtpSecurity} disabled={busy}
+                    onChange={(e) => { const security = e.target.value as Draft["smtpSecurity"]; set({ smtpSecurity: security, smtpPort: SMTP_PORT[security] }); }}>
+                    <option value="SSL">SSL (465)</option>
+                    <option value="STARTTLS">STARTTLS (587)</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={LABEL}>{t("Port of outgoing mail")}</span>
+                  <input className={INPUT} dir="ltr" inputMode="numeric" value={d.smtpPort} disabled={busy} onChange={(e) => set({ smtpPort: e.target.value.replace(/\D/g, "").slice(0, 5) })} />
+                </label>
+                <p className="text-xs text-slate-500 dark:text-gray-400 sm:self-end sm:pb-2">{t("The same user name and password are used.")}</p>
+                <label className="flex items-start gap-2 text-sm text-slate-800 sm:col-span-3 dark:text-gray-100" data-track>
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-gray-300 text-cyan-600" checked={d.track} disabled={busy} onChange={(e) => set({ track: e.target.checked })} />
+                  <span>
+                    {t("Count when mails are opened and links clicked")}
+                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-gray-400">{t("Some countries ask for the person's consent: check before you switch it on. Nobody who said no to news and offers is counted.")}</span>
+                  </span>
+                </label>
+              </>
+            )}
           </div>
           <label className="mt-3 flex items-center gap-2 text-sm text-slate-800 dark:text-gray-100">
             <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-cyan-600" checked={d.newLeads} disabled={busy} onChange={(e) => set({ newLeads: e.target.checked })} />

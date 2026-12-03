@@ -27,6 +27,7 @@ import { CONTACT_ROLE_OPTIONS, apiError, emailProblem, phoneProblem, phoneExampl
 import { usePermissions } from "../../access/usePermissions";
 import ContactConsent, { NothingAtAll } from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
+import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 import { addressesOf, useBlocked } from "../../consent/consentApi";
 
@@ -791,6 +792,7 @@ const handleEditContact = async (e: FormEvent) => {
                <>
                  <SendMessage record="CONTACT" id={c.id} />
                  <WhatsAppChat record="CONTACT" id={c.id} />
+                 <EmailChat record="CONTACT" id={c.id} />
                  <ContactConsent name={c.fullName} emails={[c.email]} phones={[c.phone]} record={{ place: "contacts", id: c.id }} />
                </>
              )}

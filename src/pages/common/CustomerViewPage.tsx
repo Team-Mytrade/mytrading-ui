@@ -18,6 +18,7 @@ import CustomerCollections from "./CustomerCollections";
 import CustomerActivity from "./CustomerActivity";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
+import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 
 // One customer at a glance (Common → Customers → view): who they are, what they owe against their credit, how
@@ -418,6 +419,7 @@ export default function CustomerViewPage() {
             {/* 8.4.2: the customer's timeline, deals, quotations, orders, invoices and contacts, each for its module's readers */}
             <SendMessage variant="button" record="CUSTOMER" id={customer.id} />
             <WhatsAppChat record="CUSTOMER" id={customer.id} />
+            <EmailChat record="CUSTOMER" id={customer.id} />
             <ContactConsent variant="card" name={customer.customerName} emails={emails.map((e) => e.value)} phones={phones.map((p) => p.value)} />
             <CustomerActivity customerId={customer.id} />
           </>

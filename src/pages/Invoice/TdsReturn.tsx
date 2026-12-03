@@ -13,7 +13,7 @@ import { t } from "../../i18n/i18n";
 import { Period, exportExcel, useCanExport } from "../reports/center/reportKit";
 import { apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { DialogFooter } from "./invoiceUi";
-import { FinancialYearSelect, TDS_API, currentFinancialYear, tt } from "./tdsShared";
+import { FinancialYearSelect, TCS_API, TDS_API, currentFinancialYear, tt } from "./tdsShared";
 
 interface Row {
   section: string; head: string; vendorName?: string | null; pan?: string | null; date: string; amount: number; rate: number; tax: number; depositedOn?: string | null;
@@ -30,7 +30,10 @@ const text = "text-sm text-slate-700 dark:text-gray-200";
 const button = "h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#191919] dark:text-gray-200";
 const currentQuarter = () => Math.floor(((Number(todayInput().slice(5, 7)) + 8) % 12) / 3) + 1;
 
-const TdsReturn: React.FC = () => {
+/** collected: 27EQ, of the tax collected on sales (TCS). */
+const TdsReturn: React.FC<{ collected?: boolean }> = ({ collected }) => {
+  const api = collected ? TCS_API : TDS_API;
+  const form = collected ? "27EQ" : "26Q";
   const { access } = useContext(AuthContext);
   const canAdmin = hasPermission(access, "INVOICE:ADMIN");
   const { canUpdate, canDelete } = usePermissions("INVOICE");
@@ -47,12 +50,12 @@ const TdsReturn: React.FC = () => {
   const load = useCallback(() => {
     let stale = false;
     setLoading(true);
-    axios.get<Quarter>(`${TDS_API}/returns/${year}/${quarter}`)
+    axios.get<Quarter>(`${api}/returns/${year}/${quarter}`)
       .then((res) => { if (!stale) setView(res.data && Array.isArray(res.data.rows) ? res.data : null); })
       .catch((err) => { if (!stale) { setView(null); ToasterService.error(apiError(err, tt("Could not load"))); } })
       .finally(() => { if (!stale) setLoading(false); });
     return () => { stale = true; };
-  }, [year, quarter]);
+  }, [year, quarter, api]);
   useEffect(() => load(), [load]);
 
   const send = async (request: () => Promise<unknown>, done: () => void) => {
@@ -73,7 +76,7 @@ const TdsReturn: React.FC = () => {
   const excel = () => {
     if (!view) return;
     exportExcel<Row>({
-      title: "26Q deductees", period, rows: view.rows, details: [{ label: "TAN", value: view.tan ?? "" }],
+      title: `${form} ${collected ? "buyers" : "deductees"}`, period, rows: view.rows, details: [{ label: "TAN", value: view.tan ?? "" }],
       columns: [
         { label: "Challan BSR code", value: (r) => r.bsrCode }, { label: "Challan date", value: (r) => r.depositedOn }, { label: "Challan number", value: (r) => r.challanNo },
         { label: "Section", value: (r) => r.section }, { label: "Head", value: (r) => r.head }, { label: "Deductee code", value: (r) => (r.head === "0020" ? "1" : "2") },
@@ -87,7 +90,7 @@ const TdsReturn: React.FC = () => {
   const challanExcel = () => {
     if (!view) return;
     exportExcel<Quarter["challans"][number]>({
-      title: "26Q challans", period, rows: view.challans, details: [{ label: "TAN", value: view.tan ?? "" }],
+      title: `${form} challans`, period, rows: view.challans, details: [{ label: "TAN", value: view.tan ?? "" }],
       columns: [
         { label: "BSR code", value: (r) => r.bsrCode }, { label: "Date", value: (r) => r.date }, { label: "Challan number", value: (r) => r.challanNo },
         { label: "Tax", value: (r) => Number(r.tax) }, { label: "Interest", value: (r) => Number(r.interest) }, { label: "Fee", value: (r) => Number(r.fee) },
@@ -99,7 +102,7 @@ const TdsReturn: React.FC = () => {
   const rows = (view?.rows ?? []).map((r, id) => ({ ...r, id }));
   type R = (typeof rows)[number];
   const columns: ColumnDef<R>[] = [
-    { key: "vendorName", label: t("Vendor"), sortable: true, render: (r) => <span className={text}>{r.vendorName ?? "—"}<span className={`block text-xs ${r.pan ? "text-slate-500" : "text-amber-700"}`} dir="ltr">{r.pan ?? tt("No PAN")}</span></span> },
+    { key: "vendorName", label: t(collected ? "Customer" : "Vendor"), sortable: true, render: (r) => <span className={text}>{r.vendorName ?? "—"}<span className={`block text-xs ${r.pan ? "text-slate-500" : "text-amber-700"}`} dir="ltr">{r.pan ?? tt("No PAN")}</span></span> },
     { key: "section", label: tt("Section"), sortable: true, render: (r) => <span className={text}>{r.section}{r.remark && <span className="block text-xs text-slate-500">{tt(r.remark === "A" ? "Lower rate (A)" : "No PAN (C)")}</span>}</span> },
     { key: "date", label: t("Date"), sortable: true, render: (r) => <span className={text}>{dateLabel(r.date)}</span> },
     { key: "amount", label: tt("Taxed amount"), ...right, render: (r) => <span className={text}>{money(r.amount, "INR")}</span> },
@@ -124,7 +127,7 @@ const TdsReturn: React.FC = () => {
           </button>
         ))}
         <div className="grow" />
-        {canExport && rows.length > 0 && <button type="button" className={button} onClick={excel}>{tt("Deductees to Excel")}</button>}
+        {canExport && rows.length > 0 && <button type="button" className={button} onClick={excel}>{tt(collected ? "Buyers to Excel" : "Deductees to Excel")}</button>}
         {canExport && (view?.challans.length ?? 0) > 0 && <button type="button" className={button} onClick={challanExcel}>{tt("Challans to Excel")}</button>}
       </div>
       {view && (
@@ -139,18 +142,18 @@ const TdsReturn: React.FC = () => {
                 {canDelete && <button type="button" className="ms-2 text-xs text-slate-500 underline" onClick={() => setNotFiled(true)}>{tt("Not filed")}</button>}</p>
               : canUpdate && rows.length > 0 && view.to < todayInput() && <button type="button" className={button} onClick={() => setFiling({ filedOn: todayInput(), token: "" })}>{tt("Mark as filed")}</button>}
           </div>
-          <p>{tt("Tax deducted")} <strong>{money(view.tax, "INR")}</strong> · {tt("Deposited")} <strong>{money(view.deposited, "INR")}</strong></p>
+          <p>{tt(collected ? "Tax collected" : "Tax deducted")} <strong>{money(view.tax, "INR")}</strong> · {tt("Deposited")} <strong>{money(view.deposited, "INR")}</strong></p>
           {view.changed && <p className="text-amber-700">{tt("It changed after it was filed: file a correction.")}</p>}
           {Number(view.lateFee) > 0 && rows.length > 0 && <p className="text-amber-700">{tt("Fee for filing late")}: {money(view.lateFee, "INR")}</p>}
           {view.issues.map((issue) => <p key={issue} className="text-amber-700">{tt(issue)}</p>)}
         </section>
       )}
       <ReusableTable data={rows} columns={columns} pageSize={10} loading={loading} searchable searchFields={["vendorName", "pan", "section"]}
-        emptyState={<p className="py-8 text-center text-sm text-gray-500">{tt("Nothing was deducted in this period.")}</p>} />
+        emptyState={<p className="py-8 text-center text-sm text-gray-500">{tt(collected ? "Nothing was collected in this period." : "Nothing was deducted in this period.")}</p>} />
       <p className="text-xs text-slate-500">{tt("Enter these in the government's return utility (RPU): it makes the file to upload. Pending and skipped payments aren't in it.")}</p>
 
       <PaginatedPopup isOpen={Boolean(filing)} title={tt("Mark as filed")} onClose={() => setFiling(null)} maxWidthClassName="max-w-lg" content={filing && (
-        <form className="flex flex-col" onSubmit={(e) => { e.preventDefault(); void send(() => axios.put(`${TDS_API}/returns/${year}/${quarter}`, { filedOn: filing.filedOn || null, token: filing.token.trim() || null }), () => setFiling(null)); }}>
+        <form className="flex flex-col" onSubmit={(e) => { e.preventDefault(); void send(() => axios.put(`${api}/returns/${year}/${quarter}`, { filedOn: filing.filedOn || null, token: filing.token.trim() || null }), () => setFiling(null)); }}>
           <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
             <FloatingInput label={tt("Filed on")} name="filedOn" type="date" required value={filing.filedOn} onChange={(e) => setFiling({ ...filing, filedOn: e.target.value })} />
             <FloatingInput label={tt("Token number")} name="token" value={filing.token} onChange={(e) => setFiling({ ...filing, token: e.target.value })} />
@@ -159,13 +162,13 @@ const TdsReturn: React.FC = () => {
         </form>
       )} />
       <PaginatedPopup isOpen={tan !== null} title="TAN" onClose={() => setTan(null)} maxWidthClassName="max-w-md" content={tan !== null && (
-        <form className="flex flex-col" onSubmit={(e) => { e.preventDefault(); void send(() => axios.put(`${TDS_API}/settings`, { tan: tan.trim() || null }), () => setTan(null)); }}>
+        <form className="flex flex-col" onSubmit={(e) => { e.preventDefault(); void send(() => axios.put(`${api}/settings`, { tan: tan.trim() || null }), () => setTan(null)); }}>
           <div className="px-4 py-4 sm:px-5"><FloatingInput label={tt("Tax deduction account number (TAN)")} name="tan" value={tan} onChange={(e) => setTan(e.target.value.toUpperCase())} /></div>
           <DialogFooter onCancel={() => setTan(null)} submitLabel={t("Save")} busy={busy} />
         </form>
       )} />
       <ConfirmDialog isOpen={notFiled} title={tt("Not filed")} message={tt("The quarter is no longer marked as filed.")} confirmLabel={tt("Not filed")} variant="warning"
-        onCancel={() => setNotFiled(false)} onConfirm={() => void send(() => axios.delete(`${TDS_API}/returns/${year}/${quarter}`), () => setNotFiled(false))} />
+        onCancel={() => setNotFiled(false)} onConfirm={() => void send(() => axios.delete(`${api}/returns/${year}/${quarter}`), () => setNotFiled(false))} />
     </>
   );
 };

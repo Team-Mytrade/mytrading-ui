@@ -81,7 +81,15 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The order shows as packed and ready for the delivery run.",
   },
-  consignment: {
+  assembly: {
+    story: "The workshop makes 2 distribution panels from boxes and breakers.",
+    data: [
+      { label: "Components", value: "2 boxes at 30 and 8 breakers at 15" },
+      { label: "Labour", value: "24" },
+      { label: "Cost of one panel", value: "102" },
+    ],
+    result: "Boxes and breakers leave stock; 2 panels come in at 102 each.",
+  },  consignment: {
     story: "Speakers are left at Al Noor's shop and paid for only when sold.",
     data: [
       { label: "Customer", value: "Al Noor Electronics Retail" },

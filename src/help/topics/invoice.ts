@@ -917,7 +917,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     route: "/projects",
     module: "Invoice",
     title: "Projects",
-    summary: "Jobs with their own costs: cost codes with budgets, what was spent against them, and the warehouses on site.",
+    summary: "Jobs with their own costs and billing: cost codes with budgets, warehouses on site, progress claims with retention, advances and variation orders.",
     who: SETUP_WHO("Add and change projects"),
     tasks: [
       {
@@ -941,6 +941,53 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Export to Excel or PDF.",
         ],
       },
+      {
+        title: "Put material and hours on it",
+        steps: [
+          "On Stock Movements add an issue and choose the cost code under Project or cost centre. A return with the cost code takes the cost off again.",
+          "On the Hours tab click Add hours: who worked, the cost code, hours and the rate to charge. Remove a wrong line and enter it again.",
+        ],
+      },
+      {
+        title: "Work with subcontractors",
+        who: "Finance Manager",
+        steps: [
+          "On the Subcontracts tab click New subcontract: the vendor, work, cost code, agreed value and retention. It needs the finance Approve right.",
+          "Click Bill for work and enter their bill number, the work done and the tax on it. The vendor bill is made for the work less retention; pay it on Vendor Payments.",
+          "Later click Release retention for a bill of what was kept back.",
+        ],
+      },
+      {
+        title: "See profit and work in progress",
+        steps: [
+          "The Profit tab shows a project's income and costs by account for any period.",
+          "On the project list click Profit and WIP: what each project has earned against what was billed, and its expected profit.",
+        ],
+      },
+      {
+        title: "Set up its billing",
+        who: "Finance Manager",
+        steps: [
+          "Open the Billing tab. Under Billing terms click Edit: retention and its limit, when to release it, how much of each claim recovers the advance, the tax and the credit days.",
+          "Under Bill of quantities click Edit bill and add the lines, or use Paste from Excel. A lump sum is one line with quantity 1.",
+        ],
+      },
+      {
+        title: "Bill the customer",
+        steps: [
+          "Click Invoice an advance for money paid ahead, or New progress claim and enter how much of each line is done so far, as a quantity or a percent.",
+          "Retention and the advance recovered follow the terms; enter an amount to use another.",
+          "Click Make invoice on the claim, then check and issue the draft on Invoices.",
+          "At the end click Release retention. Show on a progress claim prints it for the customer.",
+        ],
+      },
+      {
+        title: "Change the contract",
+        steps: [
+          "Click New variation and add its lines; give work that is left out a negative rate. You can add its cost to a cost code's budget.",
+          "Someone with the finance Approve right approves or rejects it. Approved lines join the bill and can be claimed.",
+        ],
+      },
       { title: "Close it", who: "Finance Manager", steps: ["Click Edit, set the Status to Closed and save. Set it back to Active to open it again."] },
     ],
     rules: [
@@ -950,11 +997,20 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Cost and income are ledger lines in the company's currency. Draft bills, open purchase orders and stock on site don't count.",
       "A warehouse is the site store of one project at most. Stock values need the Inventory View right.",
       "People limited to branches see only their branches' ledger lines against the whole budget.",
+      "Claims are in the company's currency, before tax. Tax is charged on what each claim invoices, so retention is taxed when it is released and an advance with its own invoice.",
+      "The books show all the work as sales: what is kept back is in Retention receivable and advances are in Contract advances until recovered. The income is on the cost code BILLING.",
+      "One claim of each kind is open at a time. Once work is claimed the bill changes by variation orders only, and no line can be claimed beyond its quantity.",
+      "Deleting a draft invoice opens its claim again; cancelling an issued one cancels the claim. Only the last progress claim can be cancelled, and not once its retention was released or the advance recovered.",
+      "A credit note on a project invoice lowers the project's income but not its claims.",
+      "Issued stock reaches the project within minutes, at its average cost, on Project materials. Hours go to Project labour and are offset on Labour charged to projects, so salaries aren't counted twice.",
+      "A subcontractor's work counts as cost in full; what is kept back is in Retention payable. Work can't be billed beyond the agreed value. A wrong bill is cancelled on Vendor Bills, not changed.",
+      "Earned is the contract's share by cost: cost so far of expected cost. It is a report; nothing is posted.",
     ],
     related: [
       { route: "/costCentres", label: "Cost Centres" },
       { route: "/budgets", label: "Budgets" },
       { route: "/warehouse", label: "Warehouses" },
+      { route: "/invoices", label: "Invoices" },
     ],
   },
   {
@@ -1246,6 +1302,31 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { route: "/invoices", label: "Invoices" },
       { route: "/purchaseInvoices", label: "Purchase Invoices" },
     ],
+  },
+  {
+    id: "tcs",
+    route: "/tcs",
+    module: "Invoice",
+    title: "TCS on sales",
+    summary: "For companies in India: income tax collected from customers on scrap, minerals, liquor, timber and costly vehicles (section 206C).",
+    who: [
+      { role: "Finance Manager", can: "Set the rates, products and customers (needs Admin in Invoice)." },
+      { role: "Finance Executive", can: "See the register and record deposits; the tax is asked for when an invoice is issued." },
+    ],
+    tasks: [
+      { title: "Check the rates", steps: ["Open Goods and rates and check them with your accountant; change them with Edit."] },
+      { title: "Choose the products", steps: ["Under Products click Add product, choose the product and what goods it is."] },
+      { title: "Add a PAN or a declaration", steps: ["Under Customers click Add customer. A declaration in Form 27C stops the tax until its last day."] },
+      { title: "Deposit and report", steps: ["Under Deposits click Record deposit, then enter the BSR code and challan number.", "Under 27EQ choose the quarter, export to Excel, enter it in the government's return utility and Mark as filed."] },
+    ],
+    rules: [
+      "Issuing an invoice also issues a TCS debit note (TCS- and the invoice number) for the tax on the amount with GST, rounded to the rupee. It is paid like an invoice and isn't a sale, a GST document or an e-invoice.",
+      "Cancelling the invoice cancels its TCS debit note. Both stay while the tax is deposited: take it off the deposit first. A credit note doesn't give the tax back.",
+      "Without a PAN the higher rate is used. Exports and invoices in other currencies have no TCS.",
+      "The tax is due by the 7th of the next month; 27EQ by 15 July, 15 October, 15 January and 15 May.",
+      "Not covered: lower-rate certificates and TCS when money is received before the invoice.",
+    ],
+    related: [{ route: "/invoices", label: "Invoices" }, { route: "/tds", label: "TDS on payments" }],
   },
   {
     id: "tds",

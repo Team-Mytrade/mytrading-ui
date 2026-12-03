@@ -16,6 +16,11 @@ export interface Effects {
   credits: number;
   uncosted: number;
   total: number;
+  // The cost split (9.1.20): they add up to cost; an older service sends none of them
+  purchasePrice?: number;
+  exchange?: number;
+  landedCost?: number;
+  costNotSplit?: number;
 }
 
 export interface MixRow {
@@ -41,9 +46,46 @@ export const EFFECTS: { key: EffectKey; cause: string; label: string; hint: stri
   { key: "uncosted", cause: "UNCOSTED", label: "Sales without a cost", hint: "Goods without a known cost: a change in them counts as their sales" },
 ];
 
+/**
+ * 9.1.20: the cost of goods a unit split by what inventory kept it to be made of. What can't be split (goods received
+ * before, or too little known) stays as the cost of goods, not split.
+ */
+export const COST_PARTS: { key: EffectKey; cause: string; label: string; hint: string }[] = [
+  { key: "purchasePrice", cause: "PURCHASE_PRICE", label: "Purchase prices", hint: "Suppliers' prices a unit, at the earlier exchange rates; a change of supplier counts here too" },
+  { key: "exchange", cause: "PURCHASE_EXCHANGE", label: "Exchange rates on purchases", hint: "Goods bought in another currency costing more or less because its rate moved" },
+  { key: "landedCost", cause: "LANDED_COST", label: "Landed costs", hint: "Freight, duty and insurance a unit" },
+  {
+    key: "costNotSplit",
+    cause: "GOODS_COST",
+    label: "Cost of goods, not split",
+    hint: "Goods received before their cost was kept by currency and landed cost, or with too little of it known that way",
+  },
+];
+const SPLIT: EffectKey[] = ["purchasePrice", "exchange", "landedCost"];
+
+/** Whether any of these split the cost of goods. */
+export const costIsSplit = (effects: Effects[]): boolean => effects.some((e) => SPLIT.some((k) => num(e[k]) !== 0));
+
+/** The sales causes to show: the cost of goods as its parts where it is split, and only the parts something has. */
+export const shownEffects = (effects: Effects[], always: EffectKey[]): typeof EFFECTS => {
+  const split = costIsSplit(effects);
+  return EFFECTS.flatMap((e) => (e.key === "cost" && split ? COST_PARTS : [e])).filter(
+    (e) => always.includes(e.key) || effects.some((x) => num(x[e.key]) !== 0),
+  );
+};
+
+/** What a product did to a bridge's sales cause; null for a cause that isn't one. The cost of goods is what wasn't split. */
+export const effectOn = (cause: string, e: Effects): number | null => {
+  const part = COST_PARTS.find((c) => c.cause === cause);
+  if (part) return num(e[part.key] ?? (part.key === "costNotSplit" ? e.cost : 0));
+  const effect = EFFECTS.find((x) => x.cause === cause);
+  return effect ? num(e[effect.key]) : null;
+};
+
 /** The other causes of a bridge. */
 export const CAUSES: Record<string, { label: string; hint?: string }> = {
   ...Object.fromEntries(EFFECTS.map((e) => [e.cause, { label: e.label, hint: e.hint }])),
+  ...Object.fromEntries(COST_PARTS.filter((c) => c.cause !== "GOODS_COST").map((c) => [c.cause, { label: c.label, hint: c.hint }])),
   BOOKS: {
     label: "Other sales and cost entries",
     hint: "What the books have beyond the invoices' own margins: landed cost added after a sale, goods costed in another period than invoiced, journals by hand",
@@ -95,6 +137,16 @@ const AR: Record<string, string> = {
   "More or less discount a unit": "خصم أكبر أو أقل للوحدة",
   "Cost of goods a unit": "تكلفة البضائع للوحدة",
   "Dearer or cheaper goods: purchase prices, exchange rates and landed costs": "بضائع أغلى أو أرخص: أسعار الشراء وأسعار الصرف وتكاليف الوصول",
+  "Purchase prices": "أسعار الشراء",
+  "Suppliers' prices a unit, at the earlier exchange rates; a change of supplier counts here too":
+    "أسعار الموردين للوحدة بأسعار الصرف السابقة؛ ويُحسب هنا تغيير المورد أيضًا",
+  "Exchange rates on purchases": "أسعار الصرف على المشتريات",
+  "Goods bought in another currency costing more or less because its rate moved": "بضائع مشتراة بعملة أخرى صارت أغلى أو أرخص لتغيّر سعر صرفها",
+  "Landed costs": "تكاليف الوصول",
+  "Freight, duty and insurance a unit": "الشحن والرسوم الجمركية والتأمين للوحدة",
+  "Cost of goods, not split": "تكلفة البضائع غير المقسّمة",
+  "Goods received before their cost was kept by currency and landed cost, or with too little of it known that way":
+    "بضائع استُلمت قبل حفظ تكلفتها حسب العملة وتكاليف الوصول، أو عُرف القليل من تكلفتها بهذه الطريقة",
   "Newly sold": "بيع جديد",
   "Sold now, not in the compared dates: its whole margin": "بيع الآن ولم يُبع في تواريخ المقارنة: هامشه كله",
   "No longer sold": "لم يعد يُباع",

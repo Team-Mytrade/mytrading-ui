@@ -10,6 +10,8 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { formatMoney } from "../../company/format";
 import { INVOICE_API, apiError, dateLabel } from "./invoiceShared";
+import ProjectBilling from "./ProjectBilling";
+import { ProjectLabour, ProjectProfit, ProjectSubcontracts, ProjectWip } from "./ProjectCosting";
 import { ExportButtons, ReportColumn, TotalCard, num, useCanExport } from "../reports/center/reportKit";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
@@ -27,6 +29,13 @@ const TABLE = "min-w-full divide-y divide-slate-100 dark:divide-gray-800";
 
 const AR: Record<string, string> = {
   "Projects": "المشاريع",
+  "Costs": "التكاليف",
+  "Billing": "الفوترة",
+  "Hours": "الساعات",
+  "Subcontracts": "عقود الباطن",
+  "Profit": "الربح",
+  "Profit and WIP": "الربح والأعمال الجارية",
+  "approved variations": "أوامر تغيير معتمدة",
   "Project": "المشروع",
   "New project": "مشروع جديد",
   "Edit project": "تعديل المشروع",
@@ -92,7 +101,7 @@ const AR: Record<string, string> = {
   "Products": "الأصناف",
   "Stock value": "قيمة المخزون",
   "without a cost": "بلا تكلفة",
-  "Stock on site is not yet a cost of the project.": "المخزون في الموقع ليس بعد تكلفة على المشروع.",
+  "Stock on site is not yet a cost of the project; issue it to a cost code on Stock Movements.": "المخزون في الموقع ليس بعد تكلفة على المشروع؛ اصرفه على بند تكلفة في «حركات المخزون».",
   "The stock could not be read; it needs the Inventory View right.": "تعذّرت قراءة المخزون؛ يلزم حق عرض المخزون.",
   "Ledger lines": "قيود الدفتر",
   "All ledger lines": "كل قيود الدفتر",
@@ -134,7 +143,7 @@ const STATUS_TONE: Record<string, string> = {
 interface Project {
   id: number; code: string; name: string; customerId: number | null; customerName: string | null; manager: string | null; site: string | null;
   startDate: string | null; endDate: string | null; contractValue: number | null; status: string; notes: string | null;
-  budget: number; cost: number; income: number; used: number | null; over: boolean; overCodes: number;
+  budget: number; cost: number; income: number; used: number | null; over: boolean; overCodes: number; variations: number;
 }
 interface AccountLine { accountId: number; accountCode: string; accountName: string; accountType: string; amount: number }
 interface CostCode {
@@ -206,6 +215,7 @@ export default function Projects() {
   const canExport = useCanExport(MODULES);
   const [params, setParams] = useSearchParams();
   const shownId = params.get("project");
+  const tab = params.get("tab") ?? "";
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [everything, setEverything] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -250,6 +260,11 @@ export default function Projects() {
     axios.get<Warehouse[]>("/v1/api/inventory/warehouses", quiet).then((r) => setWarehouses(Array.isArray(r.data) ? r.data : null)).catch(() => setWarehouses(null));
   }, []);
 
+  const refresh = () => {
+    load();
+    loadDetail();
+  };
+
   const hasStores = (detail?.warehouseIds.length ?? 0) > 0;
   useEffect(() => {
     if (!hasStores) return;
@@ -268,10 +283,27 @@ export default function Projects() {
   const open = (id: number | null) => {
     setForm(null);
     const next = new URLSearchParams(params);
+    next.delete("tab");
     if (id === null) next.delete("project");
     else next.set("project", String(id));
     setParams(next);
   };
+
+  const tabs = (list: string[][]) => (
+    <div className="flex flex-wrap gap-2" role="tablist">
+      {list.map(([key, label]) => (
+        <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? PRIMARY_BUTTON : SECONDARY_BUTTON}
+          onClick={() => {
+            const next = new URLSearchParams(params);
+            if (key) next.set("tab", key);
+            else next.delete("tab");
+            setParams(next);
+          }}>
+          {tx(label)}
+        </button>
+      ))}
+    </div>
+  );
 
   const startNew = () => setForm({
     id: null, code: "", name: "", customerId: "", customerName: "", manager: "", site: "", startDate: "", endDate: "", contractValue: "",
@@ -542,8 +574,14 @@ export default function Projects() {
         </div>
       </div>
 
+      {tabs([["", "Costs"], ["hours", "Hours"], ["subcontracts", "Subcontracts"], ["billing", "Billing"], ["profit", "Profit"]])}
+
+      {tab === "billing" ? <ProjectBilling key={p.id} projectId={p.id} code={p.code} costCodes={detail.costCodes} onChanged={refresh} />
+        : tab === "hours" ? <ProjectLabour key={p.id} projectId={p.id} code={p.code} costCodes={detail.costCodes} onChanged={refresh} />
+        : tab === "subcontracts" ? <ProjectSubcontracts key={p.id} projectId={p.id} costCodes={detail.costCodes} onChanged={refresh} />
+        : tab === "profit" ? <ProjectProfit key={p.id} projectId={p.id} code={p.code} to={to} /> : <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <TotalCard label={tx("Contract value")} value={money(p.contractValue)} />
+        <TotalCard label={tx("Contract value")} value={money(p.contractValue)} hint={num(p.variations) ? `${money(p.variations)} ${tx("approved variations")}` : undefined} />
         <TotalCard label={tx("Budget")} value={money(p.budget)} tone="cyan" />
         <TotalCard label={tx("Cost so far")} value={money(p.cost)} hint={percent(p.used)} tone={p.over ? "red" : "slate"} />
         <TotalCard label={tx("Income less cost")} value={money(detail.profit)} hint={`${tx("Income")} ${money(p.income)}`} tone={num(detail.profit) < 0 ? "red" : "green"} />
@@ -710,12 +748,13 @@ export default function Projects() {
                 </tbody>
               </table>
               <p className="px-4 py-3 text-xs text-slate-500 dark:text-gray-400">
-                {tx(valuation ? "Stock on site is not yet a cost of the project." : "The stock could not be read; it needs the Inventory View right.")}
+                {tx(valuation ? "Stock on site is not yet a cost of the project; issue it to a cost code on Stock Movements." : "The stock could not be read; it needs the Inventory View right.")}
               </p>
             </>
           )}
         </div>
       </div>
+      </>}
     </>
   );
 
@@ -723,7 +762,12 @@ export default function Projects() {
     <>
       <PageMeta title={tx("Projects")} description="Project budgets, costs and site stores" />
       <PageBreadcrumb pageTitle={tx("Projects")} />
-      <div className={`${PAGE_BODY} space-y-4`}>{form ? formCard : shownId ? page : list}</div>
+      <div className={`${PAGE_BODY} space-y-4`}>{form ? formCard : shownId ? page : (
+        <>
+          {tabs([["", "All projects"], ["wip", "Profit and WIP"]])}
+          {tab === "wip" ? <ProjectWip onOpen={open} /> : list}
+        </>
+      )}</div>
     </>
   );
 }
