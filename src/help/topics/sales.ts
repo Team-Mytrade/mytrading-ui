@@ -378,8 +378,9 @@ export const SALES_TOPICS: HelpTopic[] = [
     title: "Credit Limit",
     summary: "Check a customer's credit before you sell: their limit, what they owe and what is still available, with a history of credit actions.",
     who: [
-      { role: "Sales Manager / Executive", can: "Check credit and see the history." },
-      { role: "With SALES:EXPORT", can: "Export the credit history." },
+      { role: "Sales Manager and finance", can: "Check credit and see the history (INVOICE:VIEW or SALES:APPROVE)." },
+      { role: "Sales Executive", can: "Doesn't see this page: an order only says whether it fits the customer's credit." },
+      { role: "With SALES:EXPORT as well", can: "Export the credit history." },
     ],
     tasks: [
       { title: "Check a customer's credit for an order", steps: ["Choose the customer.", "Choose Check Credit and enter the order amount.", "Run Credit Check: it says whether the credit is sufficient and how much is available."] },

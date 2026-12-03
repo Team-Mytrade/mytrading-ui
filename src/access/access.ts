@@ -347,6 +347,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/quotation-conversion", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/returns-refunds", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/till-report", "SALES:APPROVE"],
+  // What customers owe and their credit limits: finance and the sales approvers who release credit
+  ["/credit-limit", "INVOICE:VIEW|SALES:APPROVE"],
   // Shows what goods cost: finance only
   ["/reports/gross-margin", "INVOICE:VIEW"],
   // Purchase reports (8.2.1.4): purchasing and finance
@@ -438,6 +440,10 @@ const routePermissionOk = (access: AccessInfo, pathname: string): boolean => {
 };
 
 export const canAccessPath = (access: AccessInfo, pathname: string): boolean => {
+/** Who may see what customers owe and their credit limits (the services leave them out for everyone else). */
+export const canSeeCustomerFigures = (access: AccessInfo): boolean =>
+  access.superAdmin || hasPermission(access, "INVOICE:VIEW") || hasPermission(access, "SALES:APPROVE");
+
   // A module's report page (Reports → Sales, …): open when the user may open one of its reports
   const reportModule = reportModuleFor(pathname);
   if (reportModule) return reportsOfModule(reportModule.module).some((r) => canAccessPath(access, r.path));

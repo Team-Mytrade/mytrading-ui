@@ -1,7 +1,7 @@
 import { useContext, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
-import { hasModule } from "../../access/access";
+import { canSeeCustomerFigures, hasModule } from "../../access/access";
 import {
   AlertTriangle, ClipboardX, CreditCard, FileText, FolderTree, Package, Percent, Store, UserCheck, Users,
 } from "lucide-react";
@@ -69,6 +69,9 @@ export default function CommonDashboard() {
   const sources = useMemo(() => sourcesForModules(SOURCES, SOURCE_MODULES, (m) => hasModule(access, m)), [access]);
   const { loading, data, failed } = useDashboardSources(sources, LABELS);
 
+  // What customers owe and their limits are for finance and sales approvers
+  const figures = canSeeCustomerFigures(access);
+
   const customers = (data.customers as Customer[] | undefined) ?? [];
   const noCustomers = data.customers === undefined && !loading ? NO_CUSTOMER_ACCESS : "No customers yet.";
   const currency = mostCommon(customers.map((c) => c.currencyCode), companyCurrency());
@@ -125,9 +128,9 @@ export default function CommonDashboard() {
         <KpiCard label={t("Active Customers")} value={data.customers ? formatNumber(active.length) : "—"}
           hint={data.customers ? `${formatNumber(customers.length)} in total` : undefined} icon={UserCheck} tone="blue" loading={loading} />
         <KpiCard label={t("On Hold or Blocked")} value={data.customers ? formatNumber(onHold.length) : "—"} hint={t("Can't take new orders")} icon={AlertTriangle} tone="red" loading={loading} />
-        <KpiCard label={t("Over Credit Limit")} value={data.customers ? formatNumber(overLimit.length) : "—"}
+        {figures && <KpiCard label={t("Over Credit Limit")} value={data.customers ? formatNumber(overLimit.length) : "—"}
           hint={data.customers ? `${formatMoney(customers.reduce((t, c) => t + balanceOf(c), 0), currency, true)} outstanding` : undefined}
-          icon={CreditCard} tone="amber" loading={loading} />
+          icon={CreditCard} tone="amber" loading={loading} />}
         <KpiCard label={t("Incomplete Records")} value={data.customers ? formatNumber(incomplete.length) : "—"} hint={t("Missing GSTIN, email, phone or address")}
           icon={ClipboardX} tone="purple" loading={loading} />
         </>
@@ -168,7 +171,7 @@ export default function CommonDashboard() {
         </Panel>
 
 
-        <Panel title={t("Highest Balances")} subtitle={t("Customers with the most outstanding")} bodyClass="overflow-x-auto">
+        {figures && <Panel title={t("Highest Balances")} subtitle={t("Customers with the most outstanding")} bodyClass="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
             <thead className="bg-gray-50 dark:bg-gray-800/60">
               <tr>
@@ -198,7 +201,7 @@ export default function CommonDashboard() {
               })}
             </tbody>
           </table>
-        </Panel>
+        </Panel>}
 
         <Panel title={t("Records to Complete")} subtitle={t("Customers missing details needed on invoices")} bodyClass="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">

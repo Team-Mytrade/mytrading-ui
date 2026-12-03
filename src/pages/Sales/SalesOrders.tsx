@@ -740,7 +740,8 @@ const SalesOrders: React.FC = () => {
   const [dispatching, setDispatching] = useState(false);
   const [creditCheck, setCreditCheck] = useState<{
     status: "idle" | "checking" | "ok" | "insufficient" | "error";
-    availableCredit?: number;
+    // None: no limit, or not shown to this person
+    availableCredit?: number | null;
     message?: string;
   }>({ status: "idle" });
   const convertedQuotationId = useMemo(() => {
@@ -841,14 +842,14 @@ const SalesOrders: React.FC = () => {
     setCreditCheck({ status: "checking" });
     const timeoutId = setTimeout(async () => {
       try {
-        const res = await axios.post<{ sufficient: boolean; availableCredit: number }>(
+        const res = await axios.post<{ sufficient: boolean; availableCredit: number | null }>(
           "/v1/api/sales/credit/check",
           { tenantId: getStoredTenantId(), customerId, orderAmount },
           { headers }
         );
         setCreditCheck({
           status: res.data.sufficient ? "ok" : "insufficient",
-          availableCredit: Number(res.data.availableCredit || 0),
+          availableCredit: res.data.availableCredit,
         });
       } catch (error) {
         setCreditCheck({
@@ -1148,7 +1149,7 @@ const SalesOrders: React.FC = () => {
       upsertOrder(res.data);
       if (res.data?.creditHold) {
         ToasterService.success(t(editingId ? "Sales order updated, on credit hold" : "Sales order saved on credit hold"),
-          `${t("It is over the customer's available credit by")} ${money(res.data.creditShortfall)}. ${t("Someone with approval rights, other than you, must release the hold before it can be confirmed.")}`);
+          `${res.data.creditShortfall == null ? t("It is over the customer's available credit") : `${t("It is over the customer's available credit by")} ${money(res.data.creditShortfall)}`}. ${t("Someone with approval rights, other than you, must release the hold before it can be confirmed.")}`);
       } else {
         ToasterService.success(editingId ? "Sales order updated" : "Sales order created");
       }
@@ -1657,8 +1658,8 @@ const SalesOrders: React.FC = () => {
           )}
           {order.creditHold && order.status === "DRAFT" && (
             <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
-              title={`${t("Over the customer's available credit by")} ${money(order.creditShortfall)}`}>
-              {t("Credit hold")} · {money(order.creditShortfall)}
+              title={order.creditShortfall == null ? t("Over the customer's available credit") : `${t("Over the customer's available credit by")} ${money(order.creditShortfall)}`}>
+              {t("Credit hold")}{order.creditShortfall != null && <> · {money(order.creditShortfall)}</>}
             </span>
           )}
           {!order.creditHold && order.creditReleasedBy && order.status === "DRAFT" && (
@@ -1985,17 +1986,17 @@ const SalesOrders: React.FC = () => {
                 )}
                 {creditCheck.status === "ok" && (
                   <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-                    {t("Credit check passed —")} {money(creditCheck.availableCredit)} available against
-                    this order.
+                    {creditCheck.availableCredit == null ? t("Credit check passed.")
+                      : <>{t("Credit check passed —")} {money(creditCheck.availableCredit)} available against this order.</>}
                   </div>
                 )}
                 {creditCheck.status === "insufficient" && (
                   <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
                     <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      {t("Insufficient credit for this customer. Available:")}{" "}
-                      {money(creditCheck.availableCredit)}, {t("this order requires")}{" "}
-                      {money(form.grandTotal)}. {t("It will be saved on credit hold: it can't be confirmed until someone with approval rights, other than you, releases the hold.")}
+                      {creditCheck.availableCredit == null ? t("This order is over the customer's available credit")
+                        : <>{t("Insufficient credit for this customer. Available:")}{" "}
+                          {money(creditCheck.availableCredit)}, {t("this order requires")} {money(form.grandTotal)}</>}. {t("It will be saved on credit hold: it can't be confirmed until someone with approval rights, other than you, releases the hold.")}
                     </span>
                   </div>
                 )}
