@@ -5,6 +5,7 @@ import { CompanyProfile, companyAddressLines, loadCompanyLogo } from "../../comp
 import { fitLogo } from "../../components/common/export";
 import { brandShade } from "../../company/brand";
 import { companyCurrency, formatDate } from "../../company/format";
+import { gstPlaceOfSale, gstRows, placeLabel } from "../../utils/indiaGst";
 
 /** What a proforma needs from a sales order (the Sales Orders page's order). */
 export interface ProformaOrder {
@@ -24,7 +25,9 @@ export interface ProformaOrder {
   termsAndConditions?: string;
   billingAddress?: { customerName?: string; addressLine1?: string; addressLine2?: string; street?: string; city?: string; state?: string; country?: string; postalCode?: string } | null;
   shippingAddress?: ProformaOrder["billingAddress"];
-  items?: { productName?: string; productCode?: string; description?: string; uom?: string; unitCode?: string | null; quantity?: number; unitPrice?: number;
+  // The customer's GSTIN (India)
+  customerTaxNumber?: string | null;
+  items?: { itemType?: string; productName?: string; productCode?: string; description?: string; uom?: string; unitCode?: string | null; quantity?: number; unitPrice?: number;
     discountPercentage?: number; taxRate?: number; taxAmount?: number; lineTotal?: number }[];
 }
 
@@ -39,6 +42,10 @@ const address = (a?: ProformaOrder["billingAddress"]) =>
  * to pay in advance or open a letter of credit. Says plainly that it is not a tax invoice.
  */
 export async function createProformaPdf(order: ProformaOrder, company: CompanyProfile | null, customerName: string): Promise<Blob> {
+  const lines = order.items || [];
+  const gstAt = gstPlaceOfSale(company, { shipping: order.shippingAddress, billing: order.billingAddress, gstin: order.customerTaxNumber,
+    servicesOnly: lines.length > 0 && lines.every((l) => l.itemType && l.itemType !== "PRODUCT") });
+  const taxRows = gstRows(gstAt, Number(order.taxAmount || 0), lines.map((l) => Number(l.taxAmount || 0)));
   const logo = await loadCompanyLogo();
   const doc = await createPdf({ unit: "mm", format: "a4" });
   const width = doc.internal.pageSize.getWidth();
@@ -89,6 +96,7 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
     ["Proforma date", formatDate(order.proformaIssuedAt || undefined) || "-", "Currency", currency],
     ["Sales order", order.orderNumber, "Order date", formatDate(order.orderDate) || "-"],
     ["Payment terms", order.paymentTerms || "-", "Due", formatDate(order.dueDate) || "-"],
+    ...(gstAt && taxRows ? [["Place of supply", { content: placeLabel(gstAt), colSpan: 3 }]] : []),
     ["Ship to", { content: address(order.shippingAddress), colSpan: 3 }],
   ], columnStyles: { 0: { cellWidth: 30, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 61 }, 2: { cellWidth: 30, fontStyle: "bold", textColor: [71, 85, 105] }, 3: { cellWidth: 61 } } });
   y = tableEnd() + 5;
@@ -108,7 +116,7 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   autoTable(doc, { ...table, startY: y, margin: { ...table.margin, left: 118 }, tableWidth: 78, head: [["TOTALS", "AMOUNT"]], body: [
     ["Subtotal", `${currency} ${amount(order.subTotal)}`],
     ["Discount", `- ${currency} ${amount(Number(order.discountAmount || 0) + Number(order.additionalDiscount || 0))}`],
-    ["Tax", `${currency} ${amount(order.taxAmount)}`],
+    ...(taxRows ?? [["Tax", Number(order.taxAmount || 0)] as [string, number]]).map(([label, value]) => [label, `${currency} ${amount(value)}`]),
     ["AMOUNT DUE", `${currency} ${amount(order.grandTotal)}`],
   ], columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 38, halign: "right", fontStyle: "bold" } } });
   y = tableEnd() + 6;

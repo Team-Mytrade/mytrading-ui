@@ -108,6 +108,10 @@ const MODULES = ["SALES"];
 // This page's Arabic (the shared dictionary is edited by other work at the same time)
 const AR: Record<string, string> = {
   "Till Report": "تقرير الصناديق",
+  "What the goods cost could not be read from inventory, so the margin is not shown.": "تعذّرت قراءة تكلفة البضاعة من المخزون، لذا لا يظهر الهامش.",
+  "Some goods left stock with no cost, so the margin leaves out the sales they were in.": "خرجت بعض البضائع من المخزون دون تكلفة، لذا لا يشمل الهامش المبيعات التي كانت فيها.",
+  "Tills selling in another currency than the company's show no margin.": "الصناديق التي تبيع بعملة غير عملة الشركة لا يظهر لها هامش.",
+  "These tills sell in different currencies and their totals are added as they are. Choose one till for exact totals.": "تبيع هذه الصناديق بعملات مختلفة وتُجمع إجمالياتها كما هي. اختر صندوقًا واحدًا لإجماليات دقيقة.",
   "All tills": "كل الصناديق",
   "Tills": "الصناديق",
   "Till": "الصندوق",
@@ -359,7 +363,7 @@ const TillReport: React.FC = () => {
           </select>
         </FilterBar>
 
-        <ReportWarnings warnings={report?.warnings} />
+        <ReportWarnings warnings={report?.warnings?.map((w) => tx(w))} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TotalCard label={tx("Sales")} tone="cyan" value={money(report?.grossSales)} hint={`${num(report?.sales).toLocaleString()} · ${tx("Discounts")} ${money(report?.discounts)}`} />

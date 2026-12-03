@@ -50,6 +50,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         steps: [
           "Click Email quotation to the customer: the PDF goes with the email, and a draft becomes Sent.",
           "Or choose Sent in the status box if you gave it another way. Export quotation as PDF downloads it.",
+          "India: the tax shows as CGST and SGST, or IGST, by the state of the delivery address; without a known state it stays one amount.",
         ],
       },
       { title: "Record the customer's answer", steps: ["A Sales Manager sets the status to Accepted or Rejected."], who: "Sales Manager" },
@@ -136,7 +137,7 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Save the dispatch. A Sales Manager confirms it: the stock leaves the warehouse and the dispatch can be invoiced.",
         ],
       },
-      { title: "Give a proforma invoice", steps: ["Click Proforma invoice to print or email it, for example to ask for an advance."] },
+      { title: "Give a proforma invoice", steps: ["Click Proforma invoice to print or email it, for example to ask for an advance.", "India: its tax shows as CGST and SGST, or IGST, with the place of supply."] },
       {
         title: "Stop an order",
         steps: [

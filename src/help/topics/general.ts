@@ -96,6 +96,7 @@ export const HOME_TOPICS: HelpTopic[] = [
     rules: [
       "AI must be switched on for the company in Company Settings; each question counts against the monthly AI uses.",
       "The figures a question needs are sent with it to Anthropic.",
+      "Ask why the profit went up or down and it explains from the Profit Bridge, with the same causes and figures, and links to it for those dates. Without dates, last month is compared with the month before; costs booked once a month count by day unless whole months are compared. It explains figures, not why people acted.",
       "Answers can be wrong: check the figures in the report.",
       "Name a branch in the question (e.g. \"Dubai sales this month\") to have the finance and sales reports read for that branch; answers never show branches you don't work in.",
     ],
@@ -138,6 +139,23 @@ export const REPORT_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Save a view of a report",
+        steps: [
+          "Set the report's filters, then click Views and name the view under Save these filters.",
+          "When the dates are a known period, choose Always This month (it moves on with the calendar) or Always these dates.",
+          "Tick Share with everyone in the company if others may use it, then Save view. The name of one of your own views updates it.",
+          "Open a view from Views on its report, or from Saved views on the Report Center. The bin removes it.",
+        ],
+      },
+      {
+        title: "Get a view by email",
+        steps: [
+          "Open Views on the report and click the envelope beside a saved view.",
+          "Choose every day, week or month, the day and the hour (company time), then Start emails. Send one now sends it at once.",
+          "To end it, open the envelope again and click Stop emails.",
+        ],
+      },
+      {
         title: "Choose the dates and compare them",
         steps: [
           "Period offers days (today, yesterday, last 7 or 30 days), weeks and fortnights, months and quarters, this and last financial year, or set From and To.",
@@ -149,6 +167,8 @@ export const REPORT_TOPICS: HelpTopic[] = [
     rules: [
       "A module's report needs that module's access; the sales reports open with Sales or Invoice access.",
       "A module shows in the menu only when you can open at least one of its reports.",
+      "A saved view is yours alone until you share it. Others use a shared view only for reports they can open, and see only the figures their rights allow. Only its owner changes it; an administrator can also remove a shared one. A year or month chosen on its own (Leave Balances, TDS Register) stays the one you saved.",
+      "Ten sales, purchase and finance reports can be emailed: Sales Register, Sales Analysis, Open Orders, Dispatched Not Invoiced, Gross Margin, Purchase Register, Purchase Analysis, Open Purchase Orders, Goods Received Not Billed and Expenses by Account. You need the report's export right. The Excel goes only to your own email address with what your rights show on that day; it stops when you lose the right, and compared or split columns stay on the report. A failed email is tried again an hour later, three times in all.",
       "Periods of now end today. Weeks start on the company's first day of the week; quarters and years follow its financial year. Previous period is the same part of the one before (1–12 November with 1–12 October), or as many days just before; last year, weeks keep their weekdays.",
       "With more than one branch, the reports that count finance, sales and purchase documents have a Branch picker: All branches, or one (documents without a branch are then left out). Someone limited to some branches sees only theirs. Stock, purchase order, CRM, HR and delivery reports cover the whole company.",
     ],
@@ -415,6 +435,77 @@ export const REPORT_TOPICS: HelpTopic[] = [
     related: [
       { route: "/sales-pos", label: "Point of Sale" },
       { route: "/reports/returns-refunds", label: "Returns & Refunds" },
+      { route: "/reports/gross-margin", label: "Gross Margin" },
+    ],
+  },
+  {
+    id: "profit-bridge",
+    route: "/reports/profit-bridge",
+    module: "Reports",
+    title: "Profit Bridge",
+    summary: "Why the net profit is not what it was: the change against another period, or the difference from the budget, split into causes that add up to it.",
+    who: [{ role: "Anyone with Invoice access", can: "Read it. Excel, PDF and Print need the Invoice export right." }],
+    tasks: [
+      {
+        title: "Find why the profit fell or rose",
+        steps: [
+          "Choose the Period (last month to start with) and Compare with: the previous period, the same period last year, the Budget or other dates.",
+          "Read the bars from the top: the earlier net profit, then every cause pushing it up (blue) or down (red), to the net profit now. The figure beside each bar is what it did to the profit; the percentage, its share of the change.",
+          "Click a cause: a sales cause shows the products that moved it most, an expense its accounts. Click an account to open its ledger and the documents behind it, or follow the link to the report with the details.",
+        ],
+      },
+      { title: "Have it explained", steps: ["Click Ask MyTrade beside Why the profit changed: the question is filled in with these dates. Click Ask to send it (one AI use); the answer comes in the screen's language."] },
+      { title: "Compare a week or a fortnight fairly", steps: ["Tick Spread monthly costs by day, so rent and salaries booked once a month count by day."] },
+    ],
+    fields: [
+      { name: "Volume, Product mix, Selling price, Discounts, Cost of goods a unit", meaning: "What sales did, as in Price, Volume and Mix." },
+      { name: "Other sales and cost entries", meaning: "Sales and cost of sales in the books that the invoices' own margins don't explain: landed cost added after the goods were sold, goods dispatched in one period and invoiced in another, journals by hand." },
+      { name: "One-off items", meaning: "Income and costs marked as one-off, taken out of their own causes." },
+    ],
+    rules: [
+      "The causes always add up to the change in net profit of Financial Statements.",
+      "If stock costs can't be read, Sales and Cost of sales from the books stand in for the sales causes, with a warning. Against the budget they always do: a budget has no products.",
+      "Budgets are for the whole company, so they can't be compared while one branch is viewed or by someone limited to some branches.",
+      "Overtime is inside Salaries and staff, and lost sales (the pipeline) and holding cost are not in the books: their own reports have them.",
+    ],
+    related: [
+      { route: "/reports/price-volume-mix", label: "Price, Volume and Mix" },
+      { route: "/financialStatements", label: "Financial Statements" },
+    ],
+  },
+  {
+    id: "price-volume-mix",
+    route: "/reports/price-volume-mix",
+    module: "Reports",
+    title: "Price, Volume and Mix",
+    summary: "Why the gross margin of sales changed between two periods, by product, customer, sales person or branch.",
+    who: [{ role: "Anyone with Invoice access", can: "Read it (it shows what goods cost). Excel, PDF and Print need the Invoice export right." }],
+    tasks: [
+      {
+        title: "See what moved the margin",
+        steps: [
+          "Choose the Period and Compare with (the previous period unless you choose another).",
+          "Pick By product, By customer, By sales person or By branch. Each row goes from its earlier margin to its margin now, part by part; those that moved most come first.",
+          "Click a row to see its sales in Gross Margin, with the same dates.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Volume", meaning: "What the earlier margin would have gained or lost had everything sold grown alike." },
+      { name: "Product mix", meaning: "The rest of the change in quantities: more of what earns more, or of what earns less." },
+      { name: "Selling price", meaning: "The change in price before discount, times the quantity sold now." },
+      { name: "Discounts", meaning: "The change in discount a unit, times the quantity sold now." },
+      { name: "Cost of goods a unit", meaning: "The change in what a unit cost when it left stock, times the quantity sold now. Purchase price, exchange rate and landed cost are together in it." },
+      { name: "Newly sold, No longer sold", meaning: "The whole margin of what was sold in only one of the two periods." },
+      { name: "Sales returns, Other credit notes", meaning: "The margin given back with returned goods, and credit notes for price, discount or corrections." },
+    ],
+    rules: [
+      "The parts of a row add up to its change, and the rows to the total.",
+      "By customer, prices are compared customer by customer, so selling to one who pays less is mix; by product it is price.",
+      "Goods without a known cost stand by themselves, at their sales.",
+    ],
+    related: [
+      { route: "/reports/profit-bridge", label: "Profit Bridge" },
       { route: "/reports/gross-margin", label: "Gross Margin" },
     ],
   },
@@ -1422,6 +1513,40 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "gst-summary",
+    route: "/reports/gst-summary",
+    module: "Reports",
+    title: "GST Summary (India)",
+    summary: "India's GST in a period, for your GST returns: sales by kind of supply, state and rate and by HSN / SAC code, purchases, and the tax left to pay.",
+    who: moduleReader("Invoice"),
+    tasks: [
+      {
+        title: "Read the period's GST",
+        steps: [
+          "Choose the period (last month at first). The cards show the taxable value, CGST, SGST / UTGST and IGST after credit notes, and what was credited.",
+          "By supply and state: registered customers (B2B), other customers (B2C), exports, special economic zones, reverse charge, and nil rated and exempt, by place of supply and rate. Credit notes are rows of their own, in red.",
+          "By HSN / SAC: each code by unit and rate, B2B and B2C apart.",
+          "Purchases: bills and debit notes by registered vendors, other vendors, imports and reverse charge. The table above sets the tax on sales and reverse charge against the tax on purchases, for CGST, SGST and IGST each; a minus is credit.",
+          "Open the yellow notice, if there is one: those documents' tax isn't divided because the state wasn't known, and they are not in the figures.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print: you get the view you are on."] },
+    ],
+    rules: [
+      "Issued invoices and credit notes count by their own date, in the company currency at the invoice's rate. Drafts, cancelled and opening invoices don't.",
+      "A customer is registered when the invoice has their GSTIN.",
+      "HSN values are after credit notes; quantities are as invoiced, as a credit note has no quantity.",
+      "A credit note's tax is divided as its invoice's was. Invoices issued before GST was divided are listed in the notice.",
+      "A bill under reverse charge is owed and claimed at once, so it changes nothing to pay. All other tax on bills counts as claimable: leave out what you may not claim (such as on cars or meals) in the return.",
+      "IGST paid to customs on imported goods isn't on the vendor's bill, so it isn't in the figures.",
+    ],
+    related: [
+      { route: "/reports/sales-register", label: "Sales Register" },
+      { route: "/taxTypes", label: "Tax Types" },
+    ],
+    flows: ["month-end"],
+  },
+  {
     id: "vat-return",
     route: "/vatReturn",
     module: "Reports",
@@ -1760,6 +1885,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Monthly statements: on the chosen day (1 to 28) each month, from 9:00 company time, every customer who owes you gets a statement of account by email: their open invoices oldest due first, what is overdue and the total (per currency). Send statements now sends one to everyone who owes today. Customers without an email are skipped and listed under Recent runs.",
       "Late payment fees: once a month on the chosen day, each issued invoice overdue by more than the grace days is charged once: a percent a month of what is still owed, or a fixed amount (fees below the smallest fee are left out). One customer's fees in one currency become one fee invoice, due on receipt, without tax, posted to Other income (4900) and never charged a fee itself. They are drafts to check and issue unless Issue fee invoices automatically is ticked; delete a draft or cancel an issued one to waive it. Preview this month shows what would be charged.",
       "Morning summary: once a day at the chosen hour (5:00 to 11:00, company time), company admins, finance managers and/or sales managers get yesterday's sales invoiced and money received, cash and bank, what customers owe overdue and the bills due within a week, in the company's currency. It is a System alert, so it goes on the alert channels that carry System alerts. Show today's shows it without sending; Send now sends it at once. Profit in it adds the gross profit and margin of yesterday, the last seven days and the month so far against the same days before, and (Gross and net profit) the month's net profit, an estimate with monthly costs spread by day. Until you choose, sales managers are not told the net profit. A text message is cut at 480 letters, so the month's figures come last.",
+      "Profit alerts: once a day, from 6:00 company time, each ticked cause is checked against your limit: gross margin, sales returns, till cash differences, stock written off, failed deliveries and fines of the last 7 days; landed cost of 4 weeks against the 12 before; each expense category over the last month against the three before; and overtime of the last approved payroll month. Company admins and/or finance managers are told once, as a System alert; it closes by itself when it is back within the limit, and can come again later. Rises smaller than the amount you set are ignored. Check now shows what is past its limit without alerting anyone. A cause whose figures can't be read waits for the next day. Seeing and setting them needs the finance approval right.",
       "The bell shows each alert to the people who can act on it, and it clears once that's done. Approvals: purchase requests and orders, vendor payments over the limit, leave and attendance requests, exit requests, payroll runs, and sales orders on credit hold (go to whoever can release them). Stock: low and out of stock, and batches with stock left 30 and 7 days before they expire and once expired. Invoices: overdue invoices, e-invoices rejected by ZATCA or the UAE network, and till sales whose invoice couldn't be made. Reminders: CRM calls, meetings and tasks 30 minutes before they're due and again once overdue (to the person assigned), leads and open deals with no follow-up for the days set in CRM Settings and deals past their expected close date (to the owner), post-dated cheques the day before their date, letters of credit before their expiry and latest shipment dates, employee documents before they expire, and compensatory off a week before it lapses (to the employee). Deliveries: returned or failed, and still not delivered after their delivery day. System: online store orders that need attention, store syncs that fail, and API keys 14 and 3 days before they expire.",
       "WhatsApp: an optional Arabic template goes to people who use MyTrade in Arabic (their own language on My preferences, else the company's). An optional document template (a Document header and two body variables: the customer's name and what is sent) lets invoices, quotations and statements go to customers as PDFs.",
     ],
@@ -1837,6 +1963,29 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: ["Entries are kept for the retention set in Company Settings."],
     related: [{ route: "/company-settings", label: "Company Settings" }],
+  },
+  {
+    id: "adoption",
+    route: "/adoption",
+    module: "Settings",
+    title: "Adoption",
+    summary: "How much your company uses MyTrade: a score from 0 to 100, with each person's and each module's use.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Find who isn't using the system",
+        steps: ["Choose the last 4, 8 or 12 weeks.", "Open People: the least active come first, with their active weeks and the modules they may use but didn't."],
+      },
+      { title: "Find unused modules", steps: ["Open Modules: each one's score, how many of the people who may use it did, and when it was last used."] },
+    ],
+    rules: [
+      "A person is active in a week when they signed in or did something the audit log records. Weeks before their login existed don't count.",
+      "A module counts for each 4 weeks in which somebody worked in it. The company's score is half people, half modules. 70 and more is good, below 40 is low.",
+      "Only staff logins that are active now count: no customer portal accounts, API keys or scheduled jobs. People who left are gone from earlier weeks too.",
+      "Looking at pages isn't recorded, and neither are attendance punches: Attendance has no score.",
+      "The score before is left out when the audit log isn't kept that long.",
+    ],
+    related: [{ route: "/audit-log", label: "Audit Log", why: "What was recorded" }],
   },
   {
     id: "api-keys",
@@ -2014,6 +2163,19 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       { route: "/platform/tenants", label: "Tenants & Modules" },
       { route: "/system-health", label: "System health", why: "What a company's administrator sees" },
     ],
+  },
+  {
+    id: "platform-adoption",
+    route: "/platform/adoption",
+    module: "Settings",
+    title: "Adoption (platform)",
+    summary: "Every active company's adoption score, least used first, with its people, modules not used and last activity.",
+    who: SUPER_ADMIN,
+    tasks: [
+      { title: "Find companies that need help", steps: ["Choose the last 4, 8 or 12 weeks.", "The companies at the top use MyTrade least: see their modules not used and when anyone last worked."] },
+    ],
+    rules: ["The score is worked out as on the company's own Adoption page. Suspended and closed companies are left out."],
+    related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
   },
   {
     id: "system-health",

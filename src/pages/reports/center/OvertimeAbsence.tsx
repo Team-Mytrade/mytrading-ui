@@ -87,6 +87,9 @@ const AR: Record<string, string> = {
   "Budgets saved": "تم حفظ الميزانيات",
   "Add department": "إضافة قسم",
   "Set budgets": "تحديد الميزانيات",
+  "Some payroll runs in this period are waiting for approval, so their salaries are left out.": "بعض مسيرات الرواتب في هذه الفترة بانتظار الموافقة، لذا لم تُحتسب رواتبها.",
+  "Overtime hours could not be read from the Attendance module for some months.": "تعذّرت قراءة ساعات العمل الإضافي من وحدة الحضور لبعض الأشهر.",
+  "Some months are not locked in the Attendance module yet, so their overtime hours are not counted.": "بعض الأشهر لم تُقفل بعد في وحدة الحضور، لذا لا تُحتسب ساعات عملها الإضافي.",
   "Hours need the Attendance module (its locked months).": "تتطلب الساعات وحدة الحضور (أشهرها المقفلة).",
   "No overtime or absence in approved payroll runs of this period": "لا يوجد عمل إضافي أو غياب في رواتب معتمدة لهذه الفترة",
   "Overtime pay is every earning named overtime in the approved payroll runs; hours come from the Attendance module's locked months. Loss of pay is the pay held back for absent days and unpaid leave; sick leave cost is the paid sick days at the month's gross pay per working day. The budget is each department's monthly overtime budget times the months chosen.":
@@ -259,7 +262,7 @@ const OvertimeAbsence: React.FC = () => {
           </select>
         </FilterBar>
 
-        <ReportWarnings warnings={report?.warnings} />
+        <ReportWarnings warnings={report?.warnings?.map((w) => tx(w))} />
 
         {editing && (
           <div className="rounded-xl border border-slate-200 bg-white p-4">

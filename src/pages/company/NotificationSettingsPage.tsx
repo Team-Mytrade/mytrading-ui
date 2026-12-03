@@ -5,6 +5,7 @@ import DunningStages from "./DunningStages";
 import StatementRuns from "./StatementRuns";
 import LateFees from "./LateFees";
 import MorningSummary from "./MorningSummary";
+import ProfitAlerts from "./ProfitAlerts";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
@@ -235,6 +236,7 @@ export default function NotificationSettingsPage() {
           </form>
           {/* FIN-4: overdue reminder stages, saved on their own (Finance owns them) */}
           <MorningSummary editable={editable} />
+          <ProfitAlerts editable={editable} />
           <DunningStages editable={editable} />
           <StatementRuns editable={editable} />
           <LateFees editable={editable} />

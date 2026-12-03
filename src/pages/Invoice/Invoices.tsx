@@ -47,6 +47,7 @@ import WhatsAppDocumentDialog from "../../components/common/WhatsAppDocumentDial
 import PaymentLinkDialog from "./PaymentLinkDialog";
 
 import { t } from "../../i18n/i18n";
+import { GstHsnTable, GstLine, GstNeedsState, GstPlace, GstTotals, PlaceOfSupplyField, type GstSummary } from "./gst";
 import { ProofOfDelivery } from "../Delivery/proofOfDelivery";
 const API_URL = `${INVOICE_API}/invoices`;
 const PAGE_SIZE = 10;
@@ -68,6 +69,7 @@ interface CreditNote {
   reason?: string;
   status: string;
   customerCreditAmount?: number;
+  gst?: GstSummary | null;
 }
 
 interface InvoiceDocument {
@@ -168,7 +170,7 @@ const Invoices: React.FC = () => {
   const [pendingDispatches, setPendingDispatches] = useState<PendingDispatch[] | null>(null);
   const [generateForm, setGenerateForm] = useState({ dispatchId: "", invoiceDate: todayInput(), remarks: "" });
   // Edit draft / cancel / credit note / apply credit
-  const [editForm, setEditForm] = useState({ invoiceDate: "", remarks: "" });
+  const [editForm, setEditForm] = useState({ invoiceDate: "", remarks: "", placeOfSupply: "" });
   const [cancelReason, setCancelReason] = useState("");
   const [creditNoteForm, setCreditNoteForm] = useState({ amount: "", creditNoteType: "DISCOUNT", reason: "" });
   const [credits, setCredits] = useState<CustomerCredit[]>([]);
@@ -383,7 +385,12 @@ const Invoices: React.FC = () => {
     if (!selected) return;
     setBusy(true);
     try {
-      await axios.put(`${API_URL}/${selected.id}`, { invoiceDate: editForm.invoiceDate || null, remarks: editForm.remarks });
+      await axios.put(`${API_URL}/${selected.id}`, {
+        invoiceDate: editForm.invoiceDate || null,
+        remarks: editForm.remarks,
+        // Only when changed: an unchanged place is not worked out again
+        ...(editForm.placeOfSupply !== (selected.gst?.placeOfSupply ?? "") ? { placeOfSupply: editForm.placeOfSupply } : {}),
+      });
       ToasterService.success("Draft updated");
       setDialog(null);
       await refreshSelected(selected.id);
@@ -718,7 +725,9 @@ const Invoices: React.FC = () => {
               )}
             </dd>
           </div>
+          {selected.gst && <GstPlace gst={selected.gst} />}
         </dl>
+        {selected.gstNeedsState && <GstNeedsState />}
 
         {selected.salesDispatchId != null && selected.salesDispatchId > 0 && (
           <ProofOfDelivery query={{ salesDispatchId: selected.salesDispatchId }} />
@@ -742,7 +751,7 @@ const Invoices: React.FC = () => {
                   <td className="px-3 py-2">
                     <div className="font-medium text-slate-800">{line.productName || line.productCode}</div>
                     <div className="text-xs text-slate-500">
-                      {[line.productCode, line.batchNumber && `Batch ${line.batchNumber}`, line.serialNumbers?.length ? `S/N ${line.serialNumbers.join(", ")}` : ""].filter(Boolean).join(" · ")}
+                      {[line.productCode, selected.gst && line.hsCode && `HSN ${line.hsCode}`, line.batchNumber && `Batch ${line.batchNumber}`, line.serialNumbers?.length ? `S/N ${line.serialNumbers.join(", ")}` : ""].filter(Boolean).join(" · ")}
                     </div>
                   </td>
                   <td className="px-3 py-2 text-right">{Number(line.quantity ?? 0)} {line.uom || ""}</td>
@@ -759,6 +768,8 @@ const Invoices: React.FC = () => {
           </table>
         </div>
 
+        {selected.gst && <GstHsnTable gst={selected.gst} currency={selected.currencyCode} />}
+
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-3 text-sm">
             {selected.remarks && (
@@ -773,7 +784,10 @@ const Invoices: React.FC = () => {
                 <ul className="mt-1 space-y-1">
                   {creditNotes.map((note) => (
                     <li key={note.id} className="flex justify-between gap-2 text-slate-700">
-                      <span>{note.creditNoteNumber} · {labelOf(note.creditNoteType)} · {labelOf(note.status)}</span>
+                      <span>
+                        {note.creditNoteNumber} · {labelOf(note.creditNoteType)} · {labelOf(note.status)}
+                        {note.gst && <GstLine gst={note.gst} currency={selected.currencyCode} />}
+                      </span>
                       <span className="flex items-center gap-2">
                         <span className="font-medium">{money(note.amount, selected.currencyCode)}</span>
                         {note.status === "ISSUED" && (
@@ -885,7 +899,9 @@ const Invoices: React.FC = () => {
           <dl className="space-y-1 rounded-xl border border-slate-200 p-3 text-sm">
             <div className="flex justify-between"><dt className="text-slate-500">{t("Subtotal")}</dt><dd>{money(selected.subTotal, selected.currencyCode)}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">{t("Discount")}</dt><dd>− {money(selected.discountAmount, selected.currencyCode)}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">{t("Tax")}</dt><dd>{money(selected.taxAmount, selected.currencyCode)}</dd></div>
+            {selected.gst ? <GstTotals gst={selected.gst} currency={selected.currencyCode} /> : (
+              <div className="flex justify-between"><dt className="text-slate-500">{t("Tax")}</dt><dd>{money(selected.taxAmount, selected.currencyCode)}</dd></div>
+            )}
             <div className="flex justify-between border-t border-slate-200 pt-1 font-semibold text-slate-900"><dt>{t("Total")}</dt><dd>{money(selected.grandTotal, selected.currencyCode)}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">{t("Paid")}</dt><dd>{money(selected.amountPaid, selected.currencyCode)}</dd></div>
             <div className="flex justify-between font-semibold text-cyan-700"><dt>{t("Balance due")}</dt><dd>{money(selected.balanceAmount, selected.currencyCode)}</dd></div>
@@ -915,7 +931,7 @@ const Invoices: React.FC = () => {
         )}
         {selected.status === "DRAFT" && canUpdate && (
           <ActionButton icon={PencilSquareIcon} label={t("Edit")} disabled={busy} onClick={() => {
-            setEditForm({ invoiceDate: selected.invoiceDate || "", remarks: selected.remarks || "" });
+            setEditForm({ invoiceDate: selected.invoiceDate || "", remarks: selected.remarks || "", placeOfSupply: selected.gst?.placeOfSupply ?? "" });
             setDialog("edit");
           }} />
         )}
@@ -1098,6 +1114,9 @@ const Invoices: React.FC = () => {
             <div className="space-y-3 px-4 py-4 sm:px-5">
               <FloatingInput label={t("Invoice date")} name="invoiceDate" type="date" value={editForm.invoiceDate}
                 onChange={(event) => setEditForm((form) => ({ ...form, invoiceDate: event.target.value }))} />
+              {(selected?.gst || selected?.gstNeedsState) && (
+                <PlaceOfSupplyField value={editForm.placeOfSupply} onChange={(code) => setEditForm((form) => ({ ...form, placeOfSupply: code }))} />
+              )}
               <FloatingTextarea label={t("Remarks")} name="remarks" rows={3} value={editForm.remarks}
                 onChange={(event) => setEditForm((form) => ({ ...form, remarks: event.target.value }))} />
             </div>

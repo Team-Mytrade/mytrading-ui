@@ -128,7 +128,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       },
       {
         title: "Print the challan",
-        steps: ["Click Print delivery challan: the driver hands it over and the customer signs it. Vehicle, transporter and address come from the delivery order."],
+        steps: ["Click Print delivery challan: the driver hands it over and the customer signs it. Vehicle, transporter and address come from the delivery order.", "India: it also has the HSN codes, the value at the order's prices, the place of supply and CGST and SGST, or IGST. Without access to the sales order it prints without the values."],
       },
       {
         title: "Record what the customer received",

@@ -74,6 +74,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     rules: [
       "Invoices come only from confirmed sales dispatches; each dispatch is invoiced once.",
       "Only drafts can be edited or deleted (Delete draft: Finance Manager).",
+      "India (GST): goods are supplied where they are delivered, services where the registered customer is. Inside your state the tax is CGST and SGST (UTGST in some union territories), otherwise IGST; exports and special economic zones are always IGST. The invoice and its PDF show the place of supply, HSN / SAC codes and the tax by code. Edit changes a draft's place of supply; it is fixed when issued. The total never changes. Without a known state the tax stays undivided and the draft says so.",
       "An invoice in another currency is booked at the rate of its date; the rate shows under the totals.",
       "Nothing dated in a locked period can be posted, changed or cancelled.",
       "Send by WhatsApp sends the invoice PDF to the customer's WhatsApp (the phone kept on the invoice unless you type another), from your company's WhatsApp number with its document template.",
@@ -301,6 +302,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Correct a bill", steps: ["Click Debit note on the bill for a price difference or short supply: Amount, Date and Reason. It reduces what is owed."] },
+      {
+        title: "Divide the GST (India)",
+        steps: [
+          "The tax is CGST and SGST when the vendor's GSTIN or state is your own, IGST for another state or abroad. Add the GSTIN or state to the vendor first.",
+          "If the list shows Not divided or it is wrong, edit the bill and choose CGST + SGST or IGST under GST on the bill.",
+        ],
+      },
       { title: "Let AI read the bill", steps: ["Use Read a Vendor Bill to fill a bill in from its PDF or photo."] },
       { title: "Mark a bill one-off", steps: ["Tick One-off item on the bill, or click the flag in the list (also for a bill in a closed month): a large repair or a settlement then shows apart on the profit and loss."] },
     ],
@@ -1037,7 +1045,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       {
         title: "Change where postings go",
         who: "Finance Manager",
-        steps: ["Under Automatic postings, choose another account of the same type for any kind of amount.", "Post earlier documents posts invoices, receipts, notes, bills and payments recorded before automatic postings (those already posted are skipped)."],
+        steps: ["Under Automatic postings, choose another account of the same type for any kind of amount. Companies in Indian rupees also have CGST, SGST and IGST accounts; tax that isn't divided stays on the single tax account.", "Post earlier documents posts invoices, receipts, notes, bills and payments recorded before automatic postings (those already posted are skipped)."],
       },
     ],
     rules: [

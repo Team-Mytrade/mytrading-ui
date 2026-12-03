@@ -351,6 +351,10 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/credit-limit", "INVOICE:VIEW|SALES:APPROVE"],
   // Shows what goods cost: finance only
   ["/reports/gross-margin", "INVOICE:VIEW"],
+  // Why the profit changed (9.1.20)
+  ["/reports/profit-bridge", "INVOICE:VIEW"],
+  ["/reports/gst-summary", "INVOICE:VIEW"],
+  ["/reports/price-volume-mix", "INVOICE:VIEW"],
   // Purchase reports (8.2.1.4): purchasing and finance
   ["/reports/purchase-register", "PURCHASE:VIEW|INVOICE:VIEW"],
   ["/reports/purchase-analysis", "PURCHASE:VIEW|INVOICE:VIEW"],
@@ -374,6 +378,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/templates", "CRM:ADMIN|USERS:ADMIN"],
   // Privacy requests (8.5.2): company administrators
   ["/privacy-requests", "USERS:ADMIN"],
+  // Adoption score (9.1.23): company administrators
+  ["/adoption", "USERS:ADMIN"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],
@@ -434,16 +440,16 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/att_leaveType", "ATTENDANCE:ADMIN"],
 ];
 
+/** Who may see what customers owe and their credit limits (the services leave them out for everyone else). */
+export const canSeeCustomerFigures = (access: AccessInfo): boolean =>
+  access.superAdmin || hasPermission(access, "INVOICE:VIEW") || hasPermission(access, "SALES:APPROVE");
+
 const routePermissionOk = (access: AccessInfo, pathname: string): boolean => {
   const rule = ROUTE_PERMISSIONS.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
   return !rule || rule[1].split("|").some((p) => hasPermission(access, p));
 };
 
 export const canAccessPath = (access: AccessInfo, pathname: string): boolean => {
-/** Who may see what customers owe and their credit limits (the services leave them out for everyone else). */
-export const canSeeCustomerFigures = (access: AccessInfo): boolean =>
-  access.superAdmin || hasPermission(access, "INVOICE:VIEW") || hasPermission(access, "SALES:APPROVE");
-
   // A module's report page (Reports → Sales, …): open when the user may open one of its reports
   const reportModule = reportModuleFor(pathname);
   if (reportModule) return reportsOfModule(reportModule.module).some((r) => canAccessPath(access, r.path));

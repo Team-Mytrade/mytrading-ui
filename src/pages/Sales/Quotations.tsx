@@ -35,6 +35,7 @@ import { fitLogo, loadImageAsDataUrl } from "../../components/common/export";
 import { CompanyLogo, CompanyProfile, companyAddressLines, companyTaxLine, loadCompanyLogo, useCompany } from "../../company/companyApi";
 import { ToasterService } from "../../Services/ToasterService";
 import { SellerProfile } from "../../components/quotation/QuotationPreviewTemplate";
+import { GstCompany, gstPlaceOfSale, gstRows, placeLabel } from "../../utils/indiaGst";
 import { toLocalIsoDate, todayIso } from "../../utils/localDate";
 import { publicAsset } from "../../utils/assets";
 import { usePermissions } from "../../access/usePermissions";
@@ -143,6 +144,7 @@ type Customer = {
   salesPersonId: number | null;
   salesPersonName: string | null;
   active: boolean;
+  taxNumber?: string | null;
   addresses: Address[];
   contacts: CustomerContact[];
 };
@@ -158,6 +160,7 @@ type Quotation = PriceApprovalInfo & {
   customerNotes: string;
   subject: string;
   email: string;
+  customerTaxNumber?: string | null;
   billingAddress: Address;
   shippingAddress: Address;
   items: QuotationItem[];
@@ -279,6 +282,7 @@ function sellerFromCompany(company: CompanyProfile | null): SellerProfile {
     contactPhone: company?.phone || "",
     gstin: company?.gstin || "",
     taxLine: companyTaxLine(company),
+    gst: company ? { taxRegime: company.taxRegime, gstin: company.gstin, state: company.state } : undefined,
     addressLines: addressLines.length > 0 ? addressLines : ["Address not set (Company Settings)"],
   };
 }
@@ -425,6 +429,8 @@ const drawQuotationPdf = (
       }
     : { ...reportTotals, additionalDiscount: reportTotals.additionalDiscount + Number(quotation.additionalDiscount || 0), grandTotal: Math.max(0, reportTotals.grandTotal - Number(quotation.additionalDiscount || 0)) };
   const reportAddress = (address?: Address) => [address?.addressLine1, address?.addressLine2, address?.street, address?.city, address?.state, address?.country, address?.postalCode].filter(Boolean).join(", ") || "Not available";
+  const gstAt = quotationGst(sellerProfile.gst, quotation);
+  const taxRows = gstRows(gstAt, resolvedTotals.taxAmount, (quotation.items || []).map(quotationLineTax));
   const reportCustomerName = customer?.customerName || quotation.billingAddress?.customerName || `Customer #${quotation.customerId}`;
   const tableEnd = () => (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 0;
   const drawReportHeader = () => {
@@ -470,6 +476,7 @@ const drawQuotationPdf = (
     ["Status", getQuotationStatus(quotation.status) || "DRAFT", "Credit days", quotation.creditDays ?? "-"],
     ["Sales person", quotation.salesPerson?.name || "-", "Delivery terms", quotation.deliveryTerms || "-"],
     ["Currency", reportCurrency, "Shipping method", quotation.shippingMethod || "-"],
+    ...(gstAt && taxRows ? [["Place of supply", { content: placeLabel(gstAt), colSpan: 3 }]] : []),
     ["Version", quotation.versionNo != null ? `v${quotation.versionNo}` : "-", "Quotation discount", `${Number(quotation.discountPercentage || 0)}%`],
   ], columnStyles: { 0: { cellWidth: 28, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 63 }, 2: { cellWidth: 31, fontStyle: "bold", textColor: [71, 85, 105] }, 3: { cellWidth: 60 } } });
   reportY = tableEnd() + 5;
@@ -478,7 +485,7 @@ const drawQuotationPdf = (
   const subjectStartY = reportY;
   autoTable(doc, { ...reportTableOptions, startY: subjectStartY, tableWidth: 100, head: [["SUBJECT"]], body: [[quotation.subject || "-"]] });
   const subjectTableEnd = tableEnd();
-  autoTable(doc, { ...reportTableOptions, startY: subjectStartY, margin: { ...reportTableOptions.margin, left: 118 }, tableWidth: 78, head: [["TOTALS", "AMOUNT"]], body: [["Subtotal", `${reportCurrency} ${money(resolvedTotals.subTotal)}`], ["Item discount", `- ${reportCurrency} ${money(resolvedTotals.discountAmount)}`], ["Additional discount", `- ${reportCurrency} ${money(resolvedTotals.additionalDiscount)}`], ["Tax", `${reportCurrency} ${money(resolvedTotals.taxAmount)}`], ["GRAND TOTAL", `${reportCurrency} ${money(resolvedTotals.grandTotal)}`]], columnStyles: { 0: { cellWidth: 43 }, 1: { cellWidth: 35, halign: "right", fontStyle: "bold" } } });
+  autoTable(doc, { ...reportTableOptions, startY: subjectStartY, margin: { ...reportTableOptions.margin, left: 118 }, tableWidth: 78, head: [["TOTALS", "AMOUNT"]], body: [["Subtotal", `${reportCurrency} ${money(resolvedTotals.subTotal)}`], ["Item discount", `- ${reportCurrency} ${money(resolvedTotals.discountAmount)}`], ["Additional discount", `- ${reportCurrency} ${money(resolvedTotals.additionalDiscount)}`], ...(taxRows ?? [["Tax", resolvedTotals.taxAmount] as [string, number]]).map(([label, value]) => [label, `${reportCurrency} ${money(value)}`]), ["GRAND TOTAL", `${reportCurrency} ${money(resolvedTotals.grandTotal)}`]], columnStyles: { 0: { cellWidth: 43 }, 1: { cellWidth: 35, halign: "right", fontStyle: "bold" } } });
   reportY = Math.max(subjectTableEnd, tableEnd()) + 6;
   autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["#", "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "ADD. DISC.", "TAX", "AMOUNT"]], body: (quotation.items || []).map((item, index) => [
     String(index + 1),
@@ -571,6 +578,13 @@ function calculateQuotationTotals(items: QuotationItemPayload[]) {
     { subTotal: 0, discountAmount: 0, additionalDiscount: 0, taxAmount: 0, grandTotal: 0 }
   );
 }
+
+/** India: where a quotation's supply takes place, as its invoice will have it. */
+const quotationGst = (company: GstCompany | undefined, quotation: Quotation) => gstPlaceOfSale(company, {
+  shipping: quotation.shippingAddress, billing: quotation.billingAddress, gstin: quotation.customerTaxNumber,
+  servicesOnly: quotationTypeOf(quotation) === "SERVICE",
+});
+const quotationLineTax = (item: QuotationItem) => Number(calculateQuotationTotals([item]).taxAmount);
 
 /** What a quotation sells, from its lines when they are loaded (older quotations were saved before MIXED). */
 const quotationTypeOf = (quotation: { quotationType?: string; items?: { itemType?: string }[] }): "PRODUCT" | "SERVICE" | "MIXED" => {
@@ -1767,6 +1781,11 @@ const Quotations: React.FC = () => {
               showErrors={submitAttempted}
               onCreateProduct={() => navigate("/purchase-products")}
               insightFor={(index) => lineAt(lineCheck, index + 1)}
+              taxRows={(tax) => gstRows(gstPlaceOfSale(company, {
+                shipping: buildAddress(form, "SHIPPING"), billing: buildAddress(form, "BILLING"),
+                gstin: customers.find((c) => String(c.id) === form.customerId)?.taxNumber,
+                servicesOnly: lines.length > 0 && lines.every((l) => l.itemType !== "PRODUCT"),
+              }), tax)}
             />
             {schemePreview.length > 0 && (
               <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" data-scheme-preview>

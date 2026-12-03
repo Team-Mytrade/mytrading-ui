@@ -49,6 +49,7 @@ export interface InvoiceLine {
   productCode?: string;
   productName?: string;
   description?: string;
+  hsCode?: string | null;
   uom?: string;
   quantity?: number;
   unitPrice?: number;
@@ -89,6 +90,9 @@ export interface Invoice {
   subTotal?: number;
   discountAmount?: number;
   taxAmount?: number;
+  // India's GST by kind; gstNeedsState: a draft whose place of supply isn't known
+  gst?: import("./gst").GstSummary | null;
+  gstNeedsState?: boolean;
   grandTotal?: number;
   amountPaid?: number;
   balanceAmount?: number;

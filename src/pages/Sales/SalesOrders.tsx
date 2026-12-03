@@ -37,6 +37,7 @@ import { formatAmount, companyCurrency } from "../../company/format";
 import { useCompany } from "../../company/companyApi";
 import DocumentEmailDialog from "../../components/common/DocumentEmailDialog";
 import { createProformaPdf } from "./proformaPdf";
+import { gstPlaceOfSale, gstRows } from "../../utils/indiaGst";
 import { batchApi, LineBatches, pickLabel, tb } from "../../sales/batchSuggestApi";
 
 import { t } from "../../i18n/i18n";
@@ -1323,7 +1324,13 @@ const SalesOrders: React.FC = () => {
     }
   };
 
-  const proformaPdf = (order: SalesOrder) => createProformaPdf(order, company, proformaCustomer(order));
+  const customerGstin = (id?: number | string) => (customers.find((c) => Number(c.id) === Number(id)) as { taxNumber?: string | null } | undefined)?.taxNumber;
+  // India: the tax of the order being written, by kind
+  const orderGst = showFormModal ? gstRows(gstPlaceOfSale(company, {
+    shipping: buildAddress(form, "SHIPPING"), billing: buildAddress(form, "BILLING"), gstin: customerGstin(form.customerId),
+    servicesOnly: form.items.length > 0 && form.items.every((i) => isServiceLine(i.itemType)),
+  }), toNumber(form.taxAmount), form.items.map((i) => computeItemTotals(i).taxAmount)) : null;
+  const proformaPdf = (order: SalesOrder) => createProformaPdf({ ...order, customerTaxNumber: customerGstin(order.customerId) }, company, proformaCustomer(order));
 
   const downloadProforma = async (order: SalesOrder) => {
     try {
@@ -2323,6 +2330,7 @@ const SalesOrders: React.FC = () => {
                     <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
                       {money(form.taxAmount)}
                     </div>
+                    {orderGst?.map(([label, value]) => <div key={label} className="text-[10px] text-slate-500 dark:text-slate-400">{label} {money(value)}</div>)}
                   </div>
                   <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-2.5 dark:border-cyan-800 dark:bg-cyan-950/40">
                     <div className="text-[10px] uppercase tracking-[0.1em] text-cyan-600 dark:text-cyan-400">
