@@ -21,6 +21,8 @@ interface LockView {
   unlockedBy?: string | null; unlockedAt?: string | null; unlockReason?: string | null;
   // Payroll was run on this month's attendance (both modules): it stays locked until payroll rolls the month back
   payrollReference?: string | null; payrollProcessedAt?: string | null;
+  // A Super Admin closed the month's payroll: only a Super Admin can reopen it (Payroll Engine → Month close)
+  payrollClosedBy?: string | null; payrollClosedAt?: string | null;
 }
 
 // A locked month's figures for a payroll run in another system (GET month-locks/{month}/payroll-export)
@@ -234,6 +236,12 @@ const AttendanceMonthLockPage: React.FC = () => {
                       {t(l.status === "LOCKED" ? "Locked" : "Unlocked")}
                       {l.unlockReason && l.status === "UNLOCKED" && <span className="block text-[10px] text-slate-500">{l.unlockReason}</span>}
                       {l.payrollProcessedAt && <span className="block text-[10px] text-slate-500">{t("Paid in payroll")} ({l.payrollReference})</span>}
+                      {l.payrollClosedAt && (
+                        <span className="mt-0.5 inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                          title={`${l.payrollClosedBy || "—"} · ${when(l.payrollClosedAt)}`}>
+                          {t("Payroll closed (Super Admin)")}
+                        </span>
+                      )}
                     </td>
                     <td>{l.status === "LOCKED" ? `${l.lockedBy || "—"} · ${when(l.lockedAt)}` : `${l.unlockedBy || "—"} · ${when(l.unlockedAt)}`}</td>
                     <td className="text-right">
@@ -244,8 +252,10 @@ const AttendanceMonthLockPage: React.FC = () => {
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
                             <Download className="h-3 w-3" /> {t("Payroll export")}
                           </button>
-                          <button type="button" disabled={busy || !!l.payrollProcessedAt} onClick={() => unlock(l.month)}
-                            title={l.payrollProcessedAt ? t("Roll the month's payroll back first") : undefined}
+                          <button type="button" disabled={busy || !!l.payrollProcessedAt || !!l.payrollClosedAt} onClick={() => unlock(l.month)}
+                            title={l.payrollClosedAt
+                              ? t("Payroll for the month is closed by a Super Admin; only a Super Admin can reopen it (Payroll Engine → Month close)")
+                              : l.payrollProcessedAt ? t("Roll the month's payroll back first") : undefined}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
                             <LockOpen className="h-3 w-3" /> {t("Unlock")}
                           </button>

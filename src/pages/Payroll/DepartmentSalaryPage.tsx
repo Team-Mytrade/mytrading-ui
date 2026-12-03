@@ -12,6 +12,7 @@ import { todayIso } from "../../utils/localDate";
 import { CARD, CARD_TITLE, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
 import { t } from "../../i18n/i18n";
 import { money, monthLabel, shortMoney } from "./taxTracker";
+import { companyFinancialYearStart } from "../../company/companyApi";
 import DepartmentDonut from "./DepartmentDonut";
 
 interface Amounts {
@@ -30,6 +31,12 @@ interface EmployeeRow {
   yearlyCtc?: number | null;
   monthsPaid: number;
   amounts: Amounts;
+  // The department these salaries were paid under (an employee who moved has a row in each)
+  department?: string;
+  // Each month with a salary ("YYYY-MM") and its amounts; they add up to amounts
+  byMonth?: Record<string, Amounts>;
+  // Where these salaries were paid (the employee's location at the time)
+  location?: string;
 }
 interface DepartmentRow {
   department: string;
@@ -37,10 +44,11 @@ interface DepartmentRow {
   averageCtc: number;
   amounts: Amounts;
   people: EmployeeRow[];
+  byMonth?: Record<string, Amounts>;
 }
 interface Report {
   month: string;
-  period: "MONTH" | "YTD";
+  period: "MONTH" | "YTD" | "RANGE";
   from: string;
   to: string;
   department?: string | null;
@@ -48,6 +56,10 @@ interface Report {
   totals: Amounts;
   departments: DepartmentRow[];
   allDepartments: string[];
+  byMonth?: Record<string, Amounts>;
+  location?: string | null;
+  groupBy?: GroupBy;
+  allLocations?: string[];
 }
 
 // Headline figures: ₹16.8 L / ₹1.2 Cr in an Indian company, AED 168K / SAR 1.2M elsewhere
@@ -62,34 +74,138 @@ const Metric: React.FC<{ label: string; value: string; note: string }> = ({ labe
 );
 
 const NUM = "px-3 py-2 text-right tabular-nums";
+
+// Month: the chosen month. Quarter / Year: the company's financial quarter / year holding it, up to that month.
+// Year to date: April up to the month (as before). Custom: any range of whole months (at most 24).
+type Period = "MONTH" | "QUARTER" | "YEAR" | "YTD" | "CUSTOM";
+const PERIODS: { value: Period; label: string }[] = [
+  { value: "MONTH", label: "Month" },
+  { value: "QUARTER", label: "Quarter" },
+  { value: "YEAR", label: "Year" },
+  { value: "YTD", label: "Year to date" },
+  { value: "CUSTOM", label: "Custom" },
+];
+type View = "department" | "employee";
+type AmountKey = keyof Amounts;
+type SortKey = "employeeName" | "department" | "location" | AmountKey;
+// The rows of the department view: by department (as before), by location, or by both ("Engineering · Bengaluru")
+type GroupBy = "DEPARTMENT" | "LOCATION" | "DEPARTMENT_LOCATION";
+const GROUPS: { value: GroupBy; label: string }[] = [
+  { value: "DEPARTMENT", label: "Department" },
+  { value: "LOCATION", label: "Location" },
+  { value: "DEPARTMENT_LOCATION", label: "Department and location" },
+];
+// The figure Show months splits by month (one at a time keeps a long range readable)
+const AMOUNTS: { value: AmountKey; label: string }[] = [
+  { value: "costToCompany", label: "Cost to company" },
+  { value: "gross", label: "Gross" },
+  { value: "netPaid", label: "Net paid" },
+  { value: "incomeTax", label: "Income tax" },
+  { value: "employerContributions", label: "Employer PF/ESI" },
+  { value: "otherDeductions", label: "Other deductions" },
+];
+
+/** Every month from {@code from} to {@code to}, in order. */
+const monthsBetween = (from: string, to: string) => {
+  const list: string[] = [];
+  for (let m = from; m <= to && list.length < 60; m = addMonths(m, 1)) list.push(m);
+  return list;
+};
+
+const addMonths = (ym: string, n: number) => {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
+/** The first month of the company's financial quarter or year that holds {@code ym}. */
+const periodStart = (ym: string, period: "QUARTER" | "YEAR") => {
+  const startMonth = companyFinancialYearStart(); // 1–12
+  const offset = (Number(ym.slice(5, 7)) - startMonth + 12) % 12; // months since the financial year began
+  return addMonths(ym, -(period === "YEAR" ? offset : offset % 3));
+};
 const rowId = (department: string) => `dept-row-${department.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
-/** Salary cost by department for finance: a month or the year to date, all departments or one. */
+/**
+ * Salary cost for finance, by department (with each department's people) or by employee, with totals: a month, the
+ * company's financial quarter or year, the year to date or any range of months; all departments or one.
+ */
 const DepartmentSalaryPage: React.FC = () => {
   const thisMonth = todayIso().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
-  const [period, setPeriod] = useState<"MONTH" | "YTD">("MONTH");
+  const [period, setPeriod] = useState<Period>("MONTH");
+  const [customFrom, setCustomFrom] = useState(() => addMonths(thisMonth, -2));
+  const [customTo, setCustomTo] = useState(thisMonth);
+  const [view, setView] = useState<View>("department");
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "costToCompany", desc: true });
+  const [showMonths, setShowMonths] = useState(false);
+  const [amountKey, setAmountKey] = useState<AmountKey>("costToCompany");
   const [department, setDepartment] = useState("");
+  const [location, setLocation] = useState("");
+  const [groupBy, setGroupBy] = useState<GroupBy>("DEPARTMENT");
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Set<string>>(new Set());
 
+  // Month and year to date go as before; the other periods as a range of months
+  const range: { from: string; to: string } | null =
+    period === "QUARTER" || period === "YEAR" ? { from: periodStart(month, period), to: month }
+      : period === "CUSTOM" ? { from: customFrom, to: customTo } : null;
+  const rangeFrom = range?.from;
+  const rangeTo = range?.to;
+
   useEffect(() => {
+    if (period === "CUSTOM" && (!customFrom || !customTo)) return;
     setLoading(true);
-    axios.get<Report>("/v1/api/payroll/department-salary", { params: { month, period, ...(department ? { department } : {}) } })
+    const params = rangeFrom && rangeTo ? { from: rangeFrom, to: rangeTo } : { month, period };
+    axios.get<Report>("/v1/api/payroll/department-salary", {
+      params: { ...params, ...(department ? { department } : {}), ...(location ? { location } : {}),
+        ...(groupBy !== "DEPARTMENT" ? { groupBy } : {}) },
+    })
       .then((res) => {
         setReport(res.data);
-        // One department chosen: show its people straight away
-        setOpen(new Set(department ? [department] : []));
+        // One group left: show its people straight away
+        const groups = res.data?.departments ?? [];
+        setOpen(new Set(groups.length === 1 && (department || location) ? [groups[0].department] : []));
       })
       .catch((error) => {
         setReport(null);
         ToasterService.error(apiError(error, "Department salaries could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [month, period, department]);
+  }, [month, period, department, location, groupBy, rangeFrom, rangeTo, customFrom, customTo]);
 
-  const periodLabel = report ? (report.period === "YTD" ? `${monthLabel(report.from)} – ${monthLabel(report.to)}` : monthLabel(report.to)) : "";
+  // What the department view's rows are
+  const groupLabel = GROUPS.find((g) => g.value === groupBy)?.label ?? "Department";
+
+  const periodLabel = report ? (report.from !== report.to ? `${monthLabel(report.from)} – ${monthLabel(report.to)}` : monthLabel(report.to)) : "";
+  const manyMonths = !!report && report.from !== report.to;
+  // Show months: one column per month of the range for the chosen amount, then the total
+  const monthsOn = showMonths && manyMonths;
+  const monthList = report && monthsOn ? monthsBetween(report.from, report.to) : [];
+  const amountLabel = AMOUNTS.find((a) => a.value === amountKey)?.label ?? "";
+  const monthValue = (byMonth: Record<string, Amounts> | undefined, m: string) => {
+    const a = byMonth?.[m];
+    return a ? Number(a[amountKey]) || 0 : null;
+  };
+
+  // Employee-wise: every department's people in one list, sorted by the chosen column
+  const people: EmployeeRow[] = (report?.departments ?? []).flatMap((d) => d.people.map((p) => ({ ...p, department: p.department ?? d.department })));
+  const sortedPeople = [...people].sort((a, b) => {
+    const k = sort.key;
+    const diff = k === "employeeName" || k === "department" || k === "location"
+      ? String(a[k] ?? "").localeCompare(String(b[k] ?? ""))
+      : (Number(a.amounts[k]) || 0) - (Number(b.amounts[k]) || 0);
+    return sort.desc ? -diff : diff;
+  });
+  const sortBy = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "employeeName" && key !== "department" && key !== "location" }));
+  const SortHead: React.FC<{ k: SortKey; label: string; left?: boolean }> = ({ k, label, left }) => (
+    <th className={`${left ? "px-3 py-2 text-left" : NUM} font-medium`} aria-sort={sort.key === k ? (sort.desc ? "descending" : "ascending") : "none"}>
+      <button type="button" onClick={() => sortBy(k)} className="hover:text-cyan-700">
+        {label}{sort.key === k ? (sort.desc ? " ↓" : " ↑") : ""}
+      </button>
+    </th>
+  );
 
   // A slice (or legend row) clicked: open that department's people below, bring the row into view and flash it
   const [flash, setFlash] = useState<string | null>(null);
@@ -108,7 +224,44 @@ const DepartmentSalaryPage: React.FC = () => {
 
   const exportExcel = () => {
     if (!report) return;
-    const rows: (string | number)[][] = [["Department", "Employee code", "Employee", "Designation", "Months paid", "Gross", "Income tax",
+    const file = `Department_Salary_${report.from !== report.to ? `${report.from}_to_${report.to}` : report.to}`;
+    if (monthsOn) {
+      const cellsOf = (byMonth: Record<string, Amounts> | undefined, total: Amounts) =>
+        [...monthList.map((m) => monthValue(byMonth, m) ?? ""), Number(total[amountKey]) || 0];
+      const head = [...monthList.map((m) => monthLabel(m)), "Total"];
+      const sheet: (string | number)[][] = [[`${amountLabel} by month`, periodLabel]];
+      if (view === "employee") {
+        sheet.push(["Employee code", "Employee", "Department", "Location", ...head]);
+        for (const p of sortedPeople) sheet.push([p.employeeCode ?? "", p.employeeName, p.department ?? "", p.location ?? "", ...cellsOf(p.byMonth, p.amounts)]);
+        sheet.push(["Total", "", "", "", ...cellsOf(report.byMonth, report.totals)]);
+      } else {
+        sheet.push([groupLabel, "Employee code", "Employee", ...head]);
+        for (const d of report.departments) {
+          for (const p of d.people) sheet.push([d.department, p.employeeCode ?? "", p.employeeName, ...cellsOf(p.byMonth, p.amounts)]);
+          sheet.push([`${d.department} total`, "", "", ...cellsOf(d.byMonth, d.amounts)]);
+        }
+        sheet.push(["Total", "", "", ...cellsOf(report.byMonth, report.totals)]);
+      }
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet), "By month");
+      XLSX.writeFile(book, `${file}_${view === "employee" ? "by_employee_" : ""}by_month.xlsx`);
+      return;
+    }
+    if (view === "employee") {
+      const flat: (string | number)[][] = [["Employee code", "Employee", "Department", "Location", "Designation", "Months paid", "Gross", "Income tax",
+        "Other deductions", "Net paid", "Employer PF/ESI", "Cost to company", "Yearly CTC"]];
+      for (const p of sortedPeople) {
+        flat.push([p.employeeCode ?? "", p.employeeName, p.department ?? "", p.location ?? "", p.designation ?? "", p.monthsPaid, p.amounts.gross, p.amounts.incomeTax,
+          p.amounts.otherDeductions, p.amounts.netPaid, p.amounts.employerContributions, p.amounts.costToCompany, p.yearlyCtc ?? ""]);
+      }
+      flat.push(["Total", "", "", "", "", report.employees, report.totals.gross, report.totals.incomeTax, report.totals.otherDeductions,
+        report.totals.netPaid, report.totals.employerContributions, report.totals.costToCompany, ""]);
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(flat), "Employee salary");
+      XLSX.writeFile(book, `${file}_by_employee.xlsx`);
+      return;
+    }
+    const rows: (string | number)[][] = [[groupLabel, "Employee code", "Employee", "Designation", "Months paid", "Gross", "Income tax",
       "Other deductions", "Net paid", "Employer PF/ESI", "Cost to company", "Yearly CTC"]];
     for (const d of report.departments) {
       for (const p of d.people) {
@@ -122,28 +275,129 @@ const DepartmentSalaryPage: React.FC = () => {
       report.totals.netPaid, report.totals.employerContributions, report.totals.costToCompany, ""]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Department salary");
-    XLSX.writeFile(wb, `Department_Salary_${report.period === "YTD" ? `${report.from}_to_${report.to}` : report.to}.xlsx`);
+    XLSX.writeFile(wb, `${file}.xlsx`);
   };
+
+  // The month-by-month table (both views): the first column stays put while the months scroll sideways. Its cells
+  // take the card's own background (the theme tints cards), passed down through the table, body and rows.
+  const INHERIT = "[background-color:inherit]";
+  const STICKY = `sticky left-0 z-10 ${INHERIT}`;
+  const monthCells = (byMonth: Record<string, Amounts> | undefined, total: Amounts) => (
+    <>
+      {monthList.map((m) => {
+        const v = monthValue(byMonth, m);
+        return <td key={m} className={NUM}>{v === null ? <span className="text-slate-400">–</span> : money(v)}</td>;
+      })}
+      <td className={`${NUM} font-semibold`}>{money(Number(total[amountKey]) || 0)}</td>
+    </>
+  );
+  const monthsTable = report && monthsOn ? (
+    <div className={`${CARD} overflow-x-auto`}>
+      <div className="px-3 pt-3 text-xs text-slate-500 dark:text-gray-400">{t(amountLabel)} {t("by month")} · {periodLabel}</div>
+      <table className={`w-full text-sm ${INHERIT}`}>
+        <thead className={INHERIT}>
+          <tr className={`border-b border-slate-200 text-xs text-slate-500 dark:border-gray-800 dark:text-gray-400 ${INHERIT}`}>
+            {view === "employee" ? (
+              <>
+                <SortHead k="employeeName" label={t("Employee")} left />
+                <SortHead k="department" label={t("Department")} left />
+                <SortHead k="location" label={t("Location")} left />
+              </>
+            ) : (
+              <>
+                <th className={`${STICKY} px-3 py-2 text-left font-medium`}>{t(groupLabel)}</th>
+                <th className={`${NUM} font-medium`}>{t("People")}</th>
+              </>
+            )}
+            {monthList.map((m) => <th key={m} className={`${NUM} font-medium whitespace-nowrap`}>{monthLabel(m)}</th>)}
+            {view === "employee" ? <SortHead k={amountKey} label={t("Total")} /> : <th className={`${NUM} font-medium`}>{t("Total")}</th>}
+          </tr>
+        </thead>
+        <tbody className={`text-slate-800 dark:text-gray-200 ${INHERIT}`}>
+          {view === "employee" ? sortedPeople.map((p) => (
+            <tr key={`${p.employeeId}-${p.department}`} className={`border-b border-slate-100 dark:border-gray-800 ${INHERIT}`}>
+              <td className={`${STICKY} px-3 py-2`}>
+                <div className="whitespace-nowrap text-slate-900 dark:text-white">{p.employeeName}</div>
+                <div className="text-[11px] text-slate-500 dark:text-gray-400">{p.employeeCode}</div>
+              </td>
+              <td className="px-3 py-2 whitespace-nowrap">{p.department}</td>
+              <td className="px-3 py-2 whitespace-nowrap">{p.location ?? "–"}</td>
+              {monthCells(p.byMonth, p.amounts)}
+            </tr>
+          )) : report.departments.map((d) => {
+            const expanded = open.has(d.department);
+            return (
+              <React.Fragment key={d.department}>
+                <tr id={rowId(d.department)} className={`border-b border-slate-100 dark:border-gray-800 ${INHERIT}`}>
+                  <td className={`${STICKY} px-3 py-2`}>
+                    <button type="button" onClick={() => toggle(d.department)} aria-expanded={expanded}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-slate-900 hover:text-cyan-700 dark:text-white">
+                      {expanded ? <ChevronDownIcon className="h-3.5 w-3.5" /> : <ChevronRightIcon className="h-3.5 w-3.5" />}
+                      {d.department}
+                    </button>
+                  </td>
+                  <td className={NUM}>{d.employees}</td>
+                  {monthCells(d.byMonth, d.amounts)}
+                </tr>
+                {expanded && d.people.map((p) => (
+                  <tr key={p.employeeId} className="border-b border-slate-100 bg-slate-50/70 text-[13px] dark:border-gray-800 dark:bg-[#1f1f1f]">
+                    <td className="sticky left-0 z-10 bg-slate-50 py-1.5 pl-9 pr-3 dark:bg-[#1f1f1f]">
+                      <div className="whitespace-nowrap text-slate-800 dark:text-gray-200">{p.employeeName}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-gray-400">{[p.employeeCode, `${p.monthsPaid} ${t("months")}`].filter(Boolean).join(" · ")}</div>
+                    </td>
+                    <td className={NUM}></td>
+                    {monthCells(p.byMonth, p.amounts)}
+                  </tr>
+                ))}
+              </React.Fragment>
+            );
+          })}
+          <tr className={`font-semibold text-slate-900 dark:text-white ${INHERIT}`}>
+            <td className={`${STICKY} px-3 py-2`}>{t("Total")}{view === "employee" ? ` (${report.employees})` : ""}</td>
+            <td className={view === "employee" ? "px-3 py-2" : NUM}>{view === "employee" ? "" : report.employees}</td>
+            {view === "employee" && <td className="px-3 py-2"></td>}
+            {monthCells(report.byMonth, report.totals)}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  ) : null;
 
   return (
     <>
-      <PageMeta title={t("Department Salary")} description="Salary cost by department for a month or the financial year to date" />
+      <PageMeta title={t("Department Salary")} description="Salary cost by department or employee for a month, quarter, year or range of months" />
       <PageBreadcrumb
         pageTitle="Department Salary"
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <MonthSwitcher value={month} onChange={setMonth} max={thisMonth} ariaLabel={t("Month")} />
+            {period === "CUSTOM" ? (
+              <div className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-gray-300">
+                <input type="month" aria-label={t("From month")} value={customFrom} max={customTo || thisMonth}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 dark:border-gray-700 dark:bg-[#191919]" />
+                <span>–</span>
+                <input type="month" aria-label={t("To month")} value={customTo} min={customFrom} max={thisMonth}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 dark:border-gray-700 dark:bg-[#191919]" />
+              </div>
+            ) : (
+              <MonthSwitcher value={month} onChange={setMonth} max={thisMonth} ariaLabel={t("Month")} />
+            )}
             <div role="radiogroup" aria-label={t("Period")} className="inline-flex h-8 items-center rounded-full border border-slate-200 bg-white/80 p-0.5 text-xs font-semibold dark:border-gray-700 dark:bg-[#191919]">
-              {(["MONTH", "YTD"] as const).map((p) => (
-                <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}
-                  className={`h-7 rounded-full px-3 transition ${period === p ? "bg-cyan-600 text-white" : "text-slate-600 hover:text-slate-900 dark:text-gray-300"}`}>
-                  {p === "MONTH" ? t("Month") : t("Year to date")}
+              {PERIODS.map((p) => (
+                <button key={p.value} type="button" role="radio" aria-checked={period === p.value} onClick={() => setPeriod(p.value)}
+                  className={`h-7 rounded-full px-3 transition ${period === p.value ? "bg-cyan-600 text-white" : "text-slate-600 hover:text-slate-900 dark:text-gray-300"}`}>
+                  {t(p.label)}
                 </button>
               ))}
             </div>
             <ToolbarSelect aria-label={t("Department")} value={department} onChange={(e) => setDepartment(e.target.value)}>
               <option value="">{t("All departments")}</option>
               {(report?.allDepartments ?? []).map((d) => <option key={d} value={d}>{d}</option>)}
+            </ToolbarSelect>
+            <ToolbarSelect aria-label={t("Location")} value={location} onChange={(e) => setLocation(e.target.value)}>
+              <option value="">{t("All locations")}</option>
+              {(report?.allLocations ?? []).map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
             </ToolbarSelect>
             <button type="button" className={TOOL_BUTTON} onClick={exportExcel} disabled={!report || report.departments.length === 0}>
               <DocumentArrowDownIcon className="h-3.5 w-3.5" />{t("Export")}
@@ -168,28 +422,105 @@ const DepartmentSalaryPage: React.FC = () => {
 
             {report.departments.length === 0 ? (
               <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>
-                {t("No payroll has been run for")} {periodLabel}{department ? ` (${department})` : ""}.
+                {t("No payroll has been run for")} {periodLabel}{department || location ? ` (${[department, location].filter(Boolean).join(", ")})` : ""}.
               </div>
             ) : (
               <>
                 <div className={`${CARD} mb-4 p-4`}>
                   <div className="mb-3 flex items-baseline justify-between">
-                    <div className={CARD_TITLE}>{t("Cost to company by department")}</div>
+                    <div className={CARD_TITLE}>{t(groupBy === "LOCATION" ? "Cost to company by location"
+                      : groupBy === "DEPARTMENT_LOCATION" ? "Cost to company by department and location" : "Cost to company by department")}</div>
                     <span className="text-xs text-slate-500 dark:text-gray-400">{periodLabel}</span>
                   </div>
                   <DepartmentDonut totalLabel={t("Total")} onSelect={showDepartment}
                     slices={report.departments.map((d) => ({
                       name: d.department,
                       value: Number(d.amounts.costToCompany) || 0,
-                      colorIndex: Math.max(0, report.allDepartments.findIndex((n) => n.toLowerCase() === d.department.toLowerCase())),
+                      colorIndex: Math.max(0, (groupBy === "DEPARTMENT" ? report.allDepartments : [...report.departments.map((x) => x.department)].sort())
+                        .findIndex((n) => n.toLowerCase() === d.department.toLowerCase())),
                     }))} />
                 </div>
 
+                {/* The table's own controls: the view, and the month-by-month breakdown for a range */}
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <div role="radiogroup" aria-label={t("View")} className="inline-flex h-8 items-center rounded-full border border-slate-200 bg-white/80 p-0.5 text-xs font-semibold dark:border-gray-700 dark:bg-[#191919]">
+                    {(["department", "employee"] as const).map((v) => (
+                      <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                        className={`h-7 rounded-full px-3 transition ${view === v ? "bg-cyan-600 text-white" : "text-slate-600 hover:text-slate-900 dark:text-gray-300"}`}>
+                        {v === "department" ? t("By department") : t("By employee")}
+                      </button>
+                    ))}
+                  </div>
+                  {view === "department" && (
+                    <ToolbarSelect aria-label={t("Group by")} value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)}>
+                      {GROUPS.map((g) => <option key={g.value} value={g.value}>{t("Group by")}: {t(g.label)}</option>)}
+                    </ToolbarSelect>
+                  )}
+                  {manyMonths && (
+                    <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-gray-300">
+                      <input type="checkbox" checked={showMonths} onChange={(e) => setShowMonths(e.target.checked)} />
+                      {t("Show months")}
+                    </label>
+                  )}
+                  {monthsOn && (
+                    <ToolbarSelect aria-label={t("Amount")} value={amountKey} onChange={(e) => setAmountKey(e.target.value as AmountKey)}>
+                      {AMOUNTS.map((a) => <option key={a.value} value={a.value}>{t(a.label)}</option>)}
+                    </ToolbarSelect>
+                  )}
+                </div>
+                {monthsTable ?? (view === "employee" ? (
+                <div className={`${CARD} overflow-x-auto`}>
+                  <table className="w-full min-w-[860px] text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-gray-800 dark:text-gray-400">
+                        <SortHead k="employeeName" label={t("Employee")} left />
+                        <SortHead k="department" label={t("Department")} left />
+                        <SortHead k="location" label={t("Location")} left />
+                        {manyMonths && <th className={`${NUM} font-medium`}>{t("Months")}</th>}
+                        <SortHead k="gross" label={t("Gross")} />
+                        <SortHead k="incomeTax" label={t("Income tax")} />
+                        <SortHead k="netPaid" label={t("Net paid")} />
+                        <SortHead k="costToCompany" label={t("Cost to company")} />
+                        <th className={`${NUM} font-medium`}>{t("Yearly CTC")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-slate-800 dark:text-gray-200">
+                      {sortedPeople.map((p) => (
+                        <tr key={`${p.employeeId}-${p.department}`} className="border-b border-slate-100 dark:border-gray-800">
+                          <td className="px-3 py-2">
+                            <div className="text-slate-900 dark:text-white">{p.employeeName}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-gray-400">{[p.employeeCode, p.designation].filter(Boolean).join(" · ")}</div>
+                          </td>
+                          <td className="px-3 py-2">{p.department}</td>
+                          <td className="px-3 py-2">{p.location ?? "–"}</td>
+                          {manyMonths && <td className={NUM}>{p.monthsPaid}</td>}
+                          <td className={NUM}>{money(p.amounts.gross)}</td>
+                          <td className={NUM}>{money(p.amounts.incomeTax)}</td>
+                          <td className={NUM}>{money(p.amounts.netPaid)}</td>
+                          <td className={NUM}>{money(p.amounts.costToCompany)}</td>
+                          <td className={NUM}>{p.yearlyCtc ? lakhs(p.yearlyCtc) : "–"}</td>
+                        </tr>
+                      ))}
+                      <tr className="font-semibold text-slate-900 dark:text-white">
+                        <td className="px-3 py-2">{t("Total")} ({report.employees})</td>
+                        <td className="px-3 py-2"></td>
+                        <td className="px-3 py-2"></td>
+                        {manyMonths && <td className={NUM}></td>}
+                        <td className={NUM}>{money(report.totals.gross)}</td>
+                        <td className={NUM}>{money(report.totals.incomeTax)}</td>
+                        <td className={NUM}>{money(report.totals.netPaid)}</td>
+                        <td className={NUM}>{money(report.totals.costToCompany)}</td>
+                        <td className={NUM}></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                ) : (
                 <div className={`${CARD} overflow-x-auto`}>
                   <table className="w-full min-w-[760px] text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-gray-800 dark:text-gray-400">
-                        <th className="px-3 py-2 text-left font-medium">{t("Department")}</th>
+                        <th className="px-3 py-2 text-left font-medium">{t(groupLabel)}</th>
                         <th className={`${NUM} font-medium`}>{t("People")}</th>
                         <th className={`${NUM} font-medium`}>{t("Gross")}</th>
                         <th className={`${NUM} font-medium`}>{t("Income tax")}</th>
@@ -224,7 +555,7 @@ const DepartmentSalaryPage: React.FC = () => {
                                 <td className="py-1.5 pl-9 pr-3">
                                   <div className="text-slate-800 dark:text-gray-200">{p.employeeName}</div>
                                   <div className="text-[11px] text-slate-500 dark:text-gray-400">
-                                    {[p.employeeCode, p.designation, report.period === "YTD" ? `${p.monthsPaid} ${t("months")}` : ""].filter(Boolean).join(" · ")}
+                                    {[p.employeeCode, p.designation, groupBy !== "LOCATION" && groupBy !== "DEPARTMENT_LOCATION" ? p.location : "", manyMonths ? `${p.monthsPaid} ${t("months")}` : ""].filter(Boolean).join(" · ")}
                                   </div>
                                 </td>
                                 <td className={NUM}></td>
@@ -250,6 +581,7 @@ const DepartmentSalaryPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                ))}
                 <p className="mt-2 text-xs text-slate-500 dark:text-gray-400">
                   {t("Each salary counts in the department it was paid under. Cost to company is gross pay plus the employer's PF and ESI.")}
                 </p>

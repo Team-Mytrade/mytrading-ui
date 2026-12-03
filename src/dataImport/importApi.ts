@@ -39,6 +39,8 @@ export interface ImportResult {
   problemCount: number;
   problems: ImportProblem[];
   preview: Record<string, string | null>[];
+  /** What a successful import did ("10 employees added: …"); empty otherwise. */
+  done?: string[];
 }
 
 export interface ImportRun {
@@ -51,10 +53,11 @@ export interface ImportRun {
   importedAt: string;
 }
 
-const upload = (base: string, type: string, action: "check" | "run", file: File) => {
+// quiet: the page says itself what happened (no generic "Saved successfully" toast, e.g. after a check that saves nothing)
+const upload = (base: string, type: string, action: "check" | "run", file: File, quiet = false) => {
   const form = new FormData();
   form.append("file", file);
-  return axios.post<ImportResult>(`${base}/${type}/${action}`, form).then((r) => r.data);
+  return axios.post<ImportResult>(`${base}/${type}/${action}`, form, (quiet ? { quiet: true } : {}) as object).then((r) => r.data);
 };
 
 export const importApi = {
@@ -68,8 +71,8 @@ export const importApi = {
   },
   template: (t: ImportType) =>
     axios.get<Blob>(`${t.base}/${t.type}/template`, { responseType: "blob" }).then((r) => r.data),
-  check: (t: ImportType, file: File) => upload(t.base, t.type, "check", file),
-  run: (t: ImportType, file: File) => upload(t.base, t.type, "run", file),
+  check: (t: ImportType, file: File, quiet = false) => upload(t.base, t.type, "check", file, quiet),
+  run: (t: ImportType, file: File, quiet = false) => upload(t.base, t.type, "run", file, quiet),
   history: async (): Promise<ImportRun[]> => {
     const lists = await Promise.all(SOURCES.map((base) =>
       axios.get<ImportRun[]>(`${base}/history`).then((r) => r.data).catch(() => [] as ImportRun[])));

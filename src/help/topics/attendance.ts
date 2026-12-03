@@ -218,7 +218,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     summary: "The company's holidays per year. Holidays on an active calendar don't count as leave days or absences.",
     who: [
       { role: "Every employee", can: "See the holidays." },
-      { role: "Attendance Manager / Executive", can: "Create calendars and manage their holidays (deleting needs the delete right)." },
+      { role: "Attendance Manager", can: "Create calendars and manage their holidays (needs the Attendance admin right)." },
     ],
     tasks: [
       { title: "See the holidays", steps: ["Choose the Year and the calendar; click a date to inspect it."] },
@@ -572,7 +572,10 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
       },
       { title: "Open it again", steps: ["Under Closed months, click Unlock and say why."] },
     ],
-    rules: ["While a month is locked, punches, regularizations, on-duty and leave for its days are refused."],
+    rules: [
+      "While a month is locked, punches, regularizations, on-duty and leave for its days are refused.",
+      "A month paid in payroll can't be unlocked until payroll rolls it back; once a Super Admin has closed its payroll it shows Payroll closed (Super Admin), and only a Super Admin can reopen it, under Payroll Engine → Month close.",
+    ],
     related: [
       { route: "/att_reports", label: "Attendance Reports" },
       { route: "/payrollEngine", label: "Payroll Engine" },

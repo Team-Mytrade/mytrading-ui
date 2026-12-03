@@ -45,6 +45,8 @@ import { PAGE_BODY, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, STATS_ROW, TOOL_BUT
 import ToolbarSelect from "../../components/common/ToolbarSelect";
 import { InlineSelect, InlineText, OverlaySelect } from "./InlineEdit";
 import { formatDate, formatMoney } from "../../company/format";
+import { cleanLocation, distinctLocations, inLocation } from "../../utils/locations";
+import BulkEmployeeUploadDialog from "./BulkEmployeeUploadDialog";
 
 import { t } from "../../i18n/i18n";
 import { stampCompany } from "../../company/pdfStamp";
@@ -91,7 +93,9 @@ const StatusMenu: React.FC<{
 };
 
 const EmployeeRecordsPage: React.FC = () => {
-  const { canDelete, canExport, canUpdate, canApprove } = usePermissions();
+  const { canDelete, canExport, canUpdate, canApprove, canCreate } = usePermissions();
+    // Bulk add: many new employees from the Excel template, all or none
+    const [bulkOpen, setBulkOpen] = useState(false);
     const navigate = useNavigate();
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [departments, setDepartments] = useState<Department[]>([]);
@@ -99,6 +103,8 @@ const EmployeeRecordsPage: React.FC = () => {
     const [ctcByEmployee, setCtcByEmployee] = useState<Record<number, { ctc: number; currency?: string }>>({});
     const [search, setSearch] = useState("");
     const [selectedDept, setSelectedDept] = useState<string>("");
+    // Department and location filters work alone or together ("" = all)
+    const [selectedLocation, setSelectedLocation] = useState<string>("");
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [loading, setLoading] = useState(false);
     const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmDialog();
@@ -303,13 +309,14 @@ const EmployeeRecordsPage: React.FC = () => {
         doc.setFontSize(10);
         doc.text(`Generated: ${formatDate(new Date())}`, 14, 22);
         autoTable(doc, {
-            head: [["Code", "Name", "Email", "Phone", "Department", "Designation", "Status"]],
+            head: [["Code", "Name", "Email", "Phone", "Department", "Location", "Designation", "Status"]],
             body: filtered.map(e => [
                 e.employeeCode,
                 `${e.firstName} ${e.lastName}`,
                 e.officialEmail,
                 e.phone,
                 e.department?.name || "-",
+                cleanLocation(e.location) || "-",
                 e.designation || "-",
                 e.draft ? "Draft" : e.active ? "Active" : "Inactive"
             ]),
@@ -329,6 +336,7 @@ const EmployeeRecordsPage: React.FC = () => {
             Email: e.officialEmail,
             Phone: e.phone,
             Department: e.department?.name || "-",
+            Location: cleanLocation(e.location) || "-",
             Designation: e.designation || "-",
             Status: e.draft ? "Draft" : e.active ? "Active" : "Inactive",
         })));
@@ -349,11 +357,12 @@ const EmployeeRecordsPage: React.FC = () => {
             employeeCode.includes(searchTerm) ||
             officialEmail.includes(searchTerm);
         const matchDept = selectedDept ? e.department?.name === selectedDept : true;
-        return matchSearch && matchDept;
+        return matchSearch && matchDept && inLocation(e.location, selectedLocation);
     });
 
-    // The cards follow the department chosen ("" = all)
-    const inDepartment = selectedDept ? safeEmployees.filter(e => e.department?.name === selectedDept) : safeEmployees;
+    // The cards follow the department and location chosen ("" = all)
+    const inDepartment = safeEmployees.filter(e => (selectedDept ? e.department?.name === selectedDept : true) && inLocation(e.location, selectedLocation));
+    const locationNames = distinctLocations(safeEmployees.map(e => e.location));
     const activeEmployees = inDepartment.filter(e => e.active).length;
     // The company's departments, plus any an employee is in but the list doesn't have
     const departmentNames = Array.from(new Set([
@@ -451,6 +460,13 @@ const EmployeeRecordsPage: React.FC = () => {
                 </InlineSelect>
             )
         },
+        {
+            key: "location",
+            label: "Location",
+            sortable: true,
+            sortValueGetter: (row) => cleanLocation(row.location),
+            render: (row) => <span className="text-xs text-gray-700 dark:text-gray-300">{cleanLocation(row.location) || "—"}</span>
+        },
         // Salary is confidential: the column is there only for finance / HR
         ...(canApprove ? [{
             key: "ctc",
@@ -535,6 +551,10 @@ const EmployeeRecordsPage: React.FC = () => {
                             <option value="">{t("All departments")}</option>
                             {departmentNames.map(name => <option key={name} value={name}>{name}</option>)}
                         </ToolbarSelect>
+                        <ToolbarSelect aria-label={t("Location")} value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)}>
+                            <option value="">{t("All locations")}</option>
+                            {locationNames.map(name => <option key={name} value={name}>{name}</option>)}
+                        </ToolbarSelect>
                         {/* Export Menu */}
                         <div ref={exportMenuRef} className="relative inline-flex items-center">
                             {canExport && (<button
@@ -579,6 +599,11 @@ const EmployeeRecordsPage: React.FC = () => {
                                 </div>
                             )}
                         </div>
+                        {canCreate && (
+                            <button type="button" onClick={() => setBulkOpen(true)} className={TOOL_BUTTON} title={t("Add many employees at once from an Excel file")}>
+                                <TableCellsIcon className="h-4 w-4" />{t("Bulk add")}
+                            </button>
+                        )}
                         <AddButton label={t("Add Employee")} onClick={() => navigate("/addEmployee")} />
                     </div>
                 }
@@ -632,6 +657,7 @@ const EmployeeRecordsPage: React.FC = () => {
                     onCancel={handleCancel}
                 />
             </div>
+            <BulkEmployeeUploadDialog open={bulkOpen} onClose={() => setBulkOpen(false)} onAdded={fetchEmployees} />
         </>
     );
 };

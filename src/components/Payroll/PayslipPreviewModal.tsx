@@ -134,6 +134,19 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                                 <span className="text-gray-500 dark:text-gray-400">Base Location:</span>
                                                 <span className="font-medium text-gray-900 dark:text-white">{payslipData.baseLocation || 'N/A'}</span>
                                             </div>
+                                            {/* India: UAN and PF number, masked like the account number */}
+                                            {payslipData.uan && (
+                                                <div className="flex justify-between">
+                                                    <span className="text-gray-500 dark:text-gray-400">UAN:</span>
+                                                    <span className="font-medium text-gray-900 dark:text-white">{payslipData.uan}</span>
+                                                </div>
+                                            )}
+                                            {payslipData.pfNumber && (
+                                                <div className="flex justify-between">
+                                                    <span className="text-gray-500 dark:text-gray-400">PF Number:</span>
+                                                    <span className="font-medium text-gray-900 dark:text-white">{payslipData.pfNumber}</span>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
 

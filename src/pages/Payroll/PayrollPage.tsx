@@ -44,6 +44,7 @@ import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import PayslipPreviewModal from "../../components/Payroll/PayslipPreviewModal";
 import { todayIso } from "../../utils/localDate";
 import { usePermissions } from "../../access/usePermissions";
+import { closedMonthNote, usePayrollMonths } from "./PayrollMonthCloseCard";
 import { apiError } from "../../utils/apiError";
 import { PAGE_BODY, STATS_ROW, TOOL_BUTTON, TOOL_INPUT } from "./hrmsUi";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
@@ -116,6 +117,8 @@ const PayrollPage: React.FC = () => {
   // Generate and Rollback change everyone's payroll: HR and managers (HRM:APPROVE) only. Others see their own slip.
   const { canApprove, canExport } = usePermissions();
   const me = useCurrentEmployee();
+  // Months a Super Admin closed can't be rolled back (the server refuses it too)
+  const payrollMonths = usePayrollMonths(canApprove);
     const [searchParams] = useSearchParams();
     const [salaries, setSalaries] = useState<EmployeeSalary[]>([]);
     const [search, setSearch] = useState(() => {
@@ -522,8 +525,9 @@ const PayrollPage: React.FC = () => {
                     {row.isProcessed && (
                         canApprove && <button
                             onClick={() => rollback(row.id, `${row.employee?.firstName} ${row.employee?.lastName}`)}
-                            className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 dark:bg-transparent dark:hover:bg-[#222222] dark:text-gray-400 dark:hover:text-rose-400 p-1.5 rounded-md transition-colors cursor-pointer"
-                            title={t("Rollback")}
+                            disabled={payrollMonths.isClosed(row.month)}
+                            className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 dark:bg-transparent dark:hover:bg-[#222222] dark:text-gray-400 dark:hover:text-rose-400 p-1.5 rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={payrollMonths.isClosed(row.month) ? closedMonthNote(String(row.month).slice(0, 7)) : t("Rollback")}
                         >
                             <ArrowPathIcon className="h-3.5 w-3.5" />
                         </button>

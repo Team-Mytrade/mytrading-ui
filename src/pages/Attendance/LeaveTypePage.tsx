@@ -8,7 +8,7 @@ import StatsCard from "../../components/common/Statscard";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import { AddButton } from "../../components/common/AddButton";
 import { ToasterService } from "../../Services/ToasterService";
-import { usePermissions } from "../../access/usePermissions";
+import { useAttendanceSetupRights } from "../../access/useAttendanceSetupRights";
 import { apiError, ATTENDANCE_API } from "./attendanceApi";
 import { t } from "../../i18n/i18n";
 
@@ -40,7 +40,8 @@ const input = "h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-
 
 /** Attendance → Leave Types: the leave types policies, balances and requests use. */
 const LeaveTypePage: React.FC = () => {
-  const { canCreate, canUpdate, canDelete } = usePermissions("ATTENDANCE");
+  // Changing the attendance set-up is for Attendance administrators; everyone else reads it
+  const { canCreate, canUpdate, canDelete } = useAttendanceSetupRights();
   const [types, setTypes] = useState<LeaveTypeModel[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);

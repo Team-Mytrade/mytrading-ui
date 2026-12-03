@@ -245,6 +245,14 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "Save. The login is created; when e-mail is set up the employee gets an invitation to set a password.",
         ],
       },
+      {
+        title: "Add many employees at once",
+        steps: [
+          "Click Bulk add, then Download template: one row per new employee (required columns are marked *; the Help sheet explains each).",
+          "Fill it in and choose the file, then click Check file: every row is checked and nothing is saved. Problems are listed by row; Download the file with its problems, fix the rows and check again.",
+          "When it says the employees are ready, click Add: all are added with a login and their salary, or none is. Each gets an email to set their password once everything is saved.",
+        ],
+      },
       { title: "Find an employee", steps: ["Use the search and filters above the list.", "Click View Details for the full record."] },
       {
         title: "When someone leaves",
@@ -260,6 +268,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       { name: "Role", meaning: "The access role of the employee's login (Settings → Roles & Permissions)." },
     ],
     rules: [
+      "Filter by Department, Location or both. Location is matched ignoring capitals and extra spaces, so “bengaluru ” and “Bengaluru” are one location; different spellings stay apart.",
       "Self-service pages (My Attendance, leave, payslips) work only for a login linked to an employee.",
       "The cards show the total, active employees, departments and people who joined in the last 30 days.",
     ],

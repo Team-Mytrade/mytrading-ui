@@ -25,6 +25,7 @@ import { apiError } from "../../utils/apiError";
 import { todayIso } from "../../utils/localDate";
 import { formatDate } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import { distinctLocations, inLocation } from "../../utils/locations";
 import { PAGE_BODY, ROW_ICON_BUTTON, STATS_ROW, TOOL_BUTTON, TOOL_INPUT } from "./hrmsUi";
 import { expiryBadge, expiryText } from "./DocumentManagementPage";
 import { EMPLOYEE_DOCUMENT_TYPES, documentTypeLabel } from "./documentTypes";
@@ -47,6 +48,8 @@ interface ExpiringRow {
         hasFile?: boolean;
     };
     department?: string | null;
+    // The employee's location
+    location?: string | null;
     managerName?: string | null;
     taskId?: number | null;
     taskStatus?: "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED" | null;
@@ -88,6 +91,8 @@ const ExpiringDocumentsPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [type, setType] = useState("");
     const [department, setDepartment] = useState("");
+    // "" = all locations; works with the department filter
+    const [location, setLocation] = useState("");
     const [windowFilter, setWindowFilter] = useState("");
     const [settings, setSettings] = useState<AlertSettings | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -122,15 +127,17 @@ const ExpiringDocumentsPage: React.FC = () => {
         () => [...new Set(rows.map((r) => r.department).filter((d): d is string => Boolean(d)))].sort(),
         [rows],
     );
+    const locations = useMemo(() => distinctLocations(rows.map((r) => r.location)), [rows]);
 
     const filtered = useMemo(() => rows.filter((r) => {
         const days = r.document.daysToExpiry;
         if (type && r.document.documentType !== type) return false;
         if (department && r.department !== department) return false;
+        if (!inLocation(r.location, location)) return false;
         if (windowFilter === "expired") return days < 0;
         if (windowFilter) return days <= Number(windowFilter);
         return true;
-    }), [rows, type, department, windowFilter]);
+    }), [rows, type, department, location, windowFilter]);
 
     const expired = rows.filter((r) => r.document.daysToExpiry < 0).length;
     const within7 = rows.filter((r) => r.document.daysToExpiry >= 0 && r.document.daysToExpiry <= 7).length;
@@ -193,6 +200,7 @@ const ExpiringDocumentsPage: React.FC = () => {
             [t("Employee")]: r.document.employeeName ?? "",
             [t("Employee Code")]: r.document.employeeCode ?? "",
             [t("Department")]: r.department ?? "",
+            [t("Location")]: r.location ?? "",
             [t("Manager")]: r.managerName ?? "",
             [t("Document Type")]: documentTypeLabel(r.document.documentType),
             [t("Document number")]: r.document.documentNumber ?? "",
@@ -217,7 +225,7 @@ const ExpiringDocumentsPage: React.FC = () => {
             render: (r) => (
                 <div className="flex flex-col">
                     <span className="text-xs font-semibold text-gray-900 dark:text-white">{r.document.employeeName || `${t("Employee")} ${r.document.employeeId}`}</span>
-                    <span className="text-[10px] text-gray-500 dark:text-gray-400">{[r.document.employeeCode, r.department].filter(Boolean).join(" · ")}</span>
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400">{[r.document.employeeCode, r.department, r.location].filter(Boolean).join(" · ")}</span>
                 </div>
             ),
         },
@@ -309,6 +317,10 @@ const ExpiringDocumentsPage: React.FC = () => {
                         <select aria-label={t("Department")} className={TOOL_INPUT} value={department} onChange={(e) => setDepartment(e.target.value)}>
                             <option value="">{t("All departments")}</option>
                             {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                        </select>
+                        <select aria-label={t("Location")} className={TOOL_INPUT} value={location} onChange={(e) => setLocation(e.target.value)}>
+                            <option value="">{t("All locations")}</option>
+                            {locations.map((l) => <option key={l} value={l}>{l}</option>)}
                         </select>
                         <select aria-label={t("Days left")} className={TOOL_INPUT} value={windowFilter} onChange={(e) => setWindowFilter(e.target.value)}>
                             {WINDOWS.map((w) => <option key={w.value} value={w.value}>{t(w.label)}</option>)}

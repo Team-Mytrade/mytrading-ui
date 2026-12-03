@@ -8,7 +8,7 @@ import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import TableToolbar from '../../components/common/TableToolbar';
 import { ToasterService } from '../../Services/ToasterService';
 import { todayIso } from "../../utils/localDate";
-import { usePermissions } from "../../access/usePermissions";
+import { useAttendanceSetupRights } from "../../access/useAttendanceSetupRights";
 import { apiError } from "./attendanceApi";
 
 import { t } from "../../i18n/i18n";
@@ -48,7 +48,8 @@ export interface EmployeePolicyAssignment {
 }
 
 const AttendancePolicyPage: React.FC = () => {
-  const { canCreate, canDelete, canUpdate } = usePermissions();
+  // Changing the attendance set-up is for Attendance administrators; everyone else reads it
+  const { canCreate, canDelete, canUpdate } = useAttendanceSetupRights();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'assignments' | 'policies'>('assignments');
   const [loading, setLoading] = useState(false);

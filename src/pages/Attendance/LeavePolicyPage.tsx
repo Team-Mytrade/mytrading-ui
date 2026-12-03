@@ -10,7 +10,7 @@ import PageMeta from '../../components/common/PageMeta';
 import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import TableToolbar from '../../components/common/TableToolbar';
 import { ToasterService } from '../../Services/ToasterService';
-import { usePermissions } from "../../access/usePermissions";
+import { useAttendanceSetupRights } from "../../access/useAttendanceSetupRights";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { apiError, LEAVE_TYPE_LABELS, leaveTypeLabel } from "./attendanceApi";
@@ -96,7 +96,8 @@ export interface EmployeeOption {
 }
 
 const LeavePolicyPage: React.FC = () => {
-  const { canCreate, canDelete, canUpdate } = usePermissions();
+  // Changing the attendance set-up is for Attendance administrators; everyone else reads it
+  const { canCreate, canDelete, canUpdate } = useAttendanceSetupRights();
   const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmDialog();
   const [policies, setPolicies] = useState<LeavePolicyModel[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);

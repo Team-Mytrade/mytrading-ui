@@ -32,6 +32,7 @@ import { PAGE_BODY, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, STATS_ROW, TOOL_BUT
 import ToolbarSelect from "../../components/common/ToolbarSelect";
 import { formatMoney, formatNumber, formatDate } from "../../company/format";
 
+import { cleanLocation, distinctLocations, inLocation } from "../../utils/locations";
 import { t } from "../../i18n/i18n";
 import { stampCompany } from "../../company/pdfStamp";
 import { brandShade } from "../../company/brand";
@@ -49,6 +50,8 @@ type SalaryStructure = {
     effectiveFrom: string;
     employeeCode?: string;
     department?: string | null;
+    // The employee's location
+    location?: string | null;
     // Yearly variable pay target (not in the monthly gross); inside the CTC or on top of it
     variablePay?: number;
     variablePayInCtc?: boolean;
@@ -67,7 +70,11 @@ const rupees = (value: number) => formatMoney(Math.round(value || 0));
 const lakhs = (value: number) => formatMoney(value || 0, { compact: true });
 
 const SalaryStructurePage: React.FC = () => {
-  const { canDelete, canExport, canUpdate } = usePermissions();
+  // Pay set-up (components, pay splits, salary structures, statutory components) is for HR approvers (HRM:APPROVE), as
+  // the payroll service requires: everyone else reads it
+  const { canExport, canApprove } = usePermissions();
+  const canUpdate = canApprove;
+  const canDelete = canApprove;
     const [data, setData] = useState<SalaryStructure[]>([]);
     const [employees, setEmployees] = useState<EmployeeOption[]>([]);
     const [loading, setLoading] = useState(false);
@@ -79,6 +86,8 @@ const SalaryStructurePage: React.FC = () => {
     const [form, setForm] = useState(emptyForm);
     // "" = all departments
     const [department, setDepartment] = useState("");
+    // "" = all locations; works with the department filter
+    const [location, setLocation] = useState("");
 
     useEffect(() => {
         fetchAll();
@@ -235,13 +244,14 @@ const SalaryStructurePage: React.FC = () => {
         doc.text("Salary Structures Report (yearly amounts)", 14, 20);
         doc.setFontSize(10);
         doc.text(`Generated: ${formatDate(new Date())}`, 14, 28);
-        doc.text(`Total Records: ${rows.length}${department ? ` (${department})` : ""}`, 14, 34);
+        doc.text(`Total Records: ${rows.length}${department || location ? ` (${[department, location].filter(Boolean).join(", ")})` : ""}`, 14, 34);
 
         autoTable(doc, {
-            head: [['Employee', 'Department', 'Basic', 'HRA', 'Allowances', 'Gross', 'Variable', 'CTC', 'Effective From']],
+            head: [['Employee', 'Department', 'Location', 'Basic', 'HRA', 'Allowances', 'Gross', 'Variable', 'CTC', 'Effective From']],
             body: rows.map(s => [
                 label(s),
                 s.department || "-",
+                cleanLocation(s.location) || "-",
                 formatNumber(s.basic),
                 formatNumber(s.hra),
                 formatNumber(s.allowances),
@@ -265,6 +275,7 @@ const SalaryStructurePage: React.FC = () => {
             'Employee ID': s.employeeId,
             'Employee Code': s.employeeCode || "",
             'Department': s.department || "",
+            'Location': cleanLocation(s.location),
             'Basic (yearly)': s.basic,
             'HRA (yearly)': s.hra,
             'Other Allowances (yearly)': s.allowances,
@@ -291,7 +302,9 @@ const SalaryStructurePage: React.FC = () => {
 
     const departments = useMemo(() => Array.from(new Set(data.map(s => s.department || t("No department"))))
         .sort((a, b) => a.localeCompare(b)), [data]);
-    const rows = useMemo(() => (department ? data.filter(s => (s.department || t("No department")) === department) : data), [data, department]);
+    const locations = useMemo(() => distinctLocations(data.map(s => s.location)), [data]);
+    const rows = useMemo(() => data.filter(s => (!department || (s.department || t("No department")) === department) && inLocation(s.location, location)),
+        [data, department, location]);
 
     const columns: ColumnDef<SalaryStructure>[] = [
         {
@@ -319,6 +332,13 @@ const SalaryStructurePage: React.FC = () => {
             render: (row) => row.department
                 ? <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-[#222222] dark:text-gray-300">{row.department}</span>
                 : <span className="text-xs text-slate-400">–</span>
+        },
+        {
+            key: "location",
+            label: "Location",
+            sortable: true,
+            sortValueGetter: (row) => cleanLocation(row.location),
+            render: (row) => <span className="text-xs text-slate-700 dark:text-gray-300">{cleanLocation(row.location) || "–"}</span>
         },
         {
             key: "basic",
@@ -422,6 +442,10 @@ const SalaryStructurePage: React.FC = () => {
                             <option value="">{t("All departments")}</option>
                             {departments.map(d => <option key={d} value={d}>{d}</option>)}
                         </ToolbarSelect>
+                        <ToolbarSelect aria-label={t("Location")} value={location} onChange={(e) => setLocation(e.target.value)}>
+                            <option value="">{t("All locations")}</option>
+                            {locations.map(l => <option key={l} value={l}>{l}</option>)}
+                        </ToolbarSelect>
                         {canExport && (
                             <div className="relative">
                                 <button
@@ -455,7 +479,7 @@ const SalaryStructurePage: React.FC = () => {
                                 )}
                             </div>
                         )}
-                        <AddButton label={t("Add Structure")} onClick={openCreate} />
+                        {canApprove && <AddButton label={t("Add Structure")} onClick={openCreate} />}
                     </div>
                 }
             />

@@ -38,6 +38,9 @@ interface CompanyStatement {
   financialYears: string[];
   department?: string | null;
   departments: string[];
+  // The location filter, and every location paid in the year (for it)
+  location?: string | null;
+  locations?: string[];
   months: CompanyMonth[];
   groups: Group[];
   netPay: Line;
@@ -87,6 +90,8 @@ const PayrollStatementsPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const fy = params.get("fy") ?? "";
   const department = params.get("department") ?? "";
+  // The YTD statement can be narrowed to one location too (the PF and tax tabs are by department only)
+  const location = params.get("location") ?? "";
   const viewParam = params.get("view");
   const view = viewParam === "pf" || viewParam === "tax" ? viewParam : "ytd";
   const [data, setData] = useState<CompanyStatement | null>(null);
@@ -106,14 +111,14 @@ const PayrollStatementsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     setCell(null);
-    axios.get<CompanyStatement>(API, { params: { fy: fy || undefined, department: department || undefined } })
+    axios.get<CompanyStatement>(API, { params: { fy: fy || undefined, department: department || undefined, location: location || undefined } })
       .then((res) => setData(res.data && Array.isArray(res.data.months) ? res.data : null))
       .catch((err) => {
         setData(null);
         setError(apiError(err, "The company's YTD statement could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [fy, department]);
+  }, [fy, department, location]);
 
   // Everyone paid this year, for the employee picker (the Tax Tracker's list)
   useEffect(() => {
@@ -126,7 +131,7 @@ const PayrollStatementsPage: React.FC = () => {
     setCell({ title, data: null });
     try {
       const res = await axios.get<Cell>(`${API}/cell`, {
-        params: { fy: data?.financialYear, department: department || undefined, group, line: line || undefined, month: month || undefined },
+        params: { fy: data?.financialYear, department: department || undefined, location: location || undefined, group, line: line || undefined, month: month || undefined },
       });
       setCell({ title, data: res.data });
     } catch (err) {
@@ -138,12 +143,12 @@ const PayrollStatementsPage: React.FC = () => {
   const download = async () => {
     try {
       const res = await axios.get<Blob>(`${API}/export`, {
-        params: { fy: data?.financialYear, department: department || undefined }, responseType: "blob",
+        params: { fy: data?.financialYear, department: department || undefined, location: location || undefined }, responseType: "blob",
       });
       const url = URL.createObjectURL(res.data);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `company-ytd-${data?.financialYear ?? "year"}${department ? `-${department}` : ""}.xlsx`;
+      a.download = `company-ytd-${data?.financialYear ?? "year"}${department ? `-${department}` : ""}${location ? `-${location}` : ""}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -210,6 +215,12 @@ const PayrollStatementsPage: React.FC = () => {
               <option value="">{t("All departments")}</option>
               {(data?.departments ?? []).map((d) => <option key={d} value={d}>{d === "No department" ? t(d) : d}</option>)}
             </ToolbarSelect>
+            {view === "ytd" && (
+              <ToolbarSelect aria-label={t("Location")} value={location} onChange={(e) => setParam("location", e.target.value)}>
+                <option value="">{t("All locations")}</option>
+                {(data?.locations ?? []).map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
+              </ToolbarSelect>
+            )}
             {data && (
               <ToolbarSelect aria-label={t("Financial year")} value={data.financialYear} onChange={(e) => setParam("fy", e.target.value)}>
                 {Array.from(new Set([data.financialYear, ...data.financialYears])).map((y) => <option key={y} value={y}>FY {y}</option>)}
@@ -261,7 +272,7 @@ const PayrollStatementsPage: React.FC = () => {
               <div className={`${CARD} min-w-0 overflow-hidden`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-gray-800">
                   <div className={CARD_TITLE}>
-                    {t("Company YTD statement")} · FY {data.financialYear}{data.department ? ` · ${data.department}` : ""}
+                    {t("Company YTD statement")} · FY {data.financialYear}{data.department ? ` · ${data.department}` : ""}{data.location ? ` · ${data.location}` : ""}
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-gray-400">{t("Click a figure to see the employees behind it")}</span>
                 </div>
