@@ -986,6 +986,17 @@ export const CRM_TOPICS: HelpTopic[] = [
         who: "CRM admin",
       },
       {
+        title: "Follow up quotations without an answer",
+        steps: [
+          "Under Quotation follow-up, enter the days after a quotation is sent (0, the start, is off).",
+          "To write to the customer too, choose a template under Also send the customer: an email or an approved WhatsApp template that is for customers.",
+          "Click Save. From 8 in the morning, hourly, each quotation marked sent that many days ago and not accepted, rejected or converted gets a call task on its customer.",
+          "The task is for the quotation's sales person (when linked to a login that may use the CRM), else the deal's owner, else whoever made the quotation. It says whether the message went out.",
+          "When the quotation is answered first, the open task is cancelled within the hour.",
+        ],
+        who: "CRM admin",
+      },
+      {
         title: "Decide what happens to deals for customers who owe too much",
         steps: [
           "Under Credit check on deals, choose Warn (the default), Block until finance releases the deal, or Nothing.",
@@ -1040,6 +1051,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Emails go only to the addresses on the record, and never to someone who asked for no messages. Mail your people send from Outlook or a phone isn't shown here, and a mail sent from here may not be in the mailbox's own Sent folder.",
       "Microsoft 365 work mailboxes can't be read with a password yet: forward their mail to a mailbox that can.",
       "A lead from Meta or IndiaMART gets the source Meta ads (else Social media) or IndiaMART (else Marketplace) when your list of lead sources has it; add them to the list to report on them by name. The campaign is kept on the lead either way.",
+      "A quotation is followed up once. Those already due when the follow-up is switched on, and those past their validity date, are left alone. For quotations sent before this was added, the quotation's date counts.",
       "CRM admins and Tenant Admins always see everything.",
       "Unassigned leads and deals stay visible to everyone, so anyone can take one by making themselves its owner.",
       "Tasks and interactions about a customer only stay visible to everyone: customers are shared by the whole company.",

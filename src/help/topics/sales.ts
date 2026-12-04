@@ -211,6 +211,29 @@ export const SALES_TOPICS: HelpTopic[] = [
       { title: "Approve a return", steps: ["Open the till's shift: returns over the limit show Awaiting a supervisor.", "Click Approve to pay it back and put the goods into stock, or Reject with a reason."], who: "Sales Manager" },
       { title: "Approve at the cashier's till", steps: ["Once, the supervisor clicks My till PIN and sets 6 to 8 digits.", "At the till, the cashier clicks Approve with PIN on the waiting return.", "Choose the supervisor; they type their PIN. Five wrong tries lock it for 15 minutes."], who: "Sales Manager" },
       { title: "Exchange an item", steps: ["Make the return with Refund by Exchange: the credit appears on the sale panel.", "Scan the new items (worth at least the credit) and take any difference in cash or card.", "Complete the sale. An unused credit can be paid out in cash or to the card; credits from other tills and shifts are under Unused exchange credits from other shifts."] },
+      {
+        title: "Sell without a connection",
+        steps: [
+          "Once, in Till settings, tick Sales may be made without a connection and sent later. The page then says the till can sell without one.",
+          "When the connection is lost, go on selling to walk-in customers at the till price; print the receipt with its offline number.",
+          "When it is back, the sales are sent by themselves and get their tax invoices. Sales not sent yet lists what still waits, or was refused.",
+          "Under Offline sales to check, put the stock right and click Take the stock and invoice it; a supervisor clicks Checked on sales below the price.",
+        ],
+      },
+      {
+        title: "Set up a card terminal",
+        steps: ["Click Card terminals, then Add a terminal.", "Enter its name, till, provider and terminal number.", "For Pine Labs, tick Connected and enter the IDs and token from Pine Labs. Other machines are typed by the cashier.", "Save."],
+        who: "Sales administrator (SALES:ADMIN)",
+      },
+      {
+        title: "Take a card on a terminal",
+        steps: [
+          "Enter the Card amount (or All on card) and choose the terminal when the till has more than one.",
+          "Connected: click Send to the terminal and wait for the approval. Otherwise key the amount on the machine and enter its Approval code.",
+          "With no answer, read the machine: The terminal says approved (with its code), or It wasn't taken.",
+          "Complete the sale. A payment left without one shows under Card payments without a sale: use it for the sale, or a supervisor marks it as given back.",
+        ],
+      },
       { title: "Close the shift", steps: ["Click Close shift: it shows the cash expected (float + cash sales − cash refunds).", "Count the cash and enter it under Cash counted, with notes if needed.", "Close it: any difference is posted to the ledger. Returns awaiting a supervisor or unfinished stop the close."] },
     ],
     fields: [
@@ -222,6 +245,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     ],
     statuses: [
       { name: "Invoice pending", meaning: "The goods are sold but the invoice couldn't be made yet: click Retry the invoice." },
+      { name: "Stock pending", meaning: "Sold without a connection, but the stock isn't there: its money counts in the shift; put the stock right, then take it." },
       { name: "Awaiting a supervisor", meaning: "The return is over the till's limit; nothing has been paid or put back yet." },
       { name: "Not finished", meaning: "Finance or stock couldn't be reached: click Retry the return; nothing is done twice." },
     ],
@@ -230,6 +254,8 @@ export const SALES_TOPICS: HelpTopic[] = [
       "Money goes back the way it came: no more in cash than the sale took in cash, no more to a card than by card.",
       "Returned goods go back into the till's warehouse, into the same batch and serial numbers.",
       "If the cash difference couldn't be posted, the page shows it with Post it now.",
+      "Without a connection: no returns, exchanges, other customers or trade schemes, and only a supervisor changes a price. The sale keeps its own date. Sales wait on the device they were made on, for the person who made them.",
+      "The shift can't close while its sales are kept on this device, or while a card payment has no sale.",
     ],
     related: [{ route: "/sales-orders", label: "Sales Orders" }],
     flows: ["pos-day"],

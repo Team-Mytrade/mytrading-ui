@@ -7,7 +7,7 @@ import svgr from "vite-plugin-svgr";
 const basePath = "/myTrading/";
 
 // Pages that work without a connection
-const OFFLINE_PAGES = ["src/pages/Inventory/StockCount.tsx", "src/pages/purchase-service/receive/ReceiveGoods.tsx"];
+const OFFLINE_PAGES = ["src/pages/Inventory/StockCount.tsx", "src/pages/purchase-service/receive/ReceiveGoods.tsx", "src/pages/Sales/PointOfSale.tsx"];
 
 /**
  * Writes the service worker (pwa/sw.js) into the build with the files of this build: CORE, what the start page and the

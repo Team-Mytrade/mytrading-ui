@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { Minus, Plus, Printer, RotateCw, Settings, Trash2, Undo2 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -7,6 +7,16 @@ import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { usePermissions } from "../../access/usePermissions";
 import { companyAddressLines, loadCompany } from "../../company/companyApi";
+import { getSelectedTenant, hasPermission } from "../../access/access";
+import { AuthContext } from "../../context/AuthContext";
+import { noAnswer, offlineOwner } from "../../offline/store";
+import { queueSale, readPosPack, savePosPack, sendQueuedSales, useQueuedSales } from "../../offline/posQueue";
+import { usePwa } from "../../pwa/pwa";
+import { ConnectedPayment } from "./pos/CardTerminalPay";
+import CardTerminalSetup from "./pos/CardTerminalSetup";
+import { QueuedSales, SalesToCheck } from "./pos/OfflineSales";
+import { tp } from "./pos/posText";
+import { CardPayment, Terminal, terminalsApi } from "./pos/terminalsApi";
 import { companyCurrency, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { currencies } from "../../company/regional";
 import { pricingApi } from "../../sales/pricingApi";
@@ -25,9 +35,11 @@ const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-30
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
 const TILL_KEY = "pos.till";
+const PACK_MINUTES = 30;
+const TRY_AGAIN_MS = 30 * 1000;
 
 // returnApprovalLimit: returns a cashier makes alone up to this amount; above it (or always, when empty) a supervisor approves
-interface Till { id: number; code: string; name: string; warehouseId: number; walkInCustomerId: number; currencyCode: string; cashAccountId: number | null; cardAccountId: number | null; active: boolean; pricesIncludeTax?: boolean | null; returnApprovalLimit?: number | null }
+interface Till { id: number; code: string; name: string; warehouseId: number; walkInCustomerId: number; currencyCode: string; cashAccountId: number | null; cardAccountId: number | null; active: boolean; pricesIncludeTax?: boolean | null; returnApprovalLimit?: number | null; offlineSales?: boolean | null }
 interface Shift {
   id: number; tillId: number; status: string; openedAt: string; openedBy: string | null; openingCash: number; closedAt: string | null; expectedCash: number;
   countedCash: number | null; cashDifference: number | null; saleCount: number; invoicesPending: number; cashSales: number; cardSales: number; taxTotal: number; salesTotal: number;
@@ -70,6 +82,8 @@ interface Sale {
   subTotal: number; taxAmount: number; grandTotal: number; cashAmount: number; cardAmount: number; cashTendered: number; changeGiven: number; cardReference: string | null; lines: SaleLine[];
   // An exchange: what the returned goods' credit paid, and that return
   creditAmount?: number | null; exchangeReturnNumber?: string | null;
+  // Sold without a connection: the number on the receipt (9.3.8); the card machine it was paid on
+  offlineNumber?: string | null; cardTerminalName?: string | null;
   // The tax invoice QR (PNG data URI) for the receipt; none outside VAT
   receiptQr?: string | null;
   gst?: SlipGst | null;
@@ -81,7 +95,7 @@ interface Named { id: number; name?: string; accountName?: string; customerName?
 // listPrice: the price the till filled in (the customer's, price list's or catalogue's); below it, or a discount, needs a supervisor
 // unitCode: the unit sold (null = the base unit); quantity and price are per it
 type CartLine = { key: string; product: Product; unitCode: string | null; quantity: string; unitPrice: string; listPrice: string; discount: string; batchNumber: string; serials: string };
-type TillForm = { id: number | null; code: string; name: string; warehouseId: string; walkInCustomerId: string; currencyCode: string; cashAccountId: string; cardAccountId: string; active: boolean; pricesIncludeTax: boolean; returnApprovalLimit: string };
+type TillForm = { id: number | null; code: string; name: string; warehouseId: string; walkInCustomerId: string; currencyCode: string; cashAccountId: string; cardAccountId: string; active: boolean; pricesIncludeTax: boolean; returnApprovalLimit: string; offlineSales: boolean };
 
 let seq = 0;
 const asArray = <T,>(data: unknown): T[] =>
@@ -146,28 +160,59 @@ export default function PointOfSale() {
   const [myPin, setMyPin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Without a connection (9.3.8): selling from what this till kept then; null = connected
+  const { access, user } = useContext(AuthContext);
+  const tenant = (access.superAdmin ? getSelectedTenant() : access.tenantId) ?? "";
+  const owner = offlineOwner(tenant, String(user?.userId || user?.id || ""));
+  const { offline } = usePwa();
+  const queued = useQueuedSales(tenant ? owner : null);
+  const [offlineFrom, setOfflineFrom] = useState<number | null>(null);
+  const [packAt, setPackAt] = useState<number | null>(null);
+  const packCompany = useRef<unknown>(null);
+  // Card terminals: those of every till, the one in use, the payment on it, and payments that have no sale
+  const [terminals, setTerminals] = useState<Terminal[]>([]);
+  const [terminalId, setTerminalId] = useState<number | null>(null);
+  const [cardPayment, setCardPayment] = useState<CardPayment | null>(null);
+  const [openPayments, setOpenPayments] = useState<CardPayment[]>([]);
+  const [settingUp, setSettingUp] = useState(false);
 
-  const till = tills?.find((x) => x.id === tillId) ?? null;
-  const currency = till?.currencyCode ?? companyCurrency();
-  const decimals = decimalsOf(currency);
-  const round = useCallback((value: number) => Math.round(value * 10 ** decimals) / 10 ** decimals, [decimals]);
-  const money = useCallback((value: number | null | undefined) => (value == null ? "—" : formatMoney(value, { currency })), [currency]);
+  // No answer from the server: on with what this till kept, when it may sell without a connection
+  const goOffline = useCallback(async (): Promise<boolean> => {
+    const pack = tenant && tillId ? await readPosPack<Till, Shift, Product, Terminal>(owner, tillId) : null;
+    if (!pack?.data.till.offlineSales) return false;
+    setTills([pack.data.till]);
+    setShift(pack.data.shift);
+    setShiftLoaded(true);
+    setProducts(pack.data.products);
+    setTerminals(pack.data.terminals);
+    packCompany.current = pack.data.company;
+    setReturning(null);
+    setClosing(null);
+    setOfflineFrom(pack.at);
+    return true;
+  }, [owner, tenant, tillId]);
 
   const loadTills = useCallback(() => {
-    axios.get<Till[]>(`${POS}/tills`).then((r) => setTills(asArray<Till>(r.data))).catch((err) => {
-      setTills([]);
+    axios.get<Till[]>(`${POS}/tills`).then((r) => { setTills(asArray<Till>(r.data)); setOfflineFrom(null); }).catch(async (err) => {
+      if (noAnswer(err) && (await goOffline())) return;
+      setTills((known) => known ?? []);
       ToasterService.error("The tills could not be loaded", errorText(err, "Is the sales service running?"));
     });
-  }, []);
+  }, [goOffline]);
+  // Once: the till chosen later has its own loading
+  const loadTillsNow = useRef(loadTills);
+  loadTillsNow.current = loadTills;
 
   useEffect(() => {
-    loadTills();
-    axios.get("/v1/api/common/products").then((r) => setProducts(asArray<Product>(r.data).filter((p) => p.active !== false))).catch(() => setProducts([]));
+    if (offlineFrom != null) return;
+    loadTillsNow.current();
+    terminalsApi.list().then(setTerminals).catch(() => undefined);
+    axios.get("/v1/api/common/products").then((r) => setProducts(asArray<Product>(r.data).filter((p) => p.active !== false))).catch(() => undefined);
     axios.get("/v1/api/common/customers").then((r) => setCustomers(asArray<Named>(r.data))).catch(() => setCustomers([]));
     axios.get("/v1/api/inventory/warehouses").then((r) => setWarehouses(asArray<Named>(r.data))).catch(() => setWarehouses([]));
     // Finance's accounts are optional here: a cashier without finance access just uses the company's defaults
     axios.get("/v1/api/invoice/bank-accounts").then((r) => setBanks(asArray<Named>(r.data))).catch(() => setBanks([]));
-  }, [loadTills]);
+  }, [offlineFrom]);
 
   const loadShift = useCallback(async () => {
     if (!tillId) return;
@@ -178,20 +223,117 @@ export default function PointOfSale() {
       setSales(current ? asArray<Sale>((await axios.get(`${POS}/sales`, { params: { shiftId: current.id } })).data) : []);
       setReturns(current ? asArray<PosReturn>((await axios.get(`${POS}/returns`, { params: { shiftId: current.id } })).data) : []);
     } catch (err) {
+      if (noAnswer(err) && (await goOffline())) return;
       ToasterService.error("The shift could not be loaded", errorText(err, "Please try again."));
     } finally {
       setShiftLoaded(true);
     }
-  }, [tillId]);
+  }, [tillId, goOffline]);
+
+  const till = tills?.find((x) => x.id === tillId) ?? null;
+  const currency = till?.currencyCode ?? companyCurrency();
+
+  // What the till needs without a connection, kept while it has one; again every half hour
+  useEffect(() => {
+    if (!tenant || !till?.offlineSales || !shift || products.length === 0 || offlineFrom != null) {
+      setPackAt(null);
+      return;
+    }
+    let live = true;
+    const keep = async () => {
+      const had = await readPosPack<Till, Shift, Product, Terminal>(owner, till.id);
+      if (had && had.data.shift.id === shift.id && JSON.stringify(had.data.till) === JSON.stringify(till) && had.data.products.length === products.length
+        && Date.now() - had.at < PACK_MINUTES * 60 * 1000) {
+        if (live) setPackAt(had.at);
+        return;
+      }
+      // Each product and each of its units at the walk-in customer's price
+      const wanted = products.flatMap((p) => [{ productId: p.id, quantity: 1, unitCode: null as string | null }, ...(p.units ?? []).map((x) => ({ productId: p.id, quantity: 1, unitCode: x.unitCode as string | null }))]);
+      const prices: (number | null)[] = [];
+      for (let i = 0; i < wanted.length; i += 300) {
+        const answer = await pricingApi.prices(till.walkInCustomerId, till.currencyCode, todayIso(), wanted.slice(i, i + 300));
+        prices.push(...answer.map((a) => a.unitPrice));
+      }
+      if (!live) return;
+      let next = 0;
+      const priced = products.map((p): Product => {
+        const own = prices[next++];
+        return {
+          id: p.id, productCode: p.productCode, productName: p.productName, barcode: p.barcode, uom: p.uom, taxCode: p.taxCode, stockItem: p.stockItem,
+          batchTracking: p.batchTracking, serialTracking: p.serialTracking, expiryTracking: p.expiryTracking, sellingPrice: own ?? p.sellingPrice ?? null,
+          units: (p.units ?? []).map((x) => ({ unitCode: x.unitCode, factor: x.factor, barcode: x.barcode, sellingPrice: prices[next++] ?? x.sellingPrice ?? null })),
+        };
+      });
+      const company = await loadCompany().catch(() => null);
+      const pack = await savePosPack(owner, till.id, { till, shift, products: priced, terminals, company });
+      if (live) setPackAt(pack.at);
+    };
+    const now = () => void keep().catch((err) => {
+      if (live && !noAnswer(err) && !axios.isAxiosError(err)) ToasterService.error(tp("This device couldn't keep what's needed to sell without a connection (a private window, or no space left)."));
+    });
+    now();
+    const timer = window.setInterval(now, PACK_MINUTES * 60 * 1000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+    // The shift's totals change with every sale; only another shift needs keeping
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenant, owner, till, shift?.id, products, terminals, offlineFrom]);
+
+  // Back in reach? Asked quietly; the till then loads as usual
+  useEffect(() => {
+    if (offlineFrom == null) return;
+    const ask = () => void axios.get(`${POS}/tills`, { quiet: true } as object).then(() => setOfflineFrom(null)).catch(() => undefined);
+    if (!offline) ask();
+    const timer = window.setInterval(ask, TRY_AGAIN_MS);
+    return () => window.clearInterval(timer);
+  }, [offlineFrom, offline]);
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (wasOffline.current && offlineFrom == null) void loadShift();
+    wasOffline.current = offlineFrom != null;
+  }, [offlineFrom, loadShift]);
+
+  // What waits is sent as soon as there is a connection
+  const waiting = queued.some((x) => !x.refused);
+  const sendSales = useCallback(async () => {
+    const count = await sendQueuedSales(owner);
+    if (count > 0) {
+      ToasterService.success(tp("{count} sale(s) sent.", { count }));
+      void loadShift();
+    }
+  }, [owner, loadShift]);
+  useEffect(() => {
+    if (!tenant || !waiting || offline || offlineFrom != null) return;
+    void sendSales();
+    const timer = window.setInterval(() => void sendSales(), TRY_AGAIN_MS);
+    return () => window.clearInterval(timer);
+  }, [tenant, waiting, offline, offlineFrom, sendSales]);
+
+  // Payments on this shift's terminals that have no sale
+  useEffect(() => {
+    if (!shift || offlineFrom != null || !terminals.some((x) => x.connected)) {
+      setOpenPayments([]);
+      return;
+    }
+    let live = true;
+    terminalsApi.open(shift.id).then((list) => live && setOpenPayments(list)).catch(() => undefined);
+    return () => { live = false; };
+  }, [shift, terminals, offlineFrom, cardPayment?.id, cardPayment?.status]);
+
+  const decimals = decimalsOf(currency);
+  const round = useCallback((value: number) => Math.round(value * 10 ** decimals) / 10 ** decimals, [decimals]);
+  const money = useCallback((value: number | null | undefined) => (value == null ? "—" : formatMoney(value, { currency })), [currency]);
 
   // Again with each load of the shift, so a credit just given, used or paid out shows as it is
   useEffect(() => {
-    if (!shift) {
+    if (!shift || offlineFrom != null) {
       setOpenCredits([]);
       return;
     }
     axios.get(`${POS}/returns/open-credits`, { params: { currency } }).then((r) => setOpenCredits(asArray<PosReturn>(r.data))).catch(() => setOpenCredits([]));
-  }, [shift, currency]);
+  }, [shift, currency, offlineFrom]);
 
   useEffect(() => {
     setShiftLoaded(false);
@@ -205,9 +347,10 @@ export default function PointOfSale() {
   useEffect(() => {
     if (!tills) return;
     const usable = tills.filter((x) => x.active);
+    if (offlineFrom != null) return;
     if (tillId && !usable.some((x) => x.id === tillId)) setTillId(usable.length === 1 ? usable[0].id : null);
     else if (!tillId && usable.length === 1) setTillId(usable[0].id);
-  }, [tills, tillId]);
+  }, [tills, tillId, offlineFrom]);
 
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -235,6 +378,8 @@ export default function PointOfSale() {
     const catalogue = catalogueNet(product, unit);
     const price = catalogue != null ? shown(catalogue) : "";
     setCart((c) => [...c, { key, product, unitCode: unit?.unitCode ?? null, quantity: "1", unitPrice: price, listPrice: price, discount: "", batchNumber: "", serials: "" }]);
+    // Without a connection the pack's prices are the till's, and batches are typed
+    if (offlineFrom != null) return;
     // INV-3: a batch-tracked product starts on its first-expiring batch in the till's warehouse (the cashier can change it)
     if ((product.batchTracking || product.expiryTracking) && till?.warehouseId) {
       void batchApi.first(till.warehouseId, product.id, Number(unit?.factor ?? 1), Number(customerId) || null)
@@ -274,6 +419,7 @@ export default function PointOfSale() {
     const catalogue = catalogueNet(line.product, unit);
     const fallback = catalogue != null ? shown(catalogue) : "";
     setLine(line.key, { unitCode: unit?.unitCode ?? null, unitPrice: fallback, listPrice: fallback });
+    if (offlineFrom != null) return;
     const customer = Number(customerId) || till?.walkInCustomerId || null;
     try {
       const [price] = await pricingApi.prices(customer, currency, todayIso(), [{ productId: line.product.id, quantity: Number(line.quantity) || 1, unitCode: unit?.unitCode ?? null }]);
@@ -307,6 +453,17 @@ export default function PointOfSale() {
   }, [cart, lineAmounts, round]);
 
   const cardAmount = Number(card) || 0;
+  const terminalsHere = terminals.filter((x) => x.active && x.tillId === tillId);
+  const terminal = terminalsHere.find((x) => x.id === terminalId) ?? (terminalsHere.length === 1 ? terminalsHere[0] : null);
+  const onTerminal = cardPayment?.status === "WAITING" || cardPayment?.status === "APPROVED";
+  const takePayment = useCallback((payment: CardPayment | null) => {
+    setCardPayment(payment);
+    if (payment?.status === "APPROVED") {
+      setTerminalId(payment.terminalId);
+      setCard(String(payment.amount));
+      setCardReference(payment.approvalCode ?? "");
+    }
+  }, []);
   const credit = exchange ? Number(exchange.refundAmount) : 0;
   // The new items must be worth at least the exchange credit
   const creditTooBig = credit > 0 && cart.length > 0 && totals.total < credit;
@@ -320,6 +477,7 @@ export default function PointOfSale() {
     setCash("");
     setCard("");
     setCardReference("");
+    setCardPayment(null);
     setCustomerId("");
     setExchange(null);
     setReference(newReference());
@@ -354,14 +512,25 @@ export default function PointOfSale() {
       ToasterService.error(t("The payment is {amount} short.", { amount: money(short) }));
       return;
     }
+    if (cardAmount > 0 && terminalsHere.length > 0 && !terminal) {
+      ToasterService.error(tp("Choose the card terminal."));
+      return;
+    }
+    if (cardPayment?.status === "WAITING" || (cardAmount > 0 && terminal && cardPayment?.status !== "APPROVED" && !cardReference.trim())) {
+      ToasterService.error(cardPayment?.status === "WAITING" ? tp("Waiting for the customer to pay on {name}", { name: cardPayment.terminalName }) : tp("Enter the approval code from the terminal's slip."));
+      return;
+    }
     if (lowered.length > 0 && !canApprove && !approval) {
+      if (offlineFrom != null) {
+        ToasterService.error(tp("Without a connection only a supervisor can change it"));
+        return;
+      }
       await askPin(null, null);
       return;
     }
-    setBusy(true);
-    try {
-      const { data } = await axios.post<Sale>(`${POS}/sales`, {
+    const body = {
         approval: approval ?? null,
+        cardTerminalId: cardAmount > 0 ? terminal?.id ?? null : null, cardPaymentId: cardPayment?.status === "APPROVED" ? cardPayment.id : null,
         clientReference: reference, shiftId: shift.id, customerId: exchange ? null : customerId ? Number(customerId) : null,
         exchangeReturnId: exchange?.id ?? null,
         cashTendered: tendered, cardAmount, cardReference: cardReference.trim() || null,
@@ -370,7 +539,15 @@ export default function PointOfSale() {
           taxCode: l.product.taxCode ?? null, taxRate: lineAmounts(l).rate, batchNumber: l.batchNumber.trim() || null,
           serialNumbers: l.serials.split(/[\s,]+/).filter(Boolean), unitCode: l.unitCode,
         })),
-      });
+    };
+    setBusy(true);
+    if (offlineFrom != null) {
+      await keepSale(body);
+      setBusy(false);
+      return;
+    }
+    try {
+      const { data } = await axios.post<Sale>(`${POS}/sales`, body);
       setLastSale(data);
       if (data.status === "COMPLETED") ToasterService.success(`${data.saleNumber}: ${t("sale complete")}.`);
       else ToasterService.error(t("The goods are sold but the invoice is pending. Retry it from the shift's sales."), data.invoiceError ?? undefined);
@@ -379,10 +556,43 @@ export default function PointOfSale() {
       await loadShift();
     } catch (err) {
       setPinAsk((ask) => (ask ? { ...ask, pin: "" } : ask));
+      // No answer: it may have been made. Kept under the same reference, it's sent again and never made twice
+      if (noAnswer(err) && till?.offlineSales && tenant) {
+        if (approval || exchange) ToasterService.error(tp("There's no connection. With a supervisor's PIN or an exchange credit the sale has to wait; try again."));
+        else if (await keepSale(body)) await goOffline();
+        return;
+      }
       ToasterService.error("The sale could not be completed", errorText(err, "Please try again."));
     } finally {
       setBusy(false);
     }
+  };
+
+  // A sale made without a connection: on this device until it's sent. False when the device wouldn't keep it
+  const keepSale = async (body: Record<string, unknown>): Promise<boolean> => {
+    if (!till) return false;
+    const at = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const number = `${till.code.slice(0, 18)}-${pad(at.getFullYear() % 100)}${pad(at.getMonth() + 1)}${pad(at.getDate())}-${pad(at.getHours())}${pad(at.getMinutes())}${pad(at.getSeconds())}-${reference.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase()}`;
+    try {
+      await queueSale({ reference, owner, number, tillId: till.id, currency, total: totals.total, at: at.getTime(), body: { ...body, approval: null, offline: { number, soldAt: at.toISOString() } } });
+    } catch {
+      ToasterService.error(tp("This device couldn't keep the sale (a private window, or no space left). Don't hand over the goods."));
+      return false;
+    }
+    setLastSale({
+      id: 0, saleNumber: number, offlineNumber: number, soldAt: at.toISOString(), soldBy: user?.fullName || user?.username || null, customerName: null, currencyCode: currency, invoiceNumber: null,
+      status: "OFFLINE", invoiceError: null, subTotal: totals.subTotal, taxAmount: totals.tax, grandTotal: totals.total, cashAmount: cashDue, cardAmount, cashTendered: tendered, changeGiven: change,
+      cardReference: cardReference.trim() || null,
+      lines: cart.map((l) => {
+        const a = lineAmounts(l);
+        return { productCode: l.product.productCode ?? null, productName: l.product.productName ?? null, quantity: Number(l.quantity), unitCode: l.unitCode, unitPrice: Number(l.unitPrice), discountAmount: Number(l.discount) || null, taxRate: a.rate, taxAmount: a.tax, lineTotal: a.total };
+      }),
+    });
+    ToasterService.success(tp("{number}: kept on this device; it's sent when the connection is back.", { number }));
+    setPinAsk(null);
+    resetSale();
+    return true;
   };
 
   const retry = async (sale: Sale) => {
@@ -618,6 +828,10 @@ export default function PointOfSale() {
 
   const closeShift = async () => {
     if (!shift || !closing) return;
+    if (queued.some((x) => x.tillId === tillId)) {
+      ToasterService.error(tp("Send the sales kept on this device before you close the shift."));
+      return;
+    }
     if (closing.counted === "") {
       ToasterService.error("Enter the cash counted in the till.");
       return;
@@ -669,7 +883,7 @@ export default function PointOfSale() {
       const body = {
         code: tillForm.code, name: tillForm.name, warehouseId: Number(tillForm.warehouseId), walkInCustomerId: Number(tillForm.walkInCustomerId), currencyCode: tillForm.currencyCode,
         cashAccountId: tillForm.cashAccountId ? Number(tillForm.cashAccountId) : null, cardAccountId: tillForm.cardAccountId ? Number(tillForm.cardAccountId) : null, active: tillForm.active,
-        pricesIncludeTax: tillForm.pricesIncludeTax,
+        pricesIncludeTax: tillForm.pricesIncludeTax, offlineSales: tillForm.offlineSales,
         returnApprovalLimit: tillForm.returnApprovalLimit.trim() === "" ? null : Number(tillForm.returnApprovalLimit),
       };
       const { data } = await (tillForm.id ? axios.put<Till>(`${POS}/tills/${tillForm.id}`, body) : axios.post<Till>(`${POS}/tills`, body));
@@ -684,7 +898,8 @@ export default function PointOfSale() {
   };
 
   const printReceipt = async (sale: Sale) => {
-    const company = await loadCompany().catch(() => null);
+    const company = (await loadCompany().catch(() => null)) ?? (packCompany.current as Awaited<ReturnType<typeof loadCompany>>);
+    const unsent = sale.status === "OFFLINE";
     const line = (label: string, value: string, strong = false) => `<tr${strong ? ' class="b"' : ""}><td>${escapeHtml(label)}</td><td class="r">${escapeHtml(value)}</td></tr>`;
     const amount = (value: number | null) => formatMoney(value ?? 0, { currency: sale.currencyCode });
     const taxNumber = company?.taxRegime === "VAT" || company?.taxRegime === "TIN" ? company?.taxNumber : company?.gstin;
@@ -695,14 +910,16 @@ export default function PointOfSale() {
       <h1>${escapeHtml(company?.legalName || company?.companyName || "")}</h1>
       <p>${escapeHtml(company ? companyAddressLines(company).join(", ") : "")}</p>
       ${taxNumber ? `<p>${company?.taxRegime === "VAT" ? "TRN" : company?.taxRegime === "TIN" ? "TIN" : "GSTIN"}: ${escapeHtml(taxNumber)}</p>` : ""}
-      <p><b>${company?.taxRegime === "VAT" ? "SIMPLIFIED TAX INVOICE" : "RECEIPT"}</b></p>
+      <p><b>${company?.taxRegime === "VAT" && !unsent ? "SIMPLIFIED TAX INVOICE" : "RECEIPT"}</b></p>
       <p>${escapeHtml(sale.invoiceNumber ?? sale.saleNumber)} · ${escapeHtml(formatDateTime(sale.soldAt))}</p>
-      <p>${escapeHtml(sale.saleNumber)}${sale.soldBy ? ` · ${escapeHtml(sale.soldBy)}` : ""}</p>
+      ${unsent ? "<p>Sold offline. The tax invoice is issued when the till is connected again.</p>" : ""}
+      ${sale.offlineNumber && !unsent ? `<p>${escapeHtml(sale.offlineNumber)}</p>` : ""}
+      <p>${escapeHtml(unsent ? "" : sale.saleNumber)}${sale.soldBy ? ` · ${escapeHtml(sale.soldBy)}` : ""}</p>
       <table>${sale.lines.map((l) => `<tr><td colspan="2">${escapeHtml(l.productName ?? l.productCode)}</td></tr>
         <tr><td>${Number(l.quantity)}${l.unitCode ? ` ${escapeHtml(l.unitCode)}` : ""} x ${escapeHtml(amount(l.unitPrice))}${Number(l.discountAmount) ? ` - ${escapeHtml(amount(l.discountAmount))}` : ""}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}</td><td class="r">${escapeHtml(amount(l.lineTotal))}</td></tr>`).join("")}</table>
       <table>${line("Subtotal", amount(sale.subTotal), true)}${gstOf(sale.gst, company?.taxRegime, sale.taxAmount).map(([label, value]) => line(label, amount(value))).join("")}${line("Total", amount(sale.grandTotal), true)}
       ${Number(sale.creditAmount) ? line(`Exchange credit ${sale.exchangeReturnNumber ?? ""}`, amount(sale.creditAmount ?? 0)) : ""}
-      ${sale.cashAmount ? line("Cash", amount(sale.cashTendered)) : ""}${sale.cardAmount ? line("Card", amount(sale.cardAmount)) : ""}${sale.changeGiven ? line("Change", amount(sale.changeGiven)) : ""}</table>
+      ${sale.cashAmount ? line("Cash", amount(sale.cashTendered)) : ""}${sale.cardAmount ? line(`Card${sale.cardReference ? ` ${sale.cardReference}` : ""}`, amount(sale.cardAmount)) : ""}${sale.changeGiven ? line("Change", amount(sale.changeGiven)) : ""}</table>
       ${sale.receiptQr && sale.receiptQr.startsWith("data:image/png;base64,") ? `<p style="margin-top:6px"><img src="${escapeHtml(sale.receiptQr)}" width="140" height="140" alt="QR"></p>` : ""}
       <p style="margin-top:8px">Thank you</p></body></html>`;
     const win = window.open("", "_blank", "width=340,height=600");
@@ -756,7 +973,7 @@ export default function PointOfSale() {
 
   const newTillForm = (): TillForm => ({
     id: null, code: "", name: "", warehouseId: "", walkInCustomerId: "", currencyCode: companyCurrency(), cashAccountId: "", cardAccountId: "", active: true, pricesIncludeTax: false,
-    returnApprovalLimit: "",
+    returnApprovalLimit: "", offlineSales: false,
   });
   const nameOf = (n: Named) => n.name ?? n.accountName ?? n.customerName ?? String(n.id);
 
@@ -771,16 +988,17 @@ export default function PointOfSale() {
               <option value="">{t("Choose a till")}</option>
               {(tills ?? []).filter((x) => x.active || x.id === tillId).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}
             </select>
-            {canUpdate && till && (
+            {canUpdate && till && offlineFrom == null && (
               <button type="button" className={ROW_ICON_BUTTON} title={t("Till settings")} aria-label={t("Till settings")}
                 onClick={() => setTillForm({ id: till.id, code: till.code, name: till.name, warehouseId: String(till.warehouseId), walkInCustomerId: String(till.walkInCustomerId), currencyCode: till.currencyCode,
                   cashAccountId: till.cashAccountId ? String(till.cashAccountId) : "", cardAccountId: till.cardAccountId ? String(till.cardAccountId) : "", active: till.active,
-                  pricesIncludeTax: !!till.pricesIncludeTax, returnApprovalLimit: till.returnApprovalLimit == null ? "" : String(till.returnApprovalLimit) })}>
+                  pricesIncludeTax: !!till.pricesIncludeTax, returnApprovalLimit: till.returnApprovalLimit == null ? "" : String(till.returnApprovalLimit), offlineSales: !!till.offlineSales })}>
                 <Settings className="h-4 w-4" />
               </button>
             )}
-            {canCreate && <button type="button" className={SECONDARY_BUTTON} onClick={() => setTillForm(newTillForm())}><Plus className="h-4 w-4" /> {t("New till")}</button>}
-            {canApprove && myPin === null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setMyPin("")}>{t("My till PIN")}</button>}
+            {hasPermission(access, "SALES:ADMIN") && (tills?.length ?? 0) > 0 && offlineFrom == null && !settingUp && <button type="button" className={SECONDARY_BUTTON} onClick={() => setSettingUp(true)}>{tp("Card terminals")}</button>}
+            {canCreate && offlineFrom == null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setTillForm(newTillForm())}><Plus className="h-4 w-4" /> {t("New till")}</button>}
+            {canApprove && offlineFrom == null && myPin === null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setMyPin("")}>{t("My till PIN")}</button>}
           </div>
           {shift && (
             <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-gray-300">
@@ -789,11 +1007,20 @@ export default function PointOfSale() {
               <span>{t("Card")}: <b>{money(shift.cardSales)}</b></span>
               {(Number(shift.cashRefunds) > 0 || Number(shift.cardRefunds) > 0) && <span>{t("Refunds")}: <b>{money(Number(shift.cashRefunds) + Number(shift.cardRefunds))}</b></span>}
               {Number(shift.returnsAwaitingApproval) > 0 && <span className="font-semibold text-amber-700 dark:text-amber-300">{t("Awaiting a supervisor")}: {shift.returnsAwaitingApproval}</span>}
-              {canCreate && !returning && <button type="button" className={SECONDARY_BUTTON} onClick={() => setReturning(blankReturn())}><Undo2 className="h-4 w-4" /> {t("Return")}</button>}
-              {canCreate && !closing && <button type="button" className={SECONDARY_BUTTON} onClick={() => setClosing({ counted: "", notes: "" })}>{t("Close shift")}</button>}
+              {canCreate && offlineFrom == null && !returning && <button type="button" className={SECONDARY_BUTTON} onClick={() => setReturning(blankReturn())}><Undo2 className="h-4 w-4" /> {t("Return")}</button>}
+              {canCreate && offlineFrom == null && !closing && <button type="button" className={SECONDARY_BUTTON} onClick={() => setClosing({ counted: "", notes: "" })}>{t("Close shift")}</button>}
             </div>
           )}
         </div>
+
+        {offlineFrom != null && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">
+            {tp("No connection: selling from what this till kept {when}. Sales are kept on this device and sent when it's back.", { when: formatDateTime(new Date(offlineFrom)) })} {tp("Returns, closing the shift and other customers need a connection.")}
+          </div>
+        )}
+        {offlineFrom == null && packAt != null && <p className="px-1 text-xs text-slate-500">{tp("This till can sell without a connection (kept {when}).", { when: formatDateTime(new Date(packAt)) })}</p>}
+        <QueuedSales queued={queued} canDiscard={canApprove} onSend={() => void sendSales()} />
+        {settingUp && <CardTerminalSetup tills={tills ?? []} tillId={tillId} onClose={() => setSettingUp(false)} onSaved={() => void terminalsApi.list().then(setTerminals).catch(() => undefined)} />}
 
         {unposted && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
@@ -848,6 +1075,10 @@ export default function PointOfSale() {
                 <input type="checkbox" checked={tillForm.pricesIncludeTax} onChange={(e) => setTillForm({ ...tillForm, pricesIncludeTax: e.target.checked })} />
                 {t("Prices at this till include tax (shelf prices); the invoice shows them net plus tax")}
               </label>
+              <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-gray-200 md:col-span-3">
+                <input type="checkbox" checked={tillForm.offlineSales} onChange={(e) => setTillForm({ ...tillForm, offlineSales: e.target.checked })} />
+                {tp("Sales may be made without a connection and sent later")}
+              </label>
               <div>
                 <label className={LABEL} htmlFor="till-limit">{t("Returns a cashier may make alone, up to")}</label>
                 <input id="till-limit" type="number" min="0" step="any" className={INPUT} value={tillForm.returnApprovalLimit} placeholder={t("Empty: every return needs a supervisor")}
@@ -874,6 +1105,14 @@ export default function PointOfSale() {
               {Number(shift.creditSales) > 0 && <div><span className={LABEL}>{t("Paid by exchange credit")}</span>{money(shift.creditSales)}</div>}
               <div><span className={LABEL}>{t("Tax collected")}</span>{money(shift.taxTotal)}</div>
               <div><span className={LABEL}>{t("Opened")}</span>{formatDateTime(shift.openedAt)} · {shift.openedBy}</div>
+              {sales.some((s) => s.cardTerminalName) && (
+                <div className="sm:col-span-4"><span className={LABEL}>{tp("Card by terminal")}</span>
+                  {Object.entries(sales.filter((s) => Number(s.cardAmount) > 0).reduce<Record<string, number>>((sum, s) => {
+                    const name = s.cardTerminalName ?? tp("Without a terminal");
+                    return { ...sum, [name]: (sum[name] ?? 0) + Number(s.cardAmount) };
+                  }, {})).map(([name, value]) => `${name}: ${money(round(value))}`).join(" · ")}
+                </div>
+              )}
             </div>
             {(Number(shift.returnsAwaitingApproval) > 0 || shift.returnsPending > 0) && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
@@ -1094,10 +1333,10 @@ export default function PointOfSale() {
                           {/* Below the listed price, or a discount, needs a supervisor (Sales approve) or their PIN; the server checks too */}
                           <td className={TD}><input type="number" min="0" step="any" className={CELL} aria-label={t("Price")}
                             title={!canApprove && l.listPrice !== "" ? t("Below the price needs a supervisor's PIN") : undefined}
-                            value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} /></td>
+                            disabled={offlineFrom != null && !canApprove} value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} /></td>
                           <td className={TD}><input type="number" min="0" step="any" className={CELL} aria-label={t("Discount")}
                             title={!canApprove ? t("A discount needs a supervisor's PIN") : undefined}
-                            value={l.discount} onChange={(e) => setLine(l.key, { discount: e.target.value })} /></td>
+                            disabled={offlineFrom != null && !canApprove} value={l.discount} onChange={(e) => setLine(l.key, { discount: e.target.value })} /></td>
                           <td className={`${TD} whitespace-nowrap text-end`}>{money(a.tax)}<div className="text-xs text-slate-500">{a.rate}%</div></td>
                           <td className={`${TD} whitespace-nowrap text-end font-medium`}>{money(a.total)}</td>
                           <td className={TD}><button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Remove")} aria-label={t("Remove")} onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></button></td>
@@ -1112,7 +1351,7 @@ export default function PointOfSale() {
             <div className={`${CARD} space-y-3 p-4`}>
               <div>
                 <label className={LABEL} htmlFor="pos-customer">{t("Customer")}</label>
-                <select id="pos-customer" className={INPUT} value={customerId} disabled={!!exchange} title={exchange ? t("An exchange is for the customer of the original sale") : undefined}
+                <select id="pos-customer" className={INPUT} value={customerId} disabled={!!exchange || offlineFrom != null} title={exchange ? t("An exchange is for the customer of the original sale") : undefined}
                   onChange={(e) => setCustomerId(e.target.value)}>
                   <option value="">{t("Walk-in")}</option>
                   {customers.map((c) => <option key={c.id} value={c.id}>{nameOf(c)}</option>)}
@@ -1132,17 +1371,44 @@ export default function PointOfSale() {
                 )}
               </dl>
               {creditTooBig && <p className="text-sm text-rose-600">{t("The new items are worth less than the exchange credit of {amount}.", { amount: money(credit) })}</p>}
+              {terminalsHere.length > 1 && (
+                <div><label className={LABEL} htmlFor="pos-terminal">{tp("Card terminal")}</label>
+                  <select id="pos-terminal" className={INPUT} value={terminal?.id ?? ""} disabled={onTerminal} onChange={(e) => setTerminalId(Number(e.target.value) || null)}>
+                    <option value="">{tp("Choose the terminal")}</option>
+                    {terminalsHere.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select></div>
+              )}
               <div className="grid grid-cols-2 gap-2">
-                <div><label className={LABEL} htmlFor="pos-card">{t("Card")}</label><input id="pos-card" type="number" min="0" step="any" className={INPUT} value={card} onChange={(e) => setCard(e.target.value)} /></div>
-                <div><label className={LABEL} htmlFor="pos-auth">{t("Card reference")}</label><input id="pos-auth" className={INPUT} value={cardReference} maxLength={100} onChange={(e) => setCardReference(e.target.value)} /></div>
+                <div><label className={LABEL} htmlFor="pos-card">{t("Card")}</label><input id="pos-card" type="number" min="0" step="any" className={INPUT} disabled={onTerminal} value={card} onChange={(e) => setCard(e.target.value)} /></div>
+                <div><label className={LABEL} htmlFor="pos-auth">{terminal ? tp("Approval code") : t("Card reference")}</label><input id="pos-auth" className={INPUT} disabled={onTerminal} value={cardReference} maxLength={100} onChange={(e) => setCardReference(e.target.value)} /></div>
               </div>
+              {shift && terminal?.connected && offlineFrom == null && (cardAmount > 0 || onTerminal) && (
+                <ConnectedPayment terminal={terminal} shiftId={shift.id} amount={cardAmount} currency={currency} payment={cardPayment} disabled={busy || cardAmount > round(totals.total - credit)} onPayment={takePayment} />
+              )}
+              {openPayments.some((x) => x.id !== cardPayment?.id) && (
+                <div className="space-y-2 rounded-lg border border-amber-200 p-3 text-sm dark:border-amber-900">
+                  <p className="font-semibold text-amber-800 dark:text-amber-200">{tp("Card payments without a sale")}</p>
+                  {openPayments.filter((x) => x.id !== cardPayment?.id).map((x) => (
+                    <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-gray-200">
+                      <span>{x.terminalName} · {money(x.amount)}{x.approvalCode ? ` · ${x.approvalCode}` : ""}</span>
+                      <span className="flex gap-1">
+                        {!onTerminal && <button type="button" className={SECONDARY_BUTTON} onClick={() => takePayment(x)}>{tp(x.status === "APPROVED" ? "Use for this sale" : "Ask again")}</button>}
+                        {x.status === "APPROVED" && canApprove && (
+                          <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void terminalsApi.act(x.id, "refunded").then(() => setOpenPayments((all) => all.filter((o) => o.id !== x.id)))
+                            .catch((err) => ToasterService.error(tp("The terminal couldn't be used"), errorText(err, "Please try again.")))}>{tp("Given back on the terminal")}</button>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div>
                 <label className={LABEL} htmlFor="pos-cash">{t("Cash received")}</label>
                 <input id="pos-cash" type="number" min="0" step="any" className={INPUT} value={cash} onChange={(e) => setCash(e.target.value)} />
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0} onClick={() => setCash(String(cashDue))}>{t("Exact cash")}</button>
-                <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0} onClick={() => { setCard(String(round(Math.max(0, totals.total - credit)))); setCash(""); }}>{t("All on card")}</button>
+                <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0 || onTerminal} onClick={() => { setCard(String(round(Math.max(0, totals.total - credit)))); setCash(""); }}>{t("All on card")}</button>
               </div>
               <div className="flex justify-between text-sm font-semibold">
                 <span className="text-slate-600 dark:text-gray-300">{t(short > 0 ? "Still to pay" : "Change")}</span>
@@ -1170,7 +1436,9 @@ export default function PointOfSale() {
               )}
             </div>
 
-            {sales.length > 0 && (
+            <SalesToCheck version={offlineFrom != null ? "offline" : sales} canRetry={canCreate && offlineFrom == null} canApprove={canApprove && offlineFrom == null} onDone={() => void loadShift()} />
+
+            {sales.length > 0 && offlineFrom == null && (
               <div className={`${CARD} overflow-hidden lg:col-span-3`}>
                 <h3 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{t("This shift's sales")}</h3>
                 <div className="overflow-x-auto">
@@ -1190,10 +1458,10 @@ export default function PointOfSale() {
                     <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
                       {sales.map((s) => (
                         <tr key={s.id}>
-                          <td className={`${TD} font-medium`}>{s.saleNumber}</td>
+                          <td className={`${TD} font-medium`}>{s.saleNumber}{s.offlineNumber && <div className="text-xs text-slate-500">{tp("Sold offline")} · {s.offlineNumber}</div>}</td>
                           <td className={`${TD} whitespace-nowrap`}>{formatDateTime(s.soldAt)}</td>
                           <td className={TD}>{s.customerName}</td>
-                          <td className={TD}>{s.invoiceNumber ?? <span className="text-xs font-semibold text-rose-600" title={s.invoiceError ?? ""}>{t("Invoice pending")}</span>}</td>
+                          <td className={TD}>{s.invoiceNumber ?? <span className="text-xs font-semibold text-rose-600" title={s.invoiceError ?? ""}>{s.status === "STOCK_PENDING" ? tp("Stock pending") : t("Invoice pending")}</span>}</td>
                           <td className={`${TD} text-end`}>{money(s.cashAmount)}</td>
                           <td className={`${TD} text-end`}>{money(s.cardAmount)}</td>
                           <td className={`${TD} text-end font-medium`}>{money(s.grandTotal)}</td>

@@ -4,10 +4,12 @@ import { t } from "../i18n/i18n";
 import { AuthContext } from "../context/AuthContext";
 import { getSelectedTenant } from "../access/access";
 import { useQueuedReceipts } from "../offline/outbox";
+import { useQueuedSales } from "../offline/posQueue";
 import { offlineOwner } from "../offline/store";
 import { applyUpdate, usePwa } from "./pwa";
 
 const RECEIVE = "/purchase-service/receive";
+const TILL = "/sales-pos";
 
 /**
  * At the foot of the screen: the device is offline, a new version is ready (backlog 9.1.3 step 2), or goods receipts
@@ -18,13 +20,16 @@ const PwaNotices: React.FC = () => {
   const { access, user, isLoggedIn } = useContext(AuthContext);
   const tenant = access.superAdmin ? getSelectedTenant() : access.tenantId;
   const queued = useQueuedReceipts(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
+  const sales = useQueuedSales(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
   const [later, setLater] = useState(false);
   const [hidden, setHidden] = useState(0);
   // Receive Goods says itself that it's offline and what waits
-  const receiving = useLocation().pathname === RECEIVE;
+  const path = useLocation().pathname;
+  const receiving = path === RECEIVE || path === TILL;
+  const unsent = sales.length > 0 ? sales.length : queued.length;
   const showOffline = offline && !receiving;
   const showUpdate = updateReady && !later && !offline;
-  const showQueued = queued.length > hidden && !offline && !showUpdate && !receiving;
+  const showQueued = unsent > hidden && !offline && !showUpdate && !receiving;
   if (!showOffline && !showUpdate && !showQueued) return null;
   return (
     // On a phone above the save bar of its full-screen pages (Rep Mode, Receive Goods)
@@ -35,12 +40,13 @@ const PwaNotices: React.FC = () => {
             ? t("You're offline, or MyTrade can't be reached. Only what was made ready for offline works until it's back.")
             : showUpdate
               ? t("A new version is ready. Reload when you've saved what you're doing.")
+              : sales.length > 0 ? t("{count} counter sale(s) on this device haven't been sent.", { count: sales.length })
               : t("{count} goods receipt(s) on this device haven't been sent.", { count: queued.length })}
         </span>
         {showQueued && (
           <span className="flex gap-2">
-            <Link to={RECEIVE} className="rounded-md bg-cyan-500 px-3 py-1 font-medium text-white hover:bg-cyan-400">{t("Open")}</Link>
-            <button type="button" onClick={() => setHidden(queued.length)} className="rounded-md px-2 py-1 font-medium text-slate-200 hover:text-white">{t("Later")}</button>
+            <Link to={sales.length > 0 ? TILL : RECEIVE} className="rounded-md bg-cyan-500 px-3 py-1 font-medium text-white hover:bg-cyan-400">{t("Open")}</Link>
+            <button type="button" onClick={() => setHidden(unsent)} className="rounded-md px-2 py-1 font-medium text-slate-200 hover:text-white">{t("Later")}</button>
           </span>
         )}
         {showUpdate && (
