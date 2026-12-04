@@ -269,6 +269,7 @@ const vendorConfig: PurchaseResourceConfig = {
 
   // The drawer is titled with the vendor and labels its fields the way the vendor's country does
   detailsTitle: (row) => String(row.name || row.vendorCode || "Vendor"),
+  customRecord: "VENDOR",
   detailsSubtitle: "Vendor details",
   // The same values under country-neutral names (shown once, under the vendor's country's labels)
   hiddenDetailKeys: ["taxNumber", "bankCode"],

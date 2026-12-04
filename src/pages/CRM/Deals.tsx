@@ -37,6 +37,7 @@ import WhatsAppChat from "../../messages/WhatsAppChat";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
 import { CrmRecordPopup } from "./crmRecordPopup";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { useNavigate, useLocation } from "react-router-dom";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
@@ -1070,6 +1071,7 @@ export default function Deals() {
                 <EmailChat record="DEAL" id={o.id} />
                 <CrmNotes ownerType="DEAL" ownerId={o.id} variant="drawer" />
               <DealStageHistory dealId={o.id} />
+              <CustomFieldsPanel record="DEAL" id={o.id} />
               <CrmDocuments ownerType="DEAL" ownerId={o.id} variant="drawer" />
             </>
           )}

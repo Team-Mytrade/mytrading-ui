@@ -44,6 +44,8 @@ export interface AccessInfo {
   employeeId: number | null;
   // A customer's portal account: only the portal is shown (the gateway refuses everything else anyway)
   portalCustomerId: number | null;
+  // A vendor's portal account (PUR-1): only the vendor portal is shown
+  portalVendorId?: number | null;
   // Page actions the user's roles switch off, as "page|ACTION" (e.g. "/quotations|CREATE"); see pageDenied
   pageDenies: string[];
   // BR-1: the branches the user works in (Settings → Users); empty = every branch. The services show and change
@@ -55,6 +57,7 @@ export interface AccessInfo {
 
 export const NO_ACCESS: AccessInfo = {
   portalCustomerId: null,
+  portalVendorId: null,
   superAdmin: false,
   tenantId: null,
   modules: [],
@@ -81,6 +84,7 @@ export const decodeAccess = (token: string | null | undefined): AccessInfo => {
       tenantModules: Array.isArray(claims.tenantModules) ? claims.tenantModules : [],
       employeeId: typeof claims.employeeId === "number" ? claims.employeeId : null,
       portalCustomerId: typeof claims.portalCustomerId === "number" ? claims.portalCustomerId : null,
+      portalVendorId: typeof claims.portalVendorId === "number" ? claims.portalVendorId : null,
       pageDenies: Array.isArray(claims.pageDenies) ? claims.pageDenies : [],
       branches: Array.isArray(claims.branches) ? claims.branches.filter((b: unknown) => typeof b === "number") : [],
       defaultBranch: typeof claims.branch === "number" ? claims.branch : null,
@@ -156,6 +160,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/opportunities-deal", "CRM"],
   ["/communication-history", "CRM"],
   ["/activities", "CRM"],
+  ["/tickets", "CRM"],
   ["/task", "CRM"],
   ["/taskPage", "CRM"],
   ["/crm*", "CRM"],
@@ -390,6 +395,10 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/privacy-requests", "USERS:ADMIN"],
   // Adoption score (9.1.23): company administrators
   ["/adoption", "USERS:ADMIN"],
+  // Custom fields (7.1.8): company administrators design them
+  ["/customFields", "USERS:ADMIN"],
+  // Vendor portal accounts (PUR-1): purchasing, or user administrators
+  ["/vendor-portal-accounts", "PURCHASE:VIEW|USERS:VIEW"],
   // Finance books (8.2.1.5): finance only
   ["/reports/day-book", "INVOICE:VIEW"],
   ["/reports/cash-bank-book", "INVOICE:VIEW"],

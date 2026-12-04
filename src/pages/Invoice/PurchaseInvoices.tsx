@@ -28,6 +28,7 @@ import { useCompany } from "../../company/companyApi";
 import { BillGst, BillGstField, BillGstLine, billTg } from "./billGst";
 
 import { t } from "../../i18n/i18n";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 interface PurchaseInvoice {
   id: number;
   invoiceNumber?: string;
@@ -544,6 +545,7 @@ const PurchaseInvoices: React.FC = () => {
           pageSize={PAGE_SIZE}
           defaultSortKey="invoiceNumber"
           defaultSortOrder="asc"
+          rowDetailsExtra={(b) => <CustomFieldsPanel record="BILL" id={b.id} />}
           loading={isLoading}
           emptyState={
             <div className="flex flex-col items-center justify-center py-12">

@@ -50,6 +50,7 @@ import WhatsAppChat from "../../messages/WhatsAppChat";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
 import { CrmRecordPopup } from "./crmRecordPopup";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
 import { countries } from "../../company/regional";
@@ -985,6 +986,7 @@ const Leads: React.FC = () => {
                 <WhatsAppChat record="LEAD" id={l.id} />
                 <EmailChat record="LEAD" id={l.id} />
                 <CrmNotes ownerType="LEAD" ownerId={l.id} variant="drawer" />
+                <CustomFieldsPanel record="LEAD" id={l.id} />
                 <CrmDocuments ownerType="LEAD" ownerId={l.id} variant="drawer" />
                 <ContactConsent name={l.name} emails={[l.email]} phones={[l.phone]} record={{ place: "leads", id: l.id }} />
               </>

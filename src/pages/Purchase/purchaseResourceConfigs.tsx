@@ -13,6 +13,7 @@ import GoodsReceiptEditor from "../purchase-service/GoodsReceiptEditor";
 import GoodsReceiptSyncAction from "../purchase-service/GoodsReceiptSyncAction";
 import RequisitionWorkflowActions from "./RequisitionWorkflowActions";
 import PurchaseOrderDocumentActions from "../purchase-service/PurchaseOrderDocumentActions";
+import VendorAnswerPanel from "../Portal/VendorAnswerPanel";
 import { todayIso } from "../../utils/localDate";
 import { APP_ROUTES, recordLink } from "../../utils/appRoutes";
 import { formatMoney, formatDate, companyCurrency, currencyChoices } from "../../company/format";
@@ -644,6 +645,9 @@ export const requisitionLineItemConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const purchaseOrderConfig: PurchaseResourceConfig = {
   title: "Purchase Orders",
+  customRecord: "PURCHASE_ORDER",
+  // PUR-1: what the vendor answered in the vendor portal
+  detailsExtra: (row) => <VendorAnswerPanel row={row} />,
   description: "Create and update purchase orders with vendor, requisition, terms, and totals.",
   formSubtitle: "Create a purchase order for an approved vendor.",
   formPresentation: "drawer",

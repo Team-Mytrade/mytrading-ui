@@ -32,7 +32,6 @@ export const COMING_SOON_PAGES: ComingSoonPage[] = [
   { path: "/campaignReports", name: "Campaign reports", backlog: CAMPAIGNS, seeInstead: [{ path: "/crm-reports", label: "CRM Reports" }] },
 
   // CRM Support (pages/Support)
-  { path: "/tickets", name: "Support tickets", backlog: TICKETS, seeInstead: [{ path: "/service-schedules", label: "Service Schedules" }, { path: "/return-requests", label: "Return Requests" }] },
   { path: "/knowledgeBase", name: "Knowledge base", backlog: "S5 Knowledge base", seeInstead: [{ path: "/help", label: "Help Center" }] },
   { path: "/sLAManagement", name: "SLA management", backlog: TICKETS },
   { path: "/SupportReports", name: "Support reports", backlog: "R6 Ticket report" },
@@ -43,7 +42,6 @@ export const COMING_SOON_PAGES: ComingSoonPage[] = [
   { path: "/scheduledActions", name: "Scheduled actions", backlog: WORKFLOW, redirect: "/workflowRules" },
 
   // Settings (pages/Settings)
-  { path: "/customFields", name: "Custom fields", backlog: "X2 Custom fields" },
   { path: "/integrations", name: "Integrations", backlog: "N5 Integrations",
     seeInstead: [
       { path: "/sales-online-stores", label: "Online Stores" },

@@ -62,6 +62,7 @@ import {
   Layers,
   LayoutDashboard,
   ListTodo,
+  LifeBuoy,
   LogOut,
   MapPin,
   MessagesSquare,
@@ -108,6 +109,9 @@ import {
   CircleHelp,
   HeartPulse,
   GitBranch,
+  PencilRuler,
+  LayoutGrid,
+  ListPlus,
 } from "lucide-react";
 import { PayrollRegion, usePayrollRegion } from "../company/payrollRegion";
 import { useSidebar } from "../context/SidebarContext";
@@ -220,6 +224,7 @@ export const navItems: NavItem[] = [
       { name: "Deals", path: "/opportunities", icon: Handshake, section: "Pipeline" },
       { name: "Tasks", path: "/activities", icon: ListTodo, section: "Follow-up" },
       { name: "Interactions", path: "/communication-history", icon: MessagesSquare, section: "Follow-up" },
+      { name: "Service tickets", path: "/tickets", icon: LifeBuoy, section: "Follow-up" },
       { name: "Key Contacts", path: "/contactPerson", icon: Contact, section: "Customers" },
       { name: "Segments", path: "/customer-segment", icon: PieChart, section: "Customers" },
       { name: "Duplicates", path: "/crm-duplicates", icon: Copy, section: "Customers" },
@@ -272,6 +277,8 @@ export const navItems: NavItem[] = [
       { name: "Purchase Returns", path: "/purchase-service/returns", icon: Undo2, section: "Receiving" },
       { name: "Landed Costs", path: "/purchase-service/landed-costs", icon: Ship, section: "Receiving" },
       { name: "Approval Limits", path: "/purchase-service/approval-limits", icon: ShieldCheck, section: "Set-up" },
+      // PUR-1: who at each vendor may sign in to the vendor portal
+      { name: "Vendor portal accounts", path: "/vendor-portal-accounts", icon: Store, section: "Set-up" },
     ],
   },
 
@@ -442,6 +449,9 @@ export const navItems: NavItem[] = [
       { name: "Delivery", path: "/reports/delivery", icon: Truck },
       { name: "Finance", path: "/reports/finance", icon: Landmark },
       { name: "HR & Payroll", path: "/reports/hr", icon: Users },
+      // COM-5 (7.1.8): own reports and dashboards on what the person can open
+      { name: "Report builder", path: "/report-builder", icon: PencilRuler },
+      { name: "My dashboards", path: "/custom-dashboards", icon: LayoutGrid },
     ],
   },
 
@@ -463,6 +473,7 @@ export const navItems: NavItem[] = [
       { name: "System health", path: "/system-health", permission: "USERS:ADMIN", icon: HeartPulse, section: "Company" },
       { name: "API keys", path: "/api-keys", permission: "USERS:ADMIN", icon: KeyRound, section: "Company" },
       { name: "Webhooks", path: "/webhooks", permission: "USERS:ADMIN", icon: Webhook, section: "Company" },
+      { name: "Custom fields", path: "/customFields", permission: "USERS:ADMIN", icon: ListPlus, section: "Company" },
       { name: "Customer Portal", path: "/portal-accounts", permission: "USERS:VIEW", icon: Store, section: "Company" },
       // Moving a company's HR, payroll and leave data in (tenant data migration): HR admins only
       { name: "Data Import", path: "/data-import", permission: "PRODUCT_CATALOGUE:CREATE|CRM:CREATE|INVENTORY:CREATE|INVOICE:CREATE|INVOICE:ADMIN|INVOICE:EXPORT|HRM:ADMIN", icon: FileUp, section: "Company" },

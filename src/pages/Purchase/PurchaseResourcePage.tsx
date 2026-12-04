@@ -38,6 +38,8 @@ import {
 } from "../../components/inputfeild/FloatingInput";
 import SearchableSelect from "../../components/inputfeild/SearchableSelect";
 import { ToasterService } from "../../Services/ToasterService";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
+import type { CustomRecord } from "../../customfields/customFields";
 import { formatNumber, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -183,6 +185,10 @@ export type PurchaseResourceConfig = {
   detailLabels?: (row: PurchaseRecord) => Record<string, string>;
   /** Per-row check: return false to hide the Edit button for that row (e.g. a submitted PR). */
   canEditRow?: (row: PurchaseRecord) => boolean;
+  /** COM-5: the company's custom fields of these records, shown in the details drawer. */
+  customRecord?: CustomRecord;
+  /** More of the record in the details drawer, above its custom fields (e.g. the vendor's answer to an order). */
+  detailsExtra?: (row: PurchaseRecord) => React.ReactNode;
   /** Per-row check: return false to hide the Delete button for that row. */
   canDeleteRow?: (row: PurchaseRecord) => boolean;
   /** Wording for the Delete button and its popup when the server cancels instead of deleting (e.g. a GRN). */
@@ -1525,6 +1531,12 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
               detailLabels={config.detailLabels}
               searchFields={config.searchFields as any}
               hiddenDetailKeys={config.hiddenDetailKeys}
+              rowDetailsExtra={config.customRecord || config.detailsExtra ? (row) => (
+                <>
+                  {config.detailsExtra?.(row)}
+                  {config.customRecord && <CustomFieldsPanel record={config.customRecord} id={row.id as number} />}
+                </>
+              ) : undefined}
               // Edit straight from the details drawer: the drawer hides while the form is open
               // and comes back with the saved values (the list reloads after Update).
               rowDetailsActions={(row) =>

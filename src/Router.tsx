@@ -39,6 +39,8 @@ const PointOfSale = lazy(() => import("./pages/Sales/PointOfSale"));
 const OnlineStores = lazy(() => import("./pages/Sales/OnlineStores"));
 const CustomerPortal = lazy(() => import("./pages/Portal/CustomerPortal"));
 const PortalAccounts = lazy(() => import("./pages/Portal/PortalAccounts"));
+const VendorPortal = lazy(() => import("./pages/Portal/VendorPortal"));
+const VendorPortalAccounts = lazy(() => import("./pages/Portal/VendorPortalAccounts"));
 const Warehouse = lazy(() => import("./pages/Inventory/warehouse"));
 const InventoryModule = lazy(() => import("./pages/Inventory/inventory"));
 const StockLevel = lazy(() => import("./pages/Inventory/stock-level"));
@@ -119,7 +121,7 @@ const SMSCampaignPage = lazy(() => import("./pages/Marketing/SMSCampaignPage"));
 const KnowledgeBase = lazy(() => import("./pages/Support/KnowledgeBase"));
 const SLAManagement = lazy(() => import("./pages/Support/SLAManagement"));
 const SupportReports = lazy(() => import("./pages/Support/SupportReports"));
-const TicketSupport = lazy(() => import("./pages/Support/TicketSupport"));
+const TicketsPage = lazy(() => import("./pages/CRM/Tickets"));
 const AutomationLogs = lazy(() => import("./pages/Workflow/AutomationLogs"));
 const ScheduledActions = lazy(() => import("./pages/Workflow/ScheduledActions"));
 const TriggerSettings = lazy(() => import("./pages/Workflow/TriggerSettings"));
@@ -256,6 +258,8 @@ const ExpenseRevenue = lazy(() => import("./pages/Invoice/ExpenseRevenue"));
 const AccountsReceivable = lazy(() => import("./pages/Invoice/AccountsReceivable"));
 const VatReturn = lazy(() => import("./pages/reports/VatReturn"));
 const ReportCenter = lazy(() => import("./pages/reports/center/ReportCenter"));
+const ReportBuilder = lazy(() => import("./pages/reports/builder/ReportBuilder"));
+const CustomDashboards = lazy(() => import("./pages/reports/builder/CustomDashboards"));
 const SalesRegister = lazy(() => import("./pages/reports/center/SalesRegister"));
 const SalesAnalysis = lazy(() => import("./pages/reports/center/SalesAnalysis"));
 const OpenOrdersReport = lazy(() => import("./pages/reports/center/OpenOrders"));
@@ -326,6 +330,7 @@ export default function AppRouter() {
 
         {/* Customers' own window: no sidebar, nothing of the staff application */}
         <Route path="/portal" element={<CustomerPortal />} />
+        <Route path="/vendor-portal" element={<VendorPortal />} />
 
         {/* Approve / Reject from an approval email: full screen, signs in first and comes back */}
         <Route path="/approval-action" element={<ApprovalActionPage />} />
@@ -389,6 +394,7 @@ export default function AppRouter() {
           <Route path="/api-keys" element={<ApiKeysPage />} />
           <Route path="/webhooks" element={<WebhooksPage />} />
           <Route path="/portal-accounts" element={<PortalAccounts />} />
+          <Route path="/vendor-portal-accounts" element={<VendorPortalAccounts />} />
 
           <Route path="/service-schedule-notify" element={<ServiceScheduleNotify />} />
           <Route path="/sales-targets" element={<SalesTargets />} />
@@ -510,6 +516,8 @@ export default function AppRouter() {
           <Route path="/vatReturn" element={<VatReturn />} />
           <Route path="/financeReport" element={<Navigate to="/accountsReceivable" replace />} />
           <Route path="/reports" element={<ReportCenter />} />
+          <Route path="/report-builder" element={<ReportBuilder />} />
+          <Route path="/custom-dashboards" element={<CustomDashboards />} />
           <Route path="/reports/sales" element={<ReportCenter module="sales" />} />
           <Route path="/reports/purchase" element={<ReportCenter module="purchase" />} />
           <Route path="/reports/inventory" element={<ReportCenter module="inventory" />} />
@@ -683,7 +691,7 @@ export default function AppRouter() {
           <Route path="/segmentation" element={<Unfinished path="/segmentation" page={<SegmentationManager />} />} />
           <Route path="/campaignReports" element={<Unfinished path="/campaignReports" page={<CampaignReports />} />} />
 
-          <Route path="/tickets" element={<Unfinished path="/tickets" page={<TicketSupport />} />} />
+          <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/knowledgeBase" element={<Unfinished path="/knowledgeBase" page={<KnowledgeBase />} />} />
           <Route path="/sLAManagement" element={<Unfinished path="/sLAManagement" page={<SLAManagement />} />} />
           <Route path="/SupportReports" element={<Unfinished path="/SupportReports" page={<SupportReports />} />} />
@@ -701,7 +709,7 @@ export default function AppRouter() {
           <Route path="/performanceReports" element={<Navigate to="/crm-reports" replace />} />
           <Route path="/salesReports" element={<Navigate to="/sales-dashboard" replace />} />
 
-          <Route path="/customFields" element={<Unfinished path="/customFields" page={<CustomFieldsManager />} />} />
+          <Route path="/customFields" element={<CustomFieldsManager />} />
           <Route path="/emailSMS" element={<Unfinished path="/emailSMS" page={<EmailSmsSettings />} />} />
           <Route path="/importExport" element={<Unfinished path="/importExport" page={<ImportExportPage />} />} />
           <Route path="/integrations" element={<Unfinished path="/integrations" page={<IntegrationsPage />} />} />

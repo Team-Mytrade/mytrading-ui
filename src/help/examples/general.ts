@@ -148,6 +148,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Each time an invoice is issued, their system receives it within seconds.",
   },
+  "custom-fields": {
+    story: "The company wants to know each customer's region and how they heard about it.",
+    data: [
+      { label: "Records", value: "Customers" },
+      { label: "Region", value: "A choice: Dubai, Abu Dhabi, Sharjah · Must be filled in" },
+      { label: "Heard about us", value: "Text" },
+    ],
+    result: "Sales fill both in on each customer's details; the report builder groups sales by Region.",
+  },
   "customer-portal": {
     story: "Al Noor Electronics Retail wants to see its own invoices without calling.",
     data: [
@@ -156,6 +165,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
       { label: "Can see", value: "Invoices, statements, payments" },
     ],
     result: "Their accountant signs in to the portal and downloads INV-2026-00305 as a PDF.",
+  },
+  "vendor-portal-accounts": {
+    story: "Gulf Components Trading should confirm orders without phone calls.",
+    data: [
+      { label: "Vendor", value: "Gulf Components Trading" },
+      { label: "Person", value: "sales@gulfcomponents.test" },
+      { label: "Answer on PO-2026-0088", value: "Accepted · cables by 12 Dec, adapters by 15 Dec" },
+    ],
+    result: "The buyer gets a bell alert and the order shows the promised dates.",
   },
   "data-import": {
     story: "On go-live, the admin brings in the products from the old system's spreadsheet.",

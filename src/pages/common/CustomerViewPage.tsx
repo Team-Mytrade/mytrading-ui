@@ -20,6 +20,7 @@ import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
 import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 
 // One customer at a glance (Common → Customers → view): who they are, what they owe against their credit, how
 // to reach them, their addresses, and a way into their documents, reports and CRM history.
@@ -421,6 +422,7 @@ export default function CustomerViewPage() {
             <WhatsAppChat record="CUSTOMER" id={customer.id} />
             <EmailChat record="CUSTOMER" id={customer.id} />
             <ContactConsent variant="card" name={customer.customerName} emails={emails.map((e) => e.value)} phones={phones.map((p) => p.value)} />
+            <CustomFieldsPanel record="CUSTOMER" id={customer.id} />
             <CustomerActivity customerId={customer.id} />
           </>
         )}

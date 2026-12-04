@@ -59,6 +59,7 @@ import { PriceApprovalInfo, quoteCheckApi } from "../../sales/quoteCheckApi";
 import { lineAt, useLineCheck } from "../../components/quoting/LineInsight";
 import PriceApprovalPanel, { priceCleared } from "../../components/quoting/PriceApprovalPanel";
 import { brandShade } from "../../company/brand";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 type Address = {
   id: number;
   customerId?: number;
@@ -1658,6 +1659,7 @@ const Quotations: React.FC = () => {
             pageSize={PAGE_SIZE}
             defaultSortKey="quoteDate"
             defaultSortOrder="desc"
+            rowDetailsExtra={(q) => <CustomFieldsPanel record="QUOTATION" id={q.id} />}
             emptyState={
               <div className="flex flex-col items-center justify-center py-12">
                 <DocumentTextIcon className="mb-3 h-12 w-12 text-gray-400 dark:text-slate-500" />

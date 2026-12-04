@@ -16,6 +16,7 @@ import { ExportButtons, ReportColumn, TotalCard, num, useCanExport } from "../re
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { language, t } from "../../i18n/i18n";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 
 const API_URL = `${INVOICE_API}/projects`;
 const MODULES = ["INVOICE"];
@@ -573,6 +574,8 @@ export default function Projects() {
           {editable && <button type="button" className={PRIMARY_BUTTON} onClick={() => startEdit(detail)}><Pencil className="h-4 w-4" /> {tx("Edit")}</button>}
         </div>
       </div>
+
+      <CustomFieldsPanel record="PROJECT" id={p.id} />
 
       {tabs([["", "Costs"], ["hours", "Hours"], ["subcontracts", "Subcontracts"], ["billing", "Billing"], ["profit", "Profit"]])}
 

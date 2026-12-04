@@ -1630,6 +1630,69 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
     flows: ["month-end"],
   },
+  {
+    id: "report-builder",
+    route: "/report-builder",
+    module: "Reports",
+    title: "Report builder",
+    summary: "Make your own report from a list you can open (invoices, orders, leads, customers, products…), with your custom fields: pick the columns, filter, group and total, then save it.",
+    who: [
+      { role: "Everyone", can: "Build reports on the lists their rights let them open; each person sees only their own records in a shared report." },
+      { role: "Anyone with the module's export right", can: "Excel and PDF." },
+    ],
+    tasks: [
+      {
+        title: "Build a report",
+        steps: [
+          "Click New report and pick the Data: the list the report reads.",
+          "Choose the period, then tick the Columns. Your custom fields of those records are at the end of the list.",
+          "Add filter narrows the rows (contains, is, before, after, is empty…).",
+          "Group by a column to get one line per group, by day, month or year for a date; Add figure adds a count, total, average, lowest or highest.",
+          "Set Sort by and Show at most for a top 10. Bar chart draws the first figure.",
+        ],
+      },
+      {
+        title: "Save and share it",
+        steps: [
+          "Give it a Name and click Save. Tick Share with everyone in the company to let others open it.",
+          "Only the person who made a report can change it; Save as new keeps your own copy.",
+        ],
+      },
+    ],
+    rules: [
+      "Amounts in different currencies are never added together: grouped figures get a line per currency.",
+      "A saved report keeps a named period (this month, last quarter…); custom dates aren't kept.",
+      "The report reads the same lists as the pages, so branches and CRM ownership apply as there.",
+    ],
+    related: [
+      { route: "/custom-dashboards", label: "My dashboards" },
+      { route: "/customFields", label: "Custom fields" },
+      { route: "/reports", label: "Report Center" },
+    ],
+  },
+  {
+    id: "custom-dashboards",
+    route: "/custom-dashboards",
+    module: "Reports",
+    title: "My dashboards",
+    summary: "Put your saved reports side by side on one page: each as a single figure, as bars or as its top rows.",
+    who: [{ role: "Everyone", can: "Make dashboards from the reports they can open." }],
+    tasks: [
+      {
+        title: "Make a dashboard",
+        steps: [
+          "Save one or more reports in the report builder first.",
+          "Click New dashboard, then Add tile: pick a report and Show as A figure, Bars or Top rows.",
+          "Move tiles up or down, give the dashboard a Name and Save. Share with everyone in the company lets others open it.",
+        ],
+      },
+      { title: "Change a report on it", steps: ["Click Open in the report builder on the tile."] },
+    ],
+    rules: [
+      "A tile shows what the person looking may see: a report they can't open, or one not shared with them, says so.",
+    ],
+    related: [{ route: "/report-builder", label: "Report builder" }],
+  },
 ];
 
 export const SETTINGS_TOPICS: HelpTopic[] = [
@@ -2095,6 +2158,38 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     related: [{ route: "/api-keys", label: "API keys" }],
   },
   {
+    id: "custom-fields",
+    route: "/customFields",
+    module: "Settings",
+    title: "Custom fields",
+    summary: "Your own fields on customers, leads, deals, quotations, orders, invoices, bills, projects, vendors and products. People fill them in on the record's details, and the report builder can show, filter and group by them.",
+    who: [
+      { role: "Company administrators", can: "Add, change, order and switch off fields." },
+      { role: "People who can change the record", can: "Fill the fields in; those who can only view it see them." },
+    ],
+    tasks: [
+      {
+        title: "Add a field",
+        steps: [
+          "Pick the Records on the left, then Add field.",
+          "Give the Name (and Name in Arabic), what it Holds (text, long text, number, date, yes/no or a choice) and, for a choice, the Choices, one per line.",
+          "Tick Must be filled in if it is required, then Save. The arrows set the order.",
+        ],
+      },
+      {
+        title: "Fill one in",
+        steps: ["Open the record's details: Custom fields shows them. Click Edit, fill them in and Save."],
+      },
+    ],
+    rules: [
+      "Up to 30 fields in use per kind of record. What a field holds and its records can't change after it is made.",
+      "A field that has been filled in on any record can't be removed: untick In use to switch it off.",
+      "Required fields are asked for on the record's details, not when the record is made: Still to fill in lists them.",
+      "Not for personal details such as ID numbers or addresses: privacy requests don't cover these fields.",
+    ],
+    related: [{ route: "/report-builder", label: "Report builder" }],
+  },
+  {
     id: "customer-portal",
     route: "/portal-accounts",
     module: "Settings",
@@ -2105,8 +2200,42 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       { title: "Invite a contact", steps: ["Click Invite a contact: the Customer, First name, Last name and Email, then Send invitation."] },
       { title: "Manage access", steps: ["Send the invitation again, Stop access, or Restore access on the row."] },
     ],
-    rules: ["When the company takes payments online, open invoices show Pay now: the customer pays by card and the payment shows on the invoice."],
-    related: [{ route: "/customer-management", label: "Customers" }],
+    rules: [
+      "When the company takes payments online, open invoices show Pay now: the customer pays by card and the payment shows on the invoice.",
+      "In the portal, My account lets the contact change their password and turn on two-step sign-in with an authenticator app.",
+    ],
+    related: [{ route: "/customer-management", label: "Customers" }, { route: "/vendor-portal-accounts", label: "Vendor portal accounts" }],
+  },
+  {
+    id: "vendor-portal-accounts",
+    route: "/vendor-portal-accounts",
+    module: "Purchase",
+    title: "Vendor portal accounts",
+    summary: "Let people at a vendor sign in to see the purchase orders sent to that vendor, download them, and accept or decline each with delivery dates. They can't see anything else or change prices or quantities.",
+    who: [
+      { role: "Purchasing administrators and user administrators", can: "Invite people and stop their access." },
+      { role: "Anyone in purchasing", can: "See who has an account." },
+    ],
+    tasks: [
+      { title: "Invite a person", steps: ["Click Invite a person: the Vendor, First name, Last name and Email, then Send invitation. They set their own password from the email."] },
+      { title: "Manage access", steps: ["Send the invitation again, Stop access, or Restore access on the row."] },
+      {
+        title: "What the vendor does",
+        steps: [
+          "In the vendor portal they see each order once it was sent to them (emailed or marked as sent); drafts and unsent orders stay hidden.",
+          "They open an order, download its PDF, and click Accept the order with the date they will deliver each line, or Decline the order with the reason.",
+          "The order's buyer gets a bell alert; the order's details show the Vendor's answer and each line's promised date.",
+        ],
+      },
+    ],
+    rules: [
+      "One vendor per account; a vendor can have several people.",
+      "An order can be answered, and the answer changed, until goods are received against it or it is cancelled or closed.",
+      "A vendor never changes prices or quantities: if they are wrong, the vendor declines and says why.",
+      "An email can be used by one account only: never by staff and a vendor at once. Portal accounts aren't users in the plan.",
+      "In the portal, My account lets the person change their password and turn on two-step sign-in.",
+    ],
+    related: [{ route: "/purchase-service/orders", label: "Purchase Orders" }, { route: "/common/vendors", label: "Vendors" }],
   },
   {
     id: "data-import",
