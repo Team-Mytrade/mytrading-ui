@@ -9,6 +9,7 @@ import { CRM_SETTINGS_API, CrmSettings as Settings, rememberCrmSettings, useCrmS
 import { t } from "../../i18n/i18n";
 import CrmWebForm from "./CrmWebForm";
 import CrmWhatsApp from "./CrmWhatsApp";
+import CrmQuotationFollowUp from "./CrmQuotationFollowUp";
 import CrmMailboxes from "./CrmMailboxes";
 import CrmAdLeads from "./CrmAdLeads";
 
@@ -612,7 +613,8 @@ export default function CrmSettings() {
         </section>
 
         {settings.canChange && <CrmWebForm />}
-      {settings.canChange && <CrmWhatsApp />}
+      {settings.canChange && <CrmQuotationFollowUp />}
+        {settings.canChange && <CrmWhatsApp />}
       {settings.canChange && <CrmMailboxes />}
       {settings.canChange && <CrmAdLeads />}
       </div>

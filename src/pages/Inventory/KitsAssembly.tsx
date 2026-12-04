@@ -15,11 +15,13 @@ import { companyCurrency, formatDate, formatMoney } from "../../company/format";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { DialogFooter } from "../Invoice/invoiceUi";
-import { Assembly, Kind, PRODUCTION_API, Plan, Recipe, ta } from "./assemblyShared";
+import ProductionReport from "./ProductionReport";
+import ProductionOrders from "./ProductionOrders";
+import { Assembly, CostNode, Kind, KitAvailable, PRODUCTION_API, Plan, Recipe, ta } from "./assemblyShared";
 
 interface Named { id: number; name?: string; productName?: string; productCode?: string; active?: boolean; isActive?: boolean; stockItem?: boolean; consignmentType?: string | null }
 interface ComponentForm { productId: string; quantity: string; wastePercent: string }
-interface RecipeForm { id: number | null; productId: string; productName: string; quantityMade: string; labourCost: string; otherCost: string; notes: string; components: ComponentForm[] }
+interface RecipeForm { id: number | null; productId: string; productName: string; quantityMade: string; labourCost: string; otherCost: string; notes: string; soldAsKit: boolean; components: ComponentForm[] }
 interface MakeForm {
   kind: Kind; recipeId: string; warehouseId: string; quantity: string; date: string; labourCost: string; otherCost: string; batchNumber: string; expiryDate: string; serials: string; notes: string;
   used: Record<number, string>; componentSerials: Record<number, string>; clientReference: string;
@@ -41,7 +43,7 @@ const reference = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)
 
 const KitsAssembly: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions("INVENTORY");
-  const [view, setView] = useState<"assemblies" | "recipes">("assemblies");
+  const [view, setView] = useState<"assemblies" | "orders" | "recipes" | "report">("assemblies");
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [assemblies, setAssemblies] = useState<Assembly[]>([]);
   const [products, setProducts] = useState<Named[]>([]);
@@ -54,12 +56,16 @@ const KitsAssembly: React.FC = () => {
   const [open, setOpen] = useState<Assembly | null>(null);
   const [undoing, setUndoing] = useState<{ assembly: Assembly; reason: string } | null>(null);
   const [removing, setRemoving] = useState<Recipe | null>(null);
+  const [kits, setKits] = useState<KitAvailable[]>([]);
+  const [cost, setCost] = useState<CostNode | null>(null);
 
   const load = useCallback(async () => {
     try {
       const [r, a] = await Promise.all([axios.get(`${PRODUCTION_API}/recipes`), axios.get(`${PRODUCTION_API}/assemblies`)]);
       setRecipes(asArray<Recipe>(r.data));
       setAssemblies(asArray<Assembly>(a.data));
+      const k = asArray<Recipe>(r.data).some((x) => x.soldAsKit) ? await axios.get("/v1/api/inventory/stock-levels/kits").catch(() => null) : null;
+      setKits(asArray<KitAvailable>(k?.data));
     } catch (err) {
       ToasterService.error(ta("Could not load"), apiError(err, ""));
     }
@@ -70,6 +76,7 @@ const KitsAssembly: React.FC = () => {
     axios.get("/v1/api/inventory/warehouses").then((r) => setWarehouses(asArray<Named>(r.data))).catch(() => setWarehouses([]));
   }, [load]);
 
+  const makeable = useMemo(() => recipes.filter((r) => !r.soldAsKit), [recipes]);
   const stockProducts = useMemo(() => products.filter((p) => p.active !== false && p.stockItem !== false), [products]);
   const own = useMemo(() => warehouses.filter((w) => !w.consignmentType && w.active !== false && w.isActive !== false), [warehouses]);
 
@@ -103,7 +110,7 @@ const KitsAssembly: React.FC = () => {
   };
 
   const editRecipe = (r: Recipe) => setRecipeForm({
-    id: r.id, productId: String(r.productId), productName: r.productName, quantityMade: String(r.quantityMade), labourCost: String(r.labourCost), otherCost: String(r.otherCost), notes: r.notes ?? "",
+    id: r.id, productId: String(r.productId), productName: r.productName, quantityMade: String(r.quantityMade), labourCost: String(r.labourCost), otherCost: String(r.otherCost), notes: r.notes ?? "", soldAsKit: r.soldAsKit,
     components: r.components.map((c) => ({ productId: String(c.productId), quantity: String(Number(c.quantity)), wastePercent: String(Number(c.wastePercent)) })),
   });
   const saveRecipe = (event: React.FormEvent) => {
@@ -112,13 +119,32 @@ const KitsAssembly: React.FC = () => {
     if (!recipeForm.productId) return ToasterService.error(ta("Choose the product"));
     const body = {
       productId: Number(recipeForm.productId), quantityMade: Number(recipeForm.quantityMade), labourCost: Number(recipeForm.labourCost || 0), otherCost: Number(recipeForm.otherCost || 0),
-      notes: recipeForm.notes.trim() || null,
+      notes: recipeForm.notes.trim() || null, soldAsKit: recipeForm.soldAsKit,
       components: recipeForm.components.filter((c) => c.productId).map((c) => ({ productId: Number(c.productId), quantity: Number(c.quantity), wastePercent: Number(c.wastePercent || 0) })),
     };
     void send(() => (recipeForm.id ? axios.put(`${PRODUCTION_API}/recipes/${recipeForm.id}`, body) : axios.post(`${PRODUCTION_API}/recipes`, body)), () => setRecipeForm(null), "Saved");
   };
   const setComponent = (index: number, change: Partial<ComponentForm>) =>
     setRecipeForm((f) => f && ({ ...f, components: f.components.map((c, i) => (i === index ? { ...c, ...change } : c)) }));
+
+  const showCost = async (r: Recipe) => {
+    try {
+      setCost((await axios.get<CostNode>(`${PRODUCTION_API}/recipes/${r.id}/cost`)).data);
+    } catch (err) {
+      ToasterService.error(ta("Could not load"), apiError(err, ""));
+    }
+  };
+  const costRows = (node: CostNode, depth: number, quantity: number, key: string): React.ReactNode[] => [
+    <tr key={key} className="border-t border-slate-100 dark:border-gray-800">
+      <td className={`p-2 ${text} ${depth === 0 ? "font-semibold" : ""}`} style={{ paddingInlineStart: `${0.5 + depth * 1.25}rem` }}>{node.productName}</td>
+      <td className={`p-2 text-end ${text}`}>{Number(quantity.toFixed(4))}</td>
+      <td className={`p-2 text-end ${text}`}>{money(node.stockCost)}</td>
+      <td className={`p-2 text-end ${text}`}>{node.hasRecipe ? money(node.labourAndOther) : "—"}</td>
+      <td className={`p-2 text-end ${text}`}>{money(node.recipeCost)}</td>
+      <td className={`p-2 text-end ${text} font-semibold`}>{node.recipeCost == null ? "—" : money(node.recipeCost * quantity)}</td>
+    </tr>,
+    ...node.components.flatMap((c, i) => costRows(c, depth + 1, quantity * Number(c.quantity), `${key}-${i}`)),
+  ];
 
   const startMaking = (recipe?: Recipe) => setMakeForm({
     kind: "MAKE", recipeId: recipe ? String(recipe.id) : "", warehouseId: own.length === 1 ? String(own[0].id) : "", quantity: "1", date: today(), labourCost: "", otherCost: "", batchNumber: "",
@@ -156,14 +182,16 @@ const KitsAssembly: React.FC = () => {
     ) },
   ];
   const recipeColumns: ColumnDef<Recipe>[] = [
-    { key: "productName", label: ta("Product"), sortable: true, render: (r) => <span className={`${text} font-medium`}>{r.productName}<span className={`block ${muted}`}>{ta("Version")} {r.version}</span></span> },
+    { key: "productName", label: ta("Product"), sortable: true, render: (r) => <span className={`${text} font-medium`}>{r.productName}<span className={`block ${muted}`}>{ta("Version")} {r.version}{r.soldAsKit ? ` · ${ta("Sold as a kit")}` : ""}</span></span> },
     { key: "quantityMade", label: ta("Recipe makes"), ...right, render: (r) => <span className={text}>{r.quantityMade}</span> },
     { key: "components", label: ta("Components"), filterValueGetter: (r) => r.components.map((c) => c.productName ?? "").join(" "),
       render: (r) => <span className={text}>{r.components.map((c) => `${Number(c.quantity)} × ${c.productName ?? c.productId}`).join(", ")}</span> },
+    { key: "available", label: ta("Kits free"), filterValueGetter: () => "", render: (r) => <span className={text}>{!r.soldAsKit ? "—" : kits.filter((x) => x.productId === r.productId).map((x) => `${x.warehouse.name}: ${x.available}`).join(", ") || "0"}</span> },
     { key: "labourCost", label: ta("Labour and other cost"), ...right, render: (r) => <span className={text}>{money(Number(r.labourCost) + Number(r.otherCost))}</span> },
     { key: "actions", label: t("Actions"), ...right, render: (r) => (
       <div className="flex justify-end gap-0.5">
-        {canCreate && <button type="button" className="rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50" onClick={() => startMaking(r)}>{ta("Make")}</button>}
+        <button type="button" className="rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50" onClick={() => void showCost(r)}>{ta("Cost")}</button>
+        {canCreate && !r.soldAsKit && <button type="button" className="rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50" onClick={() => startMaking(r)}>{ta("Make")}</button>}
         {canUpdate && <button type="button" className={iconButton} title={t("Edit")} aria-label={t("Edit")} onClick={() => editRecipe(r)}><PencilSquareIcon className="h-4 w-4" /></button>}
         {canDelete && <button type="button" className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title={t("Remove")} aria-label={t("Remove")} onClick={() => setRemoving(r)}><TrashIcon className="h-4 w-4" /></button>}
       </div>
@@ -176,17 +204,17 @@ const KitsAssembly: React.FC = () => {
   return (
     <>
       <PageMeta title={ta("Kits & Assembly")} description="Making products from components" />
-      <PageBreadcrumb pageTitle={ta("Kits & Assembly")} actions={!canCreate ? undefined : view === "recipes"
-        ? <AddButton label={ta("Add recipe")} onClick={() => setRecipeForm({ id: null, productId: "", productName: "", quantityMade: "1", labourCost: "0", otherCost: "0", notes: "", components: [{ productId: "", quantity: "1", wastePercent: "0" }] })} />
-        : recipes.length > 0 ? <AddButton label={ta("Make or take apart")} onClick={() => startMaking()} /> : undefined} />
+      <PageBreadcrumb pageTitle={ta("Kits & Assembly")} actions={!canCreate || view === "orders" || view === "report" ? undefined : view === "recipes"
+        ? <AddButton label={ta("Add recipe")} onClick={() => setRecipeForm({ id: null, productId: "", productName: "", quantityMade: "1", labourCost: "0", otherCost: "0", notes: "", soldAsKit: false, components: [{ productId: "", quantity: "1", wastePercent: "0" }] })} />
+        : makeable.length > 0 ? <AddButton label={ta("Make or take apart")} onClick={() => startMaking()} /> : undefined} />
       <div className="w-full max-w-none space-y-4 py-4">
         <div className="flex flex-wrap items-center gap-2">
-          {([["assemblies", "Assemblies"], ["recipes", "Recipes"]] as const).map(([key, label]) => (
+          {([["assemblies", "Assemblies"], ["orders", "Production orders"], ["recipes", "Recipes"], ["report", "Report"]] as const).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
               className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>{ta(label)}</button>
           ))}
         </div>
-        {view === "assemblies"
+        {view === "report" ? <ProductionReport /> : view === "orders" ? <ProductionOrders recipes={makeable} warehouses={own} /> : view === "assemblies"
           ? <ReusableTable key="assemblies" data={assemblies} columns={assemblyColumns} pageSize={10} searchable searchFields={["number", "productName", "batchNumber"]}
               emptyState={empty(recipes.length ? "Nothing has been made yet." : "No recipes yet. Add one to make a product from its components.")} />
           : <ReusableTable key="recipes" data={recipes} columns={recipeColumns} pageSize={10} searchable searchFields={["productName"]} emptyState={empty("No recipes yet. Add one to make a product from its components.")} />}
@@ -226,6 +254,8 @@ const KitsAssembly: React.FC = () => {
               <button type="button" className="mt-1 text-sm font-medium text-cyan-700 hover:underline" onClick={() => setRecipeForm({ ...recipeForm, components: [...recipeForm.components, { productId: "", quantity: "1", wastePercent: "0" }] })}>+ {ta("Add component")}</button>
             </div>
             <FloatingInput label={ta("Notes")} name="notes" value={recipeForm.notes} onChange={(e) => setRecipeForm({ ...recipeForm, notes: e.target.value })} />
+            <label className={`flex items-center gap-2 ${text}`}><input type="checkbox" checked={recipeForm.soldAsKit} onChange={(e) => setRecipeForm({ ...recipeForm, soldAsKit: e.target.checked })} />{ta("Sold as a kit: one line, its components are reserved and dispatched")}</label>
+            {recipeForm.soldAsKit && <p className={muted}>{ta("The kit has no stock of its own and is not made. Its price is the product's own price. Products with serial numbers can't be in it.")}</p>}
             <p className={muted}>{ta("Once something was made with a recipe, a change becomes its next version.")}</p>
           </div>
           <DialogFooter onCancel={() => setRecipeForm(null)} submitLabel={t("Save")} busy={busy} />
@@ -242,7 +272,7 @@ const KitsAssembly: React.FC = () => {
               ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <FloatingSelect1 label={ta("Product")} name="recipeId" required value={makeForm.recipeId} options={recipes.map((r) => ({ id: String(r.id), name: r.productName }))}
+              <FloatingSelect1 label={ta("Product")} name="recipeId" required value={makeForm.recipeId} options={makeable.map((r) => ({ id: String(r.id), name: r.productName }))}
                 onChange={(e) => setMakeForm({ ...makeForm, recipeId: e.target.value, used: {}, componentSerials: {} })} />
               <FloatingSelect1 label={ta("Warehouse")} name="warehouseId" required value={makeForm.warehouseId} options={own.map((w) => ({ id: String(w.id), name: w.name ?? String(w.id) }))}
                 onChange={(e) => setMakeForm({ ...makeForm, warehouseId: e.target.value })} />
@@ -328,6 +358,17 @@ const KitsAssembly: React.FC = () => {
           </table>
           {open.notes && <p className={text}>{open.notes}</p>}
           {open.undoneOn && <p className="text-sm text-amber-700">{ta("Undone")} · {formatDate(open.undoneOn)} · {open.undoneBy} · {open.undoReason}</p>}
+        </div>
+      )} />
+
+      <PaginatedPopup isOpen={Boolean(cost)} title={cost ? `${ta("Cost")} · ${cost.productName}` : ""} onClose={() => setCost(null)} maxWidthClassName="max-w-4xl" content={cost && (
+        <div className="space-y-2 overflow-x-auto px-4 py-4 sm:px-5">
+          <table className="w-full">
+            <thead><tr><th className={th}>{ta("Product")}</th><th className={`${th} text-end`}>{ta("Quantity")}</th><th className={`${th} text-end`}>{ta("Average cost in stock")}</th><th className={`${th} text-end`}>{ta("Labour and other cost")}</th>
+              <th className={`${th} text-end`}>{ta("Cost of one by recipe")}</th><th className={`${th} text-end`}>{ta("Total cost")}</th></tr></thead>
+            <tbody>{costRows(cost, 0, 1, "r")}</tbody>
+          </table>
+          <p className={muted}>{ta("For one unit, waste included, from the lowest level up. What has no recipe counts at its average cost in stock.")}</p>
         </div>
       )} />
 

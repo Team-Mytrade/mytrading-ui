@@ -69,7 +69,7 @@ const USED_FOR: Record<string, string> = {
   OTHER_INCOME: "Income recorded on Expenses & Revenue without an account of its own.",
   INVENTORY: "Stock value: receipts in, sales and write-offs out, at average cost.",
   COST_OF_SALES: "Cost of the goods sold and returned.",
-  GOODS_IN_PRODUCTION: "Components taken into production until the product made of them comes in; nets to nothing.",
+  GOODS_IN_PRODUCTION: "Components taken into production until the product made of them comes in: what open production orders hold.",
   PRODUCTION_RECOVERED: "Labour and other cost that went into the value of goods made, against where they were spent.",
   STOCK_ADJUSTMENTS: "Stock counted up, written off or damaged.",
   OPENING_BALANCE: "Opening stock entered when starting to use the system.",
