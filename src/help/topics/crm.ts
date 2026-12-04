@@ -316,6 +316,55 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "service-tickets",
+    route: "/tickets",
+    module: "CRM",
+    title: "Service tickets",
+    summary: "Complaints, repairs and questions that come in after the sale, each with a number, an owner and a history until it is resolved.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Open a ticket",
+        steps: [
+          "Click New ticket.",
+          "Enter the subject and choose the customer (and the contact, if you like) or, for someone not yet a customer, the lead.",
+          "Choose the category, the priority and how it came in.",
+          "Add the product, serial number and invoice number if the ticket is about something sold.",
+          "Choose who works on it (you, unless you change it) and write what the customer reported.",
+          "Save. The ticket gets a number such as TK-2026-00001.",
+        ],
+      },
+      {
+        title: "Work a ticket",
+        steps: [
+          "Click a row to open the ticket.",
+          "Under Move to, click In progress, Waiting on customer or Resolved and save. Resolving asks what was done.",
+          "Write a comment at the bottom to keep everyone up to date.",
+          "Click Edit to change the details or give it to someone else.",
+        ],
+      },
+      {
+        title: "Close or reopen a ticket",
+        steps: [
+          "Open a resolved ticket and click Closed once the customer agrees.",
+          "If the problem comes back, click Reopen and write why.",
+        ],
+      },
+    ],
+    rules: [
+      "Not finished shows the tickets that are open, in progress or waiting on the customer. Only mine shows those given to you.",
+      "Subject and the customer or lead are required.",
+      "Tickets are never deleted: a ticket opened by mistake is closed.",
+      "Every change, move and comment is kept in the history with who did it and when.",
+      "The person a ticket is given to gets a bell alert. It clears when the ticket is resolved, closed or given to someone else.",
+      "When CRM Settings shows sales people only their own, they see the tickets given to them or their team, those they opened, and those on a lead they can see.",
+    ],
+    related: [
+      { route: "/communication-history", label: "Interactions", why: "What was said with the customer." },
+      { route: "/activities", label: "Tasks" },
+    ],
+  },
+  {
     id: "key-contacts",
     route: "/contactPerson",
     module: "CRM",

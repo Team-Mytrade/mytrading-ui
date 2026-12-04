@@ -43,6 +43,7 @@ import { batchApi, LineBatches, pickLabel, tb } from "../../sales/batchSuggestAp
 import { t } from "../../i18n/i18n";
 import { ShieldCheckIcon as ProofIcon } from "lucide-react";
 import { ProofOfDelivery, tp } from "../Delivery/proofOfDelivery";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 type Address = {
   id: number;
   customerId: number;
@@ -1849,6 +1850,7 @@ const SalesOrders: React.FC = () => {
           pageSize={PAGE_SIZE}
           defaultSortKey="orderDate"
           defaultSortOrder="desc"
+          rowDetailsExtra={(o) => <CustomFieldsPanel record="SALES_ORDER" id={o.id} />}
           emptyState={
             <div className="flex flex-col items-center justify-center py-12">
               <ShoppingCartIcon className="mb-3 h-12 w-12 text-gray-400 dark:text-slate-500" />

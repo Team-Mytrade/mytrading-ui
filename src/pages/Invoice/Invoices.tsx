@@ -51,6 +51,7 @@ import { GstHsnTable, GstLine, GstNeedsState, GstPlace, GstTotals, PlaceOfSupply
 import { EwayBillPanel } from "./ewayBill";
 import { IndiaEInvoicePanel } from "./indiaEInvoice";
 import { ProofOfDelivery } from "../Delivery/proofOfDelivery";
+import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 const API_URL = `${INVOICE_API}/invoices`;
 const PAGE_SIZE = 10;
 
@@ -730,6 +731,7 @@ const Invoices: React.FC = () => {
           {selected.gst && <GstPlace gst={selected.gst} />}
         </dl>
         {selected.gstNeedsState && <GstNeedsState />}
+        <CustomFieldsPanel record="INVOICE" id={selected.id} />
 
         {selected.salesDispatchId != null && selected.salesDispatchId > 0 && (
           <ProofOfDelivery query={{ salesDispatchId: selected.salesDispatchId }} />

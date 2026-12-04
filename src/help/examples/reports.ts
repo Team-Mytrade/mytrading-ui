@@ -12,6 +12,24 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The report opens with a filter bar, Excel, PDF and Print.",
   },
+  "report-builder": {
+    story: "Ahmed wants November's invoices totalled by the custom field Region.",
+    data: [
+      { label: "Data", value: "Invoices and credit notes · This month" },
+      { label: "Group by", value: "Region (custom field)" },
+      { label: "Figures", value: "Count · Total of Total" },
+    ],
+    result: "Dubai 64 invoices AED 198,400 · Abu Dhabi 41 · Sharjah 37; saved and shared as Sales by region.",
+  },
+  "custom-dashboards": {
+    story: "Fatima wants her Monday figures on one page.",
+    data: [
+      { label: "Tile 1", value: "Sales by region · Bars" },
+      { label: "Tile 2", value: "Open quotations · A figure (18)" },
+      { label: "Tile 3", value: "Top customers this month · Top rows" },
+    ],
+    result: "One page shows all three, each with what Fatima may see.",
+  },
   "sales-register": {
     story: "Every sales invoice for November, one line each.",
     data: [

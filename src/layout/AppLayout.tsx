@@ -121,6 +121,10 @@ const AppLayout: React.FC = () => {
   if (isLoggedIn && access.portalCustomerId != null) {
     return <Navigate to="/portal" replace />;
   }
+  // ... nor does a vendor's (PUR-1)
+  if (isLoggedIn && access.portalVendorId != null) {
+    return <Navigate to="/vendor-portal" replace />;
+  }
 
   if (loading && hasStoredSession) {
     return (

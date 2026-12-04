@@ -44,6 +44,17 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Anyone opening Hive's history sees the discount request before calling them.",
   },
+  "service-tickets": {
+    story: "Hive Coworking Spaces calls: an AC unit sold last month stopped cooling.",
+    data: [
+      { label: "Customer", value: "Hive Coworking Spaces" },
+      { label: "Subject", value: "Split AC not cooling – meeting room 2" },
+      { label: "Category", value: "Repair" },
+      { label: "Serial number", value: "AC-24K-118842" },
+      { label: "Assigned to", value: "Ravi (service)" },
+    ],
+    result: "Ravi gets the bell alert, visits, and resolves the ticket with \"Gas refilled, cooling OK\".",
+  },
   "key-contacts": {
     story: "Sales adds the person who approves payments at Smart Office Solutions.",
     data: [
