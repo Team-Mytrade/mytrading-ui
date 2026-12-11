@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { AlertTriangle, CheckCircle2, FileScan, Sparkles, Upload } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -10,7 +10,30 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { formatDate, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
-import { t } from "../../i18n/i18n";
+import { language, t } from "../../i18n/i18n";
+
+// Invoices vendors sent in the vendor portal (PUR-1 step 3); this feature's Arabic kept here
+const UPLOAD_AR: Record<string, string> = {
+  "Invoices sent by vendors": "فواتير أرسلها الموردون",
+  "Vendors send these in the vendor portal. Open one, read it (or fill it in by hand), check it and create the bill; or reject it with a reason the vendor sees.":
+    "يرسل الموردون هذه الفواتير من بوابة الموردين. افتح واحدة واقرأها (أو أدخلها يدويًا) وراجعها ثم أنشئ الفاتورة، أو ارفضها مع سبب يظهر للمورد.",
+  "Open": "فتح",
+  "Fill in by hand": "إدخال يدوي",
+  "Reject": "رفض",
+  "Reason for the vendor": "السبب (يظهر للمورد)",
+  "Rejected: the vendor sees why.": "تم الرفض، وسيرى المورد السبب.",
+  "The invoice could not be rejected": "تعذّر رفض الفاتورة",
+  "From the vendor portal: {vendor}, invoice {number}": "من بوابة الموردين: {vendor}، فاتورة {number}",
+  "No invoices waiting.": "لا فواتير بانتظار المراجعة.",
+  "Sent": "أُرسلت",
+};
+const ut = (text: string, vars?: Record<string, string | number>) => {
+  const own = language() === "ar" ? UPLOAD_AR[text] : undefined;
+  if (!own) return t(text, vars);
+  return vars ? own.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : own;
+};
+interface Upload { id: number; vendorId: number; vendorName: string | null; invoiceNumber: string; invoiceDate: string | null; currency: string | null;
+  totalAmount: number | null; poNumber: string | null; note: string | null; fileName: string; mediaType: string; uploadedAt: string | null }
 
 const API = "/v1/api/invoice";
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -57,6 +80,10 @@ export default function BillReader() {
   const navigate = useNavigate();
   const { access } = useContext(AuthContext);
   const canCreate = hasPermission(access, "INVOICE:CREATE");
+  const [params] = useSearchParams();
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [upload, setUpload] = useState<Upload | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -79,6 +106,71 @@ export default function BillReader() {
   }, [loadStatus]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
+  const loadUploads = useCallback(() => {
+    axios.get<Upload[]>(`${API}/vendor-bill-uploads`).then((r) => setUploads(Array.isArray(r.data) ? r.data : [])).catch(() => setUploads([]));
+  }, []);
+  useEffect(() => { loadUploads(); }, [loadUploads]);
+
+  /** Opens a vendor's uploaded invoice: its file shows, reading it uses the stored copy. */
+  const openUpload = useCallback(async (u: Upload) => {
+    try {
+      const { data } = await axios.get(`${API}/vendor-bill-uploads/${u.id}/file`, { responseType: "blob" });
+      const f = new File([data], u.fileName, { type: u.mediaType });
+      setPreview((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(f); });
+      setFile(f);
+      setUpload(u);
+      setRejecting(null);
+      setReading(null);
+      setForm(null);
+    } catch (err) {
+      ToasterService.error(t("The bill could not be read"), apiError(err, t("Please try again.")));
+    }
+  }, []);
+  // Opened from the bell alert: /billReader?upload=ID
+  useEffect(() => {
+    const id = Number(params.get("upload"));
+    if (!id || upload) return;
+    const u = uploads.find((x) => x.id === id);
+    if (u) void openUpload(u);
+  }, [params, uploads, upload, openUpload]);
+
+  /** No AI here (or not wanted): the bill form from what the vendor typed, checked by hand against the file. */
+  const fillByHand = () => {
+    if (!upload) return;
+    const draft: Draft = { vendorId: upload.vendorId, invoiceNumber: upload.invoiceNumber, invoiceDate: upload.invoiceDate, dueDate: null,
+      currency: upload.currency, taxableAmount: null, taxAmount: null, totalAmount: upload.totalAmount, referenceNumber: upload.poNumber, notes: upload.note };
+    setReading({ fileName: upload.fileName, isBill: true, vendorName: upload.vendorName, vendorTaxNumber: null, vendorAddress: null, buyerName: null,
+      buyerTaxNumber: null, billNumber: upload.invoiceNumber, billDate: upload.invoiceDate, dueDate: null, currency: upload.currency,
+      purchaseOrderNumber: upload.poNumber, paymentTerms: null, lines: [], subtotal: null, discount: null, taxTotal: null, total: upload.totalAmount,
+      notes: upload.note, unreadable: [], warnings: [], vendor: null, duplicate: null, suggestedGrn: null, draft, model: "—", inputTokens: 0,
+      outputTokens: 0, usedThisMonth: status?.usedThisMonth ?? 0, monthlyLimit: status?.monthlyLimit ?? null });
+    setForm({ vendorId: String(upload.vendorId), invoiceNumber: upload.invoiceNumber, invoiceDate: str(upload.invoiceDate), dueDate: "",
+      currency: str(upload.currency), taxAmount: "", totalAmount: str(upload.totalAmount), referenceNumber: str(upload.poNumber), notes: str(upload.note) });
+  };
+
+  /** The bill was made: the upload shows it, the vendor sees it billed. */
+  const markBilled = async (billId: number | undefined) => {
+    if (!upload || !billId) return;
+    try {
+      await axios.post(`${API}/vendor-bill-uploads/${upload.id}/billed`, { billId });
+    } catch (err) {
+      ToasterService.error(t("Please try again."), apiError(err, t("Please try again.")));
+    }
+    loadUploads();
+  };
+
+  const rejectUpload = async () => {
+    if (!upload || !rejecting?.trim()) return;
+    try {
+      await axios.post(`${API}/vendor-bill-uploads/${upload.id}/reject`, { reason: rejecting.trim() });
+      ToasterService.success(ut("Rejected: the vendor sees why."));
+      clear();
+      loadUploads();
+    } catch (err) {
+      ToasterService.error(ut("The invoice could not be rejected"), apiError(err, t("Please try again.")));
+    }
+  };
+
   const choose = (f: File | null | undefined) => {
     if (!f) return;
     if (f.size > MAX_BYTES) {
@@ -88,6 +180,7 @@ export default function BillReader() {
     if (preview) URL.revokeObjectURL(preview);
     setFile(f);
     setPreview(URL.createObjectURL(f));
+    setUpload(null);
     setReading(null);
     setForm(null);
   };
@@ -98,7 +191,9 @@ export default function BillReader() {
     try {
       const body = new FormData();
       body.append("file", file);
-      const { data } = await axios.post<Reading>(`${API}/bill-reader/read`, body, { headers: { "Content-Type": "multipart/form-data" } });
+      const { data } = upload
+        ? await axios.post<Reading>(`${API}/vendor-bill-uploads/${upload.id}/read`)
+        : await axios.post<Reading>(`${API}/bill-reader/read`, body, { headers: { "Content-Type": "multipart/form-data" } });
       setReading(data);
       const d = data.draft;
       setForm({
@@ -119,6 +214,8 @@ export default function BillReader() {
     if (preview) URL.revokeObjectURL(preview);
     setPreview(null);
     setFile(null);
+    setUpload(null);
+    setRejecting(null);
     setReading(null);
     setForm(null);
   };
@@ -143,6 +240,7 @@ export default function BillReader() {
         referenceNumber: form.referenceNumber.trim() || undefined, notes: form.notes.trim() || undefined, vendor: { id: Number(form.vendorId) },
       });
       ToasterService.success(t("Bill created"), t("Bill {number} is in the books.", { number: data?.invoiceNumber ?? form.invoiceNumber }));
+      await markBilled(data?.id);
       clear();
     } catch (err) {
       ToasterService.error(t("The bill could not be created"), apiError(err, t("Please try again.")));
@@ -160,6 +258,7 @@ export default function BillReader() {
         dueDate: form.dueDate || null, vendorInvoiceAmount: form.totalAmount === "" ? null : Number(form.totalAmount), notes: form.notes.trim() || null,
       });
       ToasterService.success(t("Bill created"), t("Bill {number} is in the books for goods receipt {grn}.", { number: data?.invoiceNumber ?? form.invoiceNumber, grn: reading.suggestedGrn.grnNumber }));
+      await markBilled(data?.id);
       clear();
     } catch (err) {
       ToasterService.error(t("The bill could not be created"), apiError(err, t("Please try again.")));
@@ -201,8 +300,37 @@ export default function BillReader() {
           </div>
         )}
 
+        {uploads.length > 0 && (
+          <section className={`${CARD} space-y-2 p-4`}>
+            <h2 className={CARD_TITLE}>{ut("Invoices sent by vendors")}</h2>
+            <p className="text-xs text-slate-500">{ut("Vendors send these in the vendor portal. Open one, read it (or fill it in by hand), check it and create the bill; or reject it with a reason the vendor sees.")}</p>
+            <div className="overflow-x-auto">
+              <table className="w-full divide-y divide-slate-100 dark:divide-gray-800">
+                <thead className="bg-slate-50 dark:bg-[#222222]"><tr>
+                  <th className={TH}>{t("Vendor")}</th><th className={TH}>{t("Vendor's invoice number")}</th><th className={TH}>{t("Bill date")}</th>
+                  <th className={`${TH} text-end`}>{t("Bill amount (with VAT)")}</th><th className={TH}>{ut("Sent")}</th><th className={TH} aria-label={ut("Open")} />
+                </tr></thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+                  {uploads.map((u) => (
+                    <tr key={u.id} className={upload?.id === u.id ? "bg-cyan-50 dark:bg-cyan-950/20" : ""}>
+                      <td className={TD}>{u.vendorName}</td>
+                      <td className={TD}>{u.invoiceNumber}{u.poNumber ? ` · ${u.poNumber}` : ""}</td>
+                      <td className={TD}>{u.invoiceDate ? formatDate(u.invoiceDate) : "—"}</td>
+                      <td className={`${TD} text-end`}>{u.totalAmount == null ? "—" : formatMoney(u.totalAmount, { currency: u.currency ?? undefined })}</td>
+                      <td className={TD}>{u.uploadedAt ? formatDate(u.uploadedAt) : "—"}</td>
+                      <td className={`${TD} text-end`}><button type="button" className={SECONDARY_BUTTON} onClick={() => void openUpload(u)}>{ut("Open")}</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <section className={`${CARD} space-y-3 p-4`}>
+            {upload && <p className="rounded-lg bg-cyan-50 px-3 py-2 text-xs text-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-200">
+              {ut("From the vendor portal: {vendor}, invoice {number}", { vendor: upload.vendorName ?? "", number: upload.invoiceNumber })}</p>}
             <h2 className={`${CARD_TITLE} flex items-center gap-1.5`}><FileScan className="h-4 w-4 text-slate-400" />{t("The bill")}</h2>
             <label
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -218,7 +346,15 @@ export default function BillReader() {
             {preview && (isPdf
               ? <iframe title={t("The bill")} src={preview} className="h-[28rem] w-full rounded-lg border border-slate-200 dark:border-gray-700" />
               : <img src={preview} alt={t("The bill")} className="max-h-[28rem] w-full rounded-lg border border-slate-200 object-contain dark:border-gray-700" />)}
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              {upload && canCreate && rejecting === null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setRejecting("")}>{ut("Reject")}</button>}
+              {upload && canCreate && rejecting !== null && (
+                <>
+                  <input className={`${INPUT} ${NORMAL} max-w-xs`} placeholder={ut("Reason for the vendor")} value={rejecting} onChange={(e) => setRejecting(e.target.value)} />
+                  <button type="button" className={SECONDARY_BUTTON} disabled={!rejecting.trim()} onClick={() => void rejectUpload()}>{ut("Reject")}</button>
+                </>
+              )}
+              {upload && canCreate && <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={fillByHand}>{ut("Fill in by hand")}</button>}
               <button type="button" className={PRIMARY_BUTTON} disabled={!file || busy || !ready || !canCreate} onClick={read}>
                 <Sparkles className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} /> {busy ? t("Reading...") : t("Read the bill")}
               </button>
@@ -313,8 +449,8 @@ export default function BillReader() {
                     </button>
                   </div>
                 )}
-                <p className="text-[11px] text-slate-400">{t("Read by {model}; {used} of {limit} readings this month.", {
-                  model: reading.model, used: reading.usedThisMonth, limit: reading.monthlyLimit ?? "∞" })}</p>
+                {reading.model !== "—" && <p className="text-[11px] text-slate-400">{t("Read by {model}; {used} of {limit} readings this month.", {
+                  model: reading.model, used: reading.usedThisMonth, limit: reading.monthlyLimit ?? "∞" })}</p>}
               </>
             )}
           </section>

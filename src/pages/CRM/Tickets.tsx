@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { currentClock, SlaDetail, SlaPill, TicketSla, useTicketSla } from "./ticketSla";
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -225,8 +226,8 @@ const WaitingBadge = () => (
   <span data-customer-waiting className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{t("Customer wrote")}</span>
 );
 
-function Detail({ ticket, canCreate, canUpdate, onClose, onEdit, onChanged }: {
-  ticket: Ticket; canCreate: boolean; canUpdate: boolean; onClose: () => void; onEdit: () => void; onChanged: (t: Ticket) => void;
+function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged }: {
+  ticket: Ticket; sla?: TicketSla; canCreate: boolean; canUpdate: boolean; onClose: () => void; onEdit: () => void; onChanged: (t: Ticket) => void;
 }) {
   const [comment, setComment] = useState("");
   const [answer, setAnswer] = useState("");
@@ -280,6 +281,7 @@ function Detail({ ticket, canCreate, canUpdate, onClose, onEdit, onChanged }: {
         <span className="text-xs text-slate-500">{label(CATEGORY_LABELS, ticket.category)} · {label(CHANNEL_LABELS, ticket.channel)}</span>
       </div>
       {ticket.sourceKey && <Follows channel={ticket.channel} sourceKey={ticket.sourceKey} />}
+      {sla && <SlaDetail sla={sla} />}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {row(ticket.customerId ? "Customer" : "Lead", ticket.customerName || ticket.leadName)}
         {row("Contact", ticket.contactName)}
@@ -395,9 +397,11 @@ export default function Tickets() {
   const [open, setOpen] = useState<Ticket | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const { board, byTicket, reload: reloadSla } = useTicketSla();
 
   const load = useCallback(() => {
     setLoading(true);
+    reloadSla();
     const query: Record<string, string> = {};
     if (filter !== "ALL") query.status = filter;
     if (mine && me) query.assignedTo = me;
@@ -405,7 +409,7 @@ export default function Tickets() {
       .then((res) => setTickets(res.data || []))
       .catch((err) => ToasterService.error(t(apiError(err, "Tickets could not be loaded"))))
       .finally(() => setLoading(false));
-  }, [filter, mine, me]);
+  }, [filter, mine, me, reloadSla]);
   useEffect(load, [load]);
 
   const [listsLoaded, setListsLoaded] = useState(false);
@@ -488,6 +492,10 @@ export default function Tickets() {
     { key: "category", label: t("Category"), sortable: true, render: (r) => label(CATEGORY_LABELS, r.category) },
     { key: "priority", label: t("Priority"), sortable: true, render: (r) => <span className={PRIORITY_COLORS[r.priority] ?? ""}>{label(PRIORITY_LABELS, r.priority)}</span> },
     { key: "status", label: t("Status"), sortable: true, render: (r) => <span className="inline-flex flex-wrap gap-1"><StatusPill status={r.status} />{r.customerWaiting && <WaitingBadge />}</span> },
+    ...(byTicket.size > 0 ? [{
+      key: "sla", label: t("Service level"),
+      render: (r: Ticket) => { const s = byTicket.get(r.id); return s ? <SlaPill clock={currentClock(s)} /> : "—"; },
+    } as ColumnDef<Ticket>] : []),
     { key: "assignedToName", label: t("Assigned to"), sortable: true, render: (r) => r.assignedToName || r.assignedTo || t("Unassigned") },
     { key: "createdDate", label: t("Opened"), sortable: true, render: (r) => formatDateTime(r.createdDate) },
   ];
@@ -507,6 +515,13 @@ export default function Tickets() {
             ))}
           </div>
           <div className="flex items-center gap-3">
+            {board && board.open > 0 && (board.atRisk > 0 || board.breached > 0) && (
+              <span data-sla-summary className="text-xs text-slate-600 dark:text-gray-300">
+                {board.breached > 0 && <span className="font-semibold text-rose-700">{t("{count} missed", { count: String(board.breached) })}</span>}
+                {board.breached > 0 && board.atRisk > 0 && " · "}
+                {board.atRisk > 0 && <span className="font-semibold text-amber-700">{t("{count} at risk", { count: String(board.atRisk) })}</span>}
+              </span>
+            )}
             <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
               <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
               {t("Only mine")}
@@ -527,7 +542,7 @@ export default function Tickets() {
         />
       </div>
       {open && !draft && (
-        <Detail ticket={open} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} />
+        <Detail ticket={open} sla={byTicket.get(open.id)} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} />
       )}
       {draft && <Editor draft={draft} customers={customers} leads={leads} saving={saving} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}
     </>

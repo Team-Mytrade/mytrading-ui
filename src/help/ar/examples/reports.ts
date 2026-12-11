@@ -132,6 +132,11 @@ export const AR_REPORT_EXAMPLES: Record<string, ExampleText> = {
     labels: ["الرخصة التجارية · Gulf Steel Trading", "شهادة ضريبة القيمة المضافة · Emirates IT Mart", "العقد · Bluewave Telecom (صفقة)"],
     result: "تطلب المبيعات من Gulf Steel الرخصة المجددة قبل فوترة الطلب التالي.",
   },
+  "ticket-report": {
+    story: "تريد آشا أن تعرف مدى سرعة معالجة تذاكر نوفمبر.",
+    labels: ["التذاكر التي فُتحت", "أول رد", "مدة الحل حسب الفئة"],
+    result: "الإصلاحات تستغرق أطول وقت؛ فتنقل تذاكر التركيب إلى عمر ليلحق الفنيون بالعمل.",
+  },
   "day-book": {
     story: "كل ما رُحِّل في 14 نوفمبر.",
     labels: ["INV-2026-00318", "RCPT-2026-0209", "قيود ذلك اليوم"],

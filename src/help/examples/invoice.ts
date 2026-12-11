@@ -45,6 +45,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Finance sends Bluewave a statement and a reminder.",
   },
+  collections: {
+    story: "Bluewave Telecom is 34 days late; the agent prepared its morning reminder.",
+    data: [
+      { label: "Overdue", value: "AED 12,410 · 2 invoices" },
+      { label: "Stage", value: "2 of 3 (firm)" },
+      { label: "How", value: "WhatsApp, in Arabic, with pay-online links" },
+      { label: "Next step", value: "Send today's reminder" },
+    ],
+    result: "Finance clicks Send; Bluewave promises to pay by Thursday, so reminders wait until three days after.",
+  },
   "export-evidence": {
     story: "Laptops sold to a customer in Oman were invoiced with 0% VAT; proof of export is needed.",
     data: [

@@ -189,6 +189,74 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "collections",
+    route: "/collections",
+    module: "Invoice",
+    title: "Collections",
+    summary: "Customers with overdue money and the collections agent: each morning it prepares one reminder per customer, in the customer's language, by WhatsApp / SMS or email with pay-online links, for you to send or skip, or sends them itself.",
+    who: [
+      { role: "Finance Manager", can: "Everything, including switching the agent on and choosing how it sends (needs the Invoice approve right)." },
+      { role: "Finance Executive", can: "Send or skip today's reminders, set a customer's language and log promises to pay (needs the Invoice update right)." },
+    ],
+    tasks: [
+      {
+        title: "Switch the agent on",
+        who: "Finance Manager",
+        steps: [
+          "Under Collections agent choose Prepare, finance sends (you check each reminder) or Send by itself, and the Default language, then click Save.",
+          "The reminder stages (Friendly, Firm, Final) and whether reminders also go by WhatsApp / SMS are set in Notification Settings.",
+        ],
+      },
+      {
+        title: "Send today's reminders",
+        steps: [
+          "Rows with Send today's reminder have one ready. Click Show the message to read it.",
+          "Click Send or Skip on the row, or Send all to send every one prepared today.",
+          "Click Prepare now to have them prepared without waiting for the morning run.",
+        ],
+      },
+      {
+        title: "Log a promise to pay",
+        steps: ["Click the coins button on the row, enter the Amount and the day (By), and click Log a promise. Reminders to that customer wait until three days after that day."],
+      },
+      {
+        title: "Agree a payment plan",
+        who: "Finance Manager",
+        steps: [
+          "Click the calendar button on the row. Tick the invoices the plan pays (one currency).",
+          "Enter the number of Instalments, First on and Every (days), and click Spread evenly; change any day or amount. The instalments must add up to what the invoices owe.",
+          "Leave Send the plan to the customer ticked to send it now, and click Agree the plan. It shows under Payment plans, where you can send it again or cancel it.",
+        ],
+      },
+    ],
+    statuses: [
+      { name: "Wait for the promised day", meaning: "A promise to pay is running; no reminders until three days after it." },
+      { name: "Call: the promise was not kept", meaning: "The promised day and the three days went by and money is still overdue." },
+      { name: "Call: every reminder has gone", meaning: "Every stage has been sent; a reminder won't do more." },
+      { name: "Add an email or phone", meaning: "Its invoices have neither, so nothing can be sent." },
+      { name: "On a payment plan", meaning: "A plan runs; its instalments are reminded instead." },
+      { name: "Call: the payment plan was not kept", meaning: "An instalment was still unpaid three days after its day; the usual reminders start again." },
+    ],
+    rules: [
+      "At most one reminder per customer a day, about all its overdue invoices together, in the tone of the highest stage reached.",
+      "By WhatsApp / SMS when the company sends reminders by text and the customer has a phone; else by email (the company's reminder templates). A text that can't go is sent by email.",
+      "Nobody who opted out gets a reminder.",
+      "With the agent on, the old automatic overdue reminders stop (the friendly one before the due date stays); Off brings them back.",
+      "Logging a promise also needs CRM access: it is saved on the customer in CRM.",
+      "A payment plan's instalments are paid by whatever the plan's invoices are paid (receipts, online payments, credit notes), oldest instalment first; when everything is paid the plan is completed.",
+      "Each instalment gets one reminder three days before its day and one the day after if unpaid, with pay-online links for that instalment only; this happens even with the agent off. No interest or fee is added.",
+      "Agreeing or cancelling a plan needs the Invoice approve right; sending it, the update right.",
+      "The customer's sales person (the one on its newest overdue invoice, with a login) gets a bell alert, once each, when a promise to pay is broken, a payment plan breaks or the customer gets the last reminder stage.",
+      "Every Monday each sales person gets an email of their customers' late money (a bell alert when they have no email); this needs the agent switched on.",
+      "Quotations and sales orders warn about a customer's late money, broken promise or payment plan when the customer is chosen. They never stop the save; only the credit hold does. Amounts show only to those who can see customer figures.",
+      "The finance dashboard's Collections card shows overdue money, promises due this week, promises kept and broken over 90 days, running plans and DSO (what customers owe ÷ the last 90 days' invoices × 90).",
+    ],
+    related: [
+      { route: "/accountsReceivable", label: "Accounts Receivable" },
+      { route: "/notification-settings", label: "Notification Settings" },
+    ],
+  },
+  {
     id: "export-evidence",
     route: "/exportEvidence",
     module: "Invoice",
@@ -594,9 +662,19 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Open a week to see each amount and where it comes from.",
         ],
       },
+      {
+        title: "Try a what if",
+        steps: [
+          "Under What if, add the changes to try: A customer pays late (or Doesn't pay within these weeks), Pay vendors later or earlier, Move a payment, Salaries change, or a One-off amount such as a loan or a bonus.",
+          "Click Try it: the chart, the tiles and the weeks show the what if next to the forecast, and each change says how many amounts it touched and what it does to the balance at the end.",
+          "Click Back to the forecast when done. Nothing is saved.",
+        ],
+      },
     ],
     rules: [
       "Customer invoices are moved by how late each customer usually pays.",
+      "In a what if, cheques keep their dates, pay already booked stays as it is, nothing is moved before today, and up to 20 changes can be tried at once.",
+      "Salaries change only the estimated months; with no payroll in the app, an amount a month is paid at each month's end.",
       "Invoices more than 90 days overdue are left out: chase them, and count them once a date is agreed.",
       "UAE Corporate Tax counts on its due date once it is posted or its return is filed, until it is paid.",
       "Not in it yet: VAT and social security payments, rent and other costs not entered as bills, purchase orders not billed, sales orders not invoiced, and loans.",

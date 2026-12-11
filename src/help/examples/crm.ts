@@ -55,6 +55,17 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Her manager sees the visit with times and place; the shelf photo is kept with it.",
   },
+  "crm-customer-health": {
+    story: "Monday morning Maria opens Customer health to plan her calls.",
+    data: [
+      { label: "Customer", value: "Al Noor Electronics, Deira" },
+      { label: "Health", value: "Slipping · score 58" },
+      { label: "Usually every", value: "14 days" },
+      { label: "Next order", value: "9 days late" },
+      { label: "Last 90 days", value: "-62%" },
+    ],
+    result: "She calls first: a competitor offered lower prices on TVs, and she sends a quotation the same day.",
+  },
   "service-tickets": {
     story: "Hive Coworking Spaces calls: an AC unit sold last month stopped cooling.",
     data: [

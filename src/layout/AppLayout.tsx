@@ -47,7 +47,7 @@ const LayoutContent: React.FC = () => {
   const needsCompany = access.superAdmin && !tenantId && (pageModule === "HRM" || pageModule === "ATTENDANCE");
   const isSalesModule = [
     "/sales-dashboard", "/sales-targets", "/sales-persons", "/sales-orders",
-    "/return-requests", "/refunds", "/quotations", "/quote-view", "/credit-limit",
+    "/return-requests", "/refunds", "/quotations", "/quote-view", "/quote-from-request", "/credit-limit",
     "/sales-channels", "/service-schedules", "/service-schedule-notify",
   ].some((path) => location.pathname.startsWith(path));
 

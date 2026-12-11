@@ -60,6 +60,8 @@ import { lineAt, useLineCheck } from "../../components/quoting/LineInsight";
 import PriceApprovalPanel, { priceCleared } from "../../components/quoting/PriceApprovalPanel";
 import { brandShade } from "../../company/brand";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
+import { takeQuoteRequestDraft } from "../../sales/quoteRequestDraft";
+import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 type Address = {
   id: number;
   customerId?: number;
@@ -1075,6 +1077,56 @@ const Quotations: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dealParam, customersLoaded, productsLoaded, salesPersonsLoaded, directoryLoading]);
 
+  // Sales → Quote from a request (10.2) opens /quotations?fromRequest=1 with the lines it checked
+  const requestParam = searchParams.get("fromRequest");
+  useEffect(() => {
+    if (!requestParam || !customersLoaded || !productsLoaded || !salesPersonsLoaded) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("fromRequest");
+    setSearchParams(next, { replace: true });
+    const draft = takeQuoteRequestDraft();
+    if (!draft) return;
+    const requestLines = draft.lines.map((item) => {
+      const product = item.productId ? products.find((p) => p.id === item.productId) : undefined;
+      const quantity = Number(item.quantity) || 1;
+      if (product) {
+        const line: QuotationLine = { ...blankLine("PRODUCT"), ...productLinePatch(product), quantity, remarks: item.remarks || "" };
+        if (item.unitCode) line.uom = item.unitCode;
+        // The price the books gave, still following the customer, currency and quantity
+        return item.unitPrice != null ? { ...line, unitPrice: Number(item.unitPrice), priceAuto: true } : line;
+      }
+      return { ...blankLine("SERVICE"), productName: item.name || "", quantity, remarks: item.remarks || "" };
+    });
+    openCreate();
+    if (draft.customerId && customers.some((customer) => Number(customer.id) === Number(draft.customerId))) {
+      setField("customerId", String(draft.customerId));
+    }
+    setForm((current) => ({
+      ...current,
+      customerReference: draft.customerReference || current.customerReference,
+      customerReferenceDate: draft.customerReferenceDate || current.customerReferenceDate,
+      internalNotes: draft.notes || current.internalNotes,
+      quotationType: requestLines.length > 0 && requestLines.every((line) => line.itemType === "SERVICE") ? "SERVICE" : "PRODUCT",
+    }));
+    if (requestLines.length > 0) setLines(requestLines);
+    // Started from a deal (10.2 step 3): linked to it, with its name and the owner's Sales person, as "Create quotation" does
+    if (draft.dealId) {
+      axios.get<EnquiryDeal>(`/v1/api/crm/deals/${draft.dealId}`, { headers, quiet: true } as object)
+        .then(({ data: deal }) => {
+          if (Number(deal.customer?.id) !== Number(draft.customerId)) return;
+          const ownerPerson = ownerSalesPerson(deal.owner);
+          setForm((current) => ({
+            ...current,
+            dealId: String(deal.id),
+            subject: current.subject || deal.dealName || "",
+            salesPersonId: ownerPerson ? String(ownerPerson.id) : current.salesPersonId,
+          }));
+        })
+        .catch(() => undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestParam, customersLoaded, productsLoaded, salesPersonsLoaded]);
+
   const openEdit = async (quotation: Quotation) => {
     if (getQuotationStatus(quotation.status) !== "DRAFT") {
       ToasterService.error("Quotation cannot be edited", "Only draft quotations can be edited.");
@@ -1714,6 +1766,7 @@ const Quotations: React.FC = () => {
               onChange={(value) => setField("customerId", value)}
               placeholder={t("Type a customer name or code")}
             />
+            <CustomerStandingWarning customerId={form.customerId} className="mt-2" />
             {customers.length === 0 && canCreateCustomer && (
               <button
                 type="button"

@@ -100,6 +100,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "The cards count the leads in the list (all of them, or only yours under My leads) and those New, Contacted and Qualified.",
+      "Next step suggests one thing to do per lead: an overdue task first, then a planned one; a lead nobody has contacted yet gets Call today; a qualified lead without a deal gets Make a deal; one with nothing done for your idle days gets Follow up. The red dot is urgent. Open the lead to act on it with one click.",
       "When CRM Settings shows sales people only their own, you see the leads you own and the unassigned ones; CRM admins see all.",
       "Before a lead is saved, other leads and customers are checked for the same email or the same phone (compared by its digits, so +971 50 123 4567 and 050 1234567 match), including leads you can't open.",
       "A lead that is set back from Lost loses its lost reason.",
@@ -222,6 +223,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "The cards show the deals in the list (all of them, or only yours under My deals): all, active, pipeline value, weighted pipeline (each open deal × its probability) and average deal size.",
+      "Next step suggests one thing to do per deal: an overdue task first; then a close date that has passed; then a planned task; a qualified or negotiating deal without a quotation gets Send a quotation; one with nothing done for your idle days gets Follow up (the quotation, if it has one).",
       "My deals, the owner and the close date filters apply to the cards, the board and the table alike.",
       "Each board column shows how many deals it has and their value in the company's currency; open stages also show the weighted value. Cancelled deals stay in their column but aren't counted.",
       "When CRM Settings shows sales people only their own, you see the deals you own and the unassigned ones; CRM admins see all.",
@@ -374,6 +376,51 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "crm-customer-health",
+    route: "/crm-customer-health",
+    module: "CRM",
+    title: "Customer health",
+    summary: "Which customers are buying as usual, due to reorder, buying less or have stopped, worked out from their invoices, so you know whom to call first.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Find whom to call",
+        steps: [
+          "Open CRM → Customer health. The customers who need attention come first.",
+          "Click Slipping for those buying less or well past their usual reorder, or Due to reorder for those whose next order is due now.",
+          "Read Why for the reason, then click the customer to open them and call, visit or send an offer.",
+        ],
+      },
+      {
+        title: "See one customer's health",
+        steps: [
+          "Open the customer. The Customer health card shows the status, the score, when they last bought, how often they usually buy and when the next order is due.",
+        ],
+      },
+      {
+        title: "Act on a customer who is due or slipping",
+        steps: [
+          "Open the customer from the bell alert or from Customer health.",
+          "Click Add a call to put a call on your task list for tomorrow at 10:00, with the reason in it.",
+          "Or click New deal: the deal form opens for the customer with their usual order as the amount and the next order date as the close date. Check it and save.",
+        ],
+      },
+    ],
+    rules: [
+      "Worked out from invoices of the last two years, before tax and in your company's currency. Drafts, cancelled invoices, opening balances and late fees don't count; returns are not taken off.",
+      "Usually every: the middle value of the days between the customer's buying days (the last 12), once they have bought on 3 days. The next order is due that many days after the last one.",
+      "Due to reorder: the next order is due within 3 days or is late. Slipping: it is late by more than half the usual gap, or the last 90 days came to less than half the 90 days before. Stopped buying: nothing for three usual gaps (at least 90 days), or 180 days for a customer without a usual gap. New: first bought in the last 90 days, on fewer than 3 days.",
+      "The score (0–100) puts how recently, how often and how much they bought in the last 12 months against your other customers who bought then. It is relative: one customer's score can change when others buy more.",
+      "Amounts show only to people who may see finance's figures.",
+      "Next step, here and on the customer, suggests one thing to do: an overdue task; money over 30 days late; a planned task; then by health — ask why they buy less, call about a late order, offer the next order (or follow the deal already open), win back a stopped customer, or thank a new one. Healthy customers need nothing.",
+      "Every morning the bell tells the owner of the customer's latest deal (else the CRM admins) when a customer becomes due to reorder, starts slipping, or stops buying after that. Once per change, not every day; the alert goes away when they buy again. Customers already stopped when this started are not alerted.",
+    ],
+    related: [
+      { route: "/crm-visits", label: "Visits", why: "Plan a visit to a customer at risk." },
+      { route: "/crm-reports", label: "CRM Reports" },
+    ],
+  },
+  {
     id: "service-tickets",
     route: "/tickets",
     module: "CRM",
@@ -437,6 +484,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Not finished shows the tickets that are open, in progress or waiting on the customer. Only mine shows those given to you.",
       "Subject and the customer or lead are required.",
       "Tickets are never deleted: a ticket opened by mistake is closed.",
+      "When CRM Settings has service levels, the Service level column shows the clock that matters now: the first answer until someone answers, then resolving (On track, At risk once 80% of the time is used, Paused while waiting on the customer, Missed, Met). The ticket shows both clocks. The person working on it is alerted when time runs short; the CRM admins too when it runs out.",
       "Every change, move and comment is kept in the history with who did it and when.",
       "The person a ticket is given to gets a bell alert. It clears when the ticket is resolved, closed or given to someone else.",
       "When CRM Settings shows sales people only their own, they see the tickets given to them or their team, those they opened, and those on a lead they can see.",
@@ -449,6 +497,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     related: [
       { route: "/communication-history", label: "Interactions", why: "What was said with the customer." },
       { route: "/activities", label: "Tasks" },
+      { route: "/reports/tickets", label: "Ticket Report", why: "How fast tickets are answered and resolved." },
     ],
   },
   {
@@ -1178,6 +1227,11 @@ export const CRM_TOPICS: HelpTopic[] = [
         name: "Leads from ads and marketplaces",
         meaning:
           "One Facebook / Instagram page (Meta Lead Ads) and one IndiaMART account a company. The page token, the app secret and the IndiaMART key are kept encrypted and never shown again. A source that can't be fetched tells the CRM admins and company administrators once.",
+      },
+      {
+        name: "Service levels",
+        meaning:
+          "How many hours a ticket of each priority may wait for its first answer and to be resolved; a category (a repair, say) can have its own. Hours are calendar hours from opening. The first comment, answer to the customer or status change is the first answer. The resolve clock stops while the ticket waits on the customer, unless you untick it. With no levels, tickets have none.",
       },
       {
         name: "Pipelines",

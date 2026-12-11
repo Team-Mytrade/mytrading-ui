@@ -229,6 +229,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Sales asks Gulf Steel for the renewed licence before the next order is invoiced.",
   },
+  "ticket-report": {
+    story: "Asha wants to know how fast November's tickets were handled.",
+    data: [
+      { label: "Tickets opened", value: "48 · 6 still open" },
+      { label: "First answer", value: "2.5 h (average 4 h)" },
+      { label: "Time to resolve, by category", value: "Repair 3.2 days · Question 6 h" },
+    ],
+    result: "Repairs take longest; she moves the installation tickets to Omar so the technicians catch up.",
+  },
   "day-book": {
     story: "Everything posted on 14 November.",
     data: [

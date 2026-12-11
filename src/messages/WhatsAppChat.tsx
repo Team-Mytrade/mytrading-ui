@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ChatBubbleLeftRightIcon, LifebuoyIcon, PaperClipIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon, DocumentTextIcon, LifebuoyIcon, PaperClipIcon } from "@heroicons/react/24/outline";
+import { QUOTE_START_PATH, quotableFile, quoteStartState } from "../sales/quoteRequestDraft";
 import { AuthContext } from "../context/AuthContext";
 import { hasPermission } from "../access/access";
 import { ToasterService } from "../Services/ToasterService";
@@ -107,6 +108,17 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
     const description = (since.length ? since : [lastIn]).map(shownBody).filter(Boolean).join("\n").slice(0, 10000);
     navigate("/tickets", { state: ticketStartState({ record, id, channel: "WHATSAPP", sourceKey: lastIn.phone, subject: "", description }) });
   };
+  // A quotation from what they asked since the last answer (10.2 step 3), with the last photo or PDF they sent
+  const mayQuote = hasPermission(access, "SALES:CREATE");
+  const makeQuote = () => {
+    if (!lastIn) return;
+    const since = ready.messages.slice(ready.messages.map((m) => m.direction).lastIndexOf("OUT") + 1).filter((m) => m.direction === "IN" && m.phone === lastIn.phone);
+    const asked = since.length ? since : [lastIn];
+    const text = asked.filter((m) => m.kind === "text" || m.body).map((m) => m.body ?? "").filter(Boolean).join("\n").slice(0, 20000);
+    const withFile = [...asked].reverse().find((m) => m.media && quotableFile(m.mediaType));
+    navigate(QUOTE_START_PATH, { state: quoteStartState({ text, record, id, from: `WhatsApp ${lastIn.name || lastIn.phone}`,
+      file: withFile ? { url: `${api}/media/${withFile.id}`, name: withFile.fileName || "whatsapp-file", type: withFile.mediaType } : null }) });
+  };
 
   const answer = async () => {
     try {
@@ -149,6 +161,11 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
         {lastIn && canMakeTicket(record) && hasPermission(access, "CRM:CREATE") && (
           <button type="button" data-make-ticket onClick={makeTicket} className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300">
             <LifebuoyIcon className="h-3.5 w-3.5" /> {t("Make a ticket")}
+          </button>
+        )}
+        {lastIn && mayQuote && (
+          <button type="button" data-make-quote onClick={makeQuote} className={`${canMakeTicket(record) && hasPermission(access, "CRM:CREATE") ? "" : "ms-auto "}inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300`}>
+            <DocumentTextIcon className="h-3.5 w-3.5" /> {t("Quote from this")}
           </button>
         )}
       </h4>

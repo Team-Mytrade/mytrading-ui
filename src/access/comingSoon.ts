@@ -34,7 +34,8 @@ export const COMING_SOON_PAGES: ComingSoonPage[] = [
   // CRM Support (pages/Support)
   { path: "/knowledgeBase", name: "Knowledge base", backlog: "S5 Knowledge base", seeInstead: [{ path: "/help", label: "Help Center" }] },
   { path: "/sLAManagement", name: "SLA management", backlog: TICKETS },
-  { path: "/SupportReports", name: "Support reports", backlog: "R6 Ticket report" },
+  // The Report Center's Ticket Report (8.5.7 step 3) does its job
+  { path: "/SupportReports", name: "Support reports", backlog: "R6 Ticket report", redirect: "/reports/tickets" },
 
   // CRM Workflow (pages/Workflow): CRM → Workflow rules (8.6.1) does their jobs: triggers, date actions and the run log
   { path: "/triggerSettings", name: "Trigger settings", backlog: WORKFLOW, redirect: "/workflowRules" },

@@ -13,6 +13,7 @@ import {
 import { companyCurrency } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { tc } from "../Invoice/collectionsShared";
 // Live billing, collections and payables from the invoice service.
 
 interface FinanceReport {
@@ -34,6 +35,11 @@ interface Payable {
   accountsPayableStatus?: string;
 }
 interface Receipt { id: number; paymentDate?: string; totalAmountReceived?: number; status?: string }
+// LEAD-2 step 3: Receivables → Collections in short (amounts in the company's currency)
+interface Collections {
+  overdue: number; customersLate: number; promisedThisWeek: number; promisedThisWeekAmount: number;
+  kept: number; broken: number; plansRunning: number; dso: number | null;
+}
 
 const INVOICE = "/v1/api/invoice";
 const SOURCES = {
@@ -44,10 +50,12 @@ const SOURCES = {
   receipts: () => getList<Receipt>(`${INVOICE}/receipts`),
   purchaseInvoices: () => countOf(`${INVOICE}/purchase-invoices`),
   vendorPayments: () => countOf(`${INVOICE}/vendor-payments`),
+  // Quiet when the role has no Collections page
+  collections: () => axios.get<Collections>(`${INVOICE}/collections/summary`).then((r) => r.data ?? null).catch(() => null),
 };
 const LABELS: Record<keyof typeof SOURCES, string> = {
   finance: "finance report", invoices: "invoices", aging: "receivables aging", payables: "accounts payable",
-  receipts: "payment receipts", purchaseInvoices: "purchase invoices", vendorPayments: "vendor payments",
+  receipts: "payment receipts", purchaseInvoices: "purchase invoices", vendorPayments: "vendor payments", collections: "collections",
 };
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -64,6 +72,8 @@ export default function InvoiceDashboard() {
   const aging = data.aging as Aging | undefined;
   const payables = (data.payables as Payable[] | undefined) ?? [];
   const receipts = (data.receipts as Receipt[] | undefined) ?? [];
+  const collections = (data.collections as Collections | null | undefined) ?? null;
+  const home = companyCurrency();
   const currency = mostCommon(invoices.map((i) => i.currencyCode), companyCurrency());
 
   const openPayables = payables.filter((p) => num(p.balance) > 0);
@@ -174,7 +184,7 @@ export default function InvoiceDashboard() {
           )}
         </Panel>
 
-        <Panel title={t("Overdue Invoices")} subtitle={t("Largest balances first")} bodyClass="p-0" className="lg:col-span-2">
+        <Panel title={t("Overdue Invoices")} subtitle={t("Largest balances first")} bodyClass="p-0">
           <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
             <thead className="bg-gray-50 dark:bg-gray-800/60">
               <tr>
@@ -198,6 +208,27 @@ export default function InvoiceDashboard() {
               ))}
             </tbody>
           </table>
+        </Panel>
+
+        <Panel title={tc("Collections")} subtitle={tc("Late money, promises and payment plans")} icon={HandCoins} iconClass="text-amber-500">
+          {!collections ? (
+            <EmptyState loading={loading}>{tc("Collections figures are not available.")}</EmptyState>
+          ) : (
+            <button type="button" onClick={() => navigate("/collections")} className="grid w-full grid-cols-2 gap-3 text-start">
+              {[
+                { label: tc("Overdue"), value: formatMoney(collections.overdue, home, true), hint: `${formatNumber(collections.customersLate)} ${tc("customers")}` },
+                { label: tc("Promised this week"), value: formatMoney(collections.promisedThisWeekAmount, home, true), hint: `${formatNumber(collections.promisedThisWeek)} ${tc("promises")}` },
+                { label: tc("Promises kept / broken"), value: `${formatNumber(collections.kept)} / ${formatNumber(collections.broken)}`, hint: tc("Last 90 days") },
+                { label: tc("DSO"), value: collections.dso == null ? "—" : `${formatNumber(collections.dso)} ${tc("days")}`, hint: `${formatNumber(collections.plansRunning)} ${tc("payment plans running")}` },
+              ].map((s) => (
+                <div key={s.label} className="rounded-lg border border-gray-100 p-3 dark:border-gray-800">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{s.label}</p>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-white">{s.value}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{s.hint}</p>
+                </div>
+              ))}
+            </button>
+          )}
         </Panel>
 
         <Panel title={t("Payables Due")} subtitle={t("Unpaid vendor bills, earliest due first")} bodyClass="p-0">

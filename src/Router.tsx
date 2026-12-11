@@ -27,6 +27,7 @@ const Segments = lazy(() => import("./pages/CRM/Segments"));
 const Interactions = lazy(() => import("./pages/CRM/Interactions"));
 const SalesOrders = lazy(() => import("./pages/Sales/SalesOrders"));
 const Quotations = lazy(() => import("./pages/Sales/Quotations"));
+const QuoteFromRequest = lazy(() => import("./pages/Sales/QuoteFromRequest"));
 const SalesPersons = lazy(() => import("./pages/Sales/SalesPersons"));
 const ServiceSchedules = lazy(() => import("./pages/Sales/ServiceSchedules"));
 const SalesTargets = lazy(() => import("./pages/Sales/SalesTargets"));
@@ -123,6 +124,7 @@ const SLAManagement = lazy(() => import("./pages/Support/SLAManagement"));
 const SupportReports = lazy(() => import("./pages/Support/SupportReports"));
 const TicketsPage = lazy(() => import("./pages/CRM/Tickets"));
 const VisitsPage = lazy(() => import("./pages/CRM/Visits"));
+const CustomerHealthPage = lazy(() => import("./pages/CRM/CustomerHealth"));
 const AutomationLogs = lazy(() => import("./pages/Workflow/AutomationLogs"));
 const ScheduledActions = lazy(() => import("./pages/Workflow/ScheduledActions"));
 const TriggerSettings = lazy(() => import("./pages/Workflow/TriggerSettings"));
@@ -258,6 +260,7 @@ const EwayBills = lazy(() => import("./pages/Invoice/EwayBills"));
 const IndiaEInvoicing = lazy(() => import("./pages/Invoice/IndiaEInvoicing"));
 const ExpenseRevenue = lazy(() => import("./pages/Invoice/ExpenseRevenue"));
 const AccountsReceivable = lazy(() => import("./pages/Invoice/AccountsReceivable"));
+const Collections = lazy(() => import("./pages/Invoice/Collections"));
 const VatReturn = lazy(() => import("./pages/reports/VatReturn"));
 const ReportCenter = lazy(() => import("./pages/reports/center/ReportCenter"));
 const ReportBuilder = lazy(() => import("./pages/reports/builder/ReportBuilder"));
@@ -302,6 +305,7 @@ const CrmBySourceReport = lazy(() => import("./pages/reports/center/CrmTeamRepor
 const CrmWinLossReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmWinLoss })));
 const CrmActivityReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmActivity })));
 const CrmExpiringDocuments = lazy(() => import("./pages/reports/center/CrmDocumentsReport"));
+const TicketReport = lazy(() => import("./pages/reports/center/TicketReport"));
 const CrmByTeamReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTeam })));
 const CrmByTerritoryReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTerritory })));
 const CrmDuplicatesPage = lazy(() => import("./pages/CRM/Duplicates"));
@@ -405,6 +409,7 @@ export default function AppRouter() {
           <Route path="/return-requests" element={<ReturnRequests />} />
           <Route path="/refunds" element={<Refunds />} />
           <Route path="/quotations" element={<Quotations />} />
+          <Route path="/quote-from-request" element={<QuoteFromRequest />} />
           <Route path="/credit-limit" element={<CreditLimit />} />
           <Route path="/sales-price-lists" element={<PriceListsPage />} />
           <Route path="/sales-pos" element={<PointOfSale />} />
@@ -513,7 +518,7 @@ export default function AppRouter() {
           <Route path="/eway-bills" element={<EwayBills />} />
           <Route path="/india-einvoicing" element={<IndiaEInvoicing />} />
           <Route path="/expenseRevenue" element={<ExpenseRevenue />} />
-          <Route path="/accountsReceivable" element={<AccountsReceivable />} />
+          <Route path="/accountsReceivable" element={<AccountsReceivable />} /><Route path="/collections" element={<Collections />} />
           <Route path="/taxReport" element={<Navigate to="/vatReturn" replace />} />
           <Route path="/vatReturn" element={<VatReturn />} />
           <Route path="/financeReport" element={<Navigate to="/accountsReceivable" replace />} />
@@ -548,6 +553,7 @@ export default function AppRouter() {
           <Route path="/reports/win-loss" element={<CrmWinLossReport />} />
           <Route path="/reports/crm-activity" element={<CrmActivityReport />} />
           <Route path="/reports/crm-documents" element={<CrmExpiringDocuments />} />
+          <Route path="/reports/tickets" element={<TicketReport />} />
           <Route path="/reports/crm-teams" element={<CrmByTeamReport />} />
           <Route path="/reports/crm-territories" element={<CrmByTerritoryReport />} />
           <Route path="/reports/day-book" element={<DayBookReport />} />
@@ -695,6 +701,7 @@ export default function AppRouter() {
 
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/crm-visits" element={<VisitsPage />} />
+          <Route path="/crm-customer-health" element={<CustomerHealthPage />} />
           <Route path="/knowledgeBase" element={<Unfinished path="/knowledgeBase" page={<KnowledgeBase />} />} />
           <Route path="/sLAManagement" element={<Unfinished path="/sLAManagement" page={<SLAManagement />} />} />
           <Route path="/SupportReports" element={<Unfinished path="/SupportReports" page={<SupportReports />} />} />

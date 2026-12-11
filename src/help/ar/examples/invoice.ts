@@ -22,6 +22,11 @@ export const AR_INVOICE_EXAMPLES: Record<string, ExampleText> = {
     labels: ["Emirates IT Mart", "Bluewave Telecom LLC", "Creek Side Computers", "الإجمالي"],
     result: "ترسل المالية إلى Bluewave كشف حساب وتذكيرًا.",
   },
+  collections: {
+    story: "تأخرت Bluewave Telecom 34 يومًا؛ وأعدّ الوكيل تذكير الصباح لها.",
+    labels: ["المتأخر", "المرحلة", "الطريقة", "الخطوة التالية"],
+    result: "تنقر المالية «أرسل»؛ فتعد Bluewave بالسداد يوم الخميس، فتنتظر التذكيرات حتى ثلاثة أيام بعده.",
+  },
   "export-evidence": {
     story: "حواسيب بيعت لعميل في عُمان بضريبة 0%؛ ويلزم إثبات التصدير.",
     labels: ["الفاتورة", "مستند الخروج", "تاريخ الخروج"],

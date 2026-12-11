@@ -674,7 +674,7 @@ export default function GoodsReceiptEditor({
                 <option value="">{t("None")}</option>
                 {notices.map((n) => (
                   <option key={n.id} value={String(n.id)}>
-                    {n.noticeNumber} · {n.shipDate}{n.carrier ?  · ${n.carrier}` : ""}{n.trackingNumber ?  (${n.trackingNumber})` : ""}
+                    {n.noticeNumber} · {n.shipDate}{n.carrier ? ` · ${n.carrier}` : ""}{n.trackingNumber ? ` (${n.trackingNumber})` : ""}
                   </option>
                 ))}
               </select>
