@@ -2211,7 +2211,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     route: "/vendor-portal-accounts",
     module: "Purchase",
     title: "Vendor portal accounts",
-    summary: "Let people at a vendor sign in to see the purchase orders sent to that vendor, download them, and accept or decline each with delivery dates. They can't see anything else or change prices or quantities.",
+    summary: "Let people at a vendor sign in to see the purchase orders sent to that vendor and accept or decline each with delivery dates, and to follow what was received and returned, their bills, the payments made to them and their statement. They can't see anything else or change prices or quantities.",
     who: [
       { role: "Purchasing administrators and user administrators", can: "Invite people and stop their access." },
       { role: "Anyone in purchasing", can: "See who has an account." },
@@ -2227,9 +2227,19 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "The order's buyer gets a bell alert; the order's details show the Vendor's answer and each line's promised date.",
         ],
       },
+      {
+        title: "What else the vendor sees",
+        steps: [
+          "Deliveries: each goods receipt against their orders (delivered, accepted, rejected) and each return sent back to them, with its debit note or replacement.",
+          "Bills: each bill with their own invoice number, due date, what is paid and still owed, and which are overdue.",
+          "Payments: each payment with the bills it settles, the TDS kept back and the amount sent; Remittance advice downloads it as a PDF.",
+          "Statement: a period's bills, payments, advances and debit notes with the opening and closing balance, one table per currency, and Download PDF.",
+        ],
+      },
     ],
     rules: [
       "One vendor per account; a vendor can have several people.",
+      "Drafts, cancelled receipts and bills, returns not yet sent, and payments waiting for approval never show.",
       "An order can be answered, and the answer changed, until goods are received against it or it is cancelled or closed.",
       "A vendor never changes prices or quantities: if they are wrong, the vendor declines and says why.",
       "An email can be used by one account only: never by staff and a vendor at once. Portal accounts aren't users in the plan.",

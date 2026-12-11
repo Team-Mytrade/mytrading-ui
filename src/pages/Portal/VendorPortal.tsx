@@ -12,6 +12,8 @@ import { formatDate, formatDateTime, formatMoney, formatNumber, todayIso } from 
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { purchaseOrderPdf } from "../purchase-service/purchaseOrderPdf";
 import { PortalAccountSettings, tv } from "./portalShared";
+import { VendorBills, VendorDeliveries, VendorPayments, VendorStatement } from "./VendorPortalMoney";
+import { VendorDetails, VendorInvoiceUploads, VendorRfqs, VendorShippingNotices, wv } from "./VendorPortalWork";
 
 const PORTAL = "/v1/api/purchase/portal";
 const INPUT =
@@ -35,7 +37,10 @@ interface Order {
   approvedBy: string | null; sentAt: string | null; answer: Answer | null; answerNote: string | null; answeredBy: string | null;
   answeredAt: string | null; answerable: boolean; items: Line[];
 }
-type Tab = "ORDERS" | "ACCOUNT";
+type Tab = "ORDERS" | "RFQS" | "SHIPPING" | "DELIVERIES" | "UPLOAD" | "BILLS" | "PAYMENTS" | "STATEMENT" | "DETAILS" | "ACCOUNT";
+const TABS: [Tab, string][] = [["ORDERS", "Orders"], ["RFQS", "Requests for quotation"], ["SHIPPING", "Shipping notices"],
+  ["DELIVERIES", "Deliveries"], ["UPLOAD", "Send an invoice"], ["BILLS", "Bills"], ["PAYMENTS", "Payments"], ["STATEMENT", "Statement"],
+  ["DETAILS", "Our details"], ["ACCOUNT", "My account"]];
 
 const STATUS: Record<string, string> = {
   SENT: "Sent", PARTIALLY_RECEIVED: "Partly received", RECEIVED: "Received", CANCELLED: "Cancelled",
@@ -98,12 +103,20 @@ export default function VendorPortal() {
 
       <main className="mx-auto max-w-5xl space-y-4 p-4">
         <div className="flex flex-wrap gap-2">
-          {([["ORDERS", "Orders"], ["ACCOUNT", "My account"]] as [Tab, string][]).map(([id, label]) => (
-            <button key={id} type="button" className={tab === id ? PRIMARY_BUTTON : SECONDARY_BUTTON} onClick={() => setTab(id)}>{tv(label)}</button>
+          {TABS.map(([id, label]) => (
+            <button key={id} type="button" className={tab === id ? PRIMARY_BUTTON : SECONDARY_BUTTON} onClick={() => setTab(id)}>{wv(label)}</button>
           ))}
         </div>
 
         {tab === "ACCOUNT" && <PortalAccountSettings />}
+        {tab === "RFQS" && <VendorRfqs />}
+        {tab === "SHIPPING" && <VendorShippingNotices />}
+        {tab === "UPLOAD" && <VendorInvoiceUploads />}
+        {tab === "DETAILS" && <VendorDetails />}
+        {tab === "DELIVERIES" && <VendorDeliveries />}
+        {tab === "BILLS" && <VendorBills />}
+        {tab === "PAYMENTS" && <VendorPayments />}
+        {tab === "STATEMENT" && <VendorStatement />}
 
         {tab === "ORDERS" && !open && (
           <div className={`${CARD} overflow-x-auto`}>

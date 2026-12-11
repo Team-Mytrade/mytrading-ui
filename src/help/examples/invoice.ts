@@ -95,6 +95,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "She checks the filled-in bill and saves it; nothing is saved until she does.",
   },
+  "group-bills": {
+    story: "The parent company invoiced its free-zone company for a management fee; the free-zone company's finance bills it.",
+    data: [
+      { label: "Seller", value: "Noor Trading LLC" },
+      { label: "Invoice", value: "INV-2026-00412 · 30 Nov 2026" },
+      { label: "Total", value: "AED 10,500 (tax AED 500)" },
+      { label: "Vendor", value: "Noor Trading LLC (chosen by the parent)" },
+    ],
+    result: "One click saves the bill with the same number and amounts, and the invoice drops off the list.",
+  },
   "vendor-payments": {
     story: "Finance pays Samsung Gulf's bill, less the returned phones.",
     data: [

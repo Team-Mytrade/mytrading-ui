@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import { EnvelopeIcon, PaperClipIcon } from "@heroicons/react/24/outline";
 import { AuthContext } from "../context/AuthContext";
 import { hasPermission } from "../access/access";
@@ -7,6 +8,7 @@ import { ToasterService } from "../Services/ToasterService";
 import { t } from "../i18n/i18n";
 import { apiError } from "../utils/apiError";
 import { crmDateTime } from "../pages/CRM/crmShared";
+import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
 import { MESSAGES_API, MessageRecord, canSendMessages } from "./messagesApi";
 import { INPUT, MAIN, NOTE, QUIET } from "./messageUi";
 
@@ -58,6 +60,7 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const allowed = hasPermission(access, "CRM:VIEW");
 
   const load = useCallback(() => {
@@ -94,6 +97,12 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
   const mayWrite = canSendMessages(access);
   const canAnswer = mayWrite && chat.canAnswer;
   const answered = chat.messages.find((m) => m.id === answering) ?? null;
+  // A service ticket from a mail they wrote (8.5.7): it follows that conversation from then on
+  const mayTicket = canMakeTicket(record) && hasPermission(access, "CRM:CREATE");
+  const makeTicket = (m: EmailItem) => navigate("/tickets", {
+    state: ticketStartState({ record, id, channel: "EMAIL", sourceKey: m.threadKey, subject: (m.subject || "").replace(/^\s*((re|fwd?|aw|wg)\s*:\s*)+/i, "").slice(0, 200),
+      description: [m.text || "", m.files.length ? `[${t("Files")}: ${m.files.join(", ")}]` : ""].filter(Boolean).join("\n").slice(0, 10000) }),
+  });
 
   const send = async () => {
     if (!answered) return;
@@ -156,6 +165,9 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
                   )}
                   {canAnswer && (
                     <button type="button" data-answer-this disabled={busy} onClick={() => setAnswering(m.id)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(mine ? "Write again" : "Answer")}</button>
+                  )}
+                  {!mine && mayTicket && m.threadKey && (
+                    <button type="button" data-make-ticket onClick={() => makeTicket(m)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t("Make a ticket")}</button>
                   )}
                 </p>
               </div>

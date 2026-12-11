@@ -9,6 +9,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { tv } from "./portalShared";
+import VendorChangeRequestsPanel from "./VendorChangeRequestsPanel";
 
 const API = "/v1/api/user/vendor-portal-accounts";
 const INPUT =
@@ -94,8 +95,9 @@ export default function VendorPortalAccounts() {
       <PageBreadcrumb pageTitle="Vendor portal accounts" />
       <div className={`${PAGE_BODY} space-y-4`}>
         <div className={`${CARD} p-4 text-sm text-slate-600 dark:text-gray-300`}>
-          {tv("Invite people at a vendor to see the purchase orders sent to that vendor, download them and accept or decline each with delivery dates. They can't see anything else or change prices or quantities.")}
+          {tv("Invite people at a vendor to see the purchase orders sent to that vendor and accept or decline each with delivery dates, and to follow their deliveries, bills, payments and statement. They can't see anything else or change prices or quantities.")}
         </div>
+        <VendorChangeRequestsPanel />
         {form && (
           <div className={`${CARD} space-y-3 p-4`}>
             <h2 className={CARD_TITLE}>{tv("Invite a person")}</h2>

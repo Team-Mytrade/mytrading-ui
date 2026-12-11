@@ -44,6 +44,17 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Anyone opening Hive's history sees the discount request before calling them.",
   },
+  "crm-visits": {
+    story: "Maria plans her Tuesday round in Dubai and checks in at each shop on her phone.",
+    data: [
+      { label: "Customer", value: "Al Noor Electronics, Deira" },
+      { label: "Day and time", value: "Tue 24 Nov 2026, 10:30" },
+      { label: "Purpose", value: "Show the new Samsung range" },
+      { label: "Checked in / out", value: "10:34 – 11:12 · 38 min · at the usual place" },
+      { label: "Outcome", value: "Ordered 12 Galaxy A55; call back Thursday about TVs" },
+    ],
+    result: "Her manager sees the visit with times and place; the shelf photo is kept with it.",
+  },
   "service-tickets": {
     story: "Hive Coworking Spaces calls: an AC unit sold last month stopped cooling.",
     data: [

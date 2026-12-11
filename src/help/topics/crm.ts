@@ -144,6 +144,15 @@ export const CRM_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Work with more than one pipeline",
+        steps: [
+          "A CRM admin adds pipelines and names their stages in CRM Settings → Pipelines (for example Projects: Site survey, Design, Tender, Final offer, Won, Lost).",
+          "With more than one pipeline, pick it in the list above the deals: the board and the table show that pipeline's deals and stages.",
+          "A new deal goes to the pipeline shown; in the deal's form, Pipeline moves it to another one (to the stage there that stands for its current stage).",
+          "A stage may need things before a deal moves there, such as its value, products or a quotation. The move is refused with what is missing; fill it in and move it again.",
+        ],
+      },
+      {
         title: "See how a deal moved",
         steps: [
           "In the Table view, click the deal's row: its details open on the side.",
@@ -316,6 +325,55 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "crm-visits",
+    route: "/crm-visits",
+    module: "CRM",
+    title: "Visits",
+    summary: "Visits to customers and leads, made for the phone: plan the day, check in and out where you are, say how it went and add a photo.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Plan a visit",
+        steps: [
+          "Click Plan a visit.",
+          "Choose Customer or Lead, then which one.",
+          "Choose the day and, if you like, the time and the purpose.",
+          "A manager can choose who makes the visit; otherwise it is yours.",
+          "Click Plan the visit. It shows on that day's list.",
+        ],
+      },
+      {
+        title: "Check in and out at the customer's",
+        steps: [
+          "On the day, open Visits on your phone and click Check in on the visit.",
+          "The first time, read what is shared and click Agree and check in; the browser then asks to allow your location.",
+          "While you are there, Add a photo takes a picture with the camera (a shelf, a delivery, the shop front).",
+          "When you leave, click Check out, write how it went and what comes next, and click Check out again.",
+        ],
+      },
+      {
+        title: "Follow your team's visits",
+        steps: [
+          "A manager sees the visits of their team (or everyone's, when they see all records) and can pick one rep.",
+          "Each visit shows when the rep checked in and out, the minutes on site, and whether they were at the customer's usual place.",
+          "Use the arrows at the top to look at other days.",
+        ],
+      },
+    ],
+    rules: [
+      "Your location is taken only at check-in and check-out, never at other times, and only after you agreed. Stop sharing at the foot of the page; then you can't check in until you agree again.",
+      "You check in only on the visit's own day, to one visit at a time, and only to your own visits.",
+      "The first check-in at a customer or lead remembers where it is. Later check-ins say how far away you were; more than 300 m shows in amber.",
+      "Checking out needs the outcome. A photo is a JPG, PNG or WEBP picture up to 10 MB, and counts towards the company's storage.",
+      "A planned visit whose day has passed shows as Missed: cancel it or plan it again.",
+      "Location needs the site to be opened over https on the phone.",
+    ],
+    related: [
+      { route: "/activities", label: "Tasks" },
+      { route: "/communication-history", label: "Interactions", why: "Calls and messages with the customer." },
+    ],
+  },
+  {
     id: "service-tickets",
     route: "/tickets",
     module: "CRM",
@@ -350,6 +408,30 @@ export const CRM_TOPICS: HelpTopic[] = [
           "If the problem comes back, click Reopen and write why.",
         ],
       },
+      {
+        title: "Answer the customer",
+        steps: [
+          "Open the ticket. A Customer wrote badge shows they are waiting for an answer.",
+          "Write in the Answer the customer box and click Send answer. It goes by email or WhatsApp when the ticket follows that conversation, otherwise on the customer portal.",
+          "Use the comment box for notes inside the company: the customer never sees comments.",
+        ],
+      },
+      {
+        title: "Make a ticket from an email or WhatsApp",
+        steps: [
+          "Open the lead, contact or customer and find the mail or the WhatsApp conversation.",
+          "Click Make a ticket. New ticket opens filled in with what they wrote.",
+          "Check the details and save. The ticket now follows that conversation.",
+        ],
+      },
+      {
+        title: "Let customers open tickets",
+        steps: [
+          "In CRM Settings → Email messages, change the support mailbox and tick Opens service tickets.",
+          "In CRM Settings → Service tickets, choose who gets the tickets customers open.",
+          "Customers with a portal account can also open and follow requests under Support on the customer portal.",
+        ],
+      },
     ],
     rules: [
       "Not finished shows the tickets that are open, in progress or waiting on the customer. Only mine shows those given to you.",
@@ -358,6 +440,11 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Every change, move and comment is kept in the history with who did it and when.",
       "The person a ticket is given to gets a bell alert. It clears when the ticket is resolved, closed or given to someone else.",
       "When CRM Settings shows sales people only their own, they see the tickets given to them or their team, those they opened, and those on a lead they can see.",
+      "When the customer writes on a ticket that follows their conversation, the message lands on the ticket: a waiting ticket moves to In progress and a resolved one opens again. A closed ticket takes nothing more.",
+      "While the customer waits, the person working on the ticket, or else the CRM admins, get a bell alert. It clears when someone answers or the ticket is resolved.",
+      "WhatsApp messages never open a ticket by themselves: make one from the conversation.",
+      "On the portal a customer sees the answers and the resolution, never comments, who works on it or its priority. They can open up to 20 tickets a day.",
+      "A ticket for a lead that follows no conversation can't be answered from here.",
     ],
     related: [
       { route: "/communication-history", label: "Interactions", why: "What was said with the customer." },
@@ -1091,6 +1178,16 @@ export const CRM_TOPICS: HelpTopic[] = [
         name: "Leads from ads and marketplaces",
         meaning:
           "One Facebook / Instagram page (Meta Lead Ads) and one IndiaMART account a company. The page token, the app secret and the IndiaMART key are kept encrypted and never shown again. A source that can't be fetched tells the CRM admins and company administrators once.",
+      },
+      {
+        name: "Pipelines",
+        meaning:
+          "Your own sales pipelines and their stages. Each stage stands for one of the fixed stages (Prospecting, Qualified, Negotiation, Won, Lost), which reports, credit checks and stock holds go by. Open stages come first in that order, any number of each, then one Won and one Lost. A stage can have its own probability, and can need things of a deal before it moves there: its value, expected close date, a customer, products, a quotation or an owner. Moving forward needs what the stages on the way need too. Until you first save a change every deal is in the standard pipeline; a stage or pipeline with deals can't be removed until they are moved. One pipeline is the default for new deals.",
+      },
+      {
+        name: "Onboarding",
+        meaning:
+          "What a lead needs before Convert to Customer. E-invoice buyer details: Don't check, Show what is missing (the default: converting still works), or Don't convert until complete. Documents: the ones a business buyer (with a tax number, or wholesale, distributor, corporate or government) must have on the lead, not expired. The checks follow your company's country: Saudi Arabia (VAT number, building number, district, 5-digit postal code), the UAE (TRN, emirate) and India (GSTIN, 6-digit PIN). The customer form shows the same list.",
       },
     ],
     rules: [

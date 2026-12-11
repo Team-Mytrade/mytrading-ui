@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Boxes, Pencil, Plus, Trash2 } from "lucide-react";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { ToasterService } from "../../../Services/ToasterService";
 import { formatDate, todayIso } from "../../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../../Payroll/hrmsUi";
 import { money } from "../invoiceShared";
 import { Amount } from "./GroupStatements";
-import { Accounts, DraftLine, EARLIER_PROFIT, Entry, GROUP_API, INPUT, LABEL, LineView, TD, TH, checkDraft, draftBody, groupError, tx } from "./consolidation";
+import GroupStockProfit from "./GroupStockProfit";
+import { tj } from "./step3";
+import { Accounts, DraftLine, EARLIER_PROFIT, Entry, GROUP_API, GroupStatus, INPUT, LABEL, LineView, TD, TH, checkDraft, draftBody, groupError, tx } from "./consolidation";
 
 interface Draft {
   id: number | null;
@@ -23,7 +25,8 @@ const lineName = (l: { key: string; code: string | null; name: string | null; co
       : `${l.code} ${l.name}${l.companyName ? ` (${l.companyName})` : ""}`;
 
 /** Entries on the consolidated statements only: what the companies did with each other, taken out. */
-const GroupEntries: React.FC<{ editable: boolean; currency: string | null }> = ({ editable, currency }) => {
+const GroupEntries: React.FC<{ editable: boolean; currency: string | null; members: GroupStatus["members"] }> = ({ editable, currency, members }) => {
+  const [stockOpen, setStockOpen] = useState(false);
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [lines, setLines] = useState<LineView[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -97,6 +100,13 @@ const GroupEntries: React.FC<{ editable: boolean; currency: string | null }> = (
         {tx("Entries are for what isn't taken out by itself (see Between companies): the parent's investment against a company's capital, profit still in stock, hand-made journals between companies. They are on these statements only, in no company's books. Amounts are in {currency}; an entry counts from its date on, and income or expenses of an earlier period go to the profit of earlier periods.", { currency: currency ?? "" })}
       </div>
 
+      {stockOpen && (
+        <GroupStockProfit members={members} currency={currency} onClose={() => setStockOpen(false)} onMade={() => {
+          setStockOpen(false);
+          load();
+        }} />
+      )}
+
       {draft && sums && (
         <div className={`${CARD} space-y-3 p-4`}>
           <h2 className={CARD_TITLE}>{tx(draft.id ? "Edit entry" : "New entry")}</h2>
@@ -169,7 +179,10 @@ const GroupEntries: React.FC<{ editable: boolean; currency: string | null }> = (
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
           <h2 className={CARD_TITLE}>{tx("Entries")}</h2>
           {editable && (
-            <button type="button" className={PRIMARY_BUTTON} onClick={() => start()}><Plus className="h-4 w-4" /> {tx("New entry")}</button>
+            <span className="flex gap-2">
+              <button type="button" className={SECONDARY_BUTTON} onClick={() => setStockOpen(true)}><Boxes className="h-4 w-4" /> {tj("Profit in stock")}</button>
+              <button type="button" className={PRIMARY_BUTTON} onClick={() => start()}><Plus className="h-4 w-4" /> {tx("New entry")}</button>
+            </span>
           )}
         </div>
         <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">

@@ -228,6 +228,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/postingAccounts", "INVOICE"],
   ["/financialStatements", "INVOICE"],
   ["/consolidation", "INVOICE"],
+  ["/group-bills", "INVOICE"],
   ["/bankAccounts", "INVOICE"],
   ["/onlinePayments", "INVOICE"],
   ["/cheques", "INVOICE"],

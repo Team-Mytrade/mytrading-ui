@@ -1,3 +1,4 @@
+import { BuyerCheckList, BuyerResult, useDebouncedCheck } from "../CRM/CrmOnboarding";
 import React, { FormEvent, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
@@ -618,6 +619,19 @@ const CustomerFormPage: React.FC = () => {
     }
   };
   const taxCountry = taxCountryOf(form, formOptions, company?.country);
+  // What the customer still lacks for the company's e-invoices (8.5.10), from the default (else first) address
+  const checkAddress = form.addresses.find((a) => a.defaultAddress) ?? form.addresses[0];
+  const { result: buyerCheck } = useDebouncedCheck<BuyerResult>("/v1/api/common/customers/buyer-check", {
+    customerName: form.customerName,
+    customerType: form.customerType,
+    taxNumber: form.taxNumber,
+    addressLine1: checkAddress?.addressLine1 ?? null,
+    addressLine2: checkAddress?.addressLine2 ?? null,
+    city: checkAddress?.city ?? null,
+    state: checkAddress?.state ?? null,
+    postalCode: checkAddress?.postalCode ?? null,
+    country: checkAddress?.country ?? null,
+  });
   const countryOptions = formOptions.countries.map((c) => ({ id: c.code, name: c.code === "OTHER" ? "Other country" : c.name }));
   const currencySelectOptions = useMemo(() => currencyOptions(form.currencyCode), [form.currencyCode]);
   const salesPersonOptions = (salesPersons ?? [])
@@ -748,6 +762,9 @@ const CustomerFormPage: React.FC = () => {
                       />
                     );
                   })}
+                </div>
+                <div className="mt-2">
+                  <BuyerCheckList buyer={buyerCheck} />
                 </div>
               </Section>
 

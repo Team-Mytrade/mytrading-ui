@@ -150,6 +150,34 @@ const AR: Record<string, string> = {
     "أدخلها في أداة الإقرار الحكومية (RPU) فهي تنشئ الملف المرفوع. لا تشمل الدفعات المعلقة وغير المقتطع منها.",
   "Tax deduction account number (TAN)": "رقم حساب اقتطاع الضريبة (TAN)",
   "The quarter is no longer marked as filed.": "لن يعود الربع موسومًا بأنه قُدّم.",
+  // Deducted by customers (step 3)
+  "Deducted by customers": "اقتطعها العملاء",
+  "A TAN is 4 letters, 5 digits and a letter": "رقم TAN أربعة أحرف وخمسة أرقام وحرف",
+  "April to June": "أبريل إلى يونيو",
+  "July to September": "يوليو إلى سبتمبر",
+  "October to December": "أكتوبر إلى ديسمبر",
+  "January to March": "يناير إلى مارس",
+  "Not checked": "لم تُطابَق",
+  "Matches 26AS": "تطابق 26AS",
+  "26AS shows less": "26AS تُظهر أقل",
+  "26AS shows more": "26AS تُظهر أكثر",
+  "receipts": "سندات قبض",
+  "receipt": "سند قبض",
+  "quarter not checked against 26AS yet": "ربع لم يُطابَق مع 26AS بعد",
+  "quarter differs from 26AS: ask the customer to correct their return, or find the receipt":
+    "ربع يختلف عن 26AS: اطلب من العميل تصحيح إقراره، أو ابحث عن سند القبض",
+  "Check against 26AS": "المطابقة مع 26AS",
+  "Customer missing from the list": "عميل غير موجود في القائمة",
+  "quarters not checked against 26AS yet": "أرباع لم تُطابَق مع 26AS بعد",
+  "quarters differ from 26AS: ask the customer to correct their return, or find the receipt":
+    "أرباع تختلف عن 26AS: اطلب من العميل تصحيح إقراره، أو ابحث عن سند القبض",
+  "No customer deducted tax this year.": "لم يقتطع أي عميل ضريبة هذه السنة.",
+  "Record the tax on the receipt under Payment Receipts. Download Form 26AS or the AIS from the income tax portal each quarter and enter what it shows for each customer. A receipt counts in the quarter of its date.":
+    "سجّل الضريبة على سند القبض في سندات القبض. نزّل نموذج 26AS أو AIS من بوابة ضريبة الدخل كل ربع وأدخل ما يُظهره لكل عميل. يُحتسب سند القبض في ربع تاريخه.",
+  "Customer's TAN": "رقم TAN للعميل",
+  "Form 16A number": "رقم نموذج 16A",
+  "No receipt of this customer in the quarter has tax deducted.": "لا يوجد سند قبض لهذا العميل في الربع اقتُطعت منه ضريبة.",
+  "Leave everything empty to take the quarter off the list.": "اترك كل الحقول فارغة لإزالة الربع من القائمة.",
 };
 export const tt = (text: string) => (language() === "ar" && AR[text]) || t(text);
 

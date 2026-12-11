@@ -33,6 +33,8 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   SHORT: { label: "26AS shows less", tone: "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300" },
   MORE: { label: "26AS shows more", tone: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300" },
 };
+// Amounts read left to right in Arabic too (a minus stays in front)
+const inr = (value?: number | null) => <bdi dir="ltr" className="whitespace-nowrap">{money(value ?? 0, "INR")}</bdi>;
 const show = (value?: number | null) => (value == null ? "" : String(value));
 const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
 const emptyForm = { customerId: "", quarter: "1", tan: "", certificateNo: "", certificateDate: "", certificateTds: "", statementTds: "", checkedOn: "", notes: "" };
@@ -118,16 +120,16 @@ const TdsCustomers: React.FC = () => {
     { key: "quarter", label: tt("Quarter"), sortable: true, render: (r) => <span className={text}><span dir="ltr">Q{r.quarter}</span><span className="block text-xs text-slate-500">{tt(QUARTER_MONTHS[r.quarter])}</span></span> },
     {
       key: "books", label: tt("TDS in the books"), sortable: true, ...right, sortValueGetter: (r) => Number(r.books),
-      render: (r) => <span className={text}>{money(r.books, "INR")}<span className="block text-xs text-slate-500">{r.receipts.length} {tt("receipts")}</span></span>,
+      render: (r) => <span className={text}>{inr(r.books)}<span className="block text-xs text-slate-500">{r.receipts.length} {tt(r.receipts.length === 1 ? "receipt" : "receipts")}</span></span>,
     },
     {
       key: "certificateTds", label: tt("Form 16A"), ...right,
-      render: (r) => <span className={text}>{r.certificateTds == null ? "—" : money(r.certificateTds, "INR")}{r.certificateNo && <span className="block text-xs text-slate-500" dir="ltr">{r.certificateNo}</span>}</span>,
+      render: (r) => <span className={text}>{r.certificateTds == null ? "—" : inr(r.certificateTds)}{r.certificateNo && <span className="block text-xs text-slate-500" dir="ltr">{r.certificateNo}</span>}</span>,
     },
-    { key: "statementTds", label: tt("TDS in 26AS"), sortable: true, ...right, render: (r) => <span className={text}>{r.statementTds == null ? "—" : money(r.statementTds, "INR")}</span> },
+    { key: "statementTds", label: tt("TDS in 26AS"), sortable: true, ...right, render: (r) => <span className={text}>{r.statementTds == null ? "—" : inr(r.statementTds)}</span> },
     {
       key: "difference", label: tt("Difference"), sortable: true, ...right, sortValueGetter: (r) => Number(r.difference ?? 0),
-      render: (r) => <span className={`${text} ${Number(r.difference) ? "font-semibold" : ""}`}>{r.difference == null ? "—" : money(r.difference, "INR")}</span>,
+      render: (r) => <span className={`${text} ${Number(r.difference) ? "font-semibold" : ""}`}>{r.difference == null ? "—" : inr(r.difference)}</span>,
     },
     {
       key: "status", label: t("Status"), sortable: true, sortValueGetter: (r) => tt(STATUS[r.status]?.label ?? r.status),
@@ -160,11 +162,16 @@ const TdsCustomers: React.FC = () => {
       {view && (
         <section className="space-y-1 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 dark:border-gray-800 dark:bg-[#191919] dark:text-gray-200">
           <p>
-            <strong>{dateLabel(view.from)} – {dateLabel(view.to)}</strong> · {tt("TDS in the books")} <strong>{money(view.books, "INR")}</strong> · {tt("TDS in 26AS")}{" "}
-            <strong>{money(view.statementTds, "INR")}</strong>
+            <strong>{dateLabel(view.from)} – {dateLabel(view.to)}</strong> · {tt("TDS in the books")} <strong>{inr(view.books)}</strong> · {tt("TDS in 26AS")}{" "}
+            <strong>{inr(view.statementTds)}</strong>
           </p>
-          {view.notChecked > 0 && <p className="text-slate-600 dark:text-gray-300">{view.notChecked} {tt("quarters not checked against 26AS yet")}</p>}
-          {differing && <p className="text-amber-700 dark:text-amber-300">{view.differing} {tt("quarters differ from 26AS: ask the customer to correct their return, or find the receipt")}</p>}
+          {view.notChecked > 0 && <p className="text-slate-600 dark:text-gray-300">{view.notChecked} {tt(view.notChecked === 1 ? "quarter not checked against 26AS yet" : "quarters not checked against 26AS yet")}</p>}
+          {differing && (
+            <p className="text-amber-700 dark:text-amber-300">
+              {view.differing} {tt(view.differing === 1 ? "quarter differs from 26AS: ask the customer to correct their return, or find the receipt"
+                : "quarters differ from 26AS: ask the customer to correct their return, or find the receipt")}
+            </p>
+          )}
         </section>
       )}
       <ReusableTable data={rows} columns={columns} pageSize={10} loading={loading} searchable searchFields={["customerName", "tan", "certificateNo"]}
@@ -201,7 +208,7 @@ const TdsCustomers: React.FC = () => {
               {form.existing && (
                 <div className="rounded-xl border border-slate-200 dark:border-gray-800">
                   <p className="flex justify-between border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-800 dark:border-gray-800 dark:text-gray-100">
-                    <span>{tt("TDS in the books")}</span><span>{money(form.books, "INR")}</span>
+                    <span>{tt("TDS in the books")}</span><span>{inr(form.books)}</span>
                   </p>
                   {form.receipts.length === 0 ? (
                     <p className="px-3 py-3 text-sm text-slate-500">{tt("No receipt of this customer in the quarter has tax deducted.")}</p>
@@ -210,7 +217,7 @@ const TdsCustomers: React.FC = () => {
                       {form.receipts.map((r) => (
                         <li key={r.receiptId} className="flex flex-wrap justify-between gap-x-4 px-3 py-2 text-slate-700 dark:text-gray-200">
                           <span>{r.receiptNumber} · {dateLabel(r.date)}{r.section ? ` · ${r.section}` : ""}</span>
-                          <span>{money(r.tds, "INR")} <span className="text-xs text-slate-500">{tt("of")} {money(Number(r.received) + Number(r.tds), "INR")}</span></span>
+                          <span>{inr(r.tds)} <span className="text-xs text-slate-500">{tt("of")} {inr(Number(r.received) + Number(r.tds))}</span></span>
                         </li>
                       ))}
                     </ul>

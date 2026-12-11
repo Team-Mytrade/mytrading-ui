@@ -143,6 +143,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         steps: ["Choose cheque as the method and enter the Cheque date and Drawn on (bank).", "Dated after the payment date, it is post-dated: the invoices are settled now and the cheque waits on Cheques until it clears or bounces."],
       },
       {
+        title: "Tax the customer kept back (India)",
+        steps: [
+          "For a company in India and a receipt in rupees, enter the money that came in as the Amount received, then TDS deducted by the customer and the TDS section.",
+          "Allocate up to the money and the tax together: the tax settles the invoices too. It is booked as TDS receivable (1520).",
+          "Check it each quarter on TDS on payments, under Deducted by customers.",
+        ],
+      },
+      {
         title: "Undo a payment",
         steps: ["Open the receipt and click Reverse payment, with the reason. For a bounced cheque or a payment recorded by mistake: the invoices it paid become due again and any advance it created is cancelled."],
       },
@@ -154,6 +162,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     rules: [
       "The allocations can't add up to more than the amount received, nor more than an invoice's balance.",
       "An advance is customer credit: use it with Apply credit on a later invoice.",
+      "Tax the customer kept back must be less than the money received. It counts as paid on the customer's statement, and reversing the receipt reverses it too.",
     ],
     related: [
       { route: "/invoices", label: "Invoices" },
@@ -357,6 +366,35 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "It warns when a bill with the same number from this vendor is already in the books.",
     ],
     related: [{ route: "/purchaseInvoices", label: "Purchase Invoices" }],
+  },
+  {
+    id: "group-bills",
+    route: "/group-bills",
+    module: "Invoice",
+    title: "Bills from group companies",
+    summary: "For a company in a group: invoices the group's other companies made out to you that have no bill here yet. One click makes the bill with the seller's number and amounts, so both books agree.",
+    who: [
+      { role: "Finance Manager / Executive", can: "See the list; make the bills (needs the Invoice create right)." },
+    ],
+    tasks: [
+      {
+        title: "Bill an invoice from a group company",
+        steps: [
+          "Choose the period (From, To).",
+          "On the invoice's line, click Make the bill.",
+          "Check the Vendor (the one the parent chose for that company, else one with its name), the Bill date and the Due date, then click Make the bill.",
+        ],
+      },
+    ],
+    rules: [
+      "Only invoices to a customer the parent marked as your company under Consolidation → Between companies are listed, from the day both companies were in the group.",
+      "An invoice drops off the list once a bill here has its number (as the bill's number or reference).",
+      "The bill is an ordinary bill: it posts to the ledger and opens the payable at once.",
+    ],
+    related: [
+      { route: "/purchaseInvoices", label: "Purchase Invoices" },
+      { route: "/consolidation", label: "Consolidation" },
+    ],
   },
   {
     id: "vendor-payments",
@@ -1217,7 +1255,16 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Open Entries and click New entry: the date, what it is for, and the accounts with debits and credits that are equal.",
           "Don't repeat what Between companies already takes out.",
           "The parent's investment: debit the company's capital and, for what it earned before it joined, Profit of earlier periods; credit the investment.",
-          "For profit still in stock at month end, fill in Reverse on, so it comes back the next month.",
+          "For profit still in stock at a period end, click Profit in stock: the seller, the buyer, the day, what the buyer still holds of the seller's goods at its cost and the seller's margin (suggested from its last 12 months). The entry is reversed the next day.",
+        ],
+      },
+      {
+        title: "Post a journal between two companies",
+        steps: [
+          "First choose under Between companies which customer and which vendor each company is.",
+          "Open Journals and click New journal. Charges: a management fee, rent or costs one company bears for another. Pays what it owes: the money paid back.",
+          "Choose the two companies, the currency, the amount, what it is for and an account in each company, then click Post in both books. Each company posts it at its own exchange rate.",
+          "To undo it, click Cancel journal and give the day and the reason: both companies' entries are reversed.",
         ],
       },
     ],
@@ -1230,11 +1277,12 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Only the parent's people see it; the other companies see that they are in a group, and nothing else.",
       "Balances are translated at the rate of the last day; income, expenses and equity at the rate of each entry's day. Rates come from the parent's Exchange Rates.",
       "A company's income and expenses count from the day it joined the group.",
-      "Entries are on these statements only and change no company's books.",
+      "Entries are on these statements only and change no company's books. Journals are the exception: they are posted in both companies' books, on Due from group companies (1595) and Due to group companies (2160).",
     ],
     related: [
       { route: "/financialStatements", label: "Financial Statements" },
       { route: "/exchangeRates", label: "Exchange Rates" },
+      { route: "/group-bills", label: "Bills from group companies" },
     ],
   },
   {
@@ -1333,10 +1381,10 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     route: "/tds",
     module: "Invoice",
     title: "TDS on payments",
-    summary: "For companies in India: income tax kept back from vendor payments and advances. The bill is paid in full, the vendor is given the rest, and the tax is owed in TDS payable.",
+    summary: "For companies in India: income tax kept back from vendor payments and advances. The bill is paid in full, the vendor is given the rest, and the tax is owed in TDS payable. Also the tax customers kept back from what they paid, checked against Form 26AS.",
     who: [
       { role: "Finance Manager", can: "Set the sections and the vendors (needs Admin in Invoice)." },
-      { role: "Finance Executive", can: "See the register; tax is deducted when a payment is recorded." },
+      { role: "Finance Executive", can: "See the register; tax is deducted when a payment is recorded. Check what customers deducted (needs Edit in Invoice)." },
     ],
     tasks: [
       { title: "Check the rates", steps: ["Open Sections and rates. Check each section's rates and limits with your accountant and change them with Edit."] },
@@ -1345,6 +1393,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { title: "See what was deducted", steps: ["Under Register choose the dates. Totals are by section."] },
       { title: "Deposit the tax", steps: ["Under Deposits click Record deposit and tick the deductions it pays. When it is late, the interest is suggested.", "Enter the BSR code and challan number, now or later with Edit. The entry clears TDS payable from the bank."] },
       { title: "Prepare 26Q", steps: ["Under 26Q enter the company's TAN (needs Admin) and choose the year and quarter. Fix what is listed in amber.", "Export deductees and challans to Excel, enter them in the government's return utility, then Mark as filed."] },
+      {
+        title: "Check what customers deducted",
+        steps: [
+          "Under Deducted by customers choose the year. Each customer and quarter shows the TDS on its receipts.",
+          "Click Check against 26AS and enter the customer's TAN, their Form 16A and what Form 26AS or the AIS shows. The status says whether 26AS matches, shows less or shows more.",
+          "For a customer that 26AS shows and the receipts don't, click Customer missing from the list.",
+        ],
+      },
     ],
     rules: [
       "GST shown on the bill isn't taxed. Tax is rounded to the rupee.",
@@ -1353,9 +1409,10 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Tax is deducted on payment and on advances, not when the bill is entered; a vendor has one section.",
       "The tax is due by the 7th of the next month (March: 30 April); 26Q by 31 July, 31 October, 31 January and 31 May. Reminders go to people with Admin in Invoice.",
       "A payment whose tax is deposited can't be changed or deleted: take it off the deposit first. The tax then shows as unused on the deposit.",
-      "Not covered: payments in other currencies, payments under letters of credit, the file to upload (the government's utility makes it) and Form 16A (from TRACES).",
+      "Tax customers deducted counts in the quarter of the receipt's date; reversed receipts don't count. 26AS showing less means the customer hasn't deposited or reported all of it.",
+      "Not covered: payments in other currencies, payments under letters of credit, the file to upload (the government's utility makes it), Form 16A (from TRACES) and setting off TDS receivable against the company's own income tax.",
     ],
-    related: [{ route: "/vendorPayments", label: "Vendor Payments" }, { route: "/postingAccounts", label: "Posting Accounts" }],
+    related: [{ route: "/vendorPayments", label: "Vendor Payments" }, { route: "/paymentReceipts", label: "Payment Receipts" }, { route: "/postingAccounts", label: "Posting Accounts" }],
   },
   {
     id: "eway-bills",

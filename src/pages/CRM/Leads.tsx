@@ -55,6 +55,7 @@ import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
 import { countries } from "../../company/regional";
 import { addressStyle } from "../../company/regionalAddress";
+import { OnboardingCheck, OnboardingCheckPanel, useDebouncedCheck } from "./CrmOnboarding";
 import { companyCurrency, currencyChoices, formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
 const API_URL = "/v1/api/crm/leads";
@@ -128,7 +129,9 @@ interface ConvertForm {
   customerType: string;
   taxNumber: string;
   addressLine1: string;
+  addressLine2: string;
   city: string;
+  state: string;
   country: string;
   postalCode: string;
   salesPersonId: string;
@@ -554,7 +557,9 @@ const Leads: React.FC = () => {
       customerType: "WHOLESALE",
       taxNumber: "",
       addressLine1: "",
+      addressLine2: "",
       city: lead.city,
+      state: "",
       country: lead.country,
       postalCode: "",
       salesPersonId: "",
@@ -564,6 +569,25 @@ const Leads: React.FC = () => {
     const ownerPerson = user ? persons.find((p) => String(p.userId ?? "") === String(user.userId)) : undefined;
     if (ownerPerson) setConvertForm((prev) => (prev ? { ...prev, salesPersonId: String(ownerPerson.id) } : prev));
   };
+
+  // What converting with these details would meet (8.5.10): e-invoice buyer details and required documents
+  const { result: convertCheck, loading: convertChecking } = useDebouncedCheck<OnboardingCheck>(
+    convertLead ? `${API_URL}/${convertLead.id}/convert-check` : null,
+    convertForm
+      ? {
+          customerName: convertForm.customerName,
+          customerType: convertForm.customerType,
+          taxNumber: convertForm.taxNumber,
+          addressLine1: convertForm.addressLine1,
+          addressLine2: convertForm.addressLine2,
+          city: convertForm.city,
+          state: convertForm.state,
+          country: convertForm.country,
+          postalCode: convertForm.postalCode,
+        }
+      : null,
+    !!convertForm
+  );
 
   const closeConvert = () => {
     if (convertingId) return;
@@ -588,7 +612,9 @@ const Leads: React.FC = () => {
           customerType: convertForm.customerType,
           taxNumber: convertForm.taxNumber,
           addressLine1: convertForm.addressLine1,
+          addressLine2: convertForm.addressLine2,
           city: convertForm.city,
+          state: convertForm.state,
           country: convertForm.country,
           postalCode: convertForm.postalCode,
           salesPersonId: person ? person.id : null,
@@ -1439,7 +1465,21 @@ const Leads: React.FC = () => {
                   name="addressLine1"
                   value={convertForm.addressLine1}
                   onChange={(e) => setConvertForm({ ...convertForm, addressLine1: e.target.value })}
-                  example={t("Building, street, area")}
+                  example={t(addressStyle(convertForm.country) === "SA" ? "Building number and street, like 1234 King Fahd Road" : "Building, street, area")}
+                />,
+                <FloatingInput
+                  key="addressLine2"
+                  label={t(addressStyle(convertForm.country) === "SA" ? "District" : "Address line 2")}
+                  name="addressLine2"
+                  value={convertForm.addressLine2}
+                  onChange={(e) => setConvertForm({ ...convertForm, addressLine2: e.target.value })}
+                />,
+                <FloatingInput
+                  key="state"
+                  label={t(addressStyle(convertForm.country) === "AE" ? "Emirate" : "State / province")}
+                  name="state"
+                  value={convertForm.state}
+                  onChange={(e) => setConvertForm({ ...convertForm, state: e.target.value })}
                 />,
                 <FloatingInput
                   key="postalCode"
@@ -1465,6 +1505,9 @@ const Leads: React.FC = () => {
                   options={salesPersons.map((p) => ({ id: String(p.id), name: p.name }))}
                   emptyOptionLabel="None"
                 />,
+                <div key="onboardingCheck" className="sm:col-span-2">
+                  <OnboardingCheckPanel check={convertCheck} loading={convertChecking} />
+                </div>,
               ]
             : []
         }
