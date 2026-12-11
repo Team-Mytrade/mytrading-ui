@@ -1009,6 +1009,51 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "ticket-report",
+    route: "/reports/tickets",
+    module: "Reports",
+    title: "Ticket Report",
+    summary: "The service tickets opened in a period: how many, how soon they got a first answer and were resolved, how many opened again after resolving and, when the company has service levels, how many were answered and resolved in time. By category, priority, how they came in, who works on them, customer, product and week or month.",
+    who: crmReader,
+    tasks: [
+      {
+        title: "See how support is doing",
+        steps: [
+          "Choose the Period (it opens on this month) and, if you like, who the tickets are Assigned to: a person, a team or Unassigned.",
+          "The cards show the tickets opened, how many are resolved and still open, the time to the first answer and to resolving, and how many opened again.",
+          "Pick a view (By category, By priority, By how it came in, By who works on it, By customer, By product, or week by week) to see its bars and its table.",
+        ],
+      },
+      {
+        title: "List one group's tickets",
+        steps: [
+          "In the view's table, click a group's name, e.g. Repair: the ticket list below shows only its tickets.",
+          "Click the Only: chip above the list (or the name again) to show all of them.",
+          "Click a ticket number to open the ticket.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print: you get the ticket list as shown (only the chosen group's, if you chose one)."] },
+    ],
+    fields: [
+      { name: "First answer", meaning: "From opening to the first comment, move to another status or answer to the customer (resolving counts too), read as the service levels read it." },
+      { name: "Time to resolve", meaning: "From opening to resolving (or closing, if it was never resolved). A ticket opened again counts to its last resolving." },
+      { name: "Half got it within this", meaning: "The big figure is the median: half the tickets took less, half more. The average is under it; one very late ticket pulls the average up, not the median." },
+      { name: "Opened again", meaning: "Tickets moved back to work after being resolved or closed, by staff or because the customer wrote again." },
+      { name: "Answered in time / Resolved in time", meaning: "Of the tickets with a service level, the share whose clock finished on time. A clock still running past its time counts as late." },
+    ],
+    rules: [
+      "A ticket counts in the period it was opened in; what happened to it since (answers, resolving) counts too.",
+      "Times are calendar hours, nights and weekends included.",
+      "A period of up to 92 days goes week by week, a longer one (or All dates) month by month.",
+      "Service level figures show only when the company has service levels for tickets.",
+      "Only the tickets you can see on the Service tickets page count.",
+    ],
+    related: [
+      { route: "/tickets", label: "Service tickets" },
+      { route: "/reports/crm-activity", label: "Activity by Sales Person" },
+    ],
+  },
+  {
     id: "day-book",
     route: "/reports/day-book",
     module: "Reports",
@@ -2236,6 +2281,30 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Statement: a period's bills, payments, advances and debit notes with the opening and closing balance, one table per currency, and Download PDF.",
         ],
       },
+      {
+        title: "What the vendor sends",
+        steps: [
+          "Requests for quotation: each RFQ they were asked on, with a price and lead time per item (Send quote, Change quote) or Decline to quote with a reason. The RFQ's buyer gets a bell alert and the quote shows on the RFQ as staff would have entered it; staff still award. After the award they see only which of their own lines they won.",
+          "Shipping notices: New shipping notice on an order, with how much of each item ships, batch and expiry, ship and arrival dates, carrier, tracking and vehicle. Never more than is still open on the order. The buyer gets a bell alert.",
+          "Send an invoice: their invoice number, date, total and the PDF or photo (up to 10 MB). Finance sees it on Read a Vendor Bill; the vendor sees it Waiting, Billed (with our bill number) or Rejected (with the reason).",
+          "Our details: their contact and bank details as the company has them (the account number shows only its last 4 characters), and a request to change some of them.",
+        ],
+      },
+      {
+        title: "Approve a vendor's change of details",
+        steps: [
+          "Detail change requests at the top of this page lists what vendors asked for, with what the company has now crossed out.",
+          "Click Approve to change the vendor, or Reject with a reason the vendor sees.",
+          "For a bank change, first call the vendor on a number you already had (not one in the request), then tick the box that you did.",
+        ],
+      },
+      {
+        title: "Receive goods from a shipping notice",
+        steps: [
+          "In a new goods receipt choose the order, then Start from the vendor's shipping notice: the quantities, batches and expiry dates come from the notice.",
+          "Count what arrived and correct it before saving. The notice shows as received; cancelling the receipt puts it back to waiting.",
+        ],
+      },
     ],
     rules: [
       "One vendor per account; a vendor can have several people.",
@@ -2244,6 +2313,10 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "A vendor never changes prices or quantities: if they are wrong, the vendor declines and says why.",
       "An email can be used by one account only: never by staff and a vendor at once. Portal accounts aren't users in the plan.",
       "In the portal, My account lets the person change their password and turn on two-step sign-in.",
+      "A vendor never sees other vendors or their prices on an RFQ. Quotes can be sent or changed until the RFQ is awarded or cancelled.",
+      "A shipping notice is the vendor's word: the goods receipt still counts what arrives. The vendor can cancel a notice until the goods are received.",
+      "Uploading an invoice books nothing: finance creates the bill. The same invoice number can't be sent twice unless it was rejected.",
+      "Details change only when someone approves; approving needs Purchase approve and the right to change vendors. One request waits at a time per vendor.",
     ],
     related: [{ route: "/purchase-service/orders", label: "Purchase Orders" }, { route: "/common/vendors", label: "Vendors" }],
   },

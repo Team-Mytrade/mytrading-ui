@@ -9,6 +9,7 @@ import { t } from "../i18n/i18n";
 import { apiError } from "../utils/apiError";
 import { crmDateTime } from "../pages/CRM/crmShared";
 import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
+import { QUOTE_START_PATH, quoteStartState } from "../sales/quoteRequestDraft";
 import { MESSAGES_API, MessageRecord, canSendMessages } from "./messagesApi";
 import { INPUT, MAIN, NOTE, QUIET } from "./messageUi";
 
@@ -104,6 +105,13 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
       description: [m.text || "", m.files.length ? `[${t("Files")}: ${m.files.join(", ")}]` : ""].filter(Boolean).join("\n").slice(0, 10000) }),
   });
 
+  // A quotation from what they wrote (10.2 step 3); attachments stay in the mail, so the words only
+  const mayQuote = hasPermission(access, "SALES:CREATE");
+  const makeQuote = (m: EmailItem) => navigate(QUOTE_START_PATH, {
+    state: quoteStartState({ text: [m.subject ? `Subject: ${m.subject}` : "", m.body || m.text || ""].filter(Boolean).join("\n").slice(0, 20000),
+      record, id, from: `Email ${m.name || m.address}` }),
+  });
+
   const send = async () => {
     if (!answered) return;
     try {
@@ -165,6 +173,9 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
                   )}
                   {canAnswer && (
                     <button type="button" data-answer-this disabled={busy} onClick={() => setAnswering(m.id)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(mine ? "Write again" : "Answer")}</button>
+                  )}
+                  {!mine && mayQuote && (
+                    <button type="button" data-make-quote onClick={() => makeQuote(m)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t("Quote from this")}</button>
                   )}
                   {!mine && mayTicket && m.threadKey && (
                     <button type="button" data-make-ticket onClick={() => makeTicket(m)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t("Make a ticket")}</button>

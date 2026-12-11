@@ -44,6 +44,7 @@ import { t } from "../../i18n/i18n";
 import { ShieldCheckIcon as ProofIcon } from "lucide-react";
 import { ProofOfDelivery, tp } from "../Delivery/proofOfDelivery";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
+import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 type Address = {
   id: number;
   customerId: number;
@@ -1957,6 +1958,7 @@ const SalesOrders: React.FC = () => {
                 }))}
                 required
               />,
+              <CustomerStandingWarning key="customerStanding" customerId={form.customerId} className="md:col-span-2 -mt-2" />,
               ...(isPositiveNumber(form.quotationId)
                 ? [
                     <p

@@ -25,7 +25,9 @@ import {
   ViewColumnsIcon,
   TableCellsIcon,
   CheckBadgeIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
+import { QUOTE_START_PATH, quoteStartState } from "../../sales/quoteRequestDraft";
 import DealsBoard from "./DealsBoard";
 import { CreditChip, CreditDialog, CustomerCredit, releaseActive, useCustomerCredit } from "./dealCredit";
 import { DealStageHistory } from "./dealStageHistory";
@@ -64,6 +66,7 @@ import {
 import { usePermissions } from "../../access/usePermissions";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
+import { NextStepCell, useNextActions } from "./nextAction";
 import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../../company/format";
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
 
@@ -174,6 +177,8 @@ export default function Deals() {
   const navigate = useNavigate();
   const location = useLocation();
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  // Quote from a request (10.2 step 3): the customer's words read into the deal's quotation
+  const canQuote = usePermissions("SALES").canCreate;
   const me = useMyUsername();
   const { users: directoryUsers } = useUserDirectory();
   const { settings: crmSettings } = useCrmSettings();
@@ -189,6 +194,8 @@ export default function Deals() {
   const probabilityIn = (s: PipelineStage) => s.probability ?? stageProbability(s.meaning);
 
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  // 8.6.5: the next best action per deal
+  const nextSteps = useNextActions("deals", opportunities);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -621,6 +628,25 @@ export default function Deals() {
     setShowForm(true);
   };
 
+  // From Customer health (8.6.5): a deal for the customer's next order, filled in
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const customerId = Number(params.get("newCustomerId"));
+    const leadId = Number(params.get("newLeadId"));
+    if ((!customerId && !leadId) || currentPipeline.stages.length === 0) return;
+    openNewDeal();
+    // Read now: the params are cleared below, before setForm's update runs
+    const amount = Number(params.get("amount"));
+    const dealName = params.get("dealName") ?? "";
+    const close = params.get("close") ?? "";
+    setForm((prev) => ({ ...prev, ...(customerId ? { customer: { id: customerId } } : { lead: { id: leadId } as Opportunity["lead"] }),
+      dealName, amount: amount > 0 ? amount : undefined, expectedCloseDate: close }));
+    setOwnerType(customerId ? "CUSTOMER" : "LEAD");
+    ["newCustomerId", "newLeadId", "dealName", "amount", "close"].forEach((k) => params.delete(k));
+    navigate({ search: params.toString() }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search, currentPipeline.stages.length]);
+
   // In the deal's currency, else the company's (formatted the company's way: 1,320,000 or 13,20,000)
   const formatCurrency = (amount: number, currency?: string) =>
     formatMoney(Number(amount) || 0, currency || companyCurrency());
@@ -705,6 +731,13 @@ export default function Deals() {
       sortValueGetter: (o) => probabilityOf(o),
       render: (o) => <span className="text-sm text-gray-700">{probabilityOf(o)}%</span>,
     },
+    {
+      key: "nextStep",
+      label: "Next step",
+      sortable: true,
+      sortValueGetter: (o) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 } as Record<string, number>)[nextSteps[o.id as number]?.priority ?? "LOW"] ?? 3,
+      render: (o) => <NextStepCell s={nextSteps[o.id as number]} />,
+    } as ColumnDef<Opportunity>,
     {
       key: "expectedCloseDate",
       label: "Closing Date",
@@ -871,6 +904,17 @@ export default function Deals() {
                 <DocumentTextIcon className="h-4 w-4" />
               </button>
             )
+          )}
+          {!o.quotationId && o.customer?.id && canQuote && normalizeStage(o.stage) !== "LOST" && (
+            <button
+              type="button"
+              data-quote-from-request
+              onClick={() => navigate(QUOTE_START_PATH, { state: quoteStartState({ text: "", record: "DEAL", id: o.id, from: `${t("Deal")} ${o.dealName || ""}`.trim() }) })}
+              className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-cyan-50 hover:text-cyan-600"
+              title={t("Quote from a request")}
+            >
+              <SparklesIcon className="h-4 w-4" />
+            </button>
           )}
 
           {o.lead ? (

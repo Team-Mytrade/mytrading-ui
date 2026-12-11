@@ -103,6 +103,80 @@ export const SALES_TOPICS: HelpTopic[] = [
     flows: ["lead-to-order", "order-to-cash"],
   },
   {
+    id: "quote-from-request",
+    route: "/quote-from-request",
+    module: "Sales",
+    title: "Quote from a request",
+    summary: "Turn a customer's request (an email, a WhatsApp message, a PDF enquiry, a photo of a handwritten list, or words you dictate) into a draft quotation in seconds. Claude reads the items in English or Arabic; MyTrade finds each in your catalogue, prices it the way a quotation would and checks the stock. The AI never sets a price.",
+    who: [
+      { role: "Anyone who may add quotations (Sales: create)", can: "Read requests and open them as quotations." },
+      { role: "Company administrator", can: "Turn AI on in Company Settings; each request read counts as one AI use in the month." },
+    ],
+    tasks: [
+      {
+        title: "Read a request",
+        steps: [
+          "Paste the email or message into The customer's words, or click Dictate and speak it (choose Arabic or English first), or drop its PDF or photo. You can use both: a photo and a few words about it.",
+          "If you already know the customer, choose them; otherwise they are found from the email, phone or name on the request.",
+          "Click Read the request.",
+        ],
+      },
+      {
+        title: "Check the lines",
+        steps: [
+          "Each line shows what was asked and the product found. A product found by its code or barcode is filled in; when two products look alike you choose (the % shows how close each name is).",
+          "Choose Another product… to search the whole catalogue, Quote as a service line for something you don't stock, or Leave out.",
+          "Correct the quantity and unit (a carton, a piece); the price and stock are worked out again.",
+          "Price shows where it comes from: the customer's own price, a price list, or the catalogue. Stock shows In stock, From <date> (goods coming), or Short.",
+          "Lines marked in amber need a look: no price in the books, not enough stock, or it can't arrive by the date wanted.",
+        ],
+      },
+      {
+        title: "Open it as a quotation",
+        steps: [
+          "Check the customer, their reference and the date wanted, then click Open as quotation.",
+          "The usual quotation form opens with the customer, lines and reference filled in, and its own stock and margin checks. Save it as a Draft and send it as any quotation.",
+        ],
+      },
+      {
+        title: "Let it learn your customers' words",
+        steps: [
+          "When you open a request as a quotation, the product you chose for each line is remembered for that customer's words (\"blue tape\", \"كرتون صغير\"). The next time they write the same words, that product comes first, marked (remembered).",
+          "A choice is remembered for the customer and, until someone chooses differently, for every customer. A code or barcode written on the request still wins.",
+          "If you chose wrong, choose the right product next time: the latest choice is the one remembered.",
+        ],
+      },
+      {
+        title: "Start from a WhatsApp message, an email or a deal",
+        steps: [
+          "On a lead, contact, customer or deal, click Quote from this in its WhatsApp box (what they wrote since your last answer, with the last photo or PDF they sent) or under one of their emails.",
+          "On Deals, the ✦ button on a deal with a customer opens Quote from a request with that customer: paste or dictate what they asked.",
+          "Quote from a request opens with the words, file and customer filled in; click Read the request. A quotation started from a deal is linked to it, as Create quotation does, while the deal's customer is the one quoted.",
+          "WhatsApp voice messages aren't read: listen and dictate them, or type them in.",
+        ],
+      },
+      {
+        title: "Repeat an earlier quotation",
+        steps: [
+          "When the customer writes \"same as last time\" or \"repeat quote 12 with 50 cartons\", the lines start from their quotation with that number, or else their latest one, marked (last quote).",
+          "Changes they ask for (another quantity, an extra item) are applied to it. Free goods from a scheme are left out; the quotation works them out again.",
+          "Prices and stock are those of today, not of the earlier quotation.",
+        ],
+      },
+    ],
+    rules: [
+      "The AI only reads; prices always come from the books (customer price, price list, catalogue). Nothing is saved until you save the quotation.",
+      "Dictation is turned into words by your browser (Chrome, Edge or Safari); MyTrade keeps no sound. The words and any file are sent to Anthropic to be read and aren't kept.",
+      "Needs AI turned on for the company and an AI use left this month; changing a line afterwards uses none.",
+      "Up to 20,000 characters of text and a file up to 10 MB (PDF, JPG, PNG, WebP).",
+    ],
+    related: [
+      { route: "/quotations", label: "Quotations", why: "Where the request becomes a quotation." },
+      { route: "/sales-price-lists", label: "Price Lists", why: "Where the prices come from." },
+      { route: "/company-settings", label: "Company Settings", why: "Turn AI on." },
+    ],
+  },
+  {
     id: "sales-orders",
     route: "/sales-orders",
     module: "Sales",

@@ -185,6 +185,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
 
   ["/sales-*", "SALES"],
   ["/quotations", "SALES"],
+  ["/quote-from-request", "SALES"],
   ["/quote-view", "SALES"],
   ["/credit-limit", "SALES"],
   ["/return-requests", "SALES"],
@@ -253,6 +254,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/india-einvoicing", "INVOICE"],
   ["/expenseRevenue", "INVOICE"],
   ["/accountsReceivable", "INVOICE"],
+  ["/collections", "INVOICE"],
   ["/taxReport", "INVOICE"],
   ["/vatReturn", "INVOICE"],
   ["/corporateTax", "INVOICE"],
@@ -382,6 +384,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/win-loss", "CRM:VIEW"],
   ["/reports/crm-activity", "CRM:VIEW"],
   ["/reports/crm-documents", "CRM:VIEW"],
+  ["/reports/tickets", "CRM:VIEW"],
   ["/reports/crm-teams", "CRM:VIEW"],
   ["/reports/crm-territories", "CRM:VIEW"],
   // Who new leads go to (8.4.9): CRM admins, reading too

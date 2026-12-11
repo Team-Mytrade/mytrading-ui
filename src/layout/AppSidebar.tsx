@@ -229,6 +229,7 @@ export const navItems: NavItem[] = [
       { name: "Key Contacts", path: "/contactPerson", icon: Contact, section: "Customers" },
       { name: "Segments", path: "/customer-segment", icon: PieChart, section: "Customers" },
       { name: "Duplicates", path: "/crm-duplicates", icon: Copy, section: "Customers" },
+      { name: "Customer health", path: "/crm-customer-health", icon: HeartPulse, section: "Customers" },
       { name: "Consent & Opt-outs", path: "/consents", permission: "CRM:ADMIN|USERS:ADMIN", icon: Hand, section: "Customers" },
       { name: "CRM Reports", path: "/crm-reports", icon: BarChart3, section: "Insights" },
       { name: "Teams", path: "/crm-teams", icon: Network, section: "Set-up" },
@@ -246,6 +247,7 @@ export const navItems: NavItem[] = [
     subItems: [
       { name: "Sales Dashboard", path: "/sales-dashboard", icon: LayoutDashboard, section: "Overview" },
       { name: "Quotations", path: "/quotations", icon: FileText, section: "Selling" },
+      { name: "Quote from a request", path: "/quote-from-request", permission: "SALES:CREATE", icon: Sparkles, section: "Selling" },
       { name: "Sales Orders", path: "/sales-orders", icon: ShoppingCart, section: "Selling" },
       { name: "Point of Sale", path: "/sales-pos", icon: Store, section: "Selling" },
       { name: "Rep Mode", path: "/sales-rep", permission: "SALES:CREATE|INVOICE:CREATE", icon: Smartphone, section: "Selling" },
@@ -332,6 +334,7 @@ export const navItems: NavItem[] = [
       { name: "Recurring Invoices", path: "/recurringInvoices", icon: Repeat, section: "Receivables" },
       { name: "Payment Receipts", path: "/paymentReceipts", icon: ReceiptText, section: "Receivables" },
       { name: "Accounts Receivable", path: "/accountsReceivable", icon: HandCoins, section: "Receivables" },
+      { name: "Collections", path: "/collections", icon: HandCoins, section: "Receivables" },
       { name: "Export Evidence", path: "/exportEvidence", icon: FileCheck, section: "Receivables" },
       { name: "Sales Commission", path: "/salesCommission", icon: BadgePercent, section: "Receivables" },
       { name: "Marketplace Payouts", path: "/marketplacePayouts", icon: Wallet, section: "Receivables" },

@@ -15,6 +15,8 @@ import { regionalAddressLines } from "../../company/regionalAddress";
 import { t } from "../../i18n/i18n";
 import { contactRowsOf, countryDefinition, useCustomerFormOptions } from "./customerProfile";
 import CustomerCollections from "./CustomerCollections";
+import { CustomerHealthCard } from "../CRM/healthShared";
+import { NextActionBar } from "../CRM/nextAction";
 import CustomerActivity from "./CustomerActivity";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
@@ -416,6 +418,10 @@ export default function CustomerViewPage() {
 
             {/* 8.4.17: what is owed and how late, cheques in hand, promises to pay (CRM readers only) */}
             <CustomerCollections customerId={customer.id} customerName={customer.customerName} />
+
+            {/* 8.6.5: the next best action, and how the customer is buying (CRM readers only) */}
+            <NextActionBar kind="customers" id={customer.id} customerId={customer.id} name={customer.customerName} />
+            <CustomerHealthCard customerId={customer.id} customerName={customer.customerName} />
 
             {/* 8.4.2: the customer's timeline, deals, quotations, orders, invoices and contacts, each for its module's readers */}
             <SendMessage variant="button" record="CUSTOMER" id={customer.id} />

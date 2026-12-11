@@ -292,6 +292,20 @@ const Tasks: React.FC = () => {
       setShowFormModal(true);
   };
 
+  // From the next best action (8.6.5): ?openId= opens that task once the list is in
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = Number(params.get("openId"));
+    if (!id || activities.length === 0) return;
+    const found = activities.find((a) => a.id === id);
+    if (found) {
+      handleEdit(found);
+      params.delete("openId");
+      window.history.replaceState(window.history.state, "", window.location.pathname + (params.toString() ? `?${params}` : ""));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activities]);
+
   const confirmDelete = (id?: number) => {
     if (!id) return;
     setDeleteConfirmId(id);

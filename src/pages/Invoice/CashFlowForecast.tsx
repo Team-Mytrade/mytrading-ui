@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { AlertTriangle, ChevronDown, ChevronRight, Landmark, RefreshCw } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, FlaskConical, Landmark, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -8,20 +8,22 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { formatDate, formatMoney } from "../../company/format";
 import { useTheme } from "../../context/ThemeContext";
-import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
+import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
-import { withDates } from "./corporateTax/corporateTaxShared";
+import { QUIET, withDates } from "./corporateTax/corporateTaxShared";
 
-const BASE = "/v1/api/invoice/cash-flow/forecast";
+const BASE = "/v1/api/invoice/cash-flow";
 const INPUT =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:opacity-50 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
+const LABEL = "block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
 
-type Kind = "RECEIVABLES" | "CHEQUES_RECEIVED" | "RECURRING" | "PAYABLES" | "CHEQUES_ISSUED" | "PAYROLL" | "CORPORATE_TAX";
+type Kind = "RECEIVABLES" | "CHEQUES_RECEIVED" | "RECURRING" | "PAYABLES" | "CHEQUES_ISSUED" | "PAYROLL" | "CORPORATE_TAX" | "ONE_OFF";
+interface Changed { change: number; what: "MOVED" | "AMOUNT" | "ADDED" | "LEFT_OUT"; wasDate: string | null; wasAmount: number | null }
 interface Item {
-  kind: Kind; id: number | null; reference: string | null; party: string | null; dueDate: string | null; expectedDate: string | null;
-  week: number; currency: string; amount: number; companyAmount: number; overdue: boolean; note: string | null;
+  kind: Kind; id: number | null; reference: string | null; party: string | null; partyId: number | null; dueDate: string | null; expectedDate: string | null;
+  week: number; currency: string; amount: number; companyAmount: number; overdue: boolean; note: string | null; changed: Changed | null;
 }
 interface Week { week: number; from: string; to: string; opening: number; inflows: number; outflows: number; closing: number; belowMinimum: boolean; byKind: Record<string, number> }
 interface Account { id: number | null; name: string; kind: string; currency: string; balance: number }
@@ -31,21 +33,44 @@ interface Forecast {
   doubtful: Item[]; doubtfulTotal: number; laterInflows: number; laterOutflows: number; notes: string[];
 }
 
+// What if (LEAD-11): changes tried on today's forecast, nothing saved
+type ChangeType = "CUSTOMER_LATE" | "VENDOR_LATE" | "MOVE" | "SALARIES" | "ONE_OFF";
+interface Draft {
+  key: number; type: ChangeType; partyId: string; days: string; earlier: boolean; noPayment: boolean; item: string; date: string;
+  fromMonth: string; percent: string; amount: string; label: string; direction: "IN" | "OUT";
+}
+interface Effect { change: number; type: ChangeType; items: number; endChange: number }
+interface Scenario { base: Forecast; scenario: Forecast; leftOut: Item[]; effects: Effect[] }
+
 const KIND: Record<Kind, string> = {
   RECEIVABLES: "Customer invoices", CHEQUES_RECEIVED: "Cheques received", RECURRING: "Recurring invoices",
   PAYABLES: "Vendor bills", CHEQUES_ISSUED: "Cheques issued", PAYROLL: "Payroll",
-  CORPORATE_TAX: "Corporate Tax",
+  CORPORATE_TAX: "Corporate Tax", ONE_OFF: "One-off amount",
 };
-// Validated for both themes (dataviz validator): the balance in cyan, weeks under the minimum in rose (also labelled)
+const CHANGES: { type: ChangeType; label: string }[] = [
+  { type: "CUSTOMER_LATE", label: "A customer pays late" },
+  { type: "VENDOR_LATE", label: "Pay vendors later or earlier" },
+  { type: "MOVE", label: "Move a payment" },
+  { type: "SALARIES", label: "Salaries change" },
+  { type: "ONE_OFF", label: "One-off amount" },
+];
+const MAX_CHANGES = 20;
+// Validated for both themes: the balance in cyan, weeks under the minimum in rose (also labelled); the forecast under a
+// what if is a dashed slate line (named in the legend, so never told apart by colour alone)
 const COLORS = {
-  light: { line: "#0891b2", below: "#e11d48", grid: "#e2e8f0", axis: "#64748b", surface: "#ffffff" },
-  dark: { line: "#0891b2", below: "#f43f5e", grid: "#2a2a2a", axis: "#9ca3af", surface: "#191919" },
+  light: { line: "#0891b2", base: "#64748b", below: "#e11d48", grid: "#e2e8f0", axis: "#64748b", surface: "#ffffff" },
+  dark: { line: "#0891b2", base: "#9ca3af", below: "#f43f5e", grid: "#2a2a2a", axis: "#9ca3af", surface: "#191919" },
 };
+
+const itemKey = (i: Item) => `${i.kind}|${i.id ?? ""}|${i.dueDate ?? ""}|${i.reference ?? ""}`;
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+let nextKey = 1;
 
 /**
  * Cash-flow forecast (backlog 7.2.3): the money in the bank and cash accounts today, then week by week from what the
  * books already expect: customer invoices (moved by how late each customer usually pays), cheques, recurring invoices,
- * vendor bills, payroll and UAE Corporate Tax. Every amount comes from a document listed under its week.
+ * vendor bills, payroll and UAE Corporate Tax. Every amount comes from a document listed under its week. What if
+ * (LEAD-11) tries changes on the same forecast and shows both; nothing is saved.
  */
 export default function CashFlowForecast() {
   const { theme } = useTheme();
@@ -54,19 +79,32 @@ export default function CashFlowForecast() {
   const [minimumInput, setMinimumInput] = useState("");
   const [minimum, setMinimum] = useState("");
   const [forecast, setForecast] = useState<Forecast | null>(null);
+  const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  // The changes last tried: the what if is worked out again with them when the weeks or the minimum change
+  const [tried, setTried] = useState<unknown[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState<number | null>(1);
 
   const load = useCallback(() => {
     setLoading(true);
-    axios.get<Forecast>(BASE, { params: { weeks, minimumBalance: minimum === "" ? undefined : Number(minimum) } })
-      .then((r) => setForecast(r.data))
+    const minimumBalance = minimum === "" ? undefined : Number(minimum);
+    const request = tried
+      // quiet: a what if saves nothing, so no "Saved successfully"
+      ? axios.post<Scenario>(`${BASE}/scenario`, { weeks, minimumBalance, changes: tried }, QUIET).then((r) => { setForecast(r.data.base); setScenario(r.data); })
+      : axios.get<Forecast>(`${BASE}/forecast`, { params: { weeks, minimumBalance } }).then((r) => { setForecast(r.data); setScenario(null); });
+    request
       .catch((err) => {
-        setForecast(null);
-        ToasterService.error(t("The cash-flow forecast could not be worked out"), apiError(err, t("Please try again.")));
+        if (tried) {
+          setTried(null);
+          ToasterService.error(t("The what if could not be worked out"), apiError(err, t("Please try again.")));
+        } else {
+          setForecast(null);
+          ToasterService.error(t("The cash-flow forecast could not be worked out"), apiError(err, t("Please try again.")));
+        }
       })
       .finally(() => setLoading(false));
-  }, [weeks, minimum]);
+  }, [weeks, minimum, tried]);
   useEffect(() => { load(); }, [load]);
   // The minimum is applied once typing pauses, not on every key
   useEffect(() => {
@@ -74,19 +112,56 @@ export default function CashFlowForecast() {
     return () => window.clearTimeout(timer);
   }, [minimumInput]);
 
+  const view = scenario?.scenario ?? forecast;
   const money = useCallback((value: number) => formatMoney(value, { currency: forecast?.currency }), [forecast?.currency]);
-  const chart = useMemo(() => (forecast?.weeks ?? []).map((w) => ({ ...w, label: formatDate(w.from) })), [forecast]);
-  const itemsOf = (week: number) => (forecast?.items ?? []).filter((i) => i.week === week);
+  const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${money(Math.abs(value))}`;
+  const chart = useMemo(() => (view?.weeks ?? []).map((w, n) => ({ ...w, label: formatDate(w.from), baseClosing: scenario ? scenario.base.weeks[n]?.closing : undefined })), [view, scenario]);
+  const itemsOf = (week: number) => (view?.items ?? []).filter((i) => i.week === week);
 
-  const tile = (label: string, value: number, hint?: string, tone = "") => (
+  // Who and what the changes can name: from today's forecast
+  const parties = useCallback((kinds: Kind[]) => {
+    const seen = new Map<number, string>();
+    (forecast?.items ?? []).forEach((i) => { if (kinds.includes(i.kind) && i.partyId != null && !seen.has(i.partyId)) seen.set(i.partyId, i.party ?? `#${i.partyId}`); });
+    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [forecast]);
+  const customers = useMemo(() => parties(["RECEIVABLES", "RECURRING"]), [parties]);
+  const vendors = useMemo(() => parties(["PAYABLES"]), [parties]);
+  const payments = forecast?.items ?? [];
+
+  const add = (type: ChangeType) => setDrafts((list) => list.length >= MAX_CHANGES ? list : [...list, {
+    key: nextKey++, type, partyId: "", days: "30", earlier: false, noPayment: false, item: "", date: "", fromMonth: thisMonth(),
+    percent: "", amount: "", label: "", direction: "OUT",
+  }]);
+  const edit = (key: number, patch: Partial<Draft>) => setDrafts((list) => list.map((d) => (d.key === key ? { ...d, ...patch } : d)));
+  const remove = (key: number) => setDrafts((list) => list.filter((d) => d.key !== key));
+
+  const body = (d: Draft) => {
+    const party = d.partyId === "" ? null : Number(d.partyId);
+    const number = (value: string) => (value.trim() === "" ? null : Number(value));
+    switch (d.type) {
+      case "CUSTOMER_LATE": return { type: d.type, partyId: party, days: d.noPayment ? null : Number(d.days), noPayment: d.noPayment };
+      case "VENDOR_LATE": return { type: d.type, partyId: party, days: (d.earlier ? -1 : 1) * Number(d.days) };
+      case "MOVE": {
+        const item = payments.find((i) => itemKey(i) === d.item);
+        return { type: d.type, kind: item?.kind ?? null, id: item?.id ?? null, dueDate: item?.dueDate ?? null, reference: item?.reference ?? null, date: d.date || null };
+      }
+      case "SALARIES": return { type: d.type, fromMonth: d.fromMonth, percent: number(d.percent), amount: number(d.amount) };
+      case "ONE_OFF": return { type: d.type, label: d.label, date: d.date || null, amount: number(d.amount), direction: d.direction };
+    }
+  };
+  const tryIt = () => setTried(drafts.map(body));
+  const clear = () => { setTried(null); setScenario(null); };
+
+  const tile = (label: string, value: number, hint?: string, tone = "", was?: number) => (
     <div className={`${CARD} p-4`}>
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">{t(label)}</p>
-      <p className={`mt-1 text-xl font-semibold text-slate-900 dark:text-white ${tone}`}>{money(value)}</p>
+      <p className={`mt-1 text-xl font-semibold ${tone || "text-slate-900 dark:text-white"}`}>{money(value)}</p>
+      {was !== undefined && was !== value && <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-gray-400">{t("forecast {amount} ({change})", { amount: money(was), change: signed(value - was) })}</p>}
       {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
     </div>
   );
 
-  const BalanceTooltip = ({ active, payload }: { active?: boolean; payload?: { payload: Week }[] }) => {
+  const BalanceTooltip = ({ active, payload }: { active?: boolean; payload?: { payload: Week & { baseClosing?: number } }[] }) => {
     if (!active || !payload?.length) return null;
     const w = payload[0].payload;
     return (
@@ -95,10 +170,124 @@ export default function CashFlowForecast() {
         <p className="text-slate-600 dark:text-gray-300">{t("Money in")}: {money(w.inflows)}</p>
         <p className="text-slate-600 dark:text-gray-300">{t("Money out")}: {money(w.outflows)}</p>
         <p className="font-semibold text-slate-800 dark:text-white">{t("Balance at the end")}: {money(w.closing)}</p>
+        {w.baseClosing !== undefined && <p className="text-slate-600 dark:text-gray-300">{t("Forecast")}: {money(w.baseClosing)} ({signed(w.closing - w.baseClosing)})</p>}
         {w.belowMinimum && <p className="mt-0.5 font-semibold text-rose-600 dark:text-rose-400">{t("Below the minimum")}</p>}
       </div>
     );
   };
+
+  // What a what if did to an amount, in words
+  const changedText = (i: Item) => {
+    const c = i.changed;
+    if (!c) return null;
+    const parts: string[] = [];
+    if (c.what === "ADDED") parts.push(t("added in the what if"));
+    if (c.what === "LEFT_OUT") parts.push(t("left out in the what if"));
+    if (c.wasDate && c.wasDate !== i.expectedDate && c.what !== "LEFT_OUT") parts.push(t("moved from {date}", { date: formatDate(c.wasDate) }));
+    if (c.wasAmount != null && c.wasAmount !== i.amount) parts.push(t("was {amount}", { amount: money(c.wasAmount) }));
+    return parts.length ? `${t("Change {n}", { n: c.change })}: ${parts.join(", ")}` : null;
+  };
+
+  const effectText = (e: Effect) => e.items === 0
+    ? t("Nothing in the forecast matches this change.")
+    : t("{n} amount(s); the balance at the end {change}", { n: e.items, change: e.endChange === 0 ? t("doesn't change") : signed(e.endChange) });
+
+  const changeFields = (d: Draft) => {
+    switch (d.type) {
+      case "CUSTOMER_LATE":
+        return (
+          <>
+            <label className={`${LABEL} w-56`}>{t("Customer")}
+              <select className={`${INPUT} mt-1`} value={d.partyId} onChange={(e) => edit(d.key, { partyId: e.target.value })}>
+                <option value="">{t("Every customer")}</option>
+                {customers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+            <label className={`${LABEL} w-32`}>{t("Days later")}
+              <input className={`${INPUT} mt-1`} type="number" min={1} max={365} value={d.days} disabled={d.noPayment} onChange={(e) => edit(d.key, { days: e.target.value })} />
+            </label>
+            <label className="flex items-center gap-1.5 self-center pt-4 text-sm text-slate-700 dark:text-gray-200">
+              <input type="checkbox" checked={d.noPayment} onChange={(e) => edit(d.key, { noPayment: e.target.checked })} />{t("Doesn't pay within these weeks")}
+            </label>
+          </>
+        );
+      case "VENDOR_LATE":
+        return (
+          <>
+            <label className={`${LABEL} w-56`}>{t("Vendor")}
+              <select className={`${INPUT} mt-1`} value={d.partyId} onChange={(e) => edit(d.key, { partyId: e.target.value })}>
+                <option value="">{t("Every vendor")}</option>
+                {vendors.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+            <label className={`${LABEL} w-32`}>{t("Pay")}
+              <select className={`${INPUT} mt-1`} value={d.earlier ? "earlier" : "later"} onChange={(e) => edit(d.key, { earlier: e.target.value === "earlier" })}>
+                <option value="later">{t("later")}</option>
+                <option value="earlier">{t("earlier")}</option>
+              </select>
+            </label>
+            <label className={`${LABEL} w-28`}>{t("Days")}
+              <input className={`${INPUT} mt-1`} type="number" min={1} max={365} value={d.days} onChange={(e) => edit(d.key, { days: e.target.value })} />
+            </label>
+          </>
+        );
+      case "MOVE":
+        return (
+          <>
+            <label className={`${LABEL} min-w-[16rem] flex-1`}>{t("Payment")}
+              <select className={`${INPUT} mt-1`} value={d.item} onChange={(e) => edit(d.key, { item: e.target.value })}>
+                <option value="">{t("Choose a payment")}</option>
+                {payments.map((i) => (
+                  <option key={itemKey(i)} value={itemKey(i)}>
+                    {[t(KIND[i.kind]), i.kind === "CORPORATE_TAX" ? withDates(i.reference ?? "") : i.reference, i.party, i.expectedDate ? formatDate(i.expectedDate) : null, signed(i.companyAmount)].filter(Boolean).join(" · ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={`${LABEL} w-44`}>{t("New date")}
+              <input className={`${INPUT} mt-1`} type="date" min={forecast?.asOf} value={d.date} onChange={(e) => edit(d.key, { date: e.target.value })} />
+            </label>
+          </>
+        );
+      case "SALARIES":
+        return (
+          <>
+            <label className={`${LABEL} w-40`}>{t("From the month")}
+              <input className={`${INPUT} mt-1`} type="month" value={d.fromMonth} onChange={(e) => edit(d.key, { fromMonth: e.target.value })} />
+            </label>
+            <label className={`${LABEL} w-32`}>{t("Change %")}
+              <input className={`${INPUT} mt-1`} type="number" min={-100} max={500} placeholder="10" value={d.percent} onChange={(e) => edit(d.key, { percent: e.target.value })} />
+            </label>
+            <label className={`${LABEL} w-44`}>{t("And an amount a month")}
+              <input className={`${INPUT} mt-1`} type="number" placeholder="0" value={d.amount} onChange={(e) => edit(d.key, { amount: e.target.value })} />
+            </label>
+          </>
+        );
+      case "ONE_OFF":
+        return (
+          <>
+            <label className={`${LABEL} min-w-[12rem] flex-1`}>{t("Name")}
+              <input className={`${INPUT} mt-1`} maxLength={80} placeholder={t("e.g. Bank loan, Eid bonus, VAT")} value={d.label} onChange={(e) => edit(d.key, { label: e.target.value })} />
+            </label>
+            <label className={`${LABEL} w-36`}>{t("In or out")}
+              <select className={`${INPUT} mt-1`} value={d.direction} onChange={(e) => edit(d.key, { direction: e.target.value as "IN" | "OUT" })}>
+                <option value="IN">{t("Money in")}</option>
+                <option value="OUT">{t("Money out")}</option>
+              </select>
+            </label>
+            <label className={`${LABEL} w-36`}>{t("Amount")}
+              <input className={`${INPUT} mt-1`} type="number" min={0} value={d.amount} onChange={(e) => edit(d.key, { amount: e.target.value })} />
+            </label>
+            <label className={`${LABEL} w-44`}>{t("Date")}
+              <input className={`${INPUT} mt-1`} type="date" min={forecast?.asOf} value={d.date} onChange={(e) => edit(d.key, { date: e.target.value })} />
+            </label>
+          </>
+        );
+    }
+  };
+
+  const leftOutTotal = (scenario?.leftOut ?? []).filter((i) => i.expectedDate && view && i.expectedDate <= view.until).reduce((s, i) => s + i.companyAmount, 0);
+  const columns = scenario ? 7 : 5;
 
   return (
     <>
@@ -124,41 +313,109 @@ export default function CashFlowForecast() {
           {forecast && <span className="ms-auto text-xs text-slate-400">{t("{from} to {to}, in {currency}", { from: formatDate(forecast.asOf), to: formatDate(forecast.until), currency: forecast.currency })}</span>}
         </section>
 
-        {forecast === null ? (
+        {forecast && (
+          <section className={`${CARD} space-y-3 p-4`} aria-label={t("What if")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className={`${CARD_TITLE} flex items-center gap-1.5`}><FlaskConical className="h-4 w-4 text-slate-400" />{t("What if")}</h2>
+              <p className="text-xs text-slate-500 dark:text-gray-400">{t("Try changes on this forecast to see what they do to the balance. Nothing is saved.")}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {CHANGES.map((c) => (
+                <button key={c.type} type="button" className={SECONDARY_BUTTON} onClick={() => add(c.type)} disabled={drafts.length >= MAX_CHANGES}>
+                  <Plus className="h-4 w-4" /> {t(c.label)}
+                </button>
+              ))}
+            </div>
+            {drafts.length > 0 && (
+              <ol className="space-y-2">
+                {drafts.map((d, n) => {
+                  const effect = scenario && tried?.length === drafts.length ? scenario.effects.find((e) => e.change === n + 1) : undefined;
+                  return (
+                    <li key={d.key} className="rounded-lg border border-slate-200 p-3 dark:border-gray-700">
+                      <div className="flex flex-wrap items-end gap-3">
+                        <span className="w-44 self-center text-sm font-semibold text-slate-700 dark:text-gray-200">{n + 1}. {t(CHANGES.find((c) => c.type === d.type)!.label)}</span>
+                        {changeFields(d)}
+                        <button type="button" className={`${ROW_ICON_BUTTON_DANGER} ms-auto self-center`} onClick={() => remove(d.key)} aria-label={t("Remove the change")} title={t("Remove the change")}>
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      {effect && <p className="mt-1.5 text-xs text-slate-500 dark:text-gray-400">{effectText(effect)}</p>}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className={PRIMARY_BUTTON} onClick={tryIt} disabled={loading || drafts.length === 0}>{t("Try it")}</button>
+              {scenario && <button type="button" className={SECONDARY_BUTTON} onClick={clear}><X className="h-4 w-4" /> {t("Back to the forecast")}</button>}
+              {scenario && <span className="text-xs font-medium text-cyan-700 dark:text-cyan-300">{t("Showing the what if next to the forecast.")}</span>}
+            </div>
+            {scenario && scenario.leftOut.length > 0 && (
+              <div className="border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-gray-800 dark:text-gray-400">
+                <p className="font-semibold">{t("Left out in the what if ({total} within these weeks):", { total: money(leftOutTotal) })}</p>
+                <ul className="mt-1 space-y-0.5">
+                  {scenario.leftOut.map((i, n) => (
+                    <li key={`${itemKey(i)}-${n}`}>{i.reference}{i.party ? ` · ${i.party}` : ""} · {i.expectedDate ? formatDate(i.expectedDate) : "—"} · {money(i.companyAmount)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
+        {view === null ? (
           <div className={`${CARD} px-3 py-6 text-center text-sm text-slate-400`}>{loading ? t("Loading...") : t("Nothing to show.")}</div>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {tile("In the bank today", forecast.openingBalance, t("{n} account(s)", { n: forecast.accounts.length }))}
-              {tile("Money in", forecast.totalInflows)}
-              {tile("Money out", forecast.totalOutflows)}
-              {tile("At the end", forecast.closingBalance, t("lowest {amount} in the week of {date}", { amount: money(forecast.lowestBalance), date: formatDate(forecast.lowestWeekFrom) }),
-                forecast.closingBalance < 0 ? "text-rose-600 dark:text-rose-400" : "")}
+              {tile("In the bank today", view.openingBalance, t("{n} account(s)", { n: view.accounts.length }))}
+              {tile("Money in", view.totalInflows, undefined, "", scenario?.base.totalInflows)}
+              {tile("Money out", view.totalOutflows, undefined, "", scenario?.base.totalOutflows)}
+              {tile("At the end", view.closingBalance, t("lowest {amount} in the week of {date}", { amount: money(view.lowestBalance), date: formatDate(view.lowestWeekFrom) }),
+                view.closingBalance < 0 ? "text-rose-600 dark:text-rose-400" : "", scenario?.base.closingBalance)}
             </div>
 
-            {forecast.firstWeekBelowMinimum && (
+            {view.firstWeekBelowMinimum && (
               <p className="flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
                 <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" />
-                {t("The balance falls below {minimum} in the week of {date}. Chase the invoices due before then, or move bills and orders later.",
-                  { minimum: money(forecast.minimumBalance), date: formatDate(forecast.firstWeekBelowMinimum) })}
+                {scenario
+                  ? t("With these changes the balance falls below {minimum} in the week of {date}.", { minimum: money(view.minimumBalance), date: formatDate(view.firstWeekBelowMinimum) })
+                  : t("The balance falls below {minimum} in the week of {date}. Chase the invoices due before then, or move bills and orders later.",
+                    { minimum: money(view.minimumBalance), date: formatDate(view.firstWeekBelowMinimum) })}
               </p>
             )}
 
             <section className={`${CARD} p-4`}>
-              <h2 className={CARD_TITLE}>{t("Balance at the end of each week")}</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className={CARD_TITLE}>{t("Balance at the end of each week")}</h2>
+                {scenario && (
+                  <ul className="ms-auto flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-gray-300" aria-label={t("Legend")}>
+                    <li className="flex items-center gap-1.5"><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke={palette.line} strokeWidth="2" /></svg>{t("What if")}</li>
+                    <li className="flex items-center gap-1.5"><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke={palette.base} strokeWidth="2" strokeDasharray="5 3" /></svg>{t("Forecast")}</li>
+                    {view.minimumBalance !== 0 && (
+                      <li className="flex items-center gap-1.5"><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke={palette.below} strokeWidth="1" strokeDasharray="4 4" /></svg>{t("minimum")}</li>
+                    )}
+                  </ul>
+                )}
+              </div>
               <div className="mt-3 h-64" role="img" aria-label={t("Balance at the end of each week")}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
                     <CartesianGrid stroke={palette.grid} vertical={false} />
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: palette.axis }} tickLine={false} axisLine={{ stroke: palette.grid }} />
                     <YAxis tick={{ fontSize: 11, fill: palette.axis }} tickLine={false} axisLine={false} width={90}
-                      tickFormatter={(v: number) => formatMoney(v, { currency: forecast.currency, compact: true })} />
+                      tickFormatter={(v: number) => formatMoney(v, { currency: view.currency, compact: true })} />
                     <Tooltip content={<BalanceTooltip />} cursor={{ stroke: palette.axis, strokeDasharray: "3 3" }} />
-                    {forecast.minimumBalance !== 0 && (
-                      <ReferenceLine y={forecast.minimumBalance} stroke={palette.below} strokeDasharray="4 4"
-                        label={{ value: t("minimum"), position: "insideTopRight", fontSize: 11, fill: palette.axis }} />
+                    {view.minimumBalance !== 0 && (
+                      // With a what if the legend names it: a label on the line would run into the dashed forecast
+                      <ReferenceLine y={view.minimumBalance} stroke={palette.below} strokeDasharray="4 4"
+                        label={scenario ? undefined : { value: t("minimum"), position: "insideTopRight", fontSize: 11, fill: palette.axis }} />
                     )}
                     <ReferenceLine y={0} stroke={palette.axis} strokeOpacity={0.4} />
+                    {scenario && (
+                      <Line type="linear" dataKey="baseClosing" stroke={palette.base} strokeWidth={2} strokeDasharray="5 3" isAnimationActive={false}
+                        dot={false} activeDot={false} />
+                    )}
                     <Line type="linear" dataKey="closing" stroke={palette.line} strokeWidth={2} isAnimationActive={false}
                       dot={(props: { cx?: number; cy?: number; index?: number; payload?: Week }) => (
                         <circle key={props.index} cx={props.cx} cy={props.cy} r={4} stroke={palette.surface} strokeWidth={2}
@@ -176,12 +433,15 @@ export default function CashFlowForecast() {
                   <tr>
                     <th className={TH}>{t("Week")}</th><th className={`${TH} text-end`}>{t("Start")}</th><th className={`${TH} text-end`}>{t("Money in")}</th>
                     <th className={`${TH} text-end`}>{t("Money out")}</th><th className={`${TH} text-end`}>{t("End")}</th>
+                    {scenario && <><th className={`${TH} text-end`}>{t("Forecast end")}</th><th className={`${TH} text-end`}>{t("Difference")}</th></>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
-                  {forecast.weeks.map((w) => {
+                  {view.weeks.map((w, index) => {
                     const expanded = open === w.week;
                     const list = itemsOf(w.week);
+                    const baseWeek = scenario?.base.weeks[index];
+                    const difference = baseWeek ? w.closing - baseWeek.closing : 0;
                     return (
                       <Fragment key={w.week}>
                         <tr className="cursor-pointer hover:bg-slate-50 dark:hover:bg-gray-800/50" onClick={() => setOpen(expanded ? null : w.week)}>
@@ -199,26 +459,38 @@ export default function CashFlowForecast() {
                             {money(w.closing)}
                             {w.belowMinimum && <span className="ms-1 inline-flex items-center gap-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400"><AlertTriangle className="h-3 w-3" />{t("below minimum")}</span>}
                           </td>
+                          {baseWeek && (
+                            <>
+                              <td className={`${TD} text-end text-slate-500 dark:text-gray-400`}>{money(baseWeek.closing)}</td>
+                              <td className={`${TD} text-end font-medium`}>{difference === 0 ? "—" : signed(difference)}</td>
+                            </>
+                          )}
                         </tr>
                         {expanded && (
                           <tr className="bg-slate-50/70 dark:bg-gray-900/40">
-                            <td colSpan={5} className="px-3 pb-3 pt-1">
+                            <td colSpan={columns} className="px-3 pb-3 pt-1">
                               {list.length === 0 ? <p className="text-xs text-slate-500">{t("Nothing expected this week.")}</p> : (
                                 <table className="w-full text-xs">
                                   <tbody>
-                                    {list.map((i, n) => (
-                                      <tr key={`${i.kind}-${i.id ?? n}-${n}`} className="border-t border-slate-100 first:border-t-0 dark:border-gray-800">
-                                        <td className="py-1.5 pe-3 text-slate-500">{t(KIND[i.kind])}</td>
-                                        <td className="py-1.5 pe-3"><span className="font-medium text-slate-700 dark:text-gray-200" dir="auto">{i.kind === "CORPORATE_TAX" ? withDates(i.reference ?? "") : i.reference ?? "—"}</span>
-                                          {i.party && <span className="ms-1 text-slate-500">· {i.party}</span>}</td>
-                                        <td className="py-1.5 pe-3 whitespace-nowrap text-slate-500">{i.expectedDate ? formatDate(i.expectedDate) : "—"}</td>
-                                        <td className="py-1.5 pe-3 text-slate-500">{i.note ? t(i.note) : ""}</td>
-                                        <td className={`py-1.5 text-end font-medium whitespace-nowrap ${i.companyAmount < 0 ? "text-slate-700 dark:text-gray-200" : "text-slate-900 dark:text-white"}`}>
-                                          {i.companyAmount < 0 ? "−" : "+"}{money(Math.abs(i.companyAmount))}
-                                          {i.currency !== forecast.currency && <span className="block text-[11px] font-normal text-slate-400">{formatMoney(i.amount, { currency: i.currency })}</span>}
-                                        </td>
-                                      </tr>
-                                    ))}
+                                    {list.map((i, n) => {
+                                      const changed = changedText(i);
+                                      return (
+                                        <tr key={`${i.kind}-${i.id ?? n}-${n}`} className="border-t border-slate-100 first:border-t-0 dark:border-gray-800">
+                                          <td className="py-1.5 pe-3 text-slate-500">{t(KIND[i.kind])}</td>
+                                          <td className="py-1.5 pe-3"><span className="font-medium text-slate-700 dark:text-gray-200" dir="auto">{i.kind === "CORPORATE_TAX" ? withDates(i.reference ?? "") : i.reference ?? "—"}</span>
+                                            {i.party && <span className="ms-1 text-slate-500">· {i.party}</span>}</td>
+                                          <td className="py-1.5 pe-3 whitespace-nowrap text-slate-500">{i.expectedDate ? formatDate(i.expectedDate) : "—"}</td>
+                                          <td className="py-1.5 pe-3 text-slate-500">
+                                            {i.note ? t(i.note) : ""}
+                                            {changed && <span className="block font-medium text-cyan-700 dark:text-cyan-300">{changed}</span>}
+                                          </td>
+                                          <td className={`py-1.5 text-end font-medium whitespace-nowrap ${i.companyAmount < 0 ? "text-slate-700 dark:text-gray-200" : "text-slate-900 dark:text-white"}`}>
+                                            {i.companyAmount < 0 ? "−" : "+"}{money(Math.abs(i.companyAmount))}
+                                            {i.currency !== view.currency && <span className="block text-[11px] font-normal text-slate-400">{formatMoney(i.amount, { currency: i.currency })}</span>}
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
                                   </tbody>
                                 </table>
                               )}
@@ -235,26 +507,26 @@ export default function CashFlowForecast() {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <section className={`${CARD} space-y-2 p-4`}>
                 <h2 className={`${CARD_TITLE} flex items-center gap-1.5`}><Landmark className="h-4 w-4 text-slate-400" />{t("Accounts today")}</h2>
-                {forecast.accounts.length === 0 ? <p className="text-xs text-slate-500">{t("No bank or cash accounts yet.")}</p> : (
+                {view.accounts.length === 0 ? <p className="text-xs text-slate-500">{t("No bank or cash accounts yet.")}</p> : (
                   <ul className="space-y-1 text-sm">
-                    {forecast.accounts.map((a, n) => (
+                    {view.accounts.map((a, n) => (
                       <li key={a.id ?? `l${n}`} className="flex justify-between gap-2"><span className="text-slate-600 dark:text-gray-300">{a.name}</span><span className="font-medium">{money(a.balance)}</span></li>
                     ))}
                   </ul>
                 )}
-                {(forecast.laterInflows !== 0 || forecast.laterOutflows !== 0) && (
+                {(view.laterInflows !== 0 || view.laterOutflows !== 0) && (
                   <p className="border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-gray-800">
-                    {t("Expected after these weeks: {in} in and {out} out.", { in: money(forecast.laterInflows), out: money(Math.abs(forecast.laterOutflows)) })}
+                    {t("Expected after these weeks: {in} in and {out} out.", { in: money(view.laterInflows), out: money(Math.abs(view.laterOutflows)) })}
                   </p>
                 )}
               </section>
               <section className={`${CARD} space-y-2 p-4`}>
                 <h2 className={CARD_TITLE}>{t("Not counted")}</h2>
-                {forecast.doubtful.length === 0 ? <p className="text-xs text-slate-500">{t("No invoices more than 90 days overdue.")}</p> : (
+                {view.doubtful.length === 0 ? <p className="text-xs text-slate-500">{t("No invoices more than 90 days overdue.")}</p> : (
                   <>
-                    <p className="text-xs text-slate-500">{t("Invoices more than 90 days overdue ({total}) are left out: chase them, and count them in once a date is agreed.", { total: money(forecast.doubtfulTotal) })}</p>
+                    <p className="text-xs text-slate-500">{t("Invoices more than 90 days overdue ({total}) are left out: chase them, and count them in once a date is agreed.", { total: money(view.doubtfulTotal) })}</p>
                     <ul className="space-y-1 text-sm">
-                      {forecast.doubtful.map((d, n) => (
+                      {view.doubtful.map((d, n) => (
                         <li key={`${d.id}-${n}`} className="flex justify-between gap-2">
                           <span className="text-slate-600 dark:text-gray-300">{d.reference}{d.party ? ` · ${d.party}` : ""}<span className="block text-xs text-slate-400">{t("due {date}", { date: formatDate(d.dueDate) })}</span></span>
                           <span className="font-medium">{money(d.companyAmount)}</span>
@@ -266,7 +538,7 @@ export default function CashFlowForecast() {
                 <p className="border-t border-slate-100 pt-2 text-xs text-slate-400 dark:border-gray-800">
                   {t("Not in the forecast yet: VAT and social security payments, rent and other costs not entered as bills, purchase orders not billed yet, sales orders not invoiced yet, and loans.")}
                 </p>
-                {forecast.notes.map((note) => <p key={note} className="text-xs text-amber-700 dark:text-amber-300">{t(note)}</p>)}
+                {view.notes.map((note) => <p key={note} className="text-xs text-amber-700 dark:text-amber-300">{t(note)}</p>)}
               </section>
             </div>
           </>

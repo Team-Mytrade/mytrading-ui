@@ -26,6 +26,16 @@ export const SALES_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Rahul emails the PDF; when the customer accepts, he converts it into a sales order in one click.",
   },
+  "quote-from-request": {
+    story: "Emirates IT Mart sends a WhatsApp in Arabic asking for 10 ThinkPads and 10 wireless mice by Thursday; Rahul pastes it in.",
+    data: [
+      { label: "Customer", value: "Emirates IT Mart (found by its phone number)" },
+      { label: "Line 1", value: "10 × Lenovo ThinkPad E14 i5/16GB · AED 3,699 · In stock" },
+      { label: "Line 2", value: "10 × wireless mouse: two look alike, Rahul picks the Logitech M185" },
+      { label: "AI uses", value: "1 of the month's allowance" },
+    ],
+    result: "He opens it as a quotation, saves the draft and sends it; it took under a minute.",
+  },
   "sales-orders": {
     story: "The accepted quotation becomes an order; Ahmed confirms it and the warehouse dispatches.",
     data: [
