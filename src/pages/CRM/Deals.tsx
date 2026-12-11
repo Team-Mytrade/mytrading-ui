@@ -68,6 +68,7 @@ import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
 
 import { t } from "../../i18n/i18n";
+import { Pipeline, PipelineStage, defaultPipeline, pipelineOf, stageByKey, stageKey, stageOf, usePipelines } from "./pipelines";
 const API_URL = "/v1/api/crm/deals";
 const LEADS_API = "/v1/api/crm/leads";
 const CUSTOMERS_API = "/v1/api/common/customers";
@@ -118,6 +119,9 @@ interface Opportunity {
   stockHeldAt?: string | null;
   creditReleasedByName?: string | null;
   creditReleaseReason?: string | null;
+  // 8.6.2: the pipeline and its stage (none while the company has only the standard pipeline)
+  pipelineId?: number | null;
+  pipelineStageId?: number | null;
 }
 
 interface DealLine {
@@ -174,6 +178,15 @@ export default function Deals() {
   const { users: directoryUsers } = useUserDirectory();
   const { settings: crmSettings } = useCrmSettings();
   const owners = useOwnerView("deals");
+  // 8.6.2: the company's pipelines; the board and the table show one at a time
+  const { list: pipelineList } = usePipelines();
+  const [pipelineChoice, setPipelineChoice] = useState<number | null>(null);
+  const currentPipeline: Pipeline = pipelineList.find((p) => p.id != null && p.id === pipelineChoice) ?? defaultPipeline(pipelineList);
+  const manyPipelines = pipelineList.length > 1;
+  const dealPipeline = (o: Partial<Opportunity>) => pipelineOf(pipelineList, o);
+  const dealStage = (o: Partial<Opportunity>) => stageOf(dealPipeline(o), o);
+  // The probability a stage brings: its own, else the company's for what it stands for
+  const probabilityIn = (s: PipelineStage) => s.probability ?? stageProbability(s.meaning);
 
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -227,6 +240,7 @@ export default function Deals() {
   const creditOf = (o: { customer?: { id: number } | null }) => (o.customer?.id ? credit[o.customer.id] : undefined);
   const [creditPrompt, setCreditPrompt] = useState<{
     deal: Opportunity; stage: string; stageName: string; credit: CustomerCredit; blocked: boolean; message?: string | null;
+    pipelineStageId?: number | null;
   } | null>(null);
 
   // A stage's default win probability (CRM Settings); a deal without its own shows this
@@ -359,6 +373,8 @@ export default function Deals() {
       probability: form.probability == null || String(form.probability) === "" ? null : Number(form.probability),
       lostReason: normalizeStage(form.stage) === "LOST" ? form.lostReason || "" : null,
       lostNote: normalizeStage(form.stage) === "LOST" ? form.lostNote || "" : null,
+      pipelineId: form.pipelineId ?? null,
+      pipelineStageId: form.pipelineStageId ?? null,
       ...owner,
     };
   };
@@ -373,6 +389,7 @@ export default function Deals() {
     currencyCode: o.currencyCode || undefined,
     lead: o.lead ? { id: o.lead.id, name: o.lead.name } : undefined,
     customer: o.customer ? { id: o.customer.id } : undefined,
+    pipelineStageId: o.pipelineStageId ?? null,
     ...(lostReason ? { lostReason } : {}),
   });
 
@@ -408,16 +425,21 @@ export default function Deals() {
 
   const handleInlineChange = async (
     o: Opportunity,
-    changes: Partial<Pick<Opportunity, "stage" | "status">>,
+    changes: Partial<Pick<Opportunity, "stage" | "status" | "pipelineStageId">>,
     lostReason?: string,
     creditChecked = false
   ) => {
+    const stage = changes.stage ? normalizeStage(changes.stage) : o.stage;
     const next = {
       ...o,
       ...changes,
-      stage: changes.stage ? normalizeStage(changes.stage) : o.stage,
+      stage,
+      // A pipeline stage named goes with the move; a move by stage only lets the service pick the pipeline's stage
+      pipelineStageId: "pipelineStageId" in changes ? changes.pipelineStageId ?? null
+        : stage !== normalizeStage(o.stage) ? null : o.pipelineStageId,
     };
-    if (next.stage === o.stage && next.status === o.status) return;
+    if (next.stage === normalizeStage(o.stage) && next.status === o.status
+      && (next.pipelineStageId == null || next.pipelineStageId === o.pipelineStageId)) return;
     // Moving to Lost asks why first
     if (next.stage === "LOST" && normalizeStage(o.stage) !== "LOST" && !lostReason) {
       setLostPrompt({ deal: o, reason: crmSettings.lostReasons[0] ?? "" });
@@ -428,7 +450,7 @@ export default function Deals() {
     const intoCreditStage = (next.stage === "NEGOTIATION" || next.stage === "WON") && next.stage !== normalizeStage(o.stage);
     if (intoCreditStage && !creditChecked && !releaseActive(o) && flagged && (flagged.level === "WARN" || flagged.level === "BLOCK")) {
       setCreditPrompt({ deal: o, stage: next.stage, stageName: stageNameOf(next.stage), credit: flagged,
-        blocked: flagged.level === "BLOCK", message: flagged.message });
+        blocked: flagged.level === "BLOCK", message: flagged.message, pipelineStageId: next.pipelineStageId });
       return;
     }
 
@@ -454,7 +476,7 @@ export default function Deals() {
       const data = err?.response?.data;
       if (err?.response?.status === 409 && data?.code === "CREDIT_BLOCKED" && data.credit) {
         setCreditPrompt({ deal: o, stage: next.stage, stageName: stageNameOf(next.stage), credit: data.credit, blocked: true,
-          message: data.message });
+          message: data.message, pipelineStageId: next.pipelineStageId });
       } else {
         ToasterService.error(apiError(err, "Failed to update opportunity"));
       }
@@ -551,6 +573,7 @@ export default function Deals() {
     }
   };
   const shownDeals = opportunities
+    .filter((o) => !manyPipelines || dealPipeline(o).id === currentPipeline.id)
     .filter((o) => owners.shows(o.owner))
     .filter((o) => !ownerFilter || (ownerFilter === UNASSIGNED ? !o.owner : isMine(o.owner, ownerFilter)))
     .filter(matchesClose);
@@ -560,14 +583,15 @@ export default function Deals() {
   const closeMonths = Array.from(new Set(opportunities.map((o) => (o.expectedCloseDate || "").slice(0, 7)).filter(Boolean))).sort();
 
   // Board: a card dropped on another column. Won asks first; Lost asks why (handleInlineChange)
-  const moveDeal = (deal: { id: number }, stage: string) => {
+  const moveDeal = (deal: { id: number }, key: string) => {
     const full = opportunities.find((o) => o.id === deal.id);
-    if (!full || normalizeStage(full.stage) === stage) return;
-    if (stage === "WON") {
+    const target = full ? stageByKey(dealPipeline(full), key) : undefined;
+    if (!full || !target || stageKey(dealStage(full)) === key) return;
+    if (target.meaning === "WON") {
       setWonConfirm(full);
       return;
     }
-    handleInlineChange(full, { stage });
+    handleInlineChange(full, { stage: target.meaning, pipelineStageId: target.id });
   };
 
   const filtered = shownDeals.filter((o) => {
@@ -590,7 +614,9 @@ export default function Deals() {
 
   // A new deal is the signed-in person's unless another owner is picked
   const openNewDeal = () => {
-    setForm({ status: "ACTIVE", stage: "PROSPECTING", owner: me });
+    const first = currentPipeline.stages[0];
+    setForm({ status: "ACTIVE", stage: first?.meaning ?? "PROSPECTING", owner: me, pipelineId: currentPipeline.id,
+      pipelineStageId: first?.id ?? null });
     setOwnerType("LEAD");
     setShowForm(true);
   };
@@ -698,15 +724,16 @@ export default function Deals() {
       sortable: true,
       render: (o) => !canUpdate ? (
         <span className={`inline-flex w-[118px] items-center rounded-lg border px-2 py-1.5 text-xs font-semibold ${getStageColor(o.stage)}`}>
-          {t(String(stageOptions.find((option) => option.id === normalizeStage(o.stage))?.name ?? o.stage ?? ""))}
+          {t(dealStage(o).name)}
         </span>
       ) : (
         <div onClick={(e) => e.stopPropagation()}>
           <select
-            value={normalizeStage(o.stage)}
-            onChange={(e) =>
-              handleInlineChange(o, { stage: e.target.value })
-            }
+            value={stageKey(dealStage(o))}
+            onChange={(e) => {
+              const target = stageByKey(dealPipeline(o), e.target.value);
+              if (target) handleInlineChange(o, { stage: target.meaning, pipelineStageId: target.id });
+            }}
             disabled={inlineUpdatingId === o.id}
             className={`w-[118px] rounded-lg border px-2 py-1.5 text-xs font-semibold outline-none transition ${getStageColor(
               o.stage
@@ -716,9 +743,9 @@ export default function Deals() {
                 : "cursor-pointer"
             }`}
           >
-            {stageOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {t(option.name)}
+            {dealPipeline(o).stages.map((s) => (
+              <option key={stageKey(s)} value={stageKey(s)}>
+                {t(s.name)}
               </option>
             ))}
           </select>
@@ -984,6 +1011,19 @@ export default function Deals() {
               </button>
             ))}
           </div>
+          {manyPipelines && (
+            <select
+              aria-label={t("Pipeline")}
+              data-pipeline-picker
+              value={currentPipeline.id ?? ""}
+              onChange={(e) => setPipelineChoice(e.target.value ? Number(e.target.value) : null)}
+              className="h-8 rounded-lg border border-cyan-300 bg-white px-2 py-0 text-xs font-semibold leading-none text-cyan-800 outline-none focus:border-cyan-500 dark:border-cyan-800 dark:bg-gray-900 dark:text-cyan-200"
+            >
+              {pipelineList.map((p) => (
+                <option key={p.id ?? "standard"} value={p.id ?? ""}>{t(p.name)}</option>
+              ))}
+            </select>
+          )}
           <MineAllToggle owners={owners} mineLabel="My deals" />
           <select
             aria-label={t("Owner")}
@@ -1023,7 +1063,8 @@ export default function Deals() {
         {view === "board" ? (
           <DealsBoard
             deals={shownDeals.map((o) => ({ ...o, stage: normalizeStage(o.stage) }))}
-            stages={stageOptions}
+            stages={currentPipeline.stages.map((s) => ({ id: stageKey(s), name: s.name, meaning: s.meaning }))}
+            stageOf={(d) => stageKey(dealStage(d as Opportunity))}
             probabilityOf={(d) => probabilityOf(d as Opportunity)}
             creditOf={creditOf}
             canUpdate={canUpdate}
@@ -1165,17 +1206,36 @@ export default function Deals() {
             }))
           }
         />,
+        ...(manyPipelines
+          ? [
+              <FloatingSelect
+                key="pipelineId"
+                label={t("Pipeline")}
+                name="pipelineId"
+                value={String(dealPipeline(form).id ?? "")}
+                // Into another pipeline: its first stage standing for the deal's stage
+                onChange={(e) => {
+                  const pipeline = pipelineList.find((p) => String(p.id) === e.target.value);
+                  if (!pipeline) return;
+                  const s = stageOf(pipeline, { stage: form.stage });
+                  setForm((prev) => ({ ...prev, pipelineId: pipeline.id, pipelineStageId: s.id, stage: s.meaning, probability: probabilityIn(s) }));
+                }}
+                options={pipelineList.map((p) => ({ id: String(p.id ?? ""), name: p.name }))}
+              />,
+            ]
+          : []),
         <FloatingSelect
           key="stage"
           label={t("Stage")}
           name="stage"
-          value={form.stage || ""}
+          value={stageKey(dealStage(form))}
           // A new stage brings its default probability (change it after if this deal is different)
           onChange={(e) => {
-            const stage = e.target.value;
-            setForm((prev) => ({ ...prev, stage, probability: stageProbability(stage) }));
+            const s = stageByKey(dealPipeline(form), e.target.value);
+            if (!s) return;
+            setForm((prev) => ({ ...prev, stage: s.meaning, pipelineStageId: s.id, probability: probabilityIn(s) }));
           }}
-          options={stageOptions}
+          options={dealPipeline(form).stages.map((s) => ({ id: stageKey(s), name: t(s.name) }))}
         />,
         ...(normalizeStage(form.stage) === "LOST"
           ? [
@@ -1483,7 +1543,8 @@ export default function Deals() {
         onProceed={(released) => {
           const prompt = creditPrompt;
           setCreditPrompt(null);
-          if (prompt) handleInlineChange({ ...prompt.deal, ...(released as Partial<Opportunity>) }, { stage: prompt.stage }, undefined, true);
+          if (prompt) handleInlineChange({ ...prompt.deal, ...(released as Partial<Opportunity>) },
+            { stage: prompt.stage, ...(prompt.pipelineStageId != null ? { pipelineStageId: prompt.pipelineStageId } : {}) }, undefined, true);
         }}
       />
 

@@ -15,6 +15,7 @@ import { hasPermission } from "../../access/access";
 import { t } from "../../i18n/i18n";
 import { apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { DialogFooter } from "./invoiceUi";
+import TdsCustomers from "./TdsCustomers";
 import TdsDeposits from "./TdsDeposits";
 import TdsReturn from "./TdsReturn";
 import { TDS_API, tt } from "./tdsShared";
@@ -46,7 +47,7 @@ const show = (value?: number | null) => (value == null ? "" : String(value));
 const TdsPage: React.FC = () => {
   const { access } = useContext(AuthContext);
   const canAdmin = hasPermission(access, "INVOICE:ADMIN");
-  const [view, setView] = useState<"register" | "deposits" | "return" | "vendors" | "sections">("register");
+  const [view, setView] = useState<"register" | "deposits" | "return" | "customers" | "vendors" | "sections">("register");
   const [from, setFrom] = useState(monthStart);
   const [to, setTo] = useState(todayInput);
   const [register, setRegister] = useState<Register | null>(null);
@@ -216,9 +217,9 @@ const TdsPage: React.FC = () => {
       ) : add} />
       <div className="w-full max-w-none space-y-4 py-4">
         <div className="flex flex-wrap items-center gap-2">
-          {([["register", "Register"], ["deposits", "Deposits"], ["return", "26Q"], ["vendors", "Vendors"], ["sections", "Sections and rates"]] as const).map(([key, label]) => (
+          {([["register", "Register"], ["deposits", "Deposits"], ["return", "26Q"], ["customers", "Deducted by customers"], ["vendors", "Vendors"], ["sections", "Sections and rates"]] as const).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
+              className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#191919] dark:text-gray-300 dark:hover:bg-gray-800"}`}>
               {tt(label)}
             </button>
           ))}
@@ -236,7 +237,7 @@ const TdsPage: React.FC = () => {
             <ReusableTable key="register" data={registerRows} columns={registerColumns} pageSize={10} loading={loading} searchable
               searchFields={["vendorName", "pan", "section", "reference"]} emptyState={empty("Nothing was deducted in this period.")} />
           </>
-        ) : view === "deposits" ? <TdsDeposits /> : view === "return" ? <TdsReturn /> : view === "vendors" ? (
+        ) : view === "deposits" ? <TdsDeposits /> : view === "return" ? <TdsReturn /> : view === "customers" ? <TdsCustomers /> : view === "vendors" ? (
           <>
             <p className="text-xs text-slate-500">{tt("Tax is deducted when a payment or advance is recorded, without GST shown on the bill. A change here doesn't change earlier deductions.")}</p>
             <ReusableTable key="vendors" data={tdsVendors} columns={vendorColumns} pageSize={10} searchable searchFields={["vendorName", "pan"]}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PencilSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -14,8 +14,11 @@ import { formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError, contactsOfCustomers, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
+import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
 
-// CRM → Service tickets (backlog 8.5.7, step 1): complaints, repairs and questions after the sale, opened by staff.
+// CRM → Service tickets (backlog 8.5.7): complaints, repairs and questions after the sale. Staff open them (step 1), or
+// they come from a mailbox that opens tickets, from an email or WhatsApp conversation, or from the customer portal
+// (step 2). The customer's messages land on the ticket; an answer goes back the way the ticket came.
 // Nothing is deleted: a ticket opened by mistake is closed.
 
 const API = "/v1/api/crm/tickets";
@@ -42,13 +45,16 @@ const PRIORITY_COLORS: Record<string, string> = { LOW: "text-gray-500", MEDIUM: 
 const FILTERS = ["ACTIVE", "OPEN", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED", "ALL"];
 const DONE = new Set(["RESOLVED", "CLOSED"]);
 
-interface TicketEvent { id: number; kind: string; newStatus?: string | null; text?: string | null; byName?: string | null; at?: string | null }
+interface TicketEvent { id: number; kind: string; newStatus?: string | null; text?: string | null; byName?: string | null; at?: string | null; channel?: string | null }
 interface Ticket {
   id: number; ticketNumber: string; subject: string; description?: string | null; status: string; priority: string; category: string; channel: string;
   customerId?: number | null; customerName?: string | null; leadId?: number | null; leadName?: string | null; contactId?: number | null; contactName?: string | null;
   productId?: number | null; productName?: string | null; serialNumber?: string | null; invoiceId?: number | null; invoiceNumber?: string | null;
   assignedTo?: string | null; assignedToName?: string | null; createdDate?: string | null; resolvedAt?: string | null; closedAt?: string | null;
   resolution?: string | null; events?: TicketEvent[];
+  // Step 2: the conversation it follows, how an answer goes (EMAIL, WHATSAPP, PORTAL; none when it can't be answered),
+  // and whether the customer wrote last
+  sourceKey?: string | null; answerBy?: string | null; customerWaiting?: boolean; lastCustomerAt?: string | null; firstAnswerAt?: string | null;
 }
 interface Customer { id: number; customerName?: string; contacts?: { id: number; fullName: string }[] }
 interface Lead { id: number; name?: string; companyName?: string; status?: string }
@@ -57,6 +63,8 @@ interface Draft {
   id?: number; subject: string; description: string; priority: string; category: string; channel: string;
   forWho: "customer" | "lead"; customerId: string; leadId: string; contactId: string;
   productName: string; serialNumber: string; invoiceNumber: string; assignedTo: string;
+  // A new ticket made from a conversation follows it
+  sourceKey?: string;
 }
 
 const label = (labels: Record<string, string>, value?: string | null) => (value ? t(labels[value] ?? value) : "—");
@@ -94,6 +102,22 @@ const Select = ({ title, value, labels, onChange }: { title: string; value: stri
   </label>
 );
 
+// The conversation a ticket follows: the customer's later messages there land on it, and answers go back there
+function Follows({ channel, sourceKey, onStop }: { channel?: string | null; sourceKey: string; onStop?: () => void }) {
+  const source = sourceLabel(channel, sourceKey);
+  if (!source) return null;
+  return (
+    <div data-follows className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-200">
+      <span>
+        {t("Follows: {what}", { what: t(source.kind) })}
+        {/* The gap sits outside the number's own left-to-right box, so it falls between word and number in Arabic too */}
+        {source.value && <span className="ms-1"><span dir="ltr" className="font-medium">{`⁨${source.value}⁩`}</span></span>}
+      </span>
+      {onStop && <button type="button" onClick={onStop} className="text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300">{t("Don't follow it")}</button>}
+    </div>
+  );
+}
+
 function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }: {
   draft: Draft; customers: Customer[]; leads: Lead[]; saving: boolean; onChange: (d: Draft) => void; onCancel: () => void; onSave: () => void;
 }) {
@@ -107,6 +131,7 @@ function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }:
         <button type="button" onClick={onCancel} disabled={saving} className={BUTTON}>{t("Cancel")}</button>
         <button type="button" onClick={onSave} disabled={saving || !draft.subject.trim() || !who} className={PRIMARY}>{saving ? t("Saving…") : t("Save")}</button>
       </>}>
+      {!draft.id && draft.sourceKey && <Follows channel={draft.channel} sourceKey={draft.sourceKey} onStop={() => set({ sourceKey: undefined })} />}
       <label className="block">
         <span className={LABEL}>{t("Subject")} *</span>
         <input className={INPUT} maxLength={200} value={draft.subject} onChange={(e) => set({ subject: e.target.value })} placeholder={t("e.g. Split AC not cooling")} />
@@ -149,7 +174,14 @@ function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }:
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Select title="Category" value={draft.category} labels={CATEGORY_LABELS} onChange={(category) => set({ category })} />
         <Select title="Priority" value={draft.priority} labels={PRIORITY_LABELS} onChange={(priority) => set({ priority })} />
-        <Select title="Came in by" value={draft.channel} labels={CHANNEL_LABELS} onChange={(channel) => set({ channel })} />
+        {!draft.id && draft.sourceKey ? (
+          <div>
+            <span className={LABEL}>{t("Came in by")}</span>
+            <div className="flex h-9 items-center text-sm text-gray-800 dark:text-gray-100">{label(CHANNEL_LABELS, draft.channel)}</div>
+          </div>
+        ) : (
+          <Select title="Came in by" value={draft.channel} labels={CHANNEL_LABELS} onChange={(channel) => set({ channel })} />
+        )}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <label className="block">
@@ -179,12 +211,25 @@ function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }:
   );
 }
 
-const EVENT_TEXT: Record<string, string> = { OPENED: "Opened the ticket", COMMENT: "Comment", STATUS: "Moved to", ASSIGNED: "Assigned", CHANGED: "Changed" };
+const EVENT_TEXT: Record<string, string> = { OPENED: "Opened the ticket", COMMENT: "Comment", STATUS: "Moved to", ASSIGNED: "Assigned", CHANGED: "Changed", MESSAGE: "Wrote", REPLY: "Answered" };
+// The customer's messages and the answers to them, by how they came and went (step 2)
+const WROTE_BY: Record<string, string> = { EMAIL: "Wrote by email", WHATSAPP: "Wrote on WhatsApp", PORTAL: "Wrote on the portal" };
+const ANSWERED_BY: Record<string, string> = { EMAIL: "Answered by email", WHATSAPP: "Answered on WhatsApp", PORTAL: "Answered on the portal" };
+const ANSWER_BY: Record<string, string> = { EMAIL: "Answer the customer by email", WHATSAPP: "Answer the customer on WhatsApp", PORTAL: "Answer the customer on the customer portal" };
+const eventWords = (e: TicketEvent) =>
+  e.kind === "MESSAGE" ? t(WROTE_BY[e.channel ?? ""] ?? "Wrote")
+    : e.kind === "REPLY" ? t(ANSWERED_BY[e.channel ?? ""] ?? "Answered")
+      : e.kind === "OPENED" && e.channel ? `${t("Opened the ticket")} · ${label(CHANNEL_LABELS, e.channel)}`
+        : t(EVENT_TEXT[e.kind] ?? e.kind);
+const WaitingBadge = () => (
+  <span data-customer-waiting className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{t("Customer wrote")}</span>
+);
 
 function Detail({ ticket, canCreate, canUpdate, onClose, onEdit, onChanged }: {
   ticket: Ticket; canCreate: boolean; canUpdate: boolean; onClose: () => void; onEdit: () => void; onChanged: (t: Ticket) => void;
 }) {
   const [comment, setComment] = useState("");
+  const [answer, setAnswer] = useState("");
   const [move, setMove] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -209,6 +254,9 @@ function Detail({ ticket, canCreate, canUpdate, onClose, onEdit, onChanged }: {
   const addComment = async () => {
     if (await send(() => axios.post<Ticket>(`${API}/${ticket.id}/comments`, { text: comment }), "Comment added", "The comment could not be added")) setComment("");
   };
+  const sendAnswer = async () => {
+    if (await send(() => axios.post<Ticket>(`${API}/${ticket.id}/replies`, { text: answer }), "Answer sent", "The answer could not be sent")) setAnswer("");
+  };
   const moveTo = async () => {
     if (!move) return;
     if (await send(() => axios.put<Ticket>(`${API}/${ticket.id}/status`, { status: move, note: note || null }), "Ticket updated", "The ticket could not be updated")) {
@@ -227,9 +275,11 @@ function Detail({ ticket, canCreate, canUpdate, onClose, onEdit, onChanged }: {
       footer={canUpdate ? <button type="button" onClick={onEdit} className={`${BUTTON} inline-flex items-center gap-1`}><PencilSquareIcon className="h-4 w-4" />{t("Edit")}</button> : undefined}>
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill status={ticket.status} />
+        {ticket.customerWaiting && <WaitingBadge />}
         <span className={`text-xs ${PRIORITY_COLORS[ticket.priority] ?? ""}`}>{label(PRIORITY_LABELS, ticket.priority)}</span>
         <span className="text-xs text-slate-500">{label(CATEGORY_LABELS, ticket.category)} · {label(CHANNEL_LABELS, ticket.channel)}</span>
       </div>
+      {ticket.sourceKey && <Follows channel={ticket.channel} sourceKey={ticket.sourceKey} />}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {row(ticket.customerId ? "Customer" : "Lead", ticket.customerName || ticket.leadName)}
         {row("Contact", ticket.contactName)}
@@ -238,6 +288,8 @@ function Detail({ ticket, canCreate, canUpdate, onClose, onEdit, onChanged }: {
         {row("Serial number", ticket.serialNumber)}
         {row("Invoice number", ticket.invoiceNumber)}
         {row("Opened", formatDateTime(ticket.createdDate))}
+        {ticket.firstAnswerAt && row("First answer", formatDateTime(ticket.firstAnswerAt))}
+        {ticket.lastCustomerAt && row("Customer last wrote", formatDateTime(ticket.lastCustomerAt))}
         {ticket.resolvedAt && row("Resolved", formatDateTime(ticket.resolvedAt))}
         {ticket.closedAt && row("Closed", formatDateTime(ticket.closedAt))}
       </dl>
@@ -276,21 +328,36 @@ function Detail({ ticket, canCreate, canUpdate, onClose, onEdit, onChanged }: {
         <div className="mb-2 text-xs font-semibold text-slate-600">{t("History")}</div>
         <ol className="space-y-2">
           {(ticket.events ?? []).map((e) => (
-            <li key={e.id} className="rounded-lg border border-gray-100 p-2 text-sm dark:border-gray-800">
+            <li key={e.id} data-event={e.kind}
+              className={`rounded-lg border p-2 text-sm ${e.kind === "MESSAGE" ? "border-slate-200 bg-slate-50 dark:border-gray-700 dark:bg-white/5"
+                : e.kind === "REPLY" ? "border-cyan-200 bg-cyan-50 dark:border-cyan-900 dark:bg-cyan-950/30" : "border-gray-100 dark:border-gray-800"}`}>
               <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500">
                 <span>
-                  <span className="font-medium text-slate-700 dark:text-gray-200">{e.byName || "—"}</span> · {t(EVENT_TEXT[e.kind] ?? e.kind)}
+                  <span className="font-medium text-slate-700 dark:text-gray-200">{e.byName || "—"}</span> · {eventWords(e)}
                   {e.kind === "STATUS" && e.newStatus ? ` ${label(STATUS_LABELS, e.newStatus)}` : ""}
                 </span>
                 <span>{formatDateTime(e.at)}</span>
               </div>
-              {e.text && <div className="mt-1 whitespace-pre-wrap text-gray-800 dark:text-gray-100">{e.text}</div>}
+              {e.text && <div className="mt-1 whitespace-pre-wrap break-words text-gray-800 dark:text-gray-100" dir="auto">{e.text}</div>}
             </li>
           ))}
         </ol>
+        {canCreate && ticket.answerBy && (
+          <div className="mt-3 space-y-2 rounded-lg border border-cyan-200 p-3 dark:border-cyan-900" data-answer-box>
+            <div className="text-xs font-semibold text-cyan-800 dark:text-cyan-200">{t(ANSWER_BY[ticket.answerBy] ?? "Answer the customer")}</div>
+            <textarea className={AREA} rows={3} dir="auto" maxLength={10000} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={t("What the customer reads")} />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-500">{t("A comment below stays inside the company.")}</span>
+              <button type="button" disabled={busy || !answer.trim()} onClick={sendAnswer} className={PRIMARY}>{t(busy ? "Sending…" : "Send answer")}</button>
+            </div>
+          </div>
+        )}
+        {canCreate && !ticket.answerBy && ticket.status !== "CLOSED" && (
+          <p className="mt-3 text-xs text-slate-500" data-no-answer>{t("This ticket is for a lead and follows no conversation: answer them by phone, or make the ticket from their email or WhatsApp conversation.")}</p>
+        )}
         {canCreate && (
           <div className="mt-3 space-y-2">
-            <textarea className={AREA} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t("Add a comment")} />
+            <textarea className={AREA} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t(ticket.answerBy ? "Add a comment (the customer doesn't see it)" : "Add a comment")} />
             <div className="flex justify-end">
               <button type="button" disabled={busy || !comment.trim()} onClick={addComment} className={PRIMARY}>{t("Add comment")}</button>
             </div>
@@ -316,6 +383,9 @@ export default function Tickets() {
   const { canCreate, canUpdate } = usePermissions();
   const me = useMyUsername();
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [start, setStart] = useState<TicketStart | null>(() => ticketStartOf(location.state));
   const [filter, setFilter] = useState("ACTIVE");
   const [mine, setMine] = useState(false);
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -338,12 +408,33 @@ export default function Tickets() {
   }, [filter, mine, me]);
   useEffect(load, [load]);
 
+  const [listsLoaded, setListsLoaded] = useState(false);
   useEffect(() => {
     Promise.allSettled([axios.get(CUSTOMERS_API), axios.get(LEADS_API)]).then(([c, l]) => {
       if (c.status === "fulfilled") setCustomers(c.value.data || []);
       if (l.status === "fulfilled") setLeads((l.value.data || []).filter((x: Lead) => x.status !== "CONVERTED"));
+      setListsLoaded(true);
     });
   }, []);
+
+  // Make a ticket, from an email or WhatsApp conversation: New ticket starts filled in and follows it. A contact's ticket
+  // is for their customer.
+  useEffect(() => {
+    if (!start || !listsLoaded) return;
+    setStart(null);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+    if (!canCreate) return;
+    const base: Draft = { ...blank(me), subject: start.subject, description: start.description, channel: start.channel, sourceKey: start.sourceKey };
+    if (start.record === "CUSTOMER") {
+      setDraft({ ...base, forWho: "customer", customerId: String(start.id) });
+    } else if (start.record === "LEAD") {
+      setDraft({ ...base, forWho: "lead", leadId: String(start.id) });
+    } else if (start.record === "CONTACT") {
+      const contact = contactsOfCustomers(customers).find((c) => c.id === start.id);
+      if (contact) setDraft({ ...base, forWho: "customer", customerId: String(contact.customerId), contactId: String(contact.id) });
+      else ToasterService.error(t("This contact isn't with a customer yet: link them to a customer first, or make the ticket from the customer."));
+    }
+  }, [start, listsLoaded, customers, canCreate, me, navigate, location.pathname, location.search]);
 
   // A bell alert links to /tickets?show=<id>
   const showId = params.get("show");
@@ -374,6 +465,7 @@ export default function Tickets() {
       leadId: draft.forWho === "lead" && draft.leadId ? Number(draft.leadId) : null,
       contactId: draft.forWho === "customer" && draft.contactId ? Number(draft.contactId) : null,
       productName: draft.productName, serialNumber: draft.serialNumber, invoiceNumber: draft.invoiceNumber, assignedTo: draft.assignedTo,
+      sourceKey: !draft.id && draft.sourceKey ? draft.sourceKey : null,
     };
     try {
       setSaving(true);
@@ -395,7 +487,7 @@ export default function Tickets() {
     { key: "customerName", label: t("Customer / lead"), sortable: true, sortValueGetter: (r) => r.customerName || r.leadName || "", render: (r) => r.customerName || r.leadName || "—" },
     { key: "category", label: t("Category"), sortable: true, render: (r) => label(CATEGORY_LABELS, r.category) },
     { key: "priority", label: t("Priority"), sortable: true, render: (r) => <span className={PRIORITY_COLORS[r.priority] ?? ""}>{label(PRIORITY_LABELS, r.priority)}</span> },
-    { key: "status", label: t("Status"), sortable: true, render: (r) => <StatusPill status={r.status} /> },
+    { key: "status", label: t("Status"), sortable: true, render: (r) => <span className="inline-flex flex-wrap gap-1"><StatusPill status={r.status} />{r.customerWaiting && <WaitingBadge />}</span> },
     { key: "assignedToName", label: t("Assigned to"), sortable: true, render: (r) => r.assignedToName || r.assignedTo || t("Unassigned") },
     { key: "createdDate", label: t("Opened"), sortable: true, render: (r) => formatDateTime(r.createdDate) },
   ];

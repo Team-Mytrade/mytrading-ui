@@ -9,8 +9,10 @@ import { CARD, PAGE_BODY } from "../Payroll/hrmsUi";
 import GroupAccounts from "./consolidation/GroupAccounts";
 import GroupBetween from "./consolidation/GroupBetween";
 import GroupEntries from "./consolidation/GroupEntries";
+import GroupJournals from "./consolidation/GroupJournals";
 import GroupStatements from "./consolidation/GroupStatements";
 import { tb } from "./consolidation/between";
+import { tj } from "./consolidation/step3";
 import { GROUP_API, GroupStatus, groupError, tx } from "./consolidation/consolidation";
 
 const TABS = [
@@ -18,6 +20,7 @@ const TABS = [
   { id: "sheet", label: "Balance sheet" },
   { id: "accounts", label: "Accounts" },
   { id: "between", label: "Between companies" },
+  { id: "journals", label: "Journals" },
   { id: "entries", label: "Entries" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -69,7 +72,7 @@ const Consolidation: React.FC = () => {
                       {TABS.map((x) => (
                         <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} onClick={() => open(x.id)}
                           className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === x.id ? "border-cyan-600 text-cyan-700 dark:text-cyan-400" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-white"}`}>
-                          {tb(x.label)}
+                          {x.id === "journals" ? tj(x.label) : tb(x.label)}
                         </button>
                       ))}
                       <span className="ms-auto self-center px-2 text-sm text-slate-500 dark:text-gray-400">{status.groupName} · {status.currency}</span>
@@ -77,7 +80,8 @@ const Consolidation: React.FC = () => {
                     {(tab === "profit" || tab === "sheet") && <GroupStatements view={tab} tab={tab} />}
                     {tab === "accounts" && <GroupAccounts editable={editable} />}
                     {tab === "between" && <GroupBetween members={status.members} editable={editable} />}
-                    {tab === "entries" && <GroupEntries editable={editable} currency={status.currency} />}
+                    {tab === "journals" && <GroupJournals editable={editable} members={status.members} />}
+                    {tab === "entries" && <GroupEntries editable={editable} currency={status.currency} members={status.members} />}
                   </>
                 )}
       </div>

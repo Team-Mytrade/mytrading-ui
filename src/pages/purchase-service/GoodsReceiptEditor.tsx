@@ -8,6 +8,12 @@ import { matchScan, type ScanProduct, useBarcodeScanner } from "../../scan/scan"
 import { CameraScanButton } from "../../scan/CameraScan";
 import "../../styles/GoodsReceiptEditor.css";
 
+/** A vendor's shipping notice from the vendor portal (PUR-1 step 3). */
+type ShippingNotice = {
+  id: number; noticeNumber: string; status: string; shipDate: string; carrier: string | null; trackingNumber: string | null;
+  lines: { purchaseOrderLineItemId: number; quantity: number; batchNumber: string | null; expiryDate: string | null }[];
+};
+
 type GrnItem = {
   id?: number | string;
   purchaseOrderLineItemId: number | string;
@@ -404,6 +410,8 @@ export default function GoodsReceiptEditor({
 }: Props) {
   const [loadingItems, setLoadingItems] = useState(false);
   const [orderLines, setOrderLines] = useState<OrderLine[]>([]);
+  // PUR-1 step 3: the vendor's shipping notices still waiting on the chosen order (create only)
+  const [notices, setNotices] = useState<ShippingNotice[]>([]);
 
   // Every line goes through toGrnItem, so a null or odd value from the API can't crash the page.
   const items: GrnItem[] = Array.isArray(form.items) ? (form.items as PurchaseRecord[]).map(toGrnItem) : [];
@@ -438,6 +446,13 @@ export default function GoodsReceiptEditor({
     const order = await fetchOrder(id);
     setOrderLines(order ? asOrderLines(order) : []);
     if (!preserveExistingItems) onChange("items", order ? asItems(order) : []);
+    onChange("shippingNoticeId", "");
+    setNotices([]);
+    if (!isEditing) {
+      axios.get<ShippingNotice[]>("/v1/api/purchase/shipping-notices", { params: { purchaseOrderId: id } })
+        .then((r) => setNotices((Array.isArray(r.data) ? r.data : []).filter((n) => n.status === "SENT")))
+        .catch(() => setNotices([]));
+    }
     if (order?.warehouseId && !form.warehouseId) onChange("warehouseId", String(order.warehouseId));
     setLoadingItems(false);
   };
@@ -481,6 +496,20 @@ export default function GoodsReceiptEditor({
   }, [isEditing, form.purchaseOrderId]);
 
   /** Updates several fields of one line in a single change (two separate updates would overwrite each other). */
+  /** Fills received quantities, batches and expiry dates from the vendor's notice (still checked by the receiver). */
+  const startFromNotice = (id: string) => {
+    onChange("shippingNoticeId", id);
+    const notice = notices.find((n) => String(n.id) === id);
+    if (!notice) return;
+    onChange("items", items.map((item) => {
+      const line = notice.lines.find((l) => String(l.purchaseOrderLineItemId) === String(item.purchaseOrderLineItemId));
+      if (!line) return item;
+      const quantity = item.pendingQuantity != null ? Math.min(line.quantity, item.pendingQuantity) : line.quantity;
+      return { ...item, receivedQuantity: quantity, acceptedQuantity: quantity, rejectedQuantity: 0,
+        batchNumber: line.batchNumber ? line.batchNumber.toUpperCase() : item.batchNumber, expiryDate: line.expiryDate ?? item.expiryDate };
+    }));
+  };
+
   const updateItem = (index: number, changes: Partial<GrnItem>) =>
     onChange("items", items.map((item, current) => (current === index ? { ...item, ...changes } : item)));
 
@@ -638,6 +667,19 @@ export default function GoodsReceiptEditor({
               onChange={(event) => onChange("receiptDate", event.target.value)}
             />
           </label>
+          {!isEditing && notices.length > 0 && (
+            <label>
+              {t("Start from the vendor's shipping notice")}
+              <select value={String(form.shippingNoticeId || "")} onChange={(event) => startFromNotice(event.target.value)}>
+                <option value="">{t("None")}</option>
+                {notices.map((n) => (
+                  <option key={n.id} value={String(n.id)}>
+                    {n.noticeNumber} · {n.shipDate}{n.carrier ?  · ${n.carrier}` : ""}{n.trackingNumber ?  (${n.trackingNumber})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </section>
 

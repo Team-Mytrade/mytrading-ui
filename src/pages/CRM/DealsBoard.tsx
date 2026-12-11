@@ -27,7 +27,10 @@ export interface BoardDeal {
 
 interface Props {
   deals: BoardDeal[];
-  stages: { id: string; name: string }[];
+  // A column per stage; meaning: the fixed stage it stands for (8.6.2), when the id isn't one
+  stages: { id: string; name: string; meaning?: string }[];
+  // The column a deal is in (default: its stage)
+  stageOf?: (deal: BoardDeal) => string;
   probabilityOf: (deal: BoardDeal) => number;
   // 8.4.16: the deal's customer credit (over the limit, overdue), for the card's chip
   creditOf?: (deal: BoardDeal) => CustomerCredit | undefined;
@@ -57,7 +60,8 @@ const isOpenStage = (stage: string) => stage !== "WON" && stage !== "LOST";
 const byCloseDate = (a: BoardDeal, b: BoardDeal) =>
   (a.expectedCloseDate || "9999").localeCompare(b.expectedCloseDate || "9999") || a.dealName.localeCompare(b.dealName);
 
-export default function DealsBoard({ deals, stages, probabilityOf, creditOf, canUpdate, updatingId, onMove, onOpen }: Props) {
+export default function DealsBoard({ deals, stages, stageOf, probabilityOf, creditOf, canUpdate, updatingId, onMove, onOpen }: Props) {
+  const columnOf = (deal: BoardDeal) => (stageOf ? stageOf(deal) : deal.stage);
   // The card being dragged (kept here, not only in the browser's drag data, so a drop always knows it)
   const [dragging, setDragging] = useState<BoardDeal | null>(null);
   const [overStage, setOverStage] = useState<string | null>(null);
@@ -68,7 +72,7 @@ export default function DealsBoard({ deals, stages, probabilityOf, creditOf, can
     const deal = dragging;
     setDragging(null);
     setOverStage(null);
-    if (deal && deal.stage !== stage) onMove(deal, stage);
+    if (deal && columnOf(deal) !== stage) onMove(deal, stage);
   };
 
   return (
@@ -76,14 +80,15 @@ export default function DealsBoard({ deals, stages, probabilityOf, creditOf, can
     <div className="overflow-x-auto pb-2" role="list" aria-label={t("Pipeline board")}>
       <div className="flex min-w-max gap-3 px-3 lg:min-w-0">
         {stages.map((stage) => {
-          const cards = deals.filter((d) => d.stage === stage.id).sort(byCloseDate);
+          const cards = deals.filter((d) => columnOf(d) === stage.id).sort(byCloseDate);
+          const meaning = stage.meaning ?? stage.id;
           // Cancelled deals stay in their column but aren't in its value
           const counted = cards.filter((d) => d.status !== "CANCELLED");
           const valued = counted.filter((d) => d.companyAmount != null);
           const total = valued.reduce((sum, d) => sum + Number(d.companyAmount), 0);
           const weighted = valued.reduce((sum, d) => sum + (Number(d.companyAmount) * probabilityOf(d)) / 100, 0);
           const unvalued = counted.filter((d) => d.companyAmount == null && d.amount != null && Number(d.amount) !== 0);
-          const isOver = overStage === stage.id && dragging != null && dragging.stage !== stage.id;
+          const isOver = overStage === stage.id && dragging != null && columnOf(dragging) !== stage.id;
           return (
             <section
               key={stage.id}
@@ -103,7 +108,7 @@ export default function DealsBoard({ deals, stages, probabilityOf, creditOf, can
                 drop(stage.id);
               }}
               className={`flex w-[264px] shrink-0 flex-col rounded-xl border border-t-4 bg-slate-50/80 transition-colors lg:w-auto lg:min-w-[200px] lg:flex-1 dark:bg-white/[0.03] ${
-                STAGE_ACCENT[stage.id] ?? "border-t-slate-300"
+                STAGE_ACCENT[meaning] ?? "border-t-slate-300"
               } ${isOver ? "border-cyan-400 bg-cyan-50/70 dark:bg-cyan-950/30" : "border-slate-200 dark:border-gray-800"}`}
             >
               <header className="border-b border-slate-200 px-3 py-2 dark:border-gray-800">
@@ -115,7 +120,7 @@ export default function DealsBoard({ deals, stages, probabilityOf, creditOf, can
                 </div>
                 <div className="mt-0.5 text-xs text-slate-600 dark:text-gray-400">
                   {money(total)}
-                  {isOpenStage(stage.id) && total > 0 && (
+                  {isOpenStage(meaning) && total > 0 && (
                     <span className="text-slate-400"> · {t("weighted")} {money(weighted)}</span>
                   )}
                 </div>
@@ -217,7 +222,7 @@ export default function DealsBoard({ deals, stages, probabilityOf, creditOf, can
                           className="mt-2 h-7 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0 text-[11px] leading-none text-slate-600 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
                         >
                           <option value="">{t("Move to…")}</option>
-                          {stages.filter((s) => s.id !== deal.stage).map((s) => (
+                          {stages.filter((s) => s.id !== columnOf(deal)).map((s) => (
                             <option key={s.id} value={s.id}>{t(s.name)}</option>
                           ))}
                         </select>

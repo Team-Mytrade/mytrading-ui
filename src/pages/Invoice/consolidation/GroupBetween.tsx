@@ -66,7 +66,7 @@ const Reconciliation: React.FC<{ members: Members }> = ({ members }) => {
       {data && (
         <>
           <p className="text-xs text-slate-500 dark:text-gray-400">
-            {tb("What the companies owe and sold each other, as each one's books have it, in {currency}. What both agree on is taken out of the consolidated statements by itself; the difference stays in the figures until the books agree. Sales go against the buyer's purchases, or its cost of sales for goods that went into stock; profit still in stock is not taken out.", { currency: data.currency })}
+            {tb("What the companies owe and sold each other, as each one's books have it, in {currency}. What both agree on is taken out of the consolidated statements by itself; the difference stays in the figures until the books agree. Sales go against the buyer's purchases, or its cost of sales for goods that went into stock; profit still in stock is taken out by an entry (Entries, Profit in stock).", { currency: data.currency })}
           </p>
           <div className={`${CARD} overflow-x-auto`}>
             <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">

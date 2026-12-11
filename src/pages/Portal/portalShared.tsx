@@ -86,8 +86,8 @@ const AR: Record<string, string> = {
   "Stop access": "إيقاف الوصول",
   "Restore access": "استعادة الوصول",
   "No vendor portal accounts yet.": "لا حسابات في بوابة الموردين بعد.",
-  "Invite people at a vendor to see the purchase orders sent to that vendor, download them and accept or decline each with delivery dates. They can't see anything else or change prices or quantities.":
-    "ادعُ أشخاصًا لدى مورد لرؤية أوامر الشراء المرسلة إليه وتنزيلها وقبول كل منها أو رفضه مع مواعيد التسليم. لا يرون شيئًا آخر ولا يغيّرون الأسعار أو الكميات.",
+  "Invite people at a vendor to see the purchase orders sent to that vendor and accept or decline each with delivery dates, and to follow their deliveries, bills, payments and statement. They can't see anything else or change prices or quantities.":
+    "ادعُ أشخاصًا لدى مورد لرؤية أوامر الشراء المرسلة إليه وقبول كل منها أو رفضه مع مواعيد التسليم، ومتابعة تسليماتهم وفواتيرهم ومدفوعاتهم وكشف حسابهم. لا يرون شيئًا آخر ولا يغيّرون الأسعار أو الكميات.",
   "Choose the vendor and enter the person's name and email.": "اختر المورد وأدخل اسم الشخص وبريده الإلكتروني.",
   "Invitation sent to {email}.": "أُرسلت الدعوة إلى {email}.",
   "The account is ready but the email could not be sent": "الحساب جاهز لكن تعذّر إرسال البريد",

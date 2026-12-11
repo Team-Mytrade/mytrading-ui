@@ -15,6 +15,7 @@ import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } f
 
 import { t } from "../../i18n/i18n";
 import { PortalAccountSettings, tv } from "./portalShared";
+import PortalSupport from "./PortalSupport";
 
 const PORTAL = "/v1/api/invoice/portal";
 const INPUT =
@@ -30,14 +31,14 @@ interface Statement {
   openingBalance: number; totalDebit: number; totalCredit: number; closingBalance: number;
   entries: { transactionDate: string; type: string; documentNumber: string | null; description: string | null; debit: number | null; credit: number | null }[];
 }
-type Tab = "INVOICES" | "PAYMENTS" | "CREDITS" | "STATEMENT" | "ACCOUNT";
+type Tab = "INVOICES" | "PAYMENTS" | "CREDITS" | "STATEMENT" | "SUPPORT" | "ACCOUNT";
 
 const STATUS: Record<string, string> = {
   ISSUED: "Issued", PARTIALLY_PAID: "Partly paid", PAID: "Paid", OVERDUE: "Overdue", CANCELLED: "Cancelled", VOID: "Cancelled",
 };
 const monthStart = () => `${todayIso().slice(0, 7)}-01`;
 
-/** A customer's own window on their account: invoices, payments, credit notes and statement. Reading only. */
+/** A customer's own window on their account: invoices, payments, credit notes and statement (reading only), and their service requests. */
 export default function CustomerPortal() {
   const { isLoggedIn, loading, access, logout } = useContext(AuthContext);
   const regional = useRegionalVersion(isLoggedIn);
@@ -143,13 +144,15 @@ export default function CustomerPortal() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {([["INVOICES", "Invoices"], ["PAYMENTS", "Payments"], ["CREDITS", "Credit notes"], ["STATEMENT", "Statement"], ["ACCOUNT", "My account"]] as [Tab, string][]).map(([id, label]) => (
+          {([["INVOICES", "Invoices"], ["PAYMENTS", "Payments"], ["CREDITS", "Credit notes"], ["STATEMENT", "Statement"], ["SUPPORT", "Support"], ["ACCOUNT", "My account"]] as [Tab, string][]).map(([id, label]) => (
             <button key={id} type="button" className={tab === id ? PRIMARY_BUTTON : SECONDARY_BUTTON} onClick={() => setTab(id)}>{tv(label)}</button>
           ))}
         </div>
 
         {tab === "ACCOUNT" && <PortalAccountSettings />}
-        <div className={`${CARD} overflow-x-auto ${tab === "ACCOUNT" ? "hidden" : ""}`}>
+        {/* Service requests (8.5.7): the invoice is offered by number only */}
+        {tab === "SUPPORT" && <PortalSupport invoices={(invoices ?? []).map((i) => i.invoiceNumber)} />}
+        <div className={`${CARD} overflow-x-auto ${tab === "ACCOUNT" || tab === "SUPPORT" ? "hidden" : ""}`}>
           {tab === "INVOICES" && (
             <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
               <thead className="bg-slate-50 dark:bg-[#222222]"><tr>

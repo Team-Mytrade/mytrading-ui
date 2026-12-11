@@ -15,7 +15,7 @@ export interface PartnerView {
 export interface Match {
   seller: string;
   buyer: string;
-  kind: "BALANCE" | "ADVANCES" | "CHEQUES" | "TRADE";
+  kind: "BALANCE" | "ADVANCES" | "CHEQUES" | "CHARGES" | "TRADE";
   sellerAmount: number;
   buyerAmount: number;
   eliminated: number;
@@ -47,6 +47,7 @@ export const MATCH_LABEL: Record<Match["kind"], string> = {
   BALANCE: "Receivable and payable",
   ADVANCES: "Paid in advance",
   CHEQUES: "Post-dated cheques",
+  CHARGES: "Charges between them",
   TRADE: "Sales and purchases of the period",
 };
 
@@ -60,8 +61,8 @@ const AR: Record<string, string> = {
   "Between companies": "بين الشركات",
   "Reconciliation": "المطابقة",
   "Customers and vendors": "العملاء والموردون",
-  "What the companies owe and sold each other, as each one's books have it, in {currency}. What both agree on is taken out of the consolidated statements by itself; the difference stays in the figures until the books agree. Sales go against the buyer's purchases, or its cost of sales for goods that went into stock; profit still in stock is not taken out.":
-    "ما تدين به الشركات وما باعته لبعضها كما في دفاتر كل منها وبعملة {currency}. ما تتفق عليه الدفاتر يُستبعد تلقائيًا من القوائم الموحّدة، ويبقى الفرق ضمن الأرقام حتى تتفق الدفاتر. تُستبعد المبيعات مقابل مشتريات المشتري، أو تكلفة مبيعاته للبضاعة التي دخلت المخزون؛ ولا يُستبعد الربح الباقي في المخزون.",
+  "What the companies owe and sold each other, as each one's books have it, in {currency}. What both agree on is taken out of the consolidated statements by itself; the difference stays in the figures until the books agree. Sales go against the buyer's purchases, or its cost of sales for goods that went into stock; profit still in stock is taken out by an entry (Entries, Profit in stock).":
+    "ما تدين به الشركات وما باعته لبعضها كما في دفاتر كل منها وبعملة {currency}. ما تتفق عليه الدفاتر يُستبعد تلقائيًا من القوائم الموحّدة، ويبقى الفرق ضمن الأرقام حتى تتفق الدفاتر. تُستبعد المبيعات مقابل مشتريات المشتري، أو تكلفة مبيعاته للبضاعة التي دخلت المخزون؛ ويُستبعد الربح الباقي في المخزون بقيد («القيود» ← «الربح في المخزون»).",
   "Choose which customers and vendors are companies of the group under Customers and vendors first.": "اختر أولًا في «العملاء والموردون» من منهم شركات في المجموعة.",
   "Seller": "البائع",
   "Buyer": "المشتري",
@@ -73,6 +74,7 @@ const AR: Record<string, string> = {
   "Receivable and payable": "الذمم المدينة والدائنة",
   "Paid in advance": "المدفوع مقدمًا",
   "Post-dated cheques": "الشيكات الآجلة",
+  "Charges between them": "المطالبات بينها",
   "Sales and purchases of the period": "مبيعات الفترة ومشترياتها",
   "Nothing between the companies in this period": "لا شيء بين الشركات في هذه الفترة",
   "Documents that don't meet": "مستندات لا تتطابق",

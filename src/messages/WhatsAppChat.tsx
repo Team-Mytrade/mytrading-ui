@@ -1,12 +1,14 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { ChatBubbleLeftRightIcon, PaperClipIcon } from "@heroicons/react/24/outline";
+import { useNavigate } from "react-router-dom";
+import { ChatBubbleLeftRightIcon, LifebuoyIcon, PaperClipIcon } from "@heroicons/react/24/outline";
 import { AuthContext } from "../context/AuthContext";
 import { hasPermission } from "../access/access";
 import { ToasterService } from "../Services/ToasterService";
 import { t } from "../i18n/i18n";
 import { apiError } from "../utils/apiError";
 import { crmDateTime } from "../pages/CRM/crmShared";
+import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
 import { MESSAGES_API, MessageRecord, canSendMessages } from "./messagesApi";
 import { INPUT, MAIN, NOTE } from "./messageUi";
 
@@ -62,6 +64,7 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const allowed = hasPermission(access, "CRM:VIEW");
 
   const load = useCallback(() => {
@@ -96,6 +99,14 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
 
   if (!allowed || !ready || (!ready.on && ready.messages.length === 0)) return null;
   const canAnswer = canSendMessages(access) && ready.on;
+  // A service ticket from what they wrote since the last answer (8.5.7): it follows their number from then on
+  const lastIn = [...ready.messages].reverse().find((m) => m.direction === "IN");
+  const makeTicket = () => {
+    if (!lastIn) return;
+    const since = ready.messages.slice(ready.messages.map((m) => m.direction).lastIndexOf("OUT") + 1).filter((m) => m.direction === "IN" && m.phone === lastIn.phone);
+    const description = (since.length ? since : [lastIn]).map(shownBody).filter(Boolean).join("\n").slice(0, 10000);
+    navigate("/tickets", { state: ticketStartState({ record, id, channel: "WHATSAPP", sourceKey: lastIn.phone, subject: "", description }) });
+  };
 
   const answer = async () => {
     try {
@@ -135,6 +146,11 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
     <section data-whatsapp-chat className="mt-4 rounded-xl border border-slate-200 bg-white p-3 dark:border-gray-800 dark:bg-white/[0.03]">
       <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
         <ChatBubbleLeftRightIcon className="h-4 w-4 text-emerald-600" /> {t("WhatsApp")}
+        {lastIn && canMakeTicket(record) && hasPermission(access, "CRM:CREATE") && (
+          <button type="button" data-make-ticket onClick={makeTicket} className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300">
+            <LifebuoyIcon className="h-3.5 w-3.5" /> {t("Make a ticket")}
+          </button>
+        )}
       </h4>
       {ready.messages.length === 0 && <p className="text-xs text-slate-500">{t("No WhatsApp messages yet.")}</p>}
       <div className="max-h-80 space-y-2 overflow-y-auto pe-1" data-messages>

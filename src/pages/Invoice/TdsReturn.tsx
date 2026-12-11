@@ -122,7 +122,7 @@ const TdsReturn: React.FC<{ collected?: boolean }> = ({ collected }) => {
         <FinancialYearSelect year={year} onChange={setYear} />
         {[1, 2, 3, 4].map((q) => (
           <button key={q} type="button" aria-pressed={quarter === q} onClick={() => setQuarter(q)}
-            className={`h-9 rounded-lg border px-3 text-sm font-medium ${quarter === q ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
+            className={`h-9 rounded-lg border px-3 text-sm font-medium ${quarter === q ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#191919] dark:text-gray-300 dark:hover:bg-gray-800"}`}>
             <span dir="ltr">Q{q}</span>
           </button>
         ))}

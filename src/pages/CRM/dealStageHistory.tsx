@@ -19,6 +19,9 @@ interface StageStep {
   lostReason?: string | null;
   daysInStage?: number | null;
   current: boolean;
+  // The pipeline stages' own names (8.6.2), when the deal is in a pipeline
+  fromStageName?: string | null;
+  toStageName?: string | null;
 }
 
 interface StageHistory {
@@ -92,9 +95,9 @@ export function DealStageHistory({ dealId }: { dealId: number }) {
                   <span className={`absolute -start-[21px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-gray-900 ${
                     step.toStage === "WON" ? "bg-emerald-500" : step.toStage === "LOST" ? "bg-rose-500" : "bg-cyan-500"}`} />
                   <p className="text-sm font-medium text-slate-800 dark:text-gray-100">
-                    {step.fromStage
-                      ? t("{from} → {to}", { from: stageName(step.fromStage), to: stageName(step.toStage) })
-                      : t("Created at {stage}", { stage: stageName(step.toStage) })}
+                    {step.fromStage || step.fromStageName
+                      ? t("{from} → {to}", { from: step.fromStageName || stageName(step.fromStage), to: step.toStageName || stageName(step.toStage) })
+                      : t("Created at {stage}", { stage: step.toStageName || stageName(step.toStage) })}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-gray-400">
                     {[step.at ? formatDateTime(step.at) : null, step.byName, step.via && VIA[step.via] ? t(VIA[step.via]) : null]
@@ -107,7 +110,7 @@ export function DealStageHistory({ dealId }: { dealId: number }) {
                       step.daysInStage != null
                         ? step.current
                           ? t("in this stage for {time}", { time: daysText(step.daysInStage) })
-                          : t("{time} in {stage}", { time: daysText(step.daysInStage), stage: stageName(step.toStage) })
+                          : t("{time} in {stage}", { time: daysText(step.daysInStage), stage: step.toStageName || stageName(step.toStage) })
                         : null]
                       .filter(Boolean).join(" · ")}
                   </p>

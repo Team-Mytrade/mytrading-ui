@@ -42,6 +42,8 @@ export interface Mailbox {
   smtpSecurity?: "SSL" | "STARTTLS" | null;
   // Opened mails and clicked links are counted
   track?: boolean;
+  // Mail to it opens service tickets (8.5.7)
+  tickets?: boolean;
 }
 
 interface Draft {
@@ -58,6 +60,7 @@ interface Draft {
   smtpPort: string;
   smtpSecurity: "SSL" | "STARTTLS";
   track: boolean;
+  tickets: boolean;
 }
 
 /** Where the usual providers keep their mail: picked from the address's domain. */
@@ -96,11 +99,11 @@ export const senderFor = (address: string): Partial<Pick<Draft, "smtpHost" | "sm
 
 export const serverFor = (address: string) => KNOWN_SERVERS[address.trim().toLowerCase().split("@")[1] ?? ""] ?? "";
 
-const EMPTY: Draft = { address: "", host: "", port: "993", security: "SSL", username: "", password: "", folder: "INBOX", newLeads: true, leadOwner: "", smtpHost: "", smtpPort: "587", smtpSecurity: "STARTTLS", track: false };
+const EMPTY: Draft = { address: "", host: "", port: "993", security: "SSL", username: "", password: "", folder: "INBOX", newLeads: true, leadOwner: "", smtpHost: "", smtpPort: "587", smtpSecurity: "STARTTLS", track: false, tickets: false };
 
 const draftOf = (m: Mailbox): Draft => ({
   address: m.address, host: m.host, port: String(m.port), security: m.security, username: m.username, password: "", folder: m.folder, newLeads: m.newLeads, leadOwner: m.leadOwner ?? "",
-  smtpHost: m.smtpHost ?? "", smtpPort: m.smtpPort ? String(m.smtpPort) : "587", smtpSecurity: m.smtpSecurity === "SSL" ? "SSL" : "STARTTLS", track: m.track === true,
+  smtpHost: m.smtpHost ?? "", smtpPort: m.smtpPort ? String(m.smtpPort) : "587", smtpSecurity: m.smtpSecurity === "SSL" ? "SSL" : "STARTTLS", track: m.track === true, tickets: m.tickets === true,
 });
 
 export default function CrmMailboxes() {
@@ -125,7 +128,7 @@ export default function CrmMailboxes() {
     const owner = users.find((u) => u.username === d.leadOwner);
     const body = {
       address: d.address.trim(), host: d.host.trim(), port: Number(d.port) || null, security: d.security, username: d.username.trim() || null, password: d.password || null,
-      folder: d.folder.trim() || "INBOX", newLeads: d.newLeads, leadOwner: d.leadOwner || " ", leadOwnerName: owner ? owner.fullName || owner.username : null,
+      folder: d.folder.trim() || "INBOX", newLeads: d.newLeads, leadOwner: d.leadOwner || " ", leadOwnerName: owner ? owner.fullName || owner.username : null, tickets: d.tickets,
       ...(d.smtpHost.trim() ? { smtpHost: d.smtpHost.trim(), smtpPort: Number(d.smtpPort) || null, smtpSecurity: d.smtpSecurity, track: d.track } : { smtpHost: " ", track: false }),
     };
     try {
@@ -207,7 +210,7 @@ export default function CrmMailboxes() {
               {box.newLeads ? t("Someone new becomes a lead of {owner}", { owner: box.leadOwnerName || box.leadOwner || t("the assignment rules") }) : t("No new leads")}
             </p>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400" data-sends>
-              {box.smtpHost ? <>{t("Sends through")} <bdi dir="ltr">{box.smtpHost}:{box.smtpPort}</bdi> · {box.smtpSecurity}{box.track && <> · {t("Opened mails and clicked links are counted")}</>}</> : t("Only read: nothing is sent from it")}
+              {box.smtpHost ? <>{t("Sends through")} <bdi dir="ltr">{box.smtpHost}:{box.smtpPort}</bdi> · {box.smtpSecurity}{box.track && <> · {t("Opened mails and clicked links are counted")}</>}</> : t("Only read: nothing is sent from it")}{box.tickets && <> · <span data-opens-tickets>{t("Opens service tickets")}</span></>}
             </p>
             {box.problem ? (
               <p className="mt-1 text-xs font-semibold text-rose-600" data-problem>
@@ -301,6 +304,13 @@ export default function CrmMailboxes() {
               </select>
             </label>
           )}
+          <label className="mt-3 flex items-start gap-2 text-sm text-slate-800 dark:text-gray-100">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-gray-300 text-cyan-600" checked={d.tickets} disabled={busy} onChange={(e) => set({ tickets: e.target.checked })} data-tickets />
+            <span>
+              {t("Opens service tickets")}
+              <span className="block text-xs text-slate-500 dark:text-gray-400">{t("For a support address: each new conversation from a customer, contact or lead becomes a ticket, and their answers land on it. Mail from someone nobody knows becomes a ticket only when it makes them a new lead (the setting above).")}</span>
+            </span>
+          </label>
           <p className="mt-3 text-xs text-slate-500 dark:text-gray-400">
             {t("It is tried before it is saved. Only mail that arrives from now on is read, and nothing in the mailbox is marked read, moved or deleted. Microsoft 365 work mailboxes can't be read with a password yet: forward their mail to a mailbox that can.")}
           </p>

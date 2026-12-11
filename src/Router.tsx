@@ -122,6 +122,7 @@ const KnowledgeBase = lazy(() => import("./pages/Support/KnowledgeBase"));
 const SLAManagement = lazy(() => import("./pages/Support/SLAManagement"));
 const SupportReports = lazy(() => import("./pages/Support/SupportReports"));
 const TicketsPage = lazy(() => import("./pages/CRM/Tickets"));
+const VisitsPage = lazy(() => import("./pages/CRM/Visits"));
 const AutomationLogs = lazy(() => import("./pages/Workflow/AutomationLogs"));
 const ScheduledActions = lazy(() => import("./pages/Workflow/ScheduledActions"));
 const TriggerSettings = lazy(() => import("./pages/Workflow/TriggerSettings"));
@@ -228,6 +229,7 @@ const PaymentReceipts = lazy(() => import("./pages/Invoice/PaymentReceipts"));
 const GeneralLedger = lazy(() => import("./pages/Invoice/GeneralLedger"));
 const PostingAccounts = lazy(() => import("./pages/Invoice/PostingAccounts"));
 const Consolidation = lazy(() => import("./pages/Invoice/Consolidation"));
+const GroupBills = lazy(() => import("./pages/Invoice/GroupBills"));
 const FinancialStatements = lazy(() => import("./pages/Invoice/FinancialStatements"));
 const BankAccounts = lazy(() => import("./pages/Invoice/BankAccounts"));
 const OnlinePayments = lazy(() => import("./pages/Invoice/OnlinePayments"));
@@ -484,7 +486,7 @@ export default function AppRouter() {
           <Route path="/paymentReceipts" element={<PaymentReceipts />} />
           <Route path="/generalLedger" element={<GeneralLedger />} />
           <Route path="/postingAccounts" element={<PostingAccounts />} />
-          <Route path="/financialStatements" element={<FinancialStatements />} /><Route path="/consolidation" element={<Consolidation />} />
+          <Route path="/financialStatements" element={<FinancialStatements />} /><Route path="/consolidation" element={<Consolidation />} /><Route path="/group-bills" element={<GroupBills />} />
           <Route path="/bankAccounts" element={<BankAccounts />} />
           <Route path="/onlinePayments" element={<OnlinePayments />} />
           <Route path="/cheques" element={<Cheques />} />
@@ -692,6 +694,7 @@ export default function AppRouter() {
           <Route path="/campaignReports" element={<Unfinished path="/campaignReports" page={<CampaignReports />} />} />
 
           <Route path="/tickets" element={<TicketsPage />} />
+          <Route path="/crm-visits" element={<VisitsPage />} />
           <Route path="/knowledgeBase" element={<Unfinished path="/knowledgeBase" page={<KnowledgeBase />} />} />
           <Route path="/sLAManagement" element={<Unfinished path="/sLAManagement" page={<SLAManagement />} />} />
           <Route path="/SupportReports" element={<Unfinished path="/SupportReports" page={<SupportReports />} />} />

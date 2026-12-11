@@ -1162,6 +1162,8 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
     purchaseOrderId: toNumberOrZero(form.purchaseOrderId),
     warehouseId: toNumberOrZero(form.warehouseId),
     receiptDate: form.receiptDate || todayIso(),
+    // PUR-1 step 3: the vendor's shipping notice it started from (marked received with it)
+    shippingNoticeId: form.shippingNoticeId ? Number(form.shippingNoticeId) : null,
     items: (Array.isArray(form.items) ? form.items : []).map((item) => ({
       purchaseOrderLineItemId: toNumberOrZero(item.purchaseOrderLineItemId),
       // Product details sent too, so the backend doesn't depend only on the PO line having them.
