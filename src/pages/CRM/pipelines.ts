@@ -93,3 +93,25 @@ export function stageOf(pipeline: Pipeline, deal: { stage?: string | null; pipel
 }
 
 export const stageByKey = (pipeline: Pipeline, key: string) => pipeline.stages.find((s) => stageKey(s) === key);
+
+// A deal custom field a stage asks for (step 2): CF:<the field's number>
+export const CUSTOM_PREFIX = "CF:";
+
+export const customFieldIdOf = (key: string): number | null => {
+  const m = /^CF:(\d+)$/i.exec(key.trim());
+  return m ? Number(m[1]) : null;
+};
+
+/**
+ * What a deal needs to move to the stage: its own, and (moving forward) those of the open stages before it in the
+ * pipeline, so skipping a stage doesn't skip its rules; Lost only its own — the same rule as the service.
+ */
+export function neededFields(pipeline: Pipeline, target: PipelineStage): string[] {
+  if (target.meaning === "LOST") return [...target.requiredFields];
+  const needed: string[] = [];
+  for (const s of pipeline.stages) {
+    if (s.meaning !== "LOST") s.requiredFields.forEach((f) => !needed.includes(f) && needed.push(f));
+    if (stageKey(s) === stageKey(target)) break;
+  }
+  return needed;
+}

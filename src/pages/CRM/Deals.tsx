@@ -67,11 +67,14 @@ import { usePermissions } from "../../access/usePermissions";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
 import { NextStepCell, useNextActions } from "./nextAction";
+import { AiSummaryButton } from "./AiSummary";
 import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../../company/format";
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
 
 import { t } from "../../i18n/i18n";
 import { Pipeline, PipelineStage, defaultPipeline, pipelineOf, stageByKey, stageKey, stageOf, usePipelines } from "./pipelines";
+import { FieldsAsk, StageFieldsDialog, fieldsToAsk } from "./StageFieldsDialog";
+import { CustomValues, useCustomFields } from "../../customfields/customFields";
 const API_URL = "/v1/api/crm/deals";
 const LEADS_API = "/v1/api/crm/leads";
 const CUSTOMERS_API = "/v1/api/common/customers";
@@ -223,6 +226,9 @@ export default function Deals() {
   const [picked, setPicked] = useState<Set<number | string>>(new Set());
   // Choosing Lost in the list asks why
   const [lostPrompt, setLostPrompt] = useState<{ deal: Opportunity; reason: string } | null>(null);
+  // 8.6.2: the company's own deal fields a stage asks for, filled in before the move
+  const dealFields = useCustomFields("DEAL");
+  const [fieldsPrompt, setFieldsPrompt] = useState<(FieldsAsk & { run: (values: CustomValues) => void }) | null>(null);
   // Board (8.3.4): which view, its filters (they apply to the table too), and a deal dropped on Won awaiting confirmation
   const [view, setView] = useState<"board" | "table">(() => {
     try {
@@ -387,7 +393,7 @@ export default function Deals() {
   };
 
   // An inline stage change sends no probability (the new stage's default applies) and, for Lost, the reason asked for
-  const buildInlinePayload = (o: Opportunity, lostReason?: string) => ({
+  const buildInlinePayload = (o: Opportunity, lostReason?: string, customValues?: CustomValues) => ({
     dealName: o.dealName?.trim(),
     amount: o.amount ?? null,
     stage: normalizeStage(o.stage),
@@ -398,6 +404,7 @@ export default function Deals() {
     customer: o.customer ? { id: o.customer.id } : undefined,
     pipelineStageId: o.pipelineStageId ?? null,
     ...(lostReason ? { lostReason } : {}),
+    ...(customValues ? { customValues } : {}),
   });
 
   // The amount follows the lines until the user types their own
@@ -434,7 +441,8 @@ export default function Deals() {
     o: Opportunity,
     changes: Partial<Pick<Opportunity, "stage" | "status" | "pipelineStageId">>,
     lostReason?: string,
-    creditChecked = false
+    creditChecked = false,
+    customValues?: CustomValues
   ) => {
     const stage = changes.stage ? normalizeStage(changes.stage) : o.stage;
     const next = {
@@ -460,6 +468,15 @@ export default function Deals() {
         blocked: flagged.level === "BLOCK", message: flagged.message, pipelineStageId: next.pipelineStageId });
       return;
     }
+    // The company's own deal fields the stage asks for: filled in first, sent with the move (8.6.2)
+    const moving = next.stage !== normalizeStage(o.stage) || (next.pipelineStageId != null && next.pipelineStageId !== o.pipelineStageId);
+    if (moving && !customValues) {
+      const ask = await fieldsToAsk(dealPipeline(o), stageOf(dealPipeline(o), next), o, dealFields);
+      if (ask) {
+        setFieldsPrompt({ ...ask, run: (values) => handleInlineChange(o, changes, lostReason, true, values) });
+        return;
+      }
+    }
 
     const previous = opportunities;
     setOpportunities((cur) =>
@@ -470,7 +487,7 @@ export default function Deals() {
       setInlineUpdatingId(o.id);
       await axios.put(
         `${API_URL}/${o.id}`,
-        buildInlinePayload(next, lostReason),
+        buildInlinePayload(next, lostReason, customValues),
         { headers: { ...authHeaders, "Content-Type": "application/json" } }
       );
       ToasterService.success("Opportunity updated successfully!");
@@ -492,8 +509,8 @@ export default function Deals() {
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e: FormEvent | null, customValues?: CustomValues) => {
+    e?.preventDefault();
     if (!form.dealName?.trim()) {
       ToasterService.error("Deal name is required");
       return;
@@ -511,10 +528,22 @@ export default function Deals() {
       ToasterService.error("Probability is a percentage from 0 to 100");
       return;
     }
+    // A new deal, or one put in another stage: the company's own deal fields the stage asks for (8.6.2)
+    const formPipeline = dealPipeline(form);
+    const target = stageOf(formPipeline, form);
+    const before = form.id ? opportunities.find((x) => x.id === form.id) : undefined;
+    const moving = !before || dealPipeline(before).id !== formPipeline.id || stageKey(dealStage(before)) !== stageKey(target);
+    if (moving && !customValues) {
+      const ask = await fieldsToAsk(formPipeline, target, form, dealFields);
+      if (ask) {
+        setFieldsPrompt({ ...ask, run: (values) => void handleSubmit(null, values) });
+        return;
+      }
+    }
 
     try {
       setIsSaving(true);
-      const payload = buildPayload();
+      const payload = { ...buildPayload(), ...(customValues ? { customValues } : {}) };
       if (form.id) {
         await axios.put(`${API_URL}/${form.id}`, payload, {
           headers: { ...authHeaders, "Content-Type": "application/json" },
@@ -916,6 +945,8 @@ export default function Deals() {
               <SparklesIcon className="h-4 w-4" />
             </button>
           )}
+          {/* 8.6.6: AI summary of the deal */}
+          <AiSummaryButton kind="deal" id={o.id} name={o.dealName} variant="icon" />
 
           {o.lead ? (
             <button
@@ -1575,6 +1606,19 @@ export default function Deals() {
           </div>,
           document.body
         )}
+
+      {/* 8.6.2: the stage asks for the company's own deal fields */}
+      {fieldsPrompt && (
+        <StageFieldsDialog
+          ask={fieldsPrompt}
+          onCancel={() => setFieldsPrompt(null)}
+          onDone={(values) => {
+            const prompt = fieldsPrompt;
+            setFieldsPrompt(null);
+            prompt.run(values);
+          }}
+        />
+      )}
 
       {/* A bell alert about the deal's note or document opens it here */}
       <CrmRecordPopup ownerType="DEAL" nameOf={(id) => opportunities.find((o) => o.id === id)?.dealName} />

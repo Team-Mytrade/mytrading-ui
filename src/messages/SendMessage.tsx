@@ -10,6 +10,7 @@ import { apiError } from "../utils/apiError";
 import {
   Composer, KIND_SHORT, MESSAGES_API, MessageKind, MessageRecord, Rendered, SentMessage, canSendMessages, hasField, isArabic, languageName, said, variableName,
 } from "./messagesApi";
+import AiDraft from "./AiDraft";
 import { Bubble, INPUT, LABEL, MAIN, MessageFrame, NOTE, QUIET } from "./messageUi";
 
 // "Send a message" on leads, contacts, deals and customers (backlog 8.5.3)
@@ -213,6 +214,11 @@ function MessageDialog({ record, id, onClose, onSent }: { record: MessageRecord;
           )}
           {kind !== "WHATSAPP" && (templateId === null || filled) && (
             <>
+              {/* 8.6.6: an AI draft from the record, when no template is used */}
+              {templateId === null && (
+                <AiDraft record={record} id={id} channel={email ? "EMAIL" : "WHATSAPP"} toName={address?.name ?? null} disabled={busy}
+                  onDraft={(d) => change(() => { if (email) setSubject(d.subject ?? ""); setBody(d.body); })} />
+              )}
               {kind === "EMAIL" && (
                 <label className="block">
                   <span className={LABEL}>{t("Subject")} *</span>

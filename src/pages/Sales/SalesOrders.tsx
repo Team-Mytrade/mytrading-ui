@@ -1,6 +1,7 @@
-import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import React, { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import { takeOrderFromRequestDraft } from "../../sales/quoteRequestDraft";
 import {
   ArchiveBoxXMarkIcon,
   LockOpenIcon,
@@ -128,6 +129,7 @@ type SalesOrder = {
   designatedZone?: string | null;
   salesPersonId: number;
   subject: string;
+  customerReference?: string | null;
   termsAndConditions: string;
   email: string;
   quotationDate: string;
@@ -245,6 +247,7 @@ type QuotationItemOption = {
 type QuotationOption = {
   id?: number;
   status?: string;
+  currencyCode?: string;
   convertedSalesOrderId?: number | null;
   quotationId?: number;
   quoteId?: number;
@@ -304,6 +307,7 @@ type OrderForm = {
   salesChannelId: string;
   salesPersonId: string;
   subject: string;
+  customerReference: string;
   email: string;
   currencyCode: string;
   subTotal: string;
@@ -462,6 +466,7 @@ const emptyForm: OrderForm = {
   salesChannelId: "",
   salesPersonId: "",
   subject: "",
+  customerReference: "",
   email: "",
   get currencyCode() {
     return companyCurrency();
@@ -965,33 +970,7 @@ const SalesOrders: React.FC = () => {
       if (name === "quotationId") {
         const quotation = quotations.find((item) => String(getQuotationId(item)) === value);
         if (quotation) {
-          next.quotationNumber = quotation.quoteNumber || quotation.quotationNumber || "";
-          next.quotationVersionNo = String(
-            quotation.versionNo ?? quotation.quotationVersionNo ?? 0
-          );
-          next.quotationDate = quotation.quoteDate || quotation.quotationDate || "";
-          next.quotationValidUntil =
-            quotation.validUntil || quotation.quotationValidUntil || "";
-
-          const quotationCustomerId = quotation.customerId ?? quotation.customer?.id;
-          next.customerId = String(quotationCustomerId ?? next.customerId);
-          const matchedCustomer = customers.find(
-            (c) => Number(c.id) === Number(quotationCustomerId)
-          );
-          next.email =
-            matchedCustomer?.email || quotation.customer?.email || quotation.email || "";
-          next.subject = quotation.subject || next.subject;
-          // The quotation's addresses, or the customer's where the quotation has none
-          const fromCustomer = customerAddresses(matchedCustomer);
-          const billing = hasAddress(quotation.billingAddress) ? quotation.billingAddress : fromCustomer.billing;
-          fillAddress(next, "billing", billing);
-          fillAddress(next, "shipping",
-            hasAddress(quotation.shippingAddress) ? quotation.shippingAddress : fromCustomer.shipping || billing);
-
-          next.items =
-            quotation.items && quotation.items.length > 0
-              ? quotation.items.map(itemFromQuotationItem)
-              : [];
+          fillFromQuotation(next, quotation);
         } else {
           next.items = [];
         }
@@ -1014,6 +993,72 @@ const SalesOrders: React.FC = () => {
       return next;
     });
   };
+
+  // The chosen quotation's number, dates, customer, addresses and lines
+  const fillFromQuotation = (next: OrderForm, quotation: QuotationOption) => {
+    next.quotationNumber = quotation.quoteNumber || quotation.quotationNumber || "";
+    next.quotationVersionNo = String(
+      quotation.versionNo ?? quotation.quotationVersionNo ?? 0
+    );
+    next.quotationDate = quotation.quoteDate || quotation.quotationDate || "";
+    next.quotationValidUntil =
+      quotation.validUntil || quotation.quotationValidUntil || "";
+
+    const quotationCustomerId = quotation.customerId ?? quotation.customer?.id;
+    next.customerId = String(quotationCustomerId ?? next.customerId);
+    const matchedCustomer = customers.find(
+      (c) => Number(c.id) === Number(quotationCustomerId)
+    );
+    next.email =
+      matchedCustomer?.email || quotation.customer?.email || quotation.email || "";
+    next.subject = quotation.subject || next.subject;
+    // The order is in the quotation's currency (the customer field, which would set it, is locked to the quotation)
+    next.currencyCode = quotation.currencyCode || matchedCustomer?.currencyCode || next.currencyCode;
+    // The quotation's addresses, or the customer's where the quotation has none
+    const fromCustomer = customerAddresses(matchedCustomer);
+    const billing = hasAddress(quotation.billingAddress) ? quotation.billingAddress : fromCustomer.billing;
+    fillAddress(next, "billing", billing);
+    fillAddress(next, "shipping",
+      hasAddress(quotation.shippingAddress) ? quotation.shippingAddress : fromCustomer.shipping || billing);
+
+    next.items =
+      quotation.items && quotation.items.length > 0
+        ? quotation.items.map(itemFromQuotationItem)
+        : [];
+  };
+
+  // 10.8: a customer's purchase order read in Quote from a request: its quotation, only the ordered lines, the ordered quantities
+  const orderDraftTaken = useRef(false);
+  useEffect(() => {
+    if (orderDraftTaken.current || !new URLSearchParams(location.search).has("fromOrder") || customers.length === 0) return;
+    orderDraftTaken.current = true;
+    const draft = takeOrderFromRequestDraft();
+    navigate("/sales-orders", { replace: true });
+    if (!draft) return;
+    axios.get<QuotationOption>(`/v1/api/sales/quotations/${draft.quotationId}`, { headers })
+      .then(({ data: quotation }) => {
+        const id = getQuotationId(quotation);
+        // Just accepted: not in the list loaded with the page
+        setQuotations((current) => [quotation, ...current.filter((q) => getQuotationId(q) !== id)]);
+        const next: OrderForm = { ...emptyForm, quotationId: String(id) };
+        fillFromQuotation(next, quotation);
+        const ordered = new Map(draft.lines.map((l) => [String(l.quotationItemId), l.quantity]));
+        next.items = next.items
+          .filter((item) => ordered.has(item.quotationItemId))
+          .map((item) => {
+            const quantity = ordered.get(item.quotationItemId);
+            return quantity && quantity > 0 ? { ...item, quantity: String(quantity), pendingQuantity: String(quantity) } : item;
+          });
+        next.customerReference = draft.customerReference;
+        next.internalNotes = draft.notes;
+        setEditingId(null);
+        setCustomerOrders([]);
+        setForm(next);
+        setShowFormModal(true);
+      })
+      .catch((error) => ToasterService.error(t("The quotation couldn't be opened"), getErrorMessage(error, "Please try again.")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search, customers]);
 
   const updateItemField = (index: number, patch: Partial<OrderItemForm>) => {
     setForm((current) => ({
@@ -1065,6 +1110,7 @@ const SalesOrders: React.FC = () => {
     designatedZone: form.supplyType === "DESIGNATED_ZONE" ? form.designatedZone.trim() || null : null,
     salesPersonId: toNumber(form.salesPersonId),
     subject: form.subject,
+    customerReference: form.customerReference.trim() || null,
     termsAndConditions: form.termsAndConditions,
     email: form.email,
     quotationDate: form.quotationDate,
@@ -1187,6 +1233,7 @@ const SalesOrders: React.FC = () => {
       salesChannelId: String(order.salesChannelId || ""),
       salesPersonId: String(order.salesPersonId || ""),
       subject: order.subject || "",
+      customerReference: order.customerReference || "",
       email: order.email || "",
       currencyCode: order.currencyCode || companyCurrency(),
       subTotal: String(order.subTotal || 0),
@@ -2098,6 +2145,13 @@ const SalesOrders: React.FC = () => {
                 label={t("Subject")}
                 name="subject"
                 value={form.subject}
+                onChange={handleChange}
+              />,
+              <FloatingInput
+                key="customerReference"
+                label={t("Customer PO number")}
+                name="customerReference"
+                value={form.customerReference}
                 onChange={handleChange}
               />,
               <FloatingInput

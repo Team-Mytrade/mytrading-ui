@@ -5,7 +5,8 @@ import { ToasterService } from "../../Services/ToasterService";
 import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { DEAL_STAGE_OPTIONS, fieldErrorOf } from "./crmShared";
-import { FIELD_LABELS, PIPELINES_API, Pipeline, PipelineStage, Pipelines, isOpenMeaning, usePipelines } from "./pipelines";
+import { CUSTOM_PREFIX, FIELD_LABELS, PIPELINES_API, Pipeline, PipelineStage, Pipelines, isOpenMeaning, usePipelines } from "./pipelines";
+import { fieldLabel, useCustomFields } from "../../customfields/customFields";
 
 // CRM Settings → Pipelines (backlog 8.6.2): the company's pipelines and their stages, for CRM admins. Each stage stands
 // for one of the fixed stages (reports, credit checks and stock holds go by that), may have its own probability, and
@@ -47,6 +48,8 @@ const NEW_PIPELINE: Pipeline = {
 
 export default function CrmPipelines() {
   const { data, setData } = usePipelines();
+  // The company's own deal fields (Settings → Custom fields) a stage can ask for too
+  const dealFields = useCustomFields("DEAL");
   const [chosen, setChosen] = useState<number | "new" | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -231,10 +234,13 @@ export default function CrmPipelines() {
                   </td>
                   <td className="py-1.5 pe-2">
                     <div className="flex flex-wrap gap-1">
-                      {data.fields.map((f) => (
-                        <label key={f} className={`flex h-6 cursor-pointer items-center gap-1 rounded border px-1.5 text-[11px] ${s.requiredFields.includes(f) ? "border-cyan-500 bg-cyan-50 text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300"}`}>
+                      {[
+                        ...data.fields.map((f) => ({ key: f, label: t(FIELD_LABELS[f] ?? f), own: false })),
+                        ...dealFields.map((f) => ({ key: `${CUSTOM_PREFIX}${f.id}`, label: fieldLabel(f), own: true })),
+                      ].map(({ key: f, label, own }) => (
+                        <label key={f} data-own-field={own || undefined} className={`flex h-6 cursor-pointer items-center gap-1 rounded border px-1.5 text-[11px] ${own ? "border-dashed " : ""}${s.requiredFields.includes(f) ? "border-cyan-500 bg-cyan-50 text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300"}`}>
                           <input type="checkbox" className="h-3 w-3" checked={s.requiredFields.includes(f)} disabled={busy} onChange={() => toggleField(s.key, f)} />
-                          {t(FIELD_LABELS[f] ?? f)}
+                          {label}
                         </label>
                       ))}
                     </div>
@@ -269,6 +275,9 @@ export default function CrmPipelines() {
       </div>
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
         {t("Open stages come first, in the order Prospecting, Qualified, Negotiation (any number of each), then one Won and one Lost. Moving a deal forward needs what the stages on the way need; Lost needs only its own. An empty probability uses the stage's default from above. A quotation made from an early deal moves it to the first Negotiation stage.")}
+      </p>
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        {t("The dashed choices are your own deal fields (Settings → Custom fields). Someone moving a deal fills in the empty ones first.")}
       </p>
     </section>
   );

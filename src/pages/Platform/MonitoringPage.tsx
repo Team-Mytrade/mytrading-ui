@@ -8,6 +8,7 @@ import { formatDateTime } from "../../company/format";
 import { PlatformHealth, grafanaLink, monitoringApi, waitedFor } from "../../monitoring/monitoringApi";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, STATS_ROW } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import CompanyDatabaseHealth from "./CompanyDatabaseHealth";
 
 const TH = "px-3 py-2 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-xs text-slate-700 dark:text-gray-200";
@@ -195,6 +196,8 @@ export default function MonitoringPage() {
             </div>
           )}
         </div>
+
+        <CompanyDatabaseHealth refreshKey={data?.checkedAt} />
 
         <div className={`${CARD} mt-4 p-4`}>
           <h3 className={`${CARD_TITLE} mb-1`}>{t("Dashboards")}</h3>

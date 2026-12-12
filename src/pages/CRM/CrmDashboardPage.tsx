@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { BarChart3, CalendarCheck, Handshake, Percent, Target, TrendingUp, Trophy, UserPlus, Users } from "lucide-react";
+import { BarChart3, CalendarCheck, Handshake, Percent, Target, TrendingUp, Trophy, UserPlus, Users, Wallet } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
   DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, formatMoney, type DashboardTile,
 } from "../Dashboard/dashboardKit";
 import { formatDateTime } from "../../company/format";
+import { AuthContext } from "../../context/AuthContext";
+import { canAccessPath } from "../../access/access";
 
 import { t } from "../../i18n/i18n";
 // Live CRM overview. Every figure comes from the CRM service; nothing is hard-coded.
@@ -56,6 +58,17 @@ export default function CrmDashboardPage() {
   const [leads, setLeads] = useState(0);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  // My earnings (8.6.7): a quick link for people whose login is a sales person's; quietly left out otherwise
+  const [salesPerson, setSalesPerson] = useState(false);
+  const { access } = useContext(AuthContext);
+  const mayEarn = canAccessPath(access, "/my-earnings");
+
+  useEffect(() => {
+    if (mayEarn) {
+      axios.get<{ linked?: boolean }>("/v1/api/invoice/my-earnings", { quiet: true } as object)
+        .then((res) => setSalesPerson(Boolean(res.data?.linked))).catch(() => setSalesPerson(false));
+    }
+  }, [mayEarn]);
 
   useEffect(() => {
     const sources = [
@@ -116,6 +129,7 @@ export default function CrmDashboardPage() {
     { name: "Opportunities", count: failed.includes("deals") ? null : deals.length, route: "/opportunities", icon: Handshake, tone: "amber" },
     { name: "Activities", count: failed.includes("activities") ? null : activities.length, route: "/activities", icon: CalendarCheck, tone: "purple" },
     { name: "CRM Reports", route: "/crm-reports", icon: BarChart3, tone: "teal" },
+    ...(salesPerson ? [{ name: "My earnings", route: "/my-earnings", icon: Wallet, tone: "emerald" } as DashboardTile] : []),
   ];
 
   return (

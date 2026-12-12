@@ -32,6 +32,7 @@ import TableExportModal from "../../components/common/TableExportModal";
 import "../../styles/Deals.css";
 import { apiError } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
+import { MembersDialog, RulesEditor, RulesValue, rulesBody, rulesOf } from "./segmentRules";
 
 import { t } from "../../i18n/i18n";
 /* ------------------------------------------------------------------ */
@@ -82,6 +83,12 @@ interface CustomerSegment {
   description: string;
   active?: boolean;
   segmentCustomers?: SegmentCustomer[];
+  // 8.6.8: STATIC (by hand) or RULES, CUSTOMERS or LEADS; memberCount is worked out for rule segments
+  kind?: "STATIC" | "RULES";
+  audience?: "CUSTOMERS" | "LEADS";
+  matchAll?: boolean;
+  rules?: string | null;
+  memberCount?: number | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -128,6 +135,8 @@ const Segments: React.FC = () => {
   const [segments, setSegments] = useState<CustomerSegment[]>([]);
   const [form, setForm] = useState<Partial<CustomerSegment>>({});
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [rulesValue, setRulesValue] = useState<RulesValue>(rulesOf({}));
+  const [membersOf, setMembersOf] = useState<CustomerSegment | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -237,15 +246,20 @@ const Segments: React.FC = () => {
       ToasterService.error("Segment name is required");
       return;
     }
+    if (rulesValue.kind === "RULES" && rulesValue.rules.length === 0) {
+      ToasterService.error(t("Add at least one rule"));
+      return;
+    }
+    const body = { ...form, ...rulesBody(rulesValue) };
 
     try {
       setIsSaving(true);
       const res =
         editingId !== null
-          ? await axios.put(`${API_URL}/${editingId}`, form, {
+          ? await axios.put(`${API_URL}/${editingId}`, body, {
               headers: { Authorization: `Bearer ${token}` },
             })
-          : await axios.post(API_URL, form, {
+          : await axios.post(API_URL, body, {
               headers: { Authorization: `Bearer ${token}` },
             });
 
@@ -264,7 +278,7 @@ const Segments: React.FC = () => {
         navigate("/customer-segment", { replace: true });
         await fetchSegments();
 
-        if (createdSegmentId) {
+        if (createdSegmentId && rulesValue.kind !== "RULES") {
           openCustomerDrawer(createdSegmentId);
         }
       }
@@ -279,6 +293,7 @@ const Segments: React.FC = () => {
 
   const handleEdit = (segment: CustomerSegment) => {
     setForm(segment);
+    setRulesValue(rulesOf(segment));
     setEditingId(segment.id);
     setShowFormModal(true);
     if (!location.search.includes("editId")) {
@@ -292,6 +307,7 @@ const Segments: React.FC = () => {
     }
     setShowFormModal(true);
     setForm({});
+    setRulesValue(rulesOf({}));
     setEditingId(null);
     processedEditIdRef.current = null;
   };
@@ -364,6 +380,7 @@ const Segments: React.FC = () => {
   /* ---------------- Helpers ---------------- */
 
   const getCustomerCount = (segment: CustomerSegment) => {
+    if (segment.kind === "RULES") return segment.memberCount ?? 0;
     const ids = new Set((segment.segmentCustomers || []).map((c) => c.customerId));
     return ids.size;
   };
@@ -416,6 +433,11 @@ const Segments: React.FC = () => {
             {segment.code && (
               <div className="text-xs text-slate-400 font-mono">{segment.code}</div>
             )}
+            {segment.kind === "RULES" && (
+              <span className="mt-0.5 inline-block rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700" data-rule-segment>
+                {t(segment.audience === "LEADS" ? "Leads, by rules" : "By rules")}
+              </span>
+            )}
           </div>
         </div>
       ),
@@ -451,6 +473,10 @@ const Segments: React.FC = () => {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              if (segment.kind === "RULES") {
+                setMembersOf(segment);
+                return;
+              }
               const customerIds = [...new Set((segment.segmentCustomers || []).map((customer) => customer.customerId))];
               navigate(`/customer-management?segmentId=${segment.id}&segmentName=${encodeURIComponent(segment.name || "Segment")}&customerIds=${customerIds.join(",")}`);
             }}
@@ -458,7 +484,7 @@ const Segments: React.FC = () => {
             title={`View customers in ${segment.name || "this segment"}`}
           >
             <UserGroupIcon className="h-3.5 w-3.5 text-cyan-600 opacity-80" />
-            {count} customer{count === 1 ? "" : "s"}
+            {segment.kind === "RULES" && segment.memberCount == null ? "…" : t(segment.audience === "LEADS" ? (count === 1 ? "{count} lead" : "{count} leads") : (count === 1 ? "{count} customer" : "{count} customers"), { count: String(count) })}
           </button>
         );
       },
@@ -499,7 +525,7 @@ const Segments: React.FC = () => {
             )}
 
             {/* Opens the drawer (adding customers is a create, removing them a delete) */}
-            {(canCreate || (canDelete && count > 0)) && (
+            {segment.kind !== "RULES" && (canCreate || (canDelete && count > 0)) && (
               <button
                 type="button"
                 onClick={() => openCustomerDrawer(segment.id)}
@@ -632,6 +658,9 @@ const Segments: React.FC = () => {
         rows={4}
       />
     </div>,
+    <div key="rules" className="md:col-span-2">
+      <RulesEditor value={rulesValue} onChange={setRulesValue} fixedKind={editingId !== null} segmentId={editingId} />
+    </div>,
   ]}
 />
 
@@ -655,6 +684,14 @@ const Segments: React.FC = () => {
           navigate(`/crm-view/customers/${cid}`, { state: { from: "segments" } })
         }
       />
+
+      {membersOf && (
+        <MembersDialog
+          segment={{ id: membersOf.id, name: membersOf.name, audience: membersOf.audience }}
+          onClose={() => setMembersOf(null)}
+          onOpen={(m, leads) => navigate(leads ? `/crm-view/leads/${m.id}` : `/crm-view/customers/${m.id}`, { state: { from: "segments" } })}
+        />
+      )}
 
       <DynamicPopup
         isPopupOpen={showDeletePopup}

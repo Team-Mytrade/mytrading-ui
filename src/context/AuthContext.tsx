@@ -49,6 +49,8 @@ type RefreshResult =
   | { status: 'unavailable' };
 
 let refreshInFlight: Promise<RefreshResult> | null = null;
+// When the "choose a company first" notice was last shown (OPS-4 step 6)
+let lastChooseCompanyNotice = 0;
 
 /** Gets a new access token using the HttpOnly refresh cookie set at login. Concurrent callers share one request. */
 const refreshAccessToken = (): Promise<RefreshResult> => {
@@ -604,7 +606,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           error?.response?.data?.error ||
           error?.message;
 
-        if (isSessionExpiredResponse(status, message)) {
+        if (error?.response?.data?.code === 'CHOOSE_COMPANY') {
+          // OPS-4 step 6: a Super Admin in all companies, once some company has a database of its own. One notice for
+          // the burst of calls a page makes, quiet ones included
+          if (Date.now() - lastChooseCompanyNotice > 30000) {
+            lastChooseCompanyNotice = Date.now();
+            ToasterService.error(String(message));
+          }
+        } else if (isSessionExpiredResponse(status, message)) {
           handleSessionExpired();
         } else if (config && !config.quiet && wantsFeedback(config.method, String(config.url ?? ''))) {
           ToasterService.notifyIfPageSilent('error', errorText(error?.response?.data, status), config._startedAt ?? Date.now());

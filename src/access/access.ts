@@ -154,6 +154,8 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/customers", "CRM"],
   ["/customer", "CRM"],
   ["/customer-segment", "CRM"],
+  // Bulk campaigns (8.6.8)
+  ["/campaigns", "CRM"],
   ["/contactPerson", "CRM"],
   ["/leads", "CRM"],
   ["/opportunities", "CRM"],
@@ -364,6 +366,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/till-report", "SALES:APPROVE"],
   // What customers owe and their credit limits: finance and the sales approvers who release credit
   ["/credit-limit", "INVOICE:VIEW|SALES:APPROVE"],
+  // My earnings (8.6.7): a sales person's own commission; for sales and CRM people as well as finance (invoice checks it is theirs)
+  ["/my-earnings", "CRM:VIEW|SALES:VIEW|INVOICE:VIEW"],
   // Shows what goods cost: finance only
   ["/reports/gross-margin", "INVOICE:VIEW"],
   // Why the profit changed (9.1.20)

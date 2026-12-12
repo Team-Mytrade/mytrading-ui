@@ -25,6 +25,9 @@ function Input({ field, value, onChange }: { field: CustomField; value: string; 
   return <input id={id} type={field.type === "DATE" ? "date" : field.type === "NUMBER" ? "number" : "text"} step="any" maxLength={250} className={INPUT} value={value} onChange={(e) => onChange(e.target.value)} />;
 }
 
+/** One field's input, as on a record's details (8.6.2: what a deal's stage asks for, filled in before the move). */
+export const CustomFieldInput = Input;
+
 /** A record's custom fields in its details, with Edit by the person's rights; nothing when the record has none. */
 export default function CustomFieldsPanel({ record, id }: { record: CustomRecord; id?: number | string | null }) {
   const fields = useCustomFields(record);

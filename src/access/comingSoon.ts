@@ -25,11 +25,12 @@ const WORKFLOW = "W1 / W2 Workflow rules";
 
 export const COMING_SOON_PAGES: ComingSoonPage[] = [
   // CRM Marketing (pages/Marketing)
-  { path: "/campaigns", name: "Campaigns", backlog: CAMPAIGNS },
-  { path: "/emailMarketing", name: "Email marketing", backlog: CAMPAIGNS },
-  { path: "/sms", name: "SMS campaigns", backlog: CAMPAIGNS, seeInstead: [{ path: "/notification-settings", label: "Notification Settings" }] },
+  // /campaigns is built (8.6.8 step 2): pages/CRM/Campaigns.tsx
+  { path: "/emailMarketing", name: "Email marketing", backlog: CAMPAIGNS, redirect: "/campaigns" },
+  { path: "/sms", name: "SMS campaigns", backlog: CAMPAIGNS, seeInstead: [{ path: "/campaigns", label: "Campaigns" }, { path: "/notification-settings", label: "Notification Settings" }] },
   { path: "/segmentation", name: "Segmentation manager", backlog: "X1 Dynamic segments", seeInstead: [{ path: "/customer-segment", label: "Segments" }] },
-  { path: "/campaignReports", name: "Campaign reports", backlog: CAMPAIGNS, seeInstead: [{ path: "/crm-reports", label: "CRM Reports" }] },
+  // Each campaign's results are on CRM → Campaigns (8.6.8 step 3)
+  { path: "/campaignReports", name: "Campaign reports", backlog: CAMPAIGNS, redirect: "/campaigns" },
 
   // CRM Support (pages/Support)
   { path: "/knowledgeBase", name: "Knowledge base", backlog: "S5 Knowledge base", seeInstead: [{ path: "/help", label: "Help Center" }] },

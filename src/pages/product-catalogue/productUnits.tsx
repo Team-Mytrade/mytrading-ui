@@ -4,6 +4,8 @@
 import React from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { language, t } from "../../i18n/i18n";
+import { et, unitSuggestions } from "../../company/editions/editions";
+import { useIndustry } from "../../company/editions/useIndustry";
 
 export interface ProductUnitRow {
   unitCode: string;
@@ -47,6 +49,7 @@ const AR: Record<string, string> = {
   "Selling unit": "وحدة البيع",
   "Largest unit": "أكبر وحدة",
   "Show in": "العرض بـ",
+  "For your industry:": "لقطاعك:",
   "{count} each": "{count} لكل واحدة",
   "A price can be for another unit (a CARTON): its from-quantity counts cartons. A carton line with no carton price takes the base price × its size, at the break the pieces reach.":
     "يمكن أن يكون السعر لوحدة أخرى (CARTON): وتُعدّ الكمية الدنيا فيه بالكراتين. وبند الكرتون بلا سعر كرتون يأخذ السعر الأساسي × حجمه، عند الشريحة التي تبلغها القطع.",
@@ -142,6 +145,9 @@ export const ProductUnitsEditor: React.FC<{ value?: ProductUnitRow[]; base: stri
   error,
 }) => {
   const rows = value ?? [];
+  // LEAD-16: units usual in the company's industry for this base unit, one click to add
+  const industry = useIndustry();
+  const offered = unitSuggestions(industry?.industry, base).filter((u) => !rows.some((r) => String(r.unitCode ?? "").toUpperCase() === u.unit));
   const set = (index: number, patch: Partial<ProductUnitRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : patch.defaultPurchase || patch.defaultSales
       ? { ...row, ...(patch.defaultPurchase ? { defaultPurchase: false } : {}), ...(patch.defaultSales ? { defaultSales: false } : {}) }
@@ -206,6 +212,18 @@ export const ProductUnitsEditor: React.FC<{ value?: ProductUnitRow[]; base: stri
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {offered.length > 0 && rows.length < 10 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500" data-testid="industry-units">
+          <span>{tu("For your industry:")}</span>
+          {offered.map((u) => (
+            <button key={u.unit} type="button" title={et(u.note)}
+              className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-cyan-700 hover:bg-cyan-100 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-300"
+              onClick={() => onChange([...rows, { unitCode: u.unit, factor: u.factor }])}>
+              + {u.unit} = {u.factor} {base}
+            </button>
+          ))}
         </div>
       )}
       <datalist id="unit-suggestions">

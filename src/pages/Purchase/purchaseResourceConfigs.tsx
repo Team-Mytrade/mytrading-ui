@@ -1157,6 +1157,8 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
     warehouseId: row.warehouse?.id ?? row.warehouseId ?? "",
     receiptDate: dateOnly(row.receiptDate),
     items: row.items || row.lineItems || [],
+    // Kept on edit (the payload sends it back)
+    remarks: row.remarks ?? "",
   }),
   buildPayload: (form) => ({
     purchaseOrderId: toNumberOrZero(form.purchaseOrderId),
@@ -1164,6 +1166,8 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
     receiptDate: form.receiptDate || todayIso(),
     // PUR-1 step 3: the vendor's shipping notice it started from (marked received with it)
     shippingNoticeId: form.shippingNoticeId ? Number(form.shippingNoticeId) : null,
+    // 10.8: the delivery note it was read from
+    remarks: form.remarks ? String(form.remarks).slice(0, 500) : null,
     items: (Array.isArray(form.items) ? form.items : []).map((item) => ({
       purchaseOrderLineItemId: toNumberOrZero(item.purchaseOrderLineItemId),
       // Product details sent too, so the backend doesn't depend only on the PO line having them.

@@ -227,6 +227,19 @@ const asItems = (order: PurchaseRecord): GrnItem[] =>
     // Lines with nothing left to receive are left out.
     .filter((item) => item.pendingQuantity !== 0);
 
+/** 10.8: a delivery note read with AI — only the lines that came, with their batch and dates (the receiver still checks them). */
+type NoteItem = { purchaseOrderLineItemId: number; quantity: number; batchNumber: string | null; manufacturingDate: string | null; expiryDate: string | null };
+const fromDeliveryNote = (fresh: GrnItem[], noteItems: unknown): GrnItem[] => {
+  if (!Array.isArray(noteItems) || noteItems.length === 0) return fresh;
+  return (noteItems as NoteItem[]).flatMap((n) => {
+    const line = fresh.find((item) => String(item.purchaseOrderLineItemId) === String(n.purchaseOrderLineItemId));
+    if (!line) return [];
+    const quantity = line.pendingQuantity != null ? Math.min(n.quantity, line.pendingQuantity) : n.quantity;
+    return [{ ...line, receivedQuantity: quantity, acceptedQuantity: quantity, rejectedQuantity: 0, batchNumber: n.batchNumber ?? line.batchNumber,
+      manufacturingDate: n.manufacturingDate ?? line.manufacturingDate, expiryDate: n.expiryDate ?? line.expiryDate }];
+  });
+};
+
 /**
  * Edit: a saved GRN line from the API, made safe to show.
  * Fills anything missing (serial numbers, dates, ids) so the form never crashes on null.
@@ -445,7 +458,9 @@ export default function GoodsReceiptEditor({
     setLoadingItems(true);
     const order = await fetchOrder(id);
     setOrderLines(order ? asOrderLines(order) : []);
-    if (!preserveExistingItems) onChange("items", order ? asItems(order) : []);
+    if (!preserveExistingItems) onChange("items", order ? fromDeliveryNote(asItems(order), form.deliveryNoteItems) : []);
+    // Used once: choosing another order starts from its lines
+    if (form.deliveryNoteItems) onChange("deliveryNoteItems", null);
     onChange("shippingNoticeId", "");
     setNotices([]);
     if (!isEditing) {
@@ -667,6 +682,9 @@ export default function GoodsReceiptEditor({
               onChange={(event) => onChange("receiptDate", event.target.value)}
             />
           </label>
+          {!isEditing && form.remarks && (
+            <p className="basis-full text-xs text-slate-500">{String(form.remarks)}</p>
+          )}
           {!isEditing && notices.length > 0 && (
             <label>
               {t("Start from the vendor's shipping notice")}

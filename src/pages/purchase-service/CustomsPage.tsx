@@ -3,7 +3,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { Calculator, Eye, Pencil, Plus, Save, Stamp, Trash2 } from "lucide-react";
+import { Calculator, Eye, Pencil, Plus, Save, Sparkles, Stamp, Trash2 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
@@ -14,6 +14,7 @@ import { Shipment, shipmentApi } from "../../purchase/shipmentApi";
 import { companyCurrency, formatDate, formatDateTime, formatMoney, formatNumber, todayIso } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import BillOfEntryReader, { BillOfEntryDraft, EntryTotals } from "./BillOfEntryReader";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -56,6 +57,12 @@ export default function CustomsPage() {
   const [shown, setShown] = useState<Declaration | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 10.8 LEAD-9 step 3: a bill of entry read with AI fills the form; what customs worked out is shown beside the draft
+  const [readingEntry, setReadingEntry] = useState(false);
+  const [entryTotals, setEntryTotals] = useState<(EntryTotals & { source: string }) | null>(null);
+  useEffect(() => {
+    if (!form) setEntryTotals(null);
+  }, [form]);
 
   const load = useCallback(() => {
     customsApi.declarations().then(setDeclarations).catch((err) => {
@@ -82,6 +89,21 @@ export default function CustomsPage() {
     setForm(blank(fromShipment));
     setParams({}, { replace: true });
   }, [fromShipment, setParams]);
+
+  const openFromEntry = (draft: BillOfEntryDraft) => {
+    setReadingEntry(false);
+    setTab("declarations");
+    setShown(null);
+    setConfirming(false);
+    const text = (v: number | null) => (v == null ? "" : String(v));
+    setForm({
+      ...blank(String(draft.shipmentId)), entryNumber: draft.entryNumber ?? "", declarationDate: draft.declarationDate ?? todayIso(),
+      customsOffice: draft.customsOffice ?? "", exchangeRate: text(draft.exchangeRate), freightAmount: text(draft.freightAmount),
+      insuranceAmount: text(draft.insuranceAmount), otherAmount: text(draft.otherAmount), importVatRate: text(draft.importVatRate),
+      overrides: Object.fromEntries(draft.lines.map((l) => [l.purchaseOrderLineItemId, { hsCode: l.hsCode ?? "", dutyRate: text(l.dutyRate) }])),
+    });
+    setEntryTotals({ ...draft.totals, source: draft.source });
+  };
 
   const open = (d: Declaration) => {
     setShown(d);
@@ -174,7 +196,12 @@ export default function CustomsPage() {
           <div className={`${CARD} overflow-hidden`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
               <h2 className={CARD_TITLE}>{t("Customs declarations")}</h2>
-              {canCreate && <button type="button" className={PRIMARY_BUTTON} onClick={() => setForm(blank())}><Plus className="h-4 w-4" /> {t("New declaration")}</button>}
+              {canCreate && (
+                <div className="flex gap-2">
+                  <button type="button" className={SECONDARY_BUTTON} onClick={() => setReadingEntry(true)}><Sparkles className="h-4 w-4" /> {t("Read bill of entry")}</button>
+                  <button type="button" className={PRIMARY_BUTTON} onClick={() => setForm(blank())}><Plus className="h-4 w-4" /> {t("New declaration")}</button>
+                </div>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
@@ -275,6 +302,7 @@ export default function CustomsPage() {
             </div>
             <p className="text-xs text-slate-500">{t("Customs value = the goods at the customs rate + freight, insurance and other costs to the border, spread by value (CIF). Leave freight and insurance at 0 when the price already includes them (CIF, CFR).")}</p>
 
+            {entryTotals && <EntryComparison totals={entryTotals} draft={shown} />}
             {shown && <DeclarationLines declaration={shown} overrides={form.overrides} onOverride={setOverride} />}
             {!shown && <p className="text-sm text-slate-500">{t("Save to work out the customs value, duty and import VAT for each product.")}</p>}
 
@@ -315,7 +343,42 @@ export default function CustomsPage() {
           </div>
         )}
       </div>
+      <BillOfEntryReader isOpen={readingEntry} onClose={() => setReadingEntry(false)} onOpen={openFromEntry} />
     </>
+  );
+}
+
+/** What the bill of entry says customs worked out, beside what the draft works out once saved (a difference of more than 1 is marked). */
+function EntryComparison({ totals, draft }: { totals: EntryTotals & { source: string }; draft: Declaration | null }) {
+  const sameMoney = !totals.currency || totals.currency === companyCurrency();
+  const off = (a: number | null, b: number | null | undefined) => sameMoney && a != null && b != null && Math.abs(a - b) > 1;
+  const rows: [string, number | null, number | null | undefined][] = [
+    ["Customs value", totals.customsValue, draft?.customsValue], ["Duty", totals.duty, draft?.dutyAmount], ["Import VAT", totals.vat, draft?.vatAmount],
+    ["Payable to customs", totals.totalPayable, draft?.totalPayable],
+  ];
+  const shown = (v: number | null | undefined, currency?: string | null) => (v == null ? "—" : formatMoney(v, { currency: currency ?? companyCurrency() }));
+  return (
+    <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm text-cyan-950 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-100">
+      <div className="mb-1 text-xs font-semibold">{t("Read from {name} with AI", { name: totals.source })}{draft ? "" : ` · ${t("Save to compare with what this draft works out.")}`}</div>
+      <table className="text-sm">
+        <thead>
+          <tr className="text-xs text-cyan-800 dark:text-cyan-300">
+            <th className="pe-6 text-start font-medium" />
+            <th className="pe-6 text-end font-medium">{t("On the bill of entry")}</th>
+            {draft && <th className="text-end font-medium">{t("This draft")}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, read, worked]) => (
+            <tr key={label} className={off(read, worked) ? "text-amber-700 dark:text-amber-300" : ""}>
+              <td className="pe-6">{t(label)}</td>
+              <td className="pe-6 text-end">{shown(read, totals.currency)}</td>
+              {draft && <td className="text-end font-medium">{shown(worked)}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

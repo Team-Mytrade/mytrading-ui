@@ -27,6 +27,7 @@ import {
   useSyncedParams,
 } from "./reportKit";
 import { TEAM_FILTER, useTeams } from "../../CRM/crmTeams";
+import { usePipelines } from "../../CRM/pipelines";
 import { t } from "../../../i18n/i18n";
 
 // The CRM team reports (backlog 8.3.7): forecast by close month, by owner, by lead source, and win / loss reasons.
@@ -60,6 +61,12 @@ const useOwnerOptions = (): Option[] => {
   );
 };
 
+/** The company's own pipelines (8.6.2); none while it has only the standard one. */
+const usePipelineOptions = (): Option[] => {
+  const { list } = usePipelines();
+  return useMemo(() => list.filter((p) => p.id != null).map((p) => ({ value: String(p.id), label: p.name })), [list]);
+};
+
 /** The forecast looks ahead: this month and the five after it (the presets stop at today). */
 const nextSixMonths = (): Period => {
   const now = new Date();
@@ -67,13 +74,19 @@ const nextSixMonths = (): Period => {
   return { preset: "custom", from: iso(new Date(now.getFullYear(), now.getMonth(), 1)), to: iso(new Date(now.getFullYear(), now.getMonth() + 6, 0)) };
 };
 
-/** Loads one report for the period (and owner), keeping the filters in the address. */
+/**
+ * Loads one report for the period (and owner, and pipeline: 8.6.2), keeping the filters in the address. The pipeline
+ * filter, its export detail and its note come with it (not for the activity report, which isn't about deals).
+ */
 function useReport<T>(path: string, fallback: Period["preset"] | (() => Period), withOwner: boolean, failMessage: string) {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() =>
     typeof fallback === "function" && !(params.get("from") && params.get("to")) ? fallback() : initialPeriod(params, typeof fallback === "function" ? "this-month" : fallback)
   );
   const [owner, setOwner] = useState(withOwner ? params.get("owner") ?? "" : "");
+  const withPipeline = path !== "activity";
+  const [pipeline, setPipeline] = useState(withPipeline ? params.get("pipeline") ?? "" : "");
+  const pipelines = usePipelineOptions();
   const [report, setReport] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -81,7 +94,7 @@ function useReport<T>(path: string, fallback: Period["preset"] | (() => Period),
     try {
       setLoading(true);
       const res = await axios.get<T>(`${API}/${path}`, {
-        params: { from: period.from || undefined, to: period.to || undefined, owner: owner || undefined },
+        params: { from: period.from || undefined, to: period.to || undefined, owner: owner || undefined, pipelineId: pipeline || undefined },
         skipSessionExpiredHandling: true,
       } as object);
       setReport(res.data ?? null);
@@ -91,13 +104,20 @@ function useReport<T>(path: string, fallback: Period["preset"] | (() => Period),
     } finally {
       setLoading(false);
     }
-  }, [path, period.from, period.to, owner, failMessage]);
+  }, [path, period.from, period.to, owner, pipeline, failMessage]);
 
   useEffect(() => {
     load();
   }, [load]);
-  useSyncedParams(setParams, withOwner ? { from: period.from, to: period.to, owner } : { from: period.from, to: period.to });
-  return { period, setPeriod, owner, setOwner, report, loading };
+  useSyncedParams(setParams, { from: period.from, to: period.to, ...(withOwner ? { owner } : {}), ...(withPipeline ? { pipeline } : {}) });
+  const pipelineName = pipelines.find((o) => o.value === pipeline)?.label;
+  const pipelineFilter = withPipeline && (pipelines.length > 1 || pipeline)
+    ? <SelectField label="Pipeline" value={pipeline} options={pipelines} allLabel="All pipelines" onChange={setPipeline} /> : null;
+  const pipelineDetails = pipeline ? [{ label: "Pipeline", value: pipelineName ?? pipeline }] : [];
+  const pipelineNote = pipeline
+    ? <Note text="Only the deals in this pipeline count. Leads are in no pipeline, so they all count; targets are for all pipelines together, so they aren't shown." />
+    : null;
+  return { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote };
 }
 
 const right = { sortable: true, headerClassName: "text-right", className: "text-right" };
@@ -234,7 +254,7 @@ interface Forecast {
 }
 
 export const CrmForecast: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading } = useReport<Forecast>("forecast", nextSixMonths, true, "Failed to load the forecast");
+  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<Forecast>("forecast", nextSixMonths, true, "Failed to load the forecast");
   const owners = useOwnerOptions();
   const cur = report?.currency;
   const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.month ?? "" })), [report]);
@@ -278,7 +298,7 @@ export const CrmForecast: React.FC = () => {
     ...(withTarget ? [...targetExport<Row>(), { label: "Expected", value: (r: Row) => (r.expectedPercent == null ? "" : num(r.expectedPercent)), format: "percent" as const }] : []),
   ];
   const totals = report ? ({ ...report.totals, id: "totals" } as Row) : undefined;
-  const details = owner ? [{ label: "Owner", value: owners.find((o) => o.value === owner)?.label ?? owner }] : [];
+  const details = [...(owner ? [{ label: "Owner", value: owners.find((o) => o.value === owner)?.label ?? owner }] : []), ...pipelineDetails];
 
   return (
     <>
@@ -288,7 +308,9 @@ export const CrmForecast: React.FC = () => {
         <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Sales Forecast", period, columns: exportColumns, rows, totals, details }} />}>
           <PeriodPicker value={period} onChange={setPeriod} allowAll label="Close dates" />
           <SelectField label="Owner" value={owner} options={owners} allLabel="Everyone" onChange={setOwner} />
+          {pipelineFilter}
         </FilterBar>
+        {pipelineNote}
         <ReportWarnings warnings={report?.warnings} missingRates={report?.missingRates} />
         <TargetNotes info={report?.targets} shown={withTarget} />
         <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
@@ -330,7 +352,7 @@ interface OwnerRow {
 }
 
 export const CrmByOwner: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading } = useReport<{ currency: string | null; rows: OwnerRow[]; totals: OwnerRow; missingRates?: string[]; targets?: TargetInfo }>(
+  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: OwnerRow[]; totals: OwnerRow; missingRates?: string[]; targets?: TargetInfo }>(
     "by-owner",
     "this-quarter",
     true,
@@ -406,10 +428,12 @@ export const CrmByOwner: React.FC = () => {
       <PageMeta title={t("Sales Team Performance")} description="Leads, conversion and deals won by owner" />
       <PageBreadcrumb pageTitle="Sales Team Performance" />
       <div className="w-full max-w-none space-y-4 py-4">
-        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Sales Team Performance", period, columns: exportColumns, rows, totals }} />}>
+        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Sales Team Performance", period, columns: exportColumns, rows, totals, details: pipelineDetails }} />}>
           <PeriodPicker value={period} onChange={setPeriod} allowAll />
           {teams.length > 0 && <SelectField label="Team" value={owner} options={teams} allLabel="Everyone" onChange={setOwner} />}
+          {pipelineFilter}
         </FilterBar>
+        {pipelineNote}
         <ReportWarnings missingRates={report?.missingRates} />
         <TargetNotes info={report?.targets} shown={withTarget} months />
         <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
@@ -433,7 +457,7 @@ export const CrmByOwner: React.FC = () => {
 type TeamResult = Omit<OwnerRow, "owner" | "ownerName"> & { teamId: number | null; name: string | null; level: number; direct: boolean };
 
 export const CrmByTeam: React.FC = () => {
-  const { period, setPeriod, report, loading } = useReport<{ currency: string | null; restricted: boolean; rows: TeamResult[]; totals: TeamResult; missingRates?: string[]; targets?: TargetInfo }>(
+  const { period, setPeriod, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; restricted: boolean; rows: TeamResult[]; totals: TeamResult; missingRates?: string[]; targets?: TargetInfo }>(
     "by-team",
     "this-quarter",
     false,
@@ -519,9 +543,11 @@ export const CrmByTeam: React.FC = () => {
       <PageMeta title={t("Results by Team")} description="Leads, conversion and deals won by team" />
       <PageBreadcrumb pageTitle="Results by Team" />
       <div className="w-full max-w-none space-y-4 py-4">
-        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Results by Team", period, columns: exportColumns, rows, totals }} />}>
+        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Results by Team", period, columns: exportColumns, rows, totals, details: pipelineDetails }} />}>
           <PeriodPicker value={period} onChange={setPeriod} allowAll />
+          {pipelineFilter}
         </FilterBar>
+        {pipelineNote}
         <ReportWarnings missingRates={report?.missingRates} />
         <TargetNotes info={report?.targets} shown={withTarget} months />
         <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
@@ -545,7 +571,7 @@ type TerritoryResult = Omit<OwnerRow, "owner" | "ownerName"> & { territoryId: nu
 const territoryLabel = (name?: string | null) => name || t("No territory");
 
 export const CrmByTerritory: React.FC = () => {
-  const { period, setPeriod, report, loading } = useReport<{ currency: string | null; rows: TerritoryResult[]; totals: TerritoryResult; missingRates?: string[] }>(
+  const { period, setPeriod, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: TerritoryResult[]; totals: TerritoryResult; missingRates?: string[] }>(
     "by-territory",
     "this-quarter",
     false,
@@ -617,9 +643,11 @@ export const CrmByTerritory: React.FC = () => {
       <PageMeta title={t("Results by Territory")} description="Leads, conversion and deals won by territory" />
       <PageBreadcrumb pageTitle="Results by Territory" />
       <div className="w-full max-w-none space-y-4 py-4">
-        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Results by Territory", period, columns: exportColumns, rows: rows as Row[], totals }} />}>
+        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Results by Territory", period, columns: exportColumns, rows: rows as Row[], totals, details: pipelineDetails }} />}>
           <PeriodPicker value={period} onChange={setPeriod} allowAll />
+          {pipelineFilter}
         </FilterBar>
+        {pipelineNote}
         <ReportWarnings missingRates={report?.missingRates} />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TotalCard label="Won value" tone="green" value={money(report?.totals.wonValue, cur)} hint={count(report?.totals.dealsWon, "deal", "deals")} />
@@ -648,7 +676,7 @@ interface SourceRow {
 }
 
 export const CrmBySource: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading } = useReport<{ currency: string | null; rows: SourceRow[]; totals: SourceRow; missingRates?: string[] }>(
+  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: SourceRow[]; totals: SourceRow; missingRates?: string[] }>(
     "by-source",
     "this-year",
     true,
@@ -689,7 +717,7 @@ export const CrmBySource: React.FC = () => {
     { label: "Won value", value: (r) => num(r.wonValue), format: "money" },
   ];
   const totals = report ? ({ ...report.totals, id: "totals" } as Row) : undefined;
-  const details = owner ? [{ label: "Owner", value: owners.find((o) => o.value === owner)?.label ?? owner }] : [];
+  const details = [...(owner ? [{ label: "Owner", value: owners.find((o) => o.value === owner)?.label ?? owner }] : []), ...pipelineDetails];
 
   return (
     <>
@@ -699,7 +727,9 @@ export const CrmBySource: React.FC = () => {
         <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Lead Sources", period, columns: exportColumns, rows, totals, details }} />}>
           <PeriodPicker value={period} onChange={setPeriod} allowAll label="Leads added" />
           <SelectField label="Owner" value={owner} options={owners} allLabel="Everyone" onChange={setOwner} />
+          {pipelineFilter}
         </FilterBar>
+        {pipelineNote}
         <ReportWarnings missingRates={report?.missingRates} />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TotalCard label="Leads" value={String(report?.totals.leads ?? 0)} hint={t("Added in the period")} />
@@ -738,7 +768,7 @@ interface WinLoss {
 const KIND_LABEL: Record<ReasonRow["kind"], string> = { DEAL_WON: "Deals won", DEAL_LOST: "Deals lost", LEAD_LOST: "Leads lost" };
 
 export const CrmWinLoss: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading } = useReport<WinLoss>("win-loss", "this-quarter", true, "Failed to load the win and loss reasons");
+  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<WinLoss>("win-loss", "this-quarter", true, "Failed to load the win and loss reasons");
   const owners = useOwnerOptions();
   const cur = report?.currency;
   const reasonLabel = (r: ReasonRow) => (r.kind === "DEAL_WON" ? t("Won") : r.reason || t("No reason given"));
@@ -759,7 +789,7 @@ export const CrmWinLoss: React.FC = () => {
     { label: "Share", value: (r) => (r.sharePercent == null ? "" : num(r.sharePercent)), format: "percent" },
     { label: "Value", value: (r) => num(r.value), format: "money" },
   ];
-  const details = owner ? [{ label: "Owner", value: owners.find((o) => o.value === owner)?.label ?? owner }] : [];
+  const details = [...(owner ? [{ label: "Owner", value: owners.find((o) => o.value === owner)?.label ?? owner }] : []), ...pipelineDetails];
 
   return (
     <>
@@ -769,7 +799,9 @@ export const CrmWinLoss: React.FC = () => {
         <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Win / Loss Reasons", period, columns: exportColumns, rows, details }} />}>
           <PeriodPicker value={period} onChange={setPeriod} allowAll />
           <SelectField label="Owner" value={owner} options={owners} allLabel="Everyone" onChange={setOwner} />
+          {pipelineFilter}
         </FilterBar>
+        {pipelineNote}
         <ReportWarnings missingRates={report?.missingRates} />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TotalCard label="Win rate" tone="cyan" value={pct(report?.winRatePercent)} hint={t("Won out of won and lost")} />
