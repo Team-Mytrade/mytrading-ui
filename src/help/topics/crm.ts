@@ -102,6 +102,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "The cards count the leads in the list (all of them, or only yours under My leads) and those New, Contacted and Qualified.",
       "Next step suggests one thing to do per lead: an overdue task first, then a planned one; a lead nobody has contacted yet gets Call today; a qualified lead without a deal gets Make a deal; one with nothing done for your idle days gets Follow up. The red dot is urgent. Open the lead to act on it with one click.",
       "When CRM Settings shows sales people only their own, you see the leads you own and the unassigned ones; CRM admins see all.",
+      "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
       "Before a lead is saved, other leads and customers are checked for the same email or the same phone (compared by its digits, so +971 50 123 4567 and 050 1234567 match), including leads you can't open.",
       "A lead that is set back from Lost loses its lost reason.",
     ],
@@ -223,6 +224,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "The cards show the deals in the list (all of them, or only yours under My deals): all, active, pipeline value, weighted pipeline (each open deal × its probability) and average deal size.",
+      "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
       "Next step suggests one thing to do per deal: an overdue task first; then a close date that has passed; then a planned task; a qualified or negotiating deal without a quotation gets Send a quotation; one with nothing done for your idle days gets Follow up (the quotation, if it has one).",
       "My deals, the owner and the close date filters apply to the cards, the board and the table alike.",
       "Each board column shows how many deals it has and their value in the company's currency; open stages also show the weighted value. Cancelled deals stay in their column but aren't counted.",
@@ -412,12 +414,51 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Due to reorder: the next order is due within 3 days or is late. Slipping: it is late by more than half the usual gap, or the last 90 days came to less than half the 90 days before. Stopped buying: nothing for three usual gaps (at least 90 days), or 180 days for a customer without a usual gap. New: first bought in the last 90 days, on fewer than 3 days.",
       "The score (0–100) puts how recently, how often and how much they bought in the last 12 months against your other customers who bought then. It is relative: one customer's score can change when others buy more.",
       "Amounts show only to people who may see finance's figures.",
+      "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
       "Next step, here and on the customer, suggests one thing to do: an overdue task; money over 30 days late; a planned task; then by health — ask why they buy less, call about a late order, offer the next order (or follow the deal already open), win back a stopped customer, or thank a new one. Healthy customers need nothing.",
       "Every morning the bell tells the owner of the customer's latest deal (else the CRM admins) when a customer becomes due to reorder, starts slipping, or stops buying after that. Once per change, not every day; the alert goes away when they buy again. Customers already stopped when this started are not alerted.",
     ],
     related: [
       { route: "/crm-visits", label: "Visits", why: "Plan a visit to a customer at risk." },
       { route: "/crm-reports", label: "CRM Reports" },
+    ],
+  },  {
+    id: "my-earnings",
+    route: "/my-earnings",
+    module: "CRM",
+    title: "My earnings",
+    summary: "Your own sales commission: what you have earned, what finance approved and paid, and what customers' unpaid invoices still hold back.",
+    who: [
+      { role: "Sales person", can: "Sees their own commission only, once their login is linked to their sales person." },
+      { role: "Finance or sales approver", can: "Also sees how much is unpaid on each invoice." },
+    ],
+    tasks: [
+      {
+        title: "See what you have earned",
+        steps: [
+          "Open CRM → My earnings, or click My earnings on the CRM dashboard.",
+          "Earned, not yet approved is what your next monthly statement will hold. Approved, to be paid is what finance approved and hasn't paid yet. Paid this year is what was paid to you or sent with your salary.",
+        ],
+      },
+      {
+        title: "Release commission held back by overdue invoices",
+        steps: [
+          "Look at Still to come: when it is red, part of it is held back by overdue invoices.",
+          "In Invoices still to be paid the overdue ones come first, with how many days late they are and how much is paid so far.",
+          "Follow up with those customers. When they pay, the commission moves to Earned, not yet approved.",
+        ],
+      },
+    ],
+    rules: [
+      "The figures come from Invoice → Sales Commission, with the same rates and the same rule. When commission is earned as customers pay, each invoice earns its share as it is paid; a credit note takes its share away, and a bounced cheque or reversed receipt takes it back.",
+      "When your company pays commission on invoicing, nothing waits for customers, so Still to come and the invoice list don't show.",
+      "Your login is matched to a sales person in Sales → Sales Persons: by its login, else by your employee record. Without that link the page says so and shows nothing.",
+      "You see only your own commission. What is unpaid on each invoice shows only to people who may see customers' figures; everyone else sees how much is paid as a percentage.",
+      "Finance approves each month's statement after the month ends, then pays it or adds it to your salary. A month that isn't approved rolls into the next one.",
+    ],
+    related: [
+      { route: "/salesCommission", label: "Sales Commission", why: "Where finance sets the rates and approves the statements." },
+      { route: "/sales-persons", label: "Sales Persons", why: "Where a login is linked to a sales person." },
     ],
   },
   {
@@ -535,12 +576,67 @@ export const CRM_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "Make a segment", steps: ["Click Add Segment.", "Enter the segment name (required) and a description.", "Save."] },
       {
+        title: "Make a segment from rules",
+        steps: [
+          "Click Add Segment and set Who is in it to Worked out from rules; choose Customers or Leads.",
+          "Add rules, e.g. Health is Slipping and City is Dubai, and choose all or any of the rules.",
+          "Click Who is in it now? to see how many match, then save. Click the count in the list to see them.",
+        ],
+      },
+      {
         title: "Add or remove customers",
         steps: ["Open the segment and choose Manage customers.", "Search by name, email, phone or code and tick the customers.", "Add or remove them in one go."],
       },
     ],
-    rules: ["The cards count segments, active ones, customers in segments and empty segments."],
+    rules: [
+      "The cards count segments, active ones, customers in segments and empty segments.",
+      "A segment worked out from rules covers customers or leads and is worked out each time it is opened, so they join and leave as their details change. Customer rules: type, city, country, health, days since last purchase, buying days, open deal, another segment, how long they have been a customer; bought in the last 12 months and overdue amount only for those who may see customers' money figures. Lead rules: status, source, campaign, city, country, interest, owner, how long ago it came in.",
+      "Customers who never bought don't match purchase rules; use Health is No sales for them. A list of values (Dubai, Sharjah) matches any of them.",
+      "Lead segments only show the leads you may see. Which kind a segment is, and whether it is of customers or leads, is chosen when it is made.",
+    ],
     related: [{ route: "/customer-management", label: "Customers", why: "Add one customer at a time from its row menu." }],
+  },
+  {
+    id: "campaigns",
+    route: "/campaigns",
+    module: "CRM",
+    title: "Campaigns",
+    summary: "Send a marketing email or WhatsApp template to everyone in a segment, now or at a time, and see who got it.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Send a campaign",
+        steps: [
+          "Make the message first under CRM → Message templates, with Marketing as its purpose (email, or a WhatsApp template Meta approved).",
+          "Click New campaign, give it a name, and choose the segment and the template.",
+          "Check how many would get it now, then choose Send now or Send at a time, and send or plan it.",
+        ],
+      },
+      {
+        title: "See what a campaign did",
+        steps: [
+          "Click a campaign in the list.",
+          "The cards show how many it was sent to, skipped (no yes to news and offers, no address), failed, replied, opted out and bought within 30 days.",
+          "Each person shows Sent, Skipped or Failed with the reason, and whether they replied, opted out or bought since.",
+        ],
+      },
+      { title: "Stop a campaign", steps: ["Open a planned or sending campaign and click Cancel campaign.", "Nobody who hasn't had it yet will get it."] },
+    ],
+    rules: [
+      "Only people who said yes to news and offers on that channel get it; their yes is asked again just before their message goes. Record a yes under CRM → Consent & Opt-outs.",
+      "Emails carry an opt-out link; a WhatsApp reply of STOP opts them out.",
+      "A customer gets it through their main contact with an address, else at the customer's own address. Leads get it at theirs.",
+      "Who gets it is fixed when the campaign is made, from the segment as you see it then. Up to 5,000 people a campaign.",
+      "Messages go in batches of 40 a minute. Each one sent is logged as an interaction on the customer, contact or lead.",
+      "Someone a template's field isn't known for (e.g. a first name) is skipped rather than sent a message with a gap.",
+      "Replied: they wrote to the company's WhatsApp number or one of its mailboxes after their message. Opted out: they said no to news and offers on that channel since.",
+      "Bought within 30 days: an invoice to the customer, or to the customer a lead became, in the 30 days after their message, whatever the reason. The amount (before tax) shows only to people who may see customers' money figures.",
+    ],
+    related: [
+      { route: "/customer-segment", label: "Segments", why: "Who a campaign goes to." },
+      { route: "/templates", label: "Message templates", why: "What a campaign says." },
+      { route: "/consents", label: "Consent & Opt-outs", why: "Who said yes to news and offers." },
+    ],
   },
   {
     id: "crm-reports",
@@ -1010,6 +1106,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       { role: "Who may add interactions in the CRM", can: "Send messages, with or without a template." },
     ],
     tasks: [
+      { title: "Let AI write a draft", steps: ["In Send a message, leave Template on None and click Draft it with AI.", "Choose what it is for — follow up, thanks, quotation, payment reminder, order again, meeting or something else — add a point if you like, and pick English or العربية.", "Click Write the draft: it goes into the message box with your name at the end. Read and change it, then send. Each draft is one AI use; phone numbers and email addresses are not sent to the AI."], who: "Who may add interactions in the CRM" },
       { title: "Start with ready-made ones", steps: ["Click Add ready-made templates: emails and WhatsApp texts in English and Arabic.", "Open one to change it. Those you don't need can be deleted."], who: "CRM admin, Tenant Admin" },
       {
         title: "Add a template",

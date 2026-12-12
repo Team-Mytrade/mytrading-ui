@@ -10,6 +10,7 @@ import { DATE_FORMATS, LANGUAGES, formatDateIn, formatTimeIn, timeZones } from "
 import { loadPreferences, NO_PREFERENCES, savePreferences, UserPreferences } from "../../user/preferences";
 import { t } from "../../i18n/i18n";
 import TwoStepSignInCard from "./TwoStepSignInCard";
+import StaffWhatsAppCard from "./StaffWhatsAppCard";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -176,6 +177,7 @@ export default function MyPreferences() {
             </div>
           </form>
         )}
+        {!loading && <div className="mt-4"><StaffWhatsAppCard /></div>}
         {!loading && <div className="mt-4"><TwoStepSignInCard /></div>}
       </div>
     </>

@@ -114,7 +114,8 @@ const DashboardOverview = lazy(() => import("./pages/Dashboard/DashboardOverview
 const KeyMetrics = lazy(() => import("./pages/Dashboard/KeyMetrics"));
 const RecentInteractions = lazy(() => import("./pages/Dashboard/RecentInteractions"));
 const Leads = lazy(() => import("./pages/CRM/Leads"));
-const CampaignPage = lazy(() => import("./pages/Marketing/CampaignPage"));
+// 8.6.8: the real campaigns page took the place of the demo one (pages/Marketing/CampaignPage)
+const Campaigns = lazy(() => import("./pages/CRM/Campaigns"));
 const CampaignReports = lazy(() => import("./pages/Marketing/CampaignReports"));
 const EmailMarketingPage = lazy(() => import("./pages/Marketing/EmailMarketingPage"));
 const SegmentationManager = lazy(() => import("./pages/Marketing/SegmentationManager"));
@@ -125,6 +126,7 @@ const SupportReports = lazy(() => import("./pages/Support/SupportReports"));
 const TicketsPage = lazy(() => import("./pages/CRM/Tickets"));
 const VisitsPage = lazy(() => import("./pages/CRM/Visits"));
 const CustomerHealthPage = lazy(() => import("./pages/CRM/CustomerHealth"));
+const MyEarningsPage = lazy(() => import("./pages/CRM/MyEarnings"));
 const AutomationLogs = lazy(() => import("./pages/Workflow/AutomationLogs"));
 const ScheduledActions = lazy(() => import("./pages/Workflow/ScheduledActions"));
 const TriggerSettings = lazy(() => import("./pages/Workflow/TriggerSettings"));
@@ -161,6 +163,7 @@ const AttendanceTrackingPage = lazy(() => import("./pages/Attendance/AttendanceT
 const AttendanceRequestsPage = lazy(() => import("./pages/Attendance/AttendanceRequestsPage"));
 const OnDutyApprovalPage = lazy(() => import("./pages/Attendance/OnDutyApprovalPage"));
 const ApprovalActionPage = lazy(() => import("./pages/Attendance/ApprovalActionPage"));
+const StaffLinkPage = lazy(() => import("./pages/profile/StaffLinkPage"));
 const CompOffApprovalPage = lazy(() => import("./pages/Attendance/CompOffApprovalPage"));
 const AttendanceRegularizationApprovalPage = lazy(() => import("./pages/Attendance/AttendanceRegularizationApprovalPage"));
 const OvertimeRulePage = lazy(() => import("./pages/Attendance/OvertimeRulePage"));
@@ -200,6 +203,7 @@ const AuditLogPage = lazy(() => import("./pages/company/AuditLogPage"));
 const PrivacyRequestsPage = lazy(() => import("./pages/company/PrivacyRequestsPage"));
 const DataImportPage = lazy(() => import("./pages/company/DataImportPage"));
 const GettingStartedPage = lazy(() => import("./pages/company/GettingStartedPage"));
+const IndustryEditionPage = lazy(() => import("./pages/company/IndustryEditionPage"));
 const GoLiveCheckPage = lazy(() => import("./pages/company/GoLiveCheckPage"));
 const BranchesPage = lazy(() => import("./pages/company/BranchesPage"));
 const HelpCenterPage = lazy(() => import("./pages/Help/HelpCenterPage"));
@@ -340,6 +344,8 @@ export default function AppRouter() {
 
         {/* Approve / Reject from an approval email: full screen, signs in first and comes back */}
         <Route path="/approval-action" element={<ApprovalActionPage />} />
+        {/* A short link from a staff WhatsApp message (LEAD-8): signs in first, then opens the record */}
+        <Route path="/l/:code" element={<StaffLinkPage />} />
 
         {/* Driver's, sales rep's and storekeeper's phone: full screen, no sidebar */}
         <Route element={<DriverLayout />}>
@@ -390,6 +396,7 @@ export default function AppRouter() {
           {/* Go-live is now the HR, payroll & attendance tab of Data Import */}
           <Route path="/go-live" element={<Navigate to="/data-import?tab=hr" replace />} />
           <Route path="/getting-started" element={<GettingStartedPage />} />
+          <Route path="/industry-edition" element={<IndustryEditionPage />} />
           {/* The opening data checked before the first transaction (ADO-2) */}
           <Route path="/go-live-check" element={<GoLiveCheckPage />} />
           {/* The company's branches (BR-1) */}
@@ -693,7 +700,7 @@ export default function AppRouter() {
           <Route path="/remindersPage" element={<Navigate to="/activities" replace />} />
           <Route path="/activityCalendar" element={<Navigate to="/activities" replace />} />
 
-          <Route path="/campaigns" element={<Unfinished path="/campaigns" page={<CampaignPage />} />} />
+          <Route path="/campaigns" element={<Campaigns />} />
           <Route path="/emailMarketing" element={<Unfinished path="/emailMarketing" page={<EmailMarketingPage />} />} />
           <Route path="/sms" element={<Unfinished path="/sms" page={<SMSCampaignPage />} />} />
           <Route path="/segmentation" element={<Unfinished path="/segmentation" page={<SegmentationManager />} />} />
@@ -702,6 +709,7 @@ export default function AppRouter() {
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/crm-visits" element={<VisitsPage />} />
           <Route path="/crm-customer-health" element={<CustomerHealthPage />} />
+          <Route path="/my-earnings" element={<MyEarningsPage />} />
           <Route path="/knowledgeBase" element={<Unfinished path="/knowledgeBase" page={<KnowledgeBase />} />} />
           <Route path="/sLAManagement" element={<Unfinished path="/sLAManagement" page={<SLAManagement />} />} />
           <Route path="/SupportReports" element={<Unfinished path="/SupportReports" page={<SupportReports />} />} />

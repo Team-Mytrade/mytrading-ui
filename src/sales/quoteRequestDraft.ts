@@ -41,6 +41,34 @@ export const quoteStartState = (start: QuoteRequestStart) => ({ quoteRequestStar
 /** Images and PDFs only: what the reader takes */
 export const quotableFile = (type: string | null | undefined) => !!type && (/^image\/(jpeg|png|webp|gif)$/.test(type) || type === "application/pdf");
 
+/**
+ * 10.8 step 1: a customer's purchase order handed to the Sales Order form (/sales-orders?fromOrder=1). The order is made
+ * from its quotation; lines are the quotation lines ordered, with the quantity on the purchase order.
+ */
+export interface OrderFromRequestDraft {
+  quotationId: number;
+  customerReference: string;
+  notes: string;
+  lines: { quotationItemId: number; quantity: number | null }[];
+}
+
+const ORDER_KEY = "mytrade.orderFromRequest";
+export const ORDER_FROM_REQUEST_PATH = "/sales-orders?fromOrder=1";
+
+export const putOrderFromRequestDraft = (draft: OrderFromRequestDraft) => sessionStorage.setItem(ORDER_KEY, JSON.stringify(draft));
+
+export const takeOrderFromRequestDraft = (): OrderFromRequestDraft | null => {
+  const raw = sessionStorage.getItem(ORDER_KEY);
+  sessionStorage.removeItem(ORDER_KEY);
+  if (!raw) return null;
+  try {
+    const draft = JSON.parse(raw) as OrderFromRequestDraft;
+    return Number(draft?.quotationId) > 0 && Array.isArray(draft.lines) ? draft : null;
+  } catch {
+    return null;
+  }
+};
+
 const KEY = "mytrade.quoteFromRequest";
 
 export const putQuoteRequestDraft = (draft: QuoteRequestDraft) => sessionStorage.setItem(KEY, JSON.stringify(draft));

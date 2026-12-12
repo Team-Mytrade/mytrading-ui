@@ -71,6 +71,17 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Each step ticks itself when it's done; the banner disappears once all are complete.",
   },
+  "industry-edition": {
+    story: "Al Bina Building Materials in Riyadh chooses Building materials and applies the edition before importing its products.",
+    data: [
+      { label: "Product categories", value: "9 new (Steel and rebar, Cement and blocks, … Charges and services)" },
+      { label: "Product attributes", value: "Grade, Size / diameter, Length, Thickness" },
+      { label: "Price lists", value: "Contractor, Retail (SAR, empty)" },
+      { label: "Charge items", value: "Delivery charge, Cutting and bending" },
+      { label: "Dashboard", value: "Building materials: 5 reports, shared" },
+    ],
+    result: "Rebar 12 mm B500B is then added in KILOGRAM with + TON = 1000 KILOGRAM; running the edition again shows Nothing new to add.",
+  },
   "go-live-check": {
     story: "After importing the opening data, the admin runs the go-live check before the first sale.",
     data: [

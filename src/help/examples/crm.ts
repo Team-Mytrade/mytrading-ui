@@ -65,6 +65,26 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
       { label: "Last 90 days", value: "-62%" },
     ],
     result: "She calls first: a competitor offered lower prices on TVs, and she sends a quotation the same day.",
+  },  "my-earnings": {
+    story: "On 12 December Ravi checks his commission before the month closes.",
+    data: [
+      { label: "Earned, not yet approved", value: "AED 1,840" },
+      { label: "Approved, to be paid", value: "AED 2,310 (November)" },
+      { label: "Still to come", value: "AED 3,050 · AED 1,200 held back by 2 overdue invoices" },
+      { label: "Oldest overdue", value: "INV-2026-00412 · Al Noor Electronics · 18 days overdue · 40% paid" },
+    ],
+    result: "He calls Al Noor first; when they pay the rest, AED 720 moves to Earned and goes on his December statement.",
+  },
+  campaigns: {
+    story: "Before the year-end sale Maria sends an offer to customers who haven't bought for 60 days.",
+    data: [
+      { label: "Segment", value: "Quiet customers (rules: days since last purchase more than 60)" },
+      { label: "Template", value: "Year-end offer · Email · Marketing" },
+      { label: "In the segment", value: "84 · 9 without an email address" },
+      { label: "Would get it now", value: "51 (24 haven't said yes to news and offers)" },
+      { label: "When", value: "Thursday 9:00" },
+    ],
+    result: "On Thursday 51 emails go out in a few minutes, each logged on the customer; 3 people click the opt-out link and won't get the next one.",
   },
   "service-tickets": {
     story: "Hive Coworking Spaces calls: an AC unit sold last month stopped cooling.",

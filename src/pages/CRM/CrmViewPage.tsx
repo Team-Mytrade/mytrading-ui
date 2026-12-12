@@ -26,6 +26,7 @@ import { t } from "../../i18n/i18n";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
 import { NextActionBar } from "./nextAction";
+import { AiSummaryButton } from "./AiSummary";
 import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 const BASE_URL = "/v1/api/crm";
@@ -643,7 +644,10 @@ export default function CrmViewPage() {
 
                 {/* 8.6.5: the next best action on the lead */}
                 {requestFrom === "leads" && (
-                  <NextActionBar kind="leads" id={data.id} leadId={data.id} customerId={data.customer?.id ?? null} name={data.name} />
+                  <>
+                    <div className="flex justify-end"><AiSummaryButton kind="lead" id={data.id} name={data.name} /></div>
+                    <NextActionBar kind="leads" id={data.id} leadId={data.id} customerId={data.customer?.id ?? null} name={data.name} />
+                  </>
                 )}
 
                 {/* What the person agreed to (8.5.1) */}

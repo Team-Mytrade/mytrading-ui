@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Circle, ClipboardCheck, HelpCircle, MinusCircle, RefreshCw, Rocket, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, ClipboardCheck, Factory, HelpCircle, MinusCircle, RefreshCw, Rocket, RotateCcw } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
@@ -9,6 +9,8 @@ import { SETUP_STEPS, type SetupStepKey, type StepDefinition, type StepResult } 
 import { useSetupGuide } from "../../company/useSetupGuide";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { et, INDUSTRY_NAMES } from "../../company/editions/editions";
+import { useIndustry } from "../../company/editions/useIndustry";
 
 const BADGE: Record<StepResult["status"], { text: string; className: string }> = {
   done: { text: "Done", className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" },
@@ -32,6 +34,7 @@ const StatusIcon = ({ status }: { status: StepResult["status"] }) => {
 export default function GettingStartedPage() {
   const navigate = useNavigate();
   const guide = useSetupGuide();
+  const industry = useIndustry();
   const [busy, setBusy] = useState<string | null>(null);
 
   const run = async (key: string, work: () => Promise<unknown>, message?: string) => {
@@ -163,6 +166,25 @@ export default function GettingStartedPage() {
           </section>
 
           <ol className="space-y-3">{SETUP_STEPS.map(stepCard)}</ol>
+
+          {/* Industry edition (LEAD-16): optional, any time */}
+          <section className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-4`}>
+            <div className="flex min-w-0 items-start gap-3">
+              <Factory className="mt-0.5 h-5 w-5 flex-none text-[rgb(var(--brand-600,0_151_167))]" />
+              <div className="min-w-0">
+                <h3 className={CARD_TITLE}>
+                  {et("Choose your industry")}
+                  {industry?.industry && <span className="ms-2 text-xs font-normal text-slate-500">{et(INDUSTRY_NAMES[industry.industry])}</span>}
+                </h3>
+                <p className="mt-1 text-sm text-slate-600 dark:text-gray-300">
+                  {et("Add your industry's product categories, attributes, price lists, charge items and a ready dashboard. Nothing you have is changed.")}
+                </p>
+              </div>
+            </div>
+            <button type="button" className={SECONDARY_BUTTON} onClick={() => navigate("/industry-edition")}>
+              {et("Open industry edition")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+            </button>
+          </section>
 
           {/* After the opening data: the go-live check (ADO-2) */}
           <section className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-4`}>

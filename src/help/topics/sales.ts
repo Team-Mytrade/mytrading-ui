@@ -156,6 +156,16 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Turn the customer's purchase order into a sales order",
+        steps: [
+          "Read their purchase order here like any request. It is recognised as an order and compared with the quotation it answers: the quotation number written on it, else the customer's open quotation with the most of the same items.",
+          "Each line shows As quoted, or what differs: another quantity, another unit, their price against the quoted price (after the line discount), or Not on the quotation. Quotation lines they didn't order are listed too.",
+          "Click Open as sales order: the usual Sales Order form opens from that quotation, with only the ordered lines, their quantities and their PO number. Prices stay as quoted; if they wrote another price, settle it with them before saving.",
+          "A quotation that was sent but not marked accepted is accepted when you click Accept and open as sales order, because the order is the customer's yes. A draft, rejected, expired or already ordered quotation can't be used: the box says what to do.",
+          "Items that aren't on the quotation can't go on the order: revise the quotation, or click Open as quotation to quote them. Changing the customer or a product compares again, with no extra AI use.",
+        ],
+      },
+      {
         title: "Repeat an earlier quotation",
         steps: [
           "When the customer writes \"same as last time\" or \"repeat quote 12 with 50 cartons\", the lines start from their quotation with that number, or else their latest one, marked (last quote).",

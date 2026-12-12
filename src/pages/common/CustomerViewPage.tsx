@@ -17,6 +17,7 @@ import { contactRowsOf, countryDefinition, useCustomerFormOptions } from "./cust
 import CustomerCollections from "./CustomerCollections";
 import { CustomerHealthCard } from "../CRM/healthShared";
 import { NextActionBar } from "../CRM/nextAction";
+import { AiSummaryButton } from "../CRM/AiSummary";
 import CustomerActivity from "./CustomerActivity";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
@@ -420,6 +421,7 @@ export default function CustomerViewPage() {
             <CustomerCollections customerId={customer.id} customerName={customer.customerName} />
 
             {/* 8.6.5: the next best action, and how the customer is buying (CRM readers only) */}
+            <div className="flex justify-end"><AiSummaryButton kind="customer" id={customer.id} name={customer.customerName} /></div>
             <NextActionBar kind="customers" id={customer.id} customerId={customer.id} name={customer.customerName} />
             <CustomerHealthCard customerId={customer.id} customerName={customer.customerName} />
 

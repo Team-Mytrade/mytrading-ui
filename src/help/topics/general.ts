@@ -97,6 +97,7 @@ export const HOME_TOPICS: HelpTopic[] = [
       "AI must be switched on for the company in Company Settings; each question counts against the monthly AI uses.",
       "The figures a question needs are sent with it to Anthropic.",
       "Ask why the profit went up or down and it explains from the Profit Bridge, with the same causes and figures, and links to it for those dates. Without dates, last month is compared with the month before; costs booked once a month count by day unless whole months are compared. It explains figures, not why people acted.",
+      "With CRM access you can ask about sales work too: deals by stage or closing soon, deals won and lost and why, leads by source, overdue or today's tasks, customers buying less or due to reorder, and what is happening with one customer, deal or lead by name. Only the leads, deals and customers you can see in the CRM are used; phone numbers and email addresses are not sent.",
       "Answers can be wrong: check the figures in the report.",
       "Name a branch in the question (e.g. \"Dubai sales this month\") to have the finance and sales reports read for that branch; answers never show branches you don't work in.",
     ],
@@ -1753,6 +1754,16 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       { title: "Update your details", steps: ["Click Edit Info under Personal Information: first and last name, emails and designation."] },
       { title: "Language, time zone, date format", steps: ["Open My preferences from your name at the top right."] },
       {
+        title: "Get your alerts on your own WhatsApp",
+        steps: [
+          "Open My preferences from your name at the top right. Under My WhatsApp, check the Mobile on your user (an administrator changes it on Users).",
+          "Click Send me a code, type the 6-digit code WhatsApp brings you and click Confirm.",
+          "From then on your alerts and the morning summary also come to your WhatsApp. Turn off stops them.",
+          "An approval comes with Approve and Reject buttons when your company has them. After Reject, write the reason as your next message (or cancel). The answer tells you whether it was done.",
+          "Write to your company's WhatsApp number from your proven number: a question (\"How much did we sell yesterday?\") is answered by Ask MyTrade with what you may see; summary sends today's morning summary; approvals sends what waits for your decision; help lists these; stop ends MyTrade messages to you.",
+        ],
+      },
+      {
         title: "Install MyTrade as an app",
         steps: [
           "On a computer or an Android phone (Chrome or Edge): click your name at the top right and choose Install the app. If it isn't there, use Install in the browser's own menu.",
@@ -2031,6 +2042,15 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       },
       { title: "Switch a channel off", steps: ["Turn its switch off and click Save. Its settings stay for when you switch it back on."] },
       {
+        title: "Staff WhatsApp",
+        steps: [
+          "On the WhatsApp channel set Staff WhatsApp to ON and click Save.",
+          "Optional: in WhatsApp Manager create an authentication template with a copy-code button, and enter its name and language under Code template name. Without it the code goes in your alert template.",
+          "Ask your people to prove their number on My preferences → My WhatsApp. Until they do, they get nothing on WhatsApp.",
+          "To decide approvals from WhatsApp: create a template with {{1}} for the title, {{2}} for the details and two quick-reply buttons, Approve then Reject (and an Arabic one if you like), get it approved, and enter its name under Approval template name.",
+        ],
+      },
+      {
         title: "Payment reminders",
         steps: [
           "Tick Send automatic payment reminders and set the Days before the due date (0 = none), Then every (days) and At most (overdue reminders).",
@@ -2058,6 +2078,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Profit alerts: once a day, from 6:00 company time, each ticked cause is checked against your limit: gross margin, sales returns, till cash differences, stock written off, failed deliveries and fines of the last 7 days; landed cost of 4 weeks against the 12 before; each expense category over the last month against the three before; and overtime of the last approved payroll month. Company admins and/or finance managers are told once, as a System alert; it closes by itself when it is back within the limit, and can come again later. Rises smaller than the amount you set are ignored. Check now shows what is past its limit without alerting anyone. A cause whose figures can't be read waits for the next day. Seeing and setting them needs the finance approval right.",
       "The bell shows each alert to the people who can act on it, and it clears once that's done. Approvals: purchase requests and orders, vendor payments over the limit, leave and attendance requests, exit requests, payroll runs, and sales orders on credit hold (go to whoever can release them). Stock: low and out of stock, and batches with stock left 30 and 7 days before they expire and once expired. Invoices: overdue invoices, e-invoices rejected by ZATCA or the UAE network, and till sales whose invoice couldn't be made. Reminders: CRM calls, meetings and tasks 30 minutes before they're due and again once overdue (to the person assigned), leads and open deals with no follow-up for the days set in CRM Settings and deals past their expected close date (to the owner), post-dated cheques the day before their date, letters of credit before their expiry and latest shipment dates, employee documents before they expire, and compensatory off a week before it lapses (to the employee). Deliveries: returned or failed, and still not delivered after their delivery day. System: online store orders that need attention, store syncs that fail, and API keys 14 and 3 days before they expire.",
       "WhatsApp: an optional Arabic template goes to people who use MyTrade in Arabic (their own language on My preferences, else the company's). An optional document template (a Document header and two body variables: the customer's name and what is sent) lets invoices, quotations and statements go to customers as PDFs.",
+      "Staff WhatsApp ON: alerts go on WhatsApp only to people who proved their own number with a code, and only while it is still the mobile on their user; the morning summary comes too, even when System alerts aren't ticked. From 21:00 to 07:00 (their time zone, else the company's) only High alerts go at once; the rest wait until 07:00. Each link is a short address that opens the record only for the person it was sent to, after they sign in, and stops working after 60 days. OFF: WhatsApp alerts go to every mobile on a user, as before.",
+      "Approvals on WhatsApp: leave, on-duty / WFH, regularization and comp-off requests and their cancellations, purchase orders and requisitions, vendor payments over the limit, sales orders on credit hold and quotation price approvals come with Approve and Reject buttons. A press counts once, only from the number it was sent to, within 72 hours. It is decided as that person, exactly as on the approval page: their rights, approval limits and \"not your own request\" apply, and it shows in the audit log under their name. Reject (and releasing a credit hold) needs a reason: the next message within 30 minutes is taken as it. Reject on a credit hold leaves the order on hold. Something a button can't do (already decided, over your limit, a second approval) is answered with the reason and a link to open it. An approval held for quiet hours goes at 07:00 without buttons.",
+      "Asking on WhatsApp: a message from a staff member's proven number goes to MyTrade, never into the WhatsApp inbox; everyone else's stays with the inbox. A question is answered by Ask MyTrade as that person: only the reports their rights open, read only, counted in the company's AI allowance, at most 20 questions an hour each; the last few questions and answers of the past 15 minutes are kept so a follow-up works. summary (ملخص) sends today's morning summary to people who may see it; approvals (موافقات) sends the newest five things waiting for their decision, with buttons when the approval template is set; stop turns their Staff WhatsApp off (and opts the number out, as STOP always does). Answers can only go within 24 hours of their message, which is always the case for an answer.",
     ],
     related: [{ route: "/invoices", label: "Invoices" }],
   },
@@ -2382,6 +2405,67 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     flows: ["company-setup"],
   },
   {
+    id: "industry-edition",
+    route: "/industry-edition",
+    module: "Settings",
+    title: "Industry edition",
+    summary: "Choose your company's industry and add its edition: product categories, product attributes, price lists, charge items, saved reports and a ready dashboard made for how your trade works. Nothing you already have is changed.",
+    who: [{ role: "Tenant Administrator", can: "Choose the industry and apply an edition. Each part is added with their own rights, so a part they can't add is listed as not added." }],
+    tasks: [
+      {
+        title: "Apply your industry's edition",
+        steps: [
+          "Open Getting started → Choose your industry, or this page.",
+          "Click your industry. The page checks what you already have and marks each part New or Already there.",
+          "Click Apply the edition. Then set the things listed under Set these yourself on their own pages (credit limits and terms, approval limits, vehicles, product units).",
+          "Open the dashboard: the edition's dashboard is under My dashboards, shared with the company.",
+        ],
+      },
+      {
+        title: "Example: a building materials trader",
+        steps: [
+          "Categories Steel and rebar, Cement and blocks, Sand and aggregates and others are added, with Charges and services for Delivery charge and Cutting and bending.",
+          "A rebar product (base unit KILOGRAM) gets Grade B500B, Size / diameter 12 mm, Length 12 m, and on its Units tab + TON = 1000 KILOGRAM; cement gets + BAG = 50 KILOGRAM.",
+          "Put contractors on the Contractor price list and walk-in buyers on Retail; give each contractor a credit limit, so an order over it waits on credit hold until finance releases it.",
+          "The Building materials dashboard shows the top 10 contractors this year, unpaid orders by customer, quotations by status, contractors' credit and outstanding, and products by grade.",
+        ],
+      },
+      {
+        title: "Example: an electrical and cable trader",
+        steps: [
+          "Categories Cables and wires, Switchgear, Lighting, Conduits and trays, Wiring accessories and Electrical tools are added, with Cable charges and services for Cable cutting and Delivery charge.",
+          "A cable (base unit METER) gets Cross-section 2.5 mm², Cores 3, Voltage 450/750 V, Insulation PVC, and on its Units tab + COIL = 100 METER and + DRUM = 500 METER (change the drum length to the item's).",
+          "Buy in drums, sell in metres: an order for 135 m of a cable is written in METER, and Cut lengths on the quotation and order says how it is cut (3 × 45 m from drum D-112), so the store cuts it right.",
+          "Put project customers on the Project price list. The Electrical and cable dashboard shows the top 10 project customers, unpaid orders, quotations by status, cables by cross-section and products by brand.",
+        ],
+      },
+      {
+        title: "Example: an FMCG and food distributor",
+        steps: [
+          "Categories Beverages, Dairy and chilled, Frozen, Dry food, Snacks and confectionery, Household and Personal care are added, with Trade charges and services for Listing fee and Delivery charge.",
+          "Fresh milk 2 L (base unit PIECES) gets Pack size 2 L, Storage Chilled (0–5 °C), Shelf life 7 days, and on its Units tab + CASE = 12 PIECES; rice in KILOGRAM gets + SACK = 25 KILOGRAM.",
+          "Turn on batch and expiry tracking on food products: dispatch takes the first-expiring batch and refuses expired ones; a chain with a 60-day minimum shelf life only gets batches that last that long. Check Near-expiry weekly.",
+          "Put groceries on Wholesale, small shops on Retail and chains on Modern trade, and add trade schemes on the price lists page. The FMCG and food dashboard shows the top 10 outlets, unpaid orders, sales by month, products by storage and by brand.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Product categories", meaning: "Added with their own codes (e.g. BMSTEEL); one with the same code or name is left as it is." },
+      { name: "Attributes", meaning: "Custom fields, filled in on each record and usable in the report builder: on products (Grade; Cross-section, Cores, Voltage; Pack size, Storage, Shelf life…), and for electrical also Cut lengths on quotations and sales orders. Brand is the product's own field." },
+      { name: "Price lists", meaning: "Added empty in the company currency; add prices and customers on each list." },
+      { name: "Charge items", meaning: "Service items (no stock) at price 0; set the price on the product or on the document." },
+      { name: "Saved reports and dashboard", meaning: "Report builder designs shared with everyone who may read their data; anyone without the right to a report's data doesn't see its figures." },
+      { name: "Units offered on each product", meaning: "On a product's Units tab, the units usual in your industry for its base unit are offered with one click; change the size if yours differs." },
+    ],
+    rules: [
+      "An edition only adds. Running it again adds only what is missing; a second industry's edition can be added too, for a trader of both.",
+      "Choosing an industry changes nothing by itself: help examples, unit suggestions and the ready dashboard follow it.",
+      "The industry and each edition applied are kept with the company and written to the audit log.",
+      "Three editions are ready: building materials, electrical and cable, and FMCG and food. Pharma and medical, auto parts, contracting and MEP, and electronics come later.",
+    ],
+    related: [{ route: "/getting-started", label: "Getting started" }, { route: "/custom-dashboards", label: "My dashboards" }, { route: "/common/products", label: "Products" }],
+  },
+  {
     id: "platform-tenants",
     route: "/platform/tenants",
     module: "Settings",
@@ -2394,16 +2478,28 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         steps: [
           "Click New tenant and go through the steps: Company (name and plan), Menus (main menus and sub menus, when there is no plan), Administrator (name and email).",
           "Review shows everything: click a sub menu to leave it out or put it back, or Change to go back to a step. Confirm and create.",
+          "When new companies get a database of their own, a last step shows Preparing the company's database: each part of MyTrade ticks off as it makes its tables (up to a minute). Wait for Done; if a part fails, click Retry, or Close and retry later from the company's badge.",
           "They get an email to set their own password, then fill in the company details under Company Settings.",
         ],
       },
       { title: "Change one", steps: ["Edit name and modules; Plan, limits and prices; Change status (suspend, close or reactivate). Resend invite for an administrator who hasn't signed in."] },
       { title: "Work inside one", steps: ["Choose it in Working in at the top; Switch to all tenants goes back."] },
+      {
+        title: "Move a company to its own database",
+        steps: [
+          "At a quiet hour for the company, click Move to own database on its row and Move now.",
+          "Its badge shows Moving · read-only and what the move is doing; meanwhile its people can look but not change anything (a few minutes).",
+          "Own database: done. Shared · move stopped: nothing changed for the company; the reason is on the badge and in the dialog, and you can move it again.",
+        ],
+      },
     ],
     rules: [
       "Users is a core module and is always on.",
+      "Once any company has a database of its own, pages outside Platform ask a Super Admin to choose a company in Working in first: the all-companies view no longer holds every company.",
       "Under Main menus and sub menus, tick a main menu for all its sub menus, or open it and choose sub menus. A sub menu left unticked is seen by nobody in the company, the Tenant Administrator included, and the services refuse changes on it.",
       "Common Service is products, categories, vendors and customers.",
+      "Under Status, each company shows where its data is: Shared (the shared database) or Own database. Database being prepared shows how many parts are done; Database failed · Retry makes only the parts that failed. Until its database is ready, the company's people see \"please try again in a minute\".",
+      "Closing a company with its own database removes the whole database after the grace period, once the final export is made.",
     ],
     related: [{ route: "/platform/plans", label: "Plans" }],
   },
@@ -2453,6 +2549,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Figures come from Prometheus on the server. When it can't be reached, a message says so; the companies' work is not affected.",
       "Dashboards open only when user-service knows Grafana's address (GRAFANA_URL); each company row in Tenants & Modules then has a Company health link too.",
       "Company administrators never see Grafana: they have Settings → System health, with their own company's figures only.",
+      "Company databases (shown once a company has a database of its own) lists those that need a look: could not be made, preparing for over 15 minutes, a part that could not update it after an update of MyTrade, or behind on a part's version. Retry is on Tenants & Modules.",
     ],
     related: [
       { route: "/platform/tenants", label: "Tenants & Modules" },

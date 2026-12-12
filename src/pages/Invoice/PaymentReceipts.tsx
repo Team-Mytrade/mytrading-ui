@@ -27,6 +27,7 @@ import {
 import { ActionButton, DialogFooter, StatusBadge } from "./invoiceUi";
 import { bankAccountName, defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
+import PaymentAdviceReader, { AdviceDraft } from "./PaymentAdviceReader";
 import { companyCurrency } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -115,6 +116,8 @@ const PaymentReceipts: React.FC = () => {
   const [outstanding, setOutstanding] = useState<Invoice[]>([]);
   const [allocations, setAllocations] = useState<Record<number, string>>({});
   const [reverseReason, setReverseReason] = useState("");
+  // 10.8: a payment advice read with AI fills the form
+  const [showAdvice, setShowAdvice] = useState(false);
   const bankAccounts = useBankAccounts();
   const setBankAccount = useCallback((bankAccountId: string) => setForm((current) => ({ ...current, bankAccountId })), []);
 
@@ -169,6 +172,29 @@ const PaymentReceipts: React.FC = () => {
     setForm({ ...fresh, customerId, bankAccountId: bankAccounts ? defaultBankAccountId(bankAccounts, fresh.paymentMethod) : "" });
     setShowForm(true);
     loadOutstanding(customerId, invoiceId, true);
+  };
+
+  const openFromAdvice = async (draft: AdviceDraft) => {
+    setShowAdvice(false);
+    const fresh = emptyForm();
+    const paymentMethod = draft.paymentMethod || fresh.paymentMethod;
+    setForm({
+      ...fresh,
+      customerId: String(draft.customerId),
+      paymentDate: draft.paymentDate || fresh.paymentDate,
+      amount: String(draft.amount),
+      currency: draft.currency || fresh.currency,
+      paymentMethod,
+      bankAccountId: bankAccounts ? defaultBankAccountId(bankAccounts, paymentMethod) : "",
+      referenceNumber: draft.referenceNumber,
+      chequeDate: draft.chequeDate,
+      chequeBank: draft.chequeBank,
+      tdsAmount: draft.tdsAmount ? String(draft.tdsAmount) : "",
+      notes: draft.notes,
+    });
+    setShowForm(true);
+    await loadOutstanding(String(draft.customerId));
+    setAllocations(Object.fromEntries(Object.entries(draft.allocations).map(([id, value]) => [Number(id), String(Math.round(value * 100) / 100)])));
   };
 
   // From an invoice: ?customerId=&invoiceId= opens the form for that invoice; from a proforma invoice also
@@ -375,7 +401,16 @@ const PaymentReceipts: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Payment Receipts")} description="Customer payments and how they settle invoices" />
-      <PageBreadcrumb pageTitle="Payment Receipts" actions={canCreate ? <AddButton onClick={() => openForm()} label={t("Record payment")} /> : undefined} />
+      <PageBreadcrumb pageTitle="Payment Receipts" actions={canCreate ? (
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setShowAdvice(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
+            <SparklesIcon className="h-4 w-4" /> {t("Read payment advice")}
+          </button>
+          <AddButton onClick={() => openForm()} label={t("Record payment")} />
+        </div>
+      ) : undefined} />
+      <PaymentAdviceReader isOpen={showAdvice} onClose={() => setShowAdvice(false)} customers={customers} onOpen={openFromAdvice} />
 
       <div className="w-full max-w-none space-y-4 py-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

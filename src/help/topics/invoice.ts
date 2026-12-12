@@ -139,6 +139,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Read a payment advice with AI",
+        steps: [
+          "Click Read payment advice. Paste the customer's remittance advice or the bank's credit email, or drop its PDF or photo, then click Read the advice. Each reading is one AI use.",
+          "The customer is found from their tax number, the invoices the advice names, their email or their name; choose them if not. Each invoice shows In full, Short by, Over by, Already paid, Another customer's or Not found.",
+          "Check the amount received and what each invoice gets. Bank charges stay open on the invoices; anything not put on an invoice is kept as an advance.",
+          "Click Open as receipt: the usual form opens filled in, with the allocations. Nothing is saved until you click Record payment.",
+        ],
+      },
+      {
         title: "A cheque dated later",
         steps: ["Choose cheque as the method and enter the Cheque date and Drawn on (bank).", "Dated after the payment date, it is post-dated: the invoices are settled now and the cheque waits on Cheques until it clears or bounces."],
       },
@@ -652,7 +661,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     route: "/cashFlowForecast",
     module: "Invoice",
     title: "Cash Flow Forecast",
-    summary: "The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices, cheques, recurring invoices, vendor bills, payroll and UAE Corporate Tax.",
+    summary: "The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices, cheques, recurring invoices, vendor bills, payroll and UAE Corporate Tax; and what they don't hold yet: VAT / GST due, purchase orders not billed and sales orders not invoiced.",
     who: FINANCE_WHO,
     tasks: [
       {
@@ -660,6 +669,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         steps: [
           "Choose how many weeks to Look ahead and, optionally, the balance to Keep at least; click Work out again.",
           "Open a week to see each amount and where it comes from.",
+        ],
+      },
+      {
+        title: "Set the VAT period",
+        steps: [
+          "Choose the VAT period you file: Monthly, Quarterly, or No VAT / GST.",
+          "For quarters, choose the month they start in (January for January to March, February for February to April, and so on). The forecast is worked out again.",
         ],
       },
       {
@@ -677,7 +693,10 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Salaries change only the estimated months; with no payroll in the app, an amount a month is paid at each month's end.",
       "Invoices more than 90 days overdue are left out: chase them, and count them once a date is agreed.",
       "UAE Corporate Tax counts on its due date once it is posted or its return is filed, until it is paid.",
-      "Not in it yet: VAT and social security payments, rent and other costs not entered as bills, purchase orders not billed, sales orders not invoiced, and loans.",
+      "VAT / GST counts output less input tax of the period so far, and of the last period while it isn't due yet, on the return's due date: in the UAE 28 days after the period, in Saudi Arabia and Bahrain the end of the next month, in Oman 30 days after, in India the 20th of the next month (quarterly filers pay monthly, on the 25th, and on the 22nd with the return). A period that gives tax back isn't counted.",
+      "Purchase orders not billed are paid their payment terms after the goods come: received goods from the receipt, goods on an inbound shipment from its arrival date, the rest from the promised or expected delivery date. Bills made from the order are taken off.",
+      "Sales orders not invoiced are counted from the delivery date (delivered goods from today), then the order's credit days and the customer's usual delay. Issued invoices of the order are taken off. A customer or vendor who pays later in a what if moves their orders too.",
+      "Not in it yet: social security payments, rent and other costs not entered as bills, and loans.",
     ],
     related: [
       { route: "/accountsReceivable", label: "Accounts Receivable" },

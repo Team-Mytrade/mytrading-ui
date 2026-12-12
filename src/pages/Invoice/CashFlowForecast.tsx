@@ -6,8 +6,9 @@ import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
-import { formatDate, formatMoney } from "../../company/format";
+import { formatDate, formatMoney, monthNames } from "../../company/format";
 import { useTheme } from "../../context/ThemeContext";
+import { usePermissions } from "../../access/usePermissions";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { QUIET, withDates } from "./corporateTax/corporateTaxShared";
@@ -19,7 +20,8 @@ const LABEL = "block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
 
-type Kind = "RECEIVABLES" | "CHEQUES_RECEIVED" | "RECURRING" | "PAYABLES" | "CHEQUES_ISSUED" | "PAYROLL" | "CORPORATE_TAX" | "ONE_OFF";
+type Kind = "RECEIVABLES" | "CHEQUES_RECEIVED" | "RECURRING" | "PAYABLES" | "CHEQUES_ISSUED" | "PAYROLL" | "CORPORATE_TAX" | "ONE_OFF"
+  | "VAT" | "PURCHASE_ORDERS" | "SALES_ORDERS";
 interface Changed { change: number; what: "MOVED" | "AMOUNT" | "ADDED" | "LEFT_OUT"; wasDate: string | null; wasAmount: number | null }
 interface Item {
   kind: Kind; id: number | null; reference: string | null; party: string | null; partyId: number | null; dueDate: string | null; expectedDate: string | null;
@@ -46,7 +48,19 @@ const KIND: Record<Kind, string> = {
   RECEIVABLES: "Customer invoices", CHEQUES_RECEIVED: "Cheques received", RECURRING: "Recurring invoices",
   PAYABLES: "Vendor bills", CHEQUES_ISSUED: "Cheques issued", PAYROLL: "Payroll",
   CORPORATE_TAX: "Corporate Tax", ONE_OFF: "One-off amount",
+  // LEAD-11 step 2: what the books don't hold yet
+  VAT: "VAT / GST due", PURCHASE_ORDERS: "Purchase orders", SALES_ORDERS: "Sales orders",
 };
+// References that carry a period's dates (shown in the company's date format)
+const DATED: Kind[] = ["CORPORATE_TAX", "VAT"];
+const reference = (i: Item) => (DATED.includes(i.kind) ? withDates(i.reference ?? "") : i.reference);
+
+// How the company files VAT / GST: the forecast counts the tax on its return's due date
+type VatPeriod = "MONTHLY" | "QUARTERLY" | "NONE";
+interface VatSettings { vatPeriod: VatPeriod; vatFirstMonth: number; saved: boolean; country: string | null }
+const VAT_PERIODS: { value: VatPeriod; label: string }[] = [
+  { value: "MONTHLY", label: "Monthly" }, { value: "QUARTERLY", label: "Quarterly" }, { value: "NONE", label: "No VAT / GST" },
+];
 const CHANGES: { type: ChangeType; label: string }[] = [
   { type: "CUSTOMER_LATE", label: "A customer pays late" },
   { type: "VENDOR_LATE", label: "Pay vendors later or earlier" },
@@ -61,6 +75,19 @@ const COLORS = {
   light: { line: "#0891b2", base: "#64748b", below: "#e11d48", grid: "#e2e8f0", axis: "#64748b", surface: "#ffffff" },
   dark: { line: "#0891b2", base: "#9ca3af", below: "#f43f5e", grid: "#2a2a2a", axis: "#9ca3af", surface: "#191919" },
 };
+
+// Notes come joined with "; " (e.g. "Not delivered yet; usually pays 5 days late (3 invoices)"): each part is translated
+const LATE_NOTE = /^usually pays (\d+) days late \((\d+) invoices?\)$/;
+const AVERAGE_NOTE = /^no history: customers pay (\d+) days late on average$/;
+const noteText = (note: string) => note.split("; ").map((part) => {
+  const late = LATE_NOTE.exec(part);
+  if (late) {
+    return late[2] === "1" ? t("usually pays {days} days late (1 invoice)", { days: late[1] })
+      : t("usually pays {days} days late ({count} invoices)", { days: late[1], count: late[2] });
+  }
+  const average = AVERAGE_NOTE.exec(part);
+  return average ? t("no history: customers pay {days} days late on average", { days: average[1] }) : t(part);
+}).join("; ");
 
 const itemKey = (i: Item) => `${i.kind}|${i.id ?? ""}|${i.dueDate ?? ""}|${i.reference ?? ""}`;
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -85,6 +112,8 @@ export default function CashFlowForecast() {
   const [tried, setTried] = useState<unknown[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState<number | null>(1);
+  const [vat, setVat] = useState<VatSettings | null>(null);
+  const { canUpdate } = usePermissions("INVOICE");
 
   const load = useCallback(() => {
     setLoading(true);
@@ -106,6 +135,17 @@ export default function CashFlowForecast() {
       .finally(() => setLoading(false));
   }, [weeks, minimum, tried]);
   useEffect(() => { load(); }, [load]);
+  // VAT period: shown with the forecast; without it the forecast still works
+  useEffect(() => {
+    axios.get<VatSettings>(`${BASE}/settings`, QUIET).then((r) => setVat(r.data)).catch(() => setVat(null));
+  }, []);
+  const saveVat = (vatPeriod: VatPeriod, vatFirstMonth: number) => {
+    axios.put<VatSettings>(`${BASE}/settings`, { vatPeriod, vatFirstMonth })
+      .then((r) => { setVat(r.data); load(); })
+      .catch((err) => ToasterService.error(t("The VAT period could not be saved"), apiError(err, t("Please try again."))));
+  };
+  // India's GST quarters are fixed (April to June…): no first month to choose there
+  const quartersFrom = vat?.vatPeriod === "QUARTERLY" && vat.country !== "IN";
   // The minimum is applied once typing pauses, not on every key
   useEffect(() => {
     const timer = window.setTimeout(() => setMinimum(minimumInput), 500);
@@ -124,8 +164,9 @@ export default function CashFlowForecast() {
     (forecast?.items ?? []).forEach((i) => { if (kinds.includes(i.kind) && i.partyId != null && !seen.has(i.partyId)) seen.set(i.partyId, i.party ?? `#${i.partyId}`); });
     return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [forecast]);
-  const customers = useMemo(() => parties(["RECEIVABLES", "RECURRING"]), [parties]);
-  const vendors = useMemo(() => parties(["PAYABLES"]), [parties]);
+  // A late customer or vendor moves their orders too
+  const customers = useMemo(() => parties(["RECEIVABLES", "RECURRING", "SALES_ORDERS"]), [parties]);
+  const vendors = useMemo(() => parties(["PAYABLES", "PURCHASE_ORDERS"]), [parties]);
   const payments = forecast?.items ?? [];
 
   const add = (type: ChangeType) => setDrafts((list) => list.length >= MAX_CHANGES ? list : [...list, {
@@ -239,7 +280,7 @@ export default function CashFlowForecast() {
                 <option value="">{t("Choose a payment")}</option>
                 {payments.map((i) => (
                   <option key={itemKey(i)} value={itemKey(i)}>
-                    {[t(KIND[i.kind]), i.kind === "CORPORATE_TAX" ? withDates(i.reference ?? "") : i.reference, i.party, i.expectedDate ? formatDate(i.expectedDate) : null, signed(i.companyAmount)].filter(Boolean).join(" · ")}
+                    {[t(KIND[i.kind]), reference(i), i.party, i.expectedDate ? formatDate(i.expectedDate) : null, signed(i.companyAmount)].filter(Boolean).join(" · ")}
                   </option>
                 ))}
               </select>
@@ -295,7 +336,7 @@ export default function CashFlowForecast() {
       <PageBreadcrumb pageTitle="Cash Flow Forecast" />
       <div className={`${PAGE_BODY} space-y-4`}>
         <p className="text-sm text-slate-600 dark:text-gray-300">
-          {t("The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices (moved by how late each customer usually pays), cheques, recurring invoices, vendor bills and payroll. Open a week to see each amount and where it comes from.")}
+          {t("The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices (moved by how late each customer usually pays), cheques, recurring invoices, vendor bills and payroll; and what they don't hold yet: VAT / GST on its due date, purchase orders not billed and sales orders not invoiced. Open a week to see each amount and where it comes from.")}
         </p>
 
         <section className={`${CARD} flex flex-wrap items-end gap-3 p-4`}>
@@ -307,6 +348,22 @@ export default function CashFlowForecast() {
           <label className="w-56 text-xs font-semibold text-slate-600 dark:text-gray-300">{t("Keep at least (optional)")}
             <input className={`${INPUT} mt-1`} type="number" min={0} value={minimumInput} placeholder="0" onChange={(e) => setMinimumInput(e.target.value)} />
           </label>
+          {vat && (
+            <label className="w-44 text-xs font-semibold text-slate-600 dark:text-gray-300" title={canUpdate ? undefined : t("You can't change this")}>{t("VAT period")}
+              <select className={`${INPUT} mt-1`} value={vat.vatPeriod} disabled={!canUpdate || loading}
+                onChange={(e) => saveVat(e.target.value as VatPeriod, vat.vatFirstMonth || 1)}>
+                {VAT_PERIODS.map((p) => <option key={p.value} value={p.value}>{t(p.label)}</option>)}
+              </select>
+            </label>
+          )}
+          {vat && quartersFrom && (
+            <label className="w-44 text-xs font-semibold text-slate-600 dark:text-gray-300">{t("Quarters start in")}
+              <select className={`${INPUT} mt-1`} value={vat.vatFirstMonth} disabled={!canUpdate || loading}
+                onChange={(e) => saveVat("QUARTERLY", Number(e.target.value))}>
+                {monthNames("long").slice(0, 3).map((name, n) => <option key={name} value={n + 1}>{name}</option>)}
+              </select>
+            </label>
+          )}
           <button type="button" className={SECONDARY_BUTTON} onClick={load} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> {t("Work out again")}
           </button>
@@ -477,11 +534,11 @@ export default function CashFlowForecast() {
                                       return (
                                         <tr key={`${i.kind}-${i.id ?? n}-${n}`} className="border-t border-slate-100 first:border-t-0 dark:border-gray-800">
                                           <td className="py-1.5 pe-3 text-slate-500">{t(KIND[i.kind])}</td>
-                                          <td className="py-1.5 pe-3"><span className="font-medium text-slate-700 dark:text-gray-200" dir="auto">{i.kind === "CORPORATE_TAX" ? withDates(i.reference ?? "") : i.reference ?? "—"}</span>
+                                          <td className="py-1.5 pe-3"><span className="font-medium text-slate-700 dark:text-gray-200" dir="auto">{reference(i) ?? "—"}</span>
                                             {i.party && <span className="ms-1 text-slate-500">· {i.party}</span>}</td>
                                           <td className="py-1.5 pe-3 whitespace-nowrap text-slate-500">{i.expectedDate ? formatDate(i.expectedDate) : "—"}</td>
                                           <td className="py-1.5 pe-3 text-slate-500">
-                                            {i.note ? t(i.note) : ""}
+                                            {i.note ? noteText(i.note) : ""}
                                             {changed && <span className="block font-medium text-cyan-700 dark:text-cyan-300">{changed}</span>}
                                           </td>
                                           <td className={`py-1.5 text-end font-medium whitespace-nowrap ${i.companyAmount < 0 ? "text-slate-700 dark:text-gray-200" : "text-slate-900 dark:text-white"}`}>
@@ -536,9 +593,9 @@ export default function CashFlowForecast() {
                   </>
                 )}
                 <p className="border-t border-slate-100 pt-2 text-xs text-slate-400 dark:border-gray-800">
-                  {t("Not in the forecast yet: VAT and social security payments, rent and other costs not entered as bills, purchase orders not billed yet, sales orders not invoiced yet, and loans.")}
+                  {t("Not in the forecast yet: social security payments, rent and other costs not entered as bills, and loans.")}
                 </p>
-                {view.notes.map((note) => <p key={note} className="text-xs text-amber-700 dark:text-amber-300">{t(note)}</p>)}
+                {view.notes.map((note) => <p key={note} className="text-xs text-amber-700 dark:text-amber-300">{noteText(note)}</p>)}
               </section>
             </div>
           </>

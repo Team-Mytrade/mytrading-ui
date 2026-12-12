@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, FileScan, History, Mic, MicOff, Sparkles, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, History, Mic, MicOff, Sparkles, Upload, X } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import SearchableSelect from "../../components/inputfeild/SearchableSelect";
@@ -11,7 +11,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
-import { QuoteRequestStart, putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
+import { ORDER_FROM_REQUEST_PATH, QuoteRequestStart, putOrderFromRequestDraft, putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 
 // Quote from a request (10.2 LEAD-3 step 1); this feature's Arabic is kept here
 const AR: Record<string, string> = {
@@ -90,6 +90,29 @@ const AR: Record<string, string> = {
   "Starts from quotation {number}, with the changes asked.": "يبدأ من عرض السعر {number} مع التغييرات المطلوبة.",
   "The request asks to repeat an earlier quotation: choose the customer and read it again.": "يطلب العميل تكرار عرض سعر سابق: اختر العميل واقرأ الطلب مجددًا.",
   "The request asks to repeat an earlier quotation, but this customer has none.": "يطلب العميل تكرار عرض سعر سابق، لكن لا توجد له عروض.",
+  "The customer's purchase order, compared with quotation {number}": "أمر شراء العميل، مقارنةً بعرض السعر {number}",
+  "The customer's purchase order": "أمر شراء العميل",
+  "valid until {date}": "صالح حتى {date}",
+  "The quotation is sent but not marked accepted: opening the order accepts it, as the order is the customer's yes.":
+    "عرض السعر مُرسل لكنه غير مقبول بعد: فتح الطلب يقبله، فأمر الشراء هو موافقة العميل.",
+  "{n} items aren't on the quotation and can't go on this order: revise the quotation, or open them as a new quotation.":
+    "{n} أصناف ليست في عرض السعر ولا يمكن إضافتها إلى هذا الطلب: عدّل عرض السعر أو افتحها كعرض سعر جديد.",
+  "On the quotation, not ordered": "في عرض السعر ولم تُطلب",
+  "Against the quotation": "مقارنةً بعرض السعر",
+  "As quoted": "كما في العرض",
+  "on the quotation": "في عرض السعر",
+  "Not on the quotation": "ليس في عرض السعر",
+  "Ordered in {unit}, quoted in {quoted}": "طُلب بوحدة {unit} والعرض بوحدة {quoted}",
+  "Quantity {n}, quoted {quoted}": "الكمية {n} والعرض {quoted}",
+  "Their price {price}, quoted {quoted}": "سعرهم {price} والعرض {quoted}",
+  "{n} lines go to the sales order.": "{n} أسطر تُنقل إلى أمر البيع.",
+  "Open as sales order": "فتح كأمر بيع",
+  "Accept and open as sales order": "قبول وفتح كأمر بيع",
+  "The order couldn't be compared with the quotation": "تعذّرت مقارنة الطلب بعرض السعر",
+  "Quotation {number} couldn't be accepted": "تعذّر قبول عرض السعر {number}",
+  "Choose the customer to find the quotation this order answers.": "اختر العميل للعثور على عرض السعر الذي يردّ عليه هذا الطلب.",
+  "This customer has no open quotation: open the lines as a quotation, send it, then make the order from it.":
+    "لا يوجد لهذا العميل عرض سعر مفتوح: افتح الأسطر كعرض سعر وأرسله، ثم أنشئ الطلب منه.",
 };
 const qt = (text: string, vars?: Record<string, string | number>) => {
   const own = language() === "ar" ? AR[text] : undefined;
@@ -118,13 +141,24 @@ interface Stock { free: number | null; promise: string | null; promiseDate: stri
 interface ReadLine {
   line: number; asked: string | null; code: string | null; quantity: number | null; unitAsked: string | null; notes: string | null;
   product: Choice | null; sure: boolean; choices: Choice[]; unitCode: string | null; unitPrice: number | null; priceSource: string | null;
-  priceListName: string | null; stock: Stock | null; warning: string | null;
+  priceListName: string | null; stock: Stock | null; warning: string | null; priceAsked: number | null;
+}
+/** 10.8: a customer's purchase order against the quotation it answers (CustomerOrderCheck) */
+interface OrderLine {
+  line: number; quotationItemId: number | null; productId: number | null; name: string | null; quotedQuantity: number | null; quotedUnit: string | null;
+  quotedPrice: number | null; priceAsked: number | null; differences: string[];
+}
+interface OrderCheck {
+  quotationId: number | null; quotationNumber: string | null; quotationStatus: string | null; validUntil: string | null; currency: string | null;
+  canOrder: boolean; needsAccepting: boolean; problem: string | null; lines: OrderLine[];
+  notOrdered: { quotationItemId: number; name: string | null; quantity: number | null; unitCode: string | null }[];
 }
 interface Reading {
   source: string; isRequest: boolean; customerName: string | null; customerEmail: string | null; customerPhone: string | null;
   customerReference: string | null; customerReferenceDate: string | null; wantedBy: string | null; currency: string | null; notes: string | null;
   customer: CustomerChoice | null; customerChoices: CustomerChoice[]; lines: ReadLine[]; unreadable: string[]; warnings: string[];
   usedThisMonth: number; monthlyLimit: number | null; repeatedFrom: string | null;
+  documentType: string | null; quotationReference: string | null; order: OrderCheck | null;
 }
 interface Priced { productId: number; unitCode: string | null; unitPrice: number | null; priceSource: string | null; priceListName: string | null; stock: Stock | null; warning: string | null }
 interface Product { id: number; productName: string; productCode?: string; uom?: string; salesUnit?: string | null; units?: { unitCode: string }[] | null; active?: boolean }
@@ -160,6 +194,9 @@ export default function QuoteFromRequest() {
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState<Reading | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const [order, setOrder] = useState<OrderCheck | null>(null);
+  const [opening, setOpening] = useState(false);
+  const orderTimer = useRef<number | undefined>(undefined);
   const [quoteCustomer, setQuoteCustomer] = useState("");
   const [reference, setReference] = useState("");
   const [referenceDate, setReferenceDate] = useState("");
@@ -261,6 +298,7 @@ export default function QuoteFromRequest() {
       if (customerId) body.append("customerId", customerId);
       const { data } = await axios.post<Reading>(`${API}/read`, body, { ...QUIET, headers: { "Content-Type": "multipart/form-data" } });
       setReading(data);
+      setOrder(data.order ?? null);
       setQuoteCustomer(data.customer ? String(data.customer.id) : "");
       setReference(data.customerReference ?? "");
       setReferenceDate(data.customerReferenceDate ?? "");
@@ -283,6 +321,7 @@ export default function QuoteFromRequest() {
 
   const clear = () => {
     setReading(null);
+    setOrder(null);
     setRows([]);
     setText("");
     setFile(null);
@@ -318,6 +357,28 @@ export default function QuoteFromRequest() {
     }, 400);
   }, [reading?.currency]);
 
+  // 10.8: a purchase order compared with the quotation again after another customer or product is chosen (no AI)
+  const isOrder = reading?.documentType === "PURCHASE_ORDER" && !reading.repeatedFrom;
+  const recheck = (next: Row[], customer: string) => {
+    if (!isOrder) return;
+    window.clearTimeout(orderTimer.current);
+    orderTimer.current = window.setTimeout(async () => {
+      try {
+        const { data } = await axios.post<OrderCheck>(`${API}/order-check`, {
+          customerId: customer ? Number(customer) : null, quotationReference: reading?.quotationReference ?? null, currency: reading?.currency ?? null,
+          lines: next.filter((r) => r.choice !== LEAVE_OUT && r.choice !== SERVICE).map((r) => ({
+            line: r.read.line, productId: productRow(r) ? Number(r.choice) : null,
+            maybe: productRow(r) ? [] : r.read.choices.map((c) => c.id),
+            quantity: Number(r.quantity) > 0 ? Number(r.quantity) : null, unitCode: productRow(r) ? r.unitCode || null : null, priceAsked: r.read.priceAsked,
+          })),
+        }, QUIET);
+        setOrder(data);
+      } catch (err) {
+        ToasterService.error(qt("The order couldn't be compared with the quotation"), apiError(err, t("Please try again.")));
+      }
+    }, 300);
+  };
+
   const change = (index: number, patch: Partial<Row>) => {
     const next = rows.map((r, i) => {
       if (i !== index) return r;
@@ -333,6 +394,7 @@ export default function QuoteFromRequest() {
     });
     setRows(next);
     if (patch.choice !== undefined || patch.quantity !== undefined || patch.unitCode !== undefined) reprice(next, quoteCustomer, wantedBy);
+    if (patch.choice !== undefined || patch.unitCode !== undefined) recheck(next, quoteCustomer);
   };
 
   const unitsOf = (r: Row) => {
@@ -343,6 +405,57 @@ export default function QuoteFromRequest() {
 
   const included = rows.filter((r) => r.choice !== LEAVE_OUT);
   const undecided = included.filter((r) => r.choice === "" || r.choice === OTHER).length;
+
+  // The customer's words for the products chosen, remembered for next time (no AI; a failure only means nothing is learned)
+  const learnWords = () => {
+    const learn = included.filter((r) => productRow(r) && r.read.asked && r.read.product?.matchedBy !== "REPEAT")
+      .map((r) => ({ asked: r.read.asked, quantity: r.read.quantity, productId: Number(r.choice), unitCode: r.unitCode || null }));
+    if (learn.length > 0) {
+      axios.post(`${API}/learn`, { customerId: quoteCustomer ? Number(quoteCustomer) : null, lines: learn }, QUIET).catch(() => undefined);
+    }
+  };
+
+  // Each ordered line against its quotation line, with the quantity and unit as now checked
+  const orderLineOf = (r: Row) => order?.lines.find((l) => l.line === r.read.line) ?? null;
+  const sameUnit = (r: Row, l: OrderLine) => !l.quotedUnit || !r.unitCode || r.unitCode.toUpperCase() === l.quotedUnit.toUpperCase();
+  const differences = (r: Row, l: OrderLine): string[] => {
+    if (l.quotationItemId == null) return [qt("Not on the quotation")];
+    const out: string[] = [];
+    const quantity = Number(r.quantity);
+    if (!sameUnit(r, l)) out.push(qt("Ordered in {unit}, quoted in {quoted}", { unit: r.unitCode, quoted: l.quotedUnit ?? "" }));
+    else if (quantity > 0 && l.quotedQuantity != null && quantity !== l.quotedQuantity) out.push(qt("Quantity {n}, quoted {quoted}", { n: quantity, quoted: l.quotedQuantity }));
+    if (sameUnit(r, l) && l.priceAsked != null && l.quotedPrice != null && Math.abs(l.priceAsked - l.quotedPrice) > 0.01) {
+      out.push(qt("Their price {price}, quoted {quoted}", { price: formatMoney(l.priceAsked, { currency: order?.currency ?? undefined }), quoted: formatMoney(l.quotedPrice, { currency: order?.currency ?? undefined }) }));
+    }
+    return out;
+  };
+  const onOrder = included.filter((r) => orderLineOf(r)?.quotationItemId != null);
+  const offQuotation = included.filter((r) => { const l = orderLineOf(r); return !!l && l.quotationItemId == null; });
+
+  const openOrder = async () => {
+    if (!order?.canOrder || order.quotationId == null || onOrder.length === 0) return;
+    setOpening(true);
+    try {
+      // The order is the customer's yes: a sent quotation is accepted first (a sales order is made only from an accepted one)
+      if (order.needsAccepting) await axios.post(`/v1/api/sales/quotations/${order.quotationId}/accept`, {});
+      putOrderFromRequestDraft({
+        quotationId: order.quotationId,
+        customerReference: reference.trim(),
+        notes: [reading?.notes, wantedBy ? `${qt("Wanted by")}: ${formatDate(wantedBy)}` : null].filter(Boolean).join("\n"),
+        lines: onOrder.map((r) => {
+          const l = orderLineOf(r)!;
+          // Ordered in another unit: the quoted quantity stays, to be checked on the form
+          return { quotationItemId: l.quotationItemId!, quantity: sameUnit(r, l) && Number(r.quantity) > 0 ? Number(r.quantity) : null };
+        }),
+      });
+      learnWords();
+      navigate(ORDER_FROM_REQUEST_PATH);
+    } catch (err) {
+      ToasterService.error(qt("Quotation {number} couldn't be accepted", { number: order.quotationNumber ?? "" }), apiError(err, t("Please try again.")));
+    } finally {
+      setOpening(false);
+    }
+  };
 
   const openQuotation = () => {
     if (undecided > 0) {
@@ -364,12 +477,8 @@ export default function QuoteFromRequest() {
         remarks: r.remarks.trim(),
       })),
     });
-    // Step 2: what was chosen for the customer's words, remembered for next time (no AI; a failure only means nothing is learned)
-    const learn = included.filter((r) => productRow(r) && r.read.asked && r.read.product?.matchedBy !== "REPEAT")
-      .map((r) => ({ asked: r.read.asked, quantity: r.read.quantity, productId: Number(r.choice), unitCode: r.unitCode || null }));
-    if (learn.length > 0) {
-      axios.post(`${API}/learn`, { customerId: quoteCustomer ? Number(quoteCustomer) : null, lines: learn }, QUIET).catch(() => undefined);
-    }
+    // Step 2: what was chosen for the customer's words, remembered for next time
+    learnWords();
     navigate("/quotations?fromRequest=1");
   };
 
@@ -473,6 +582,25 @@ export default function QuoteFromRequest() {
                 <History className="h-3.5 w-3.5" />{qt("Starts from quotation {number}, with the changes asked.", { number: reading.repeatedFrom })}
               </div>
             )}
+            {isOrder && order && (
+              <div data-order-check className={`space-y-1 rounded-lg border px-3 py-2 text-xs ${order.canOrder
+                ? "border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-200"
+                : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"}`}>
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                  {order.quotationNumber
+                    ? qt("The customer's purchase order, compared with quotation {number}", { number: order.quotationNumber })
+                    : qt("The customer's purchase order")}
+                  {order.quotationStatus && <span className="font-normal opacity-75">· {t(order.quotationStatus)}{order.validUntil ? ` · ${qt("valid until {date}", { date: formatDate(order.validUntil) })}` : ""}</span>}
+                </div>
+                {order.problem && <div className="flex gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" />{qt(order.problem)}</div>}
+                {order.canOrder && order.needsAccepting && <div>{qt("The quotation is sent but not marked accepted: opening the order accepts it, as the order is the customer's yes.")}</div>}
+                {offQuotation.length > 0 && <div>{qt("{n} items aren't on the quotation and can't go on this order: revise the quotation, or open them as a new quotation.", { n: offQuotation.length })}</div>}
+                {order.notOrdered.length > 0 && (
+                  <div>{qt("On the quotation, not ordered")}: {order.notOrdered.map((n) => `${n.name ?? ""}${n.quantity != null ? ` (${n.quantity}${n.unitCode ? ` ${n.unitCode}` : ""})` : ""}`).join(", ")}</div>
+                )}
+              </div>
+            )}
             {reading.warnings.length > 0 && (
               <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
                 {reading.warnings.map((w) => <li key={w} className="flex gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" />{qt(w)}</li>)}
@@ -483,7 +611,7 @@ export default function QuoteFromRequest() {
                 <SearchableSelect label={qt("Customer")} value={quoteCustomer} emptyOptionLabel={qt("Choose the customer")}
                   options={[...reading.customerChoices.map((c) => ({ value: String(c.id), label: `★ ${c.name ?? ""}` })),
                     ...customerOptions.filter((o) => !reading.customerChoices.some((c) => String(c.id) === o.value))]}
-                  onChange={(v) => { setQuoteCustomer(v); reprice(rows, v, wantedBy); }} />
+                  onChange={(v) => { setQuoteCustomer(v); reprice(rows, v, wantedBy); recheck(rows, v); }} />
                 {(reading.customerName || reading.customerEmail || reading.customerPhone) && (
                   <span className="mt-0.5 block text-xs text-slate-400" dir="auto">
                     {qt("On the request")}: {[reading.customerName, reading.customerEmail, reading.customerPhone].filter(Boolean).join(" · ")}
@@ -508,6 +636,7 @@ export default function QuoteFromRequest() {
                     <th className={TH}>#</th><th className={TH}>{qt("Asked")}</th><th className={`${TH} w-72`}>{qt("Product")}</th>
                     <th className={`${TH} w-24`}>{qt("Qty")}</th><th className={`${TH} w-28`}>{qt("Unit")}</th>
                     <th className={`${TH} text-end`}>{qt("Price")}</th><th className={TH}>{qt("Stock")}</th>
+                    {isOrder && order && <th className={TH}>{qt("Against the quotation")}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
@@ -529,7 +658,7 @@ export default function QuoteFromRequest() {
                             value={productOptions.some((o) => o.value === r.choice) && !r.read.choices.some((c) => String(c.id) === r.choice) ? OTHER : r.choice}
                             onChange={(e) => change(i, { choice: e.target.value })}>
                             <option value="">{qt("Choose the product")}</option>
-                            {r.read.choices.map((c) => <option key={c.id} value={String(c.id)}>{c.name}{c.code ? ` · ${c.code}` : ""}{c.matchedBy === "NAME" ? ` (${c.score}%)` : c.matchedBy === "REMEMBERED" ? ` (${qt("remembered")})` : c.matchedBy === "REPEAT" ? ` (${qt("last quote")})` : ""}</option>)}
+                            {r.read.choices.map((c) => <option key={c.id} value={String(c.id)}>{c.name}{c.code ? ` · ${c.code}` : ""}{r.read.product?.matchedBy === "QUOTATION" && r.read.product.id === c.id ? ` (${qt("on the quotation")})` : c.matchedBy === "NAME" ? ` (${c.score}%)` : c.matchedBy === "REMEMBERED" ? ` (${qt("remembered")})` : c.matchedBy === "REPEAT" ? ` (${qt("last quote")})` : ""}</option>)}
                             <option value={OTHER}>{qt("Another product…")}</option>
                             <option value={SERVICE}>{qt("Quote as a service line")}</option>
                             <option value={LEAVE_OUT}>{qt("Leave out")}</option>
@@ -567,6 +696,17 @@ export default function QuoteFromRequest() {
                             </span>
                           ) : "—"}
                         </td>
+                        {isOrder && order && (() => {
+                          const l = orderLineOf(r);
+                          const found = l && !out ? differences(r, l) : [];
+                          return (
+                            <td className={TD} data-against>
+                              {!l || out ? "—" : found.length === 0
+                                ? <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" />{qt("As quoted")}</span>
+                                : found.map((d) => <div key={d} className="text-amber-700 dark:text-amber-300">{d}</div>)}
+                            </td>
+                          );
+                        })()}
                       </tr>
                     );
                   })}
@@ -575,9 +715,16 @@ export default function QuoteFromRequest() {
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-gray-800">
-              <span className="me-auto text-xs text-slate-500">{qt("{n} lines go to the quotation.", { n: included.length })}</span>
+              <span className="me-auto text-xs text-slate-500">
+                {isOrder && order ? qt("{n} lines go to the sales order.", { n: onOrder.length }) : qt("{n} lines go to the quotation.", { n: included.length })}
+              </span>
               <button type="button" className={SECONDARY_BUTTON} onClick={clear}>{qt("Start again")}</button>
-              <button type="button" className={PRIMARY_BUTTON} disabled={!canCreate || included.length === 0} onClick={openQuotation}>{qt("Open as quotation")}</button>
+              <button type="button" className={isOrder && order ? SECONDARY_BUTTON : PRIMARY_BUTTON} disabled={!canCreate || included.length === 0} onClick={openQuotation}>{qt("Open as quotation")}</button>
+              {isOrder && order && (
+                <button type="button" className={PRIMARY_BUTTON} disabled={!canCreate || opening || !order.canOrder || onOrder.length === 0} onClick={openOrder}>
+                  {order.canOrder && order.needsAccepting ? qt("Accept and open as sales order") : qt("Open as sales order")}
+                </button>
+              )}
             </div>
           </section>
         )}

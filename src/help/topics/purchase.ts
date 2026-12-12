@@ -246,6 +246,15 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Read a bill of entry with AI",
+        steps: [
+          "Click Read bill of entry. Paste the declaration or drop its PDF or photo, then click Read the bill of entry. Each reading is one AI use.",
+          "The shipment is found from its containers, bill of lading or air waybill, else the order numbers on it; choose it if not. Each product shows its HS code and duty rate from the bill of entry.",
+          "Freight in a foreign currency is turned into yours at the bill of entry's rate.",
+          "Click Open as declaration, then save it: what customs worked out is shown beside what the draft works out, with any difference marked.",
+        ],
+      },
+      {
         title: "Post it",
         steps: ["Post the declaration once the goods are in stock: duty goes into the goods' cost and customs bills the amount payable. It can't be changed afterwards."],
         who: "Purchase Manager",
@@ -280,6 +289,14 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "For each line enter the received, accepted and rejected quantities.",
           "Enter the batch, manufacturing and expiry dates, and one serial number per accepted unit where the product tracks them.",
           "Save: the accepted goods go into stock.",
+        ],
+      },
+      {
+        title: "Read a delivery note with AI",
+        steps: [
+          "Click Read delivery note. Paste the vendor's delivery note or packing list, or drop its PDF or photo, then click Read the note. Each reading is one AI use.",
+          "The purchase order is found from the PO number on the note, else the vendor and the products; choose it if not. Each line shows All that's left, Part, More than ordered, Already received or Not on the order; cartons are turned into the order's unit.",
+          "Check what each line receives, then click Open as goods receipt: the form opens with only the lines that came, their batches and dates. Nothing is saved until you save the receipt.",
         ],
       },
       { title: "Receive the rest later", steps: ["Click Receive Pending Goods on a receipt to make a new receipt for what is still to come."] },

@@ -28,6 +28,10 @@ const EXAMPLES = [
   "What should we reorder this week?",
   "Will our cash drop below zero in the next 8 weeks?",
   "How are sales doing this month?",
+  // 8.6.6 step 3: sales questions, answered from the CRM records the asker may see
+  "Which deals should close in the next two weeks?",
+  "Which customers are buying less or have stopped buying?",
+  "What are my overdue tasks?",
 ];
 
 /**

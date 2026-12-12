@@ -3,6 +3,8 @@ import {
   AlertTriangle, Building2, Check, CheckCircle2, LayoutGrid, Mail, Pencil, ShieldCheck, UserRound, X,
 } from "lucide-react";
 import MenuPagePicker from "./MenuPagePicker";
+import CompanyDatabaseProgress from "./CompanyDatabaseProgress";
+import { CompanyDatabase, companyDatabasesApi } from "../../platform/companyDatabasesApi";
 import { AppModule, MODULE_LABELS } from "../../access/access";
 import { TenantAccess, platformApi } from "../../access/accessApi";
 import { MenuPage, pageOn, pickerGroups, switchPages } from "../../access/menuPages";
@@ -58,6 +60,8 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null);
   // The main menus listed on the review: those chosen when it opened, so one unticked there can be ticked back
   const [reviewMenus, setReviewMenus] = useState<string[]>([]);
+  // Created, and its own database is being made (OPS-4 step 5)
+  const [created, setCreated] = useState<{ tenant: TenantAccess; database: CompanyDatabase } | null>(null);
 
   const groups = useMemo(pickerGroups, []);
   const activePlans = plans.filter((p) => p.active);
@@ -115,7 +119,10 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
       });
       if (inviteSent) ToasterService.success(`${tenant.tenantName} ${t("created.")} ${form.firstName.trim()} ${t("was emailed a link to set a password.")}`);
       else ToasterService.error(`${tenant.tenantName} ${t("was created, but the invite email could not be sent. Use \"Send invite\" to try again.")}`);
-      onCreated(tenant);
+      // New companies may get a database of their own (a backend switch): then follow it being made
+      const database = await companyDatabasesApi.get(tenant.tenantId).catch(() => null);
+      if (database) setCreated({ tenant, database });
+      else onCreated(tenant);
     } catch (err) {
       setProblem((err as Error)?.message || "Could not create the tenant.");
     } finally {
@@ -130,6 +137,24 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
   };
 
   const current = STEPS[step];
+
+  if (created) {
+    return (
+      <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div data-overlay-panel role="dialog" aria-labelledby="new-tenant-db-title"
+          className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#191919]">
+          <div data-overlay-header className="border-b px-6 pb-4 pt-5">
+            <h3 id="new-tenant-db-title" className="text-base font-semibold text-slate-900 dark:text-white">{created.tenant.tenantName}</h3>
+            <p className="text-xs text-slate-500 dark:text-gray-400">{t("The company is created. Its own database is being made.")}</p>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <CompanyDatabaseProgress tenantId={created.tenant.tenantId} tenantName={created.tenant.tenantName}
+              first={created.database} onDone={() => onCreated(created.tenant)} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
