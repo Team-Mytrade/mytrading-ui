@@ -31,6 +31,11 @@ type PaginatedPopupProps = {
   requireComplete?: boolean;
   /** False keeps Save disabled (mandatory values the form can't check itself, such as a chosen file). */
   canSubmit?: boolean;
+  /**
+   * Checks one step (by its index) before the user moves past it: Next, a later tab, or Save on the last step.
+   * Return false to stay on (or go back to) that step; the page shows its own field errors.
+   */
+  validateStep?: (step: number) => boolean;
 };
 
 const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
@@ -52,6 +57,7 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
   content,
   requireComplete = false,
   canSubmit = true,
+  validateStep,
 }) => {
   const [page, setPage] = useState(0);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -109,8 +115,36 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
     onSubmit?.(event);
   };
 
+  // The first of the steps before `target` that has a problem, else null
+  const firstInvalidStep = (target: number): number | null => {
+    if (!validateStep) return null;
+    for (let step = 0; step < target; step++) {
+      if (!validateStep(step)) return step;
+    }
+    return null;
+  };
+
+  // Forward only past steps whose fields are right; going back is always allowed
+  const goToPage = (target: number) => {
+    const next = Math.max(0, Math.min(pages.length - 1, target));
+    if (next > page) {
+      const invalid = firstInvalidStep(next);
+      if (invalid !== null) {
+        setPage(invalid);
+        return;
+      }
+    }
+    setPage(next);
+  };
+
   const handleFinalSubmitClick = () => {
     if (submitting) return;
+    // A problem on an earlier step: show that step (with its errors) instead of a form that silently won't save
+    const invalid = firstInvalidStep(pages.length - 1);
+    if (invalid !== null) {
+      setPage(invalid);
+      return;
+    }
 
     allowSubmitRef.current = true;
     formRef.current?.requestSubmit();
@@ -142,7 +176,7 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
                 <button
                   key={`${tab.label}-${index}`}
                   type="button"
-                  onClick={() => setPage(index)}
+                  onClick={() => goToPage(index)}
                   className={`shrink-0 rounded-t-lg px-4 py-2 text-sm font-medium transition ${
                     index === page ? "bg-cyan-50 text-cyan-700" : "text-slate-400 hover:text-slate-600"
                   }`}
@@ -203,7 +237,7 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => setPage((current) => Math.min(pages.length - 1, current + 1))}
+                  onClick={() => goToPage(page + 1)}
                   disabled={!stepComplete}
                   title={incompleteTitle}
                   className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:from-cyan-700 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-50"

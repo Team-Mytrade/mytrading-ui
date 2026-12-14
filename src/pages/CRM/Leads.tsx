@@ -97,10 +97,13 @@ interface Lead {
   // word. Read-only; shown in the lead's details
   consent: string;
   consentNotice: string;
+  // When it was added and last changed (the export's time period filters on these)
+  createdDate?: string | null;
+  updatedDate?: string | null;
 }
 
-// The form keeps text as typed (the expected value too); consent is never edited
-type LeadForm = Omit<Lead, "id" | "ownerName" | "expectedValue" | "consent" | "consentNotice"> & { expectedValue: string };
+// The form keeps text as typed (the expected value too); consent and the timestamps are never edited
+type LeadForm = Omit<Lead, "id" | "ownerName" | "expectedValue" | "consent" | "consentNotice" | "createdDate" | "updatedDate"> & { expectedValue: string };
 
 interface Customer {
   id: number;
@@ -194,6 +197,8 @@ const normalizeLead = (
       ? `${t("Given")} ${formatDateTime(`${String(lead.consentAt)}Z`)}${lead.consentSource ? ` · ${t(String(lead.consentSource))}` : ""}`
       : "",
     consentNotice: text(lead.consentNotice),
+    createdDate: lead.createdDate ? String(lead.createdDate) : null,
+    updatedDate: lead.updatedDate ? String(lead.updatedDate) : null,
   };
 };
 
@@ -364,6 +369,10 @@ const Leads: React.FC = () => {
 
   useEffect(() => {
     fetchData();
+    // The list toolbar's Refresh reloads the leads
+    const reload = () => { fetchData(); };
+    window.addEventListener("reusable-table:refresh", reload);
+    return () => window.removeEventListener("reusable-table:refresh", reload);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -454,6 +463,18 @@ const Leads: React.FC = () => {
     const value = formData.expectedValue.trim();
     if (value && (!Number.isFinite(Number(value)) || Number(value) < 0)) problems.expectedValue = "Enter an amount of zero or more";
     return problems;
+  };
+
+  // The fields on the form's first step ("Lead"); the rest are on "Details"
+  const FIRST_STEP_FIELDS = ["name", "companyName", "jobTitle", "email", "phone", "lostReason"];
+  // Next (or a later tab, or Save) checks the step's mandatory fields first: name, email and a valid phone
+  const validateStep = (step: number): boolean => {
+    const problems = formProblems();
+    const onStep = Object.fromEntries(
+      Object.entries(problems).filter(([field]) => FIRST_STEP_FIELDS.includes(field) === (step === 0))
+    );
+    setFormErrors((prev) => ({ ...prev, ...onStep }));
+    return Object.keys(onStep).length === 0;
   };
 
   // allowDuplicate: saved even though a lead or customer has the same email or phone
@@ -1038,6 +1059,8 @@ const Leads: React.FC = () => {
               "deletedBy",
              "createdAt",
               "updatedAt",
+              "createdDate",
+              "updatedDate",
               "deletedAt",
              ]}
             emptyState={
@@ -1142,6 +1165,7 @@ const Leads: React.FC = () => {
         onSubmit={handleSubmit}
         submitLabel={t(editingId ? "Update Lead" : "Add Lead")}
         submitting={isSaving}
+        validateStep={validateStep}
         maxWidthClassName="max-w-2xl"
         tabs={[
           {

@@ -40,6 +40,8 @@ export default function TableExportModal({ isOpen, onClose, data, columns, title
     const from = period === "custom" ? new Date(`${fromValue}T00:00:00`) : new Date(to);
     if (period === "30") from.setDate(from.getDate() - 30);
     if (period === "90") from.setDate(from.getDate() - 90);
+    // From the start of the first day, as the label reads ("12 Nov 2026 to 12 Dec 2026")
+    if (period !== "custom") from.setHours(0, 0, 0, 0);
     return { from, to, label: `${displayDate(from)} to ${displayDate(to)}` };
   }, [fromValue, period, toValue]);
   const exportRows = useMemo(() => data.filter((row) => {

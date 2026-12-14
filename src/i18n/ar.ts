@@ -1830,6 +1830,7 @@ export const ar: Record<string, string> = {
   "Link Records": "ربط السجلات",
   "Linked To": "مرتبط بـ",
   "Clear filters": "مسح عوامل التصفية",
+  "No records match the search or filters": "لا توجد سجلات تطابق البحث أو عوامل التصفية",
   "Error Loading Data": "خطأ في تحميل البيانات",
   "No Data Available": "لا توجد بيانات",
   "The requested information could not be found.": "تعذّر العثور على المعلومات المطلوبة.",

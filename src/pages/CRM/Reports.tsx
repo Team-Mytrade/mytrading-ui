@@ -282,7 +282,7 @@ const CompactBarList: React.FC<{
   const max = Math.max(1, ...entries.map(([, v]) => v));
 
   return (
-    <div className="flex flex-col min-h-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="flex flex-col min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
       <h4 className="text-xs font-semibold text-slate-900 mb-2 shrink-0">
         {title}
       </h4>
@@ -561,7 +561,7 @@ const Reports: React.FC = () => {
       */}
       <div className="crm-report-page w-full max-w-none px-0 sm:px-0 lg:px-0">
         <div
-          className="flex flex-col gap-2 overflow-hidden"
+          className="flex flex-col gap-2 overflow-y-auto overflow-x-hidden"
           style={{
             // Reserve space for the header/breadcrumb above; adjust if your
             // layout chrome is a different height.
@@ -662,7 +662,7 @@ const Reports: React.FC = () => {
           </div>
 
           {/* -------- Row 3: Charts (4 up, equal height, min-h-0) -------- */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 min-h-0 flex-1">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 min-h-[9.5rem] flex-1">
             <CompactBarList
               title={t("Deals by Stage")}
               data={report.dealsByStage || {}}
