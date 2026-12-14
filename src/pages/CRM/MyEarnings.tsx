@@ -107,9 +107,9 @@ export default function MyEarnings() {
     { key: "customerName", label: t("Customer"), sortable: true, render: (i) => i.customerName || "—" },
     { key: "daysOverdue", label: t("Due"), sortable: true, sortValueGetter: (i) => (i.daysOverdue > 0 ? 100000 + i.daysOverdue : -Date.parse(i.dueDate ?? "") || 0),
       render: (i) => (i.daysOverdue > 0
-        ? <span className="inline-flex items-center gap-1 font-medium text-rose-700 dark:text-rose-300" data-overdue>
+        ? <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-rose-700 dark:text-rose-300" data-overdue>
             <AlertTriangle className="h-3.5 w-3.5" />{t("{days} days overdue", { days: String(i.daysOverdue) })}</span>
-        : <span className="text-slate-600 dark:text-gray-300">{i.dueDate ? t("Due {date}", { date: formatDate(i.dueDate) }) : "—"}</span>) },
+        : <span className="whitespace-nowrap text-slate-600 dark:text-gray-300">{i.dueDate ? t("Due {date}", { date: formatDate(i.dueDate) }) : "—"}</span>) },
     { key: "paidPercent", label: t("Paid so far"), sortable: true,
       render: (i) => (
         <div className="flex min-w-[90px] items-center gap-2">
@@ -168,7 +168,7 @@ export default function MyEarnings() {
               {(collected || loading) && (
                 <KpiCard label={t("Still to come")} value={money(data?.toCome)} icon={CalendarClock} tone={data && data.heldByOverdue > 0 ? "red" : "indigo"} loading={loading}
                   hint={data && data.heldByOverdue > 0
-                    ? t("{amount} held back by {count} overdue invoice(s)", { amount: money(data.heldByOverdue), count: String(data.overdueInvoices) })
+                    ? t("{amount} held back, {count} overdue", { amount: money(data.heldByOverdue), count: String(data.overdueInvoices) })
                     : t("Nothing held back by overdue invoices")} />
               )}
             </div>

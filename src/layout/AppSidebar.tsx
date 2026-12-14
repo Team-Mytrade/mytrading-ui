@@ -478,6 +478,7 @@ export const navItems: NavItem[] = [
       { name: "Audit Log", path: "/audit-log", permission: "USERS:ADMIN", icon: History, section: "Company" },
       { name: "Adoption", path: "/adoption", permission: "USERS:ADMIN", icon: Gauge, section: "Company" },
       { name: "Privacy requests", path: "/privacy-requests", permission: "USERS:ADMIN", icon: UserX, section: "Company" },
+      { name: "Compliance updates", path: "/compliance-updates", permission: "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE", icon: ScrollText, section: "Company" },
       { name: "System health", path: "/system-health", permission: "USERS:ADMIN", icon: HeartPulse, section: "Company" },
       { name: "API keys", path: "/api-keys", permission: "USERS:ADMIN", icon: KeyRound, section: "Company" },
       { name: "Webhooks", path: "/webhooks", permission: "USERS:ADMIN", icon: Webhook, section: "Company" },

@@ -754,6 +754,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "When CRM Settings shows sales people only their own, the figures count only the deals you can see, and only your target, or your team's.",
       "A target counts for the login its sales person is linked to in Sales Persons. Targets of sales persons without a login are named above the cards and don't count.",
       "If the targets can't be read, the report says so and shows the rest.",
+      "With more than one pipeline, choose one under Pipeline to count only its deals. Targets aren't shown then: they are for all pipelines together.",
     ],
     related: [
       { route: "/opportunities", label: "Deals" },
@@ -791,6 +792,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "Money is in the company's currency at the latest exchange rate.",
       "When CRM Settings shows sales people only their own, a sales person sees only their own row (and Unassigned), and a manager their team's.",
       "Someone with a target and no deals yet has a row too.",
+      "With more than one pipeline, choose one under Pipeline to count only its deals. Leads are in no pipeline, so they all still count, and targets aren't shown then: they are for all pipelines together.",
     ],
     related: [
       { route: "/crm-settings", label: "CRM Settings" },
@@ -831,6 +833,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "A lead or deal counts in the team its owner is a member of now, or else in the one they manage.",
       "Only the leads and deals you can see count, as on the CRM pages: a manager gets rows for the teams they manage.",
       "Money is in the company's currency at the latest exchange rate.",
+      "With more than one pipeline, choose one under Pipeline to count only its deals. Leads are in no pipeline, so they all still count, and targets aren't shown then: they are for all pipelines together.",
     ],
     related: [
       { route: "/crm-teams", label: "Teams" },
@@ -870,6 +873,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "A lead or deal counts in the territory it falls in now.",
       "Only the leads and deals you can see count, as on the CRM pages.",
       "Money is in the company's currency at the latest exchange rate.",
+      "With more than one pipeline, choose one under Pipeline to count only its deals; leads are in no pipeline, so they all still count.",
     ],
     related: [
       { route: "/crm-territories", label: "Territories" },
@@ -897,6 +901,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "A lead's won deals are those on the lead, or on the customer it became, whenever they were won.",
       "The sources are the company's list in CRM Settings; leads without one are under No source.",
       "Leads from the website form have the source Website when it is on the list.",
+      "With more than one pipeline, choose one under Pipeline to count only its deals in Won value; leads are in no pipeline, so they all still count.",
     ],
     related: [
       { route: "/leads", label: "Leads" },
@@ -925,6 +930,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
     rules: [
       "The reasons are the company's Lost reasons in CRM Settings, asked whenever a lead or deal is marked Lost. Older records without one are under No reason given.",
       "A lead's value is its expected value, in the company's currency.",
+      "With more than one pipeline, choose one under Pipeline to count only its deals; leads are in no pipeline, so the lost leads all still count.",
     ],
     related: [
       { route: "/reports/sales-team", label: "Sales Team Performance" },
@@ -2085,6 +2091,56 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     related: [{ route: "/invoices", label: "Invoices" }],
   },
   {
+    id: "compliance-updates",
+    route: "/compliance-updates",
+    module: "Settings",
+    title: "Compliance updates",
+    summary: "The tax, e-invoicing and payroll rule changes for your company's country, brought with each MyTrade release: what changed, what to do, and who dealt with it.",
+    who: [
+      { role: "Tenant Admin", can: "See every change for the company, mark changes done, and mark them not done again." },
+      { role: "Finance approver (INVOICE:APPROVE)", can: "See and mark done the VAT, e-invoicing, Corporate Tax, GST and TDS changes." },
+      { role: "HR approver (HRM:APPROVE)", can: "See and mark done the payroll changes." },
+    ],
+    tasks: [
+      {
+        title: "Deal with a new change",
+        steps: [
+          "Click the bell alert Rule change: …, or open Settings → Compliance updates. New changes are under To do.",
+          "Read What changed and What to do. Click Open the page to go where it is set up in MyTrade.",
+          "Where MyTrade can count it, the change says what is still to fix, for example 12 products without an HSN / SAC code. Click Fix them to open that list.",
+          "Do what it asks, or ask your tax adviser to.",
+          "Click Mark done, write what you did (for example the codes you changed), and click Mark done again. The bell alert closes.",
+        ],
+      },
+      { title: "See what was done earlier", steps: ["Open Done: each change shows who marked it, when, and their note.", "Earlier changes lists changes from before the last 90 days that nobody marked done."] },
+      { title: "Undo a done mark", steps: ["Open Done, find the change and click Mark not done. Only a company administrator can."] },
+      {
+        title: "See the rules in force",
+        steps: [
+          "Open Rules in force: the rates and limits your tax and payroll calculations use now, by area, with the day they apply from.",
+          "Built into MyTrade means it changes with MyTrade releases; Your settings means you set it, on the page the rule links to.",
+          "Or ask MyTrade, for example: What changed for us this year? or Which TDS rates do we use?",
+        ],
+      },
+    ],
+    fields: [
+      { name: "To do", meaning: "Changes in force since the last 90 days, not yet marked done." },
+      { name: "Coming up", meaning: "Changes that start later, not yet marked done. You can prepare and mark them done before they start." },
+      { name: "Still to fix", meaning: "What MyTrade counted in your records that the change still needs: tax codes at an old rate, products without an HSN / SAC code, employees in Saudi Arabia without a GOSI number. Counted each time you open the page." },
+      { name: "Done", meaning: "Changes someone marked done, with their note." },
+      { name: "Earlier changes", meaning: "Changes that started more than 90 days ago and were never marked done: for reference." },
+      { name: "Checked against the law", meaning: "The day a person compared the entry with the law. Without it, confirm with your adviser before relying on it." },
+      { name: "Rules in force", meaning: "UAE Corporate Tax and VAT or GST codes, India's TDS sections, PF, ESI and gratuity, Gulf pension and GOSI rates and gratuity: what the calculations use, read from them, so it is what your figures are worked out with." },
+    ],
+    rules: [
+      "Changes follow the country, tax regime and modules in Company Settings: an Indian company with GST and Invoice gets the GST changes, a UAE company the UAE ones.",
+      "Each new change raises one bell alert, to company administrators and that area's approvers. Marking it done closes the alert; marking it not done doesn't raise it again.",
+      "A change not done yet is reminded 30 days before it starts and on the day, with what is still to fix. A change announced within those 30 days isn't reminded again before the day.",
+      "Marking done and not done is written in the Audit Log.",
+      "The changes come with MyTrade releases; nothing is fetched from tax authorities.",
+      "Ask MyTrade answers from the same changes and rules, and only with the areas the person asking deals with.",
+    ],
+  },  {
     id: "privacy-requests",
     route: "/privacy-requests",
     module: "Settings",

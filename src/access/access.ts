@@ -401,6 +401,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/templates", "CRM:ADMIN|USERS:ADMIN"],
   // Privacy requests (8.5.2): company administrators
   ["/privacy-requests", "USERS:ADMIN"],
+  // Compliance updates (LEAD-19): company administrators and the tax / payroll approvers
+  ["/compliance-updates", "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE"],
   // Adoption score (9.1.23): company administrators
   ["/adoption", "USERS:ADMIN"],
   // Custom fields (7.1.8): company administrators design them

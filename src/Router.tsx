@@ -201,6 +201,7 @@ const MyPreferences = lazy(() => import("./pages/profile/MyPreferences"));
 const NotificationSettingsPage = lazy(() => import("./pages/company/NotificationSettingsPage"));
 const AuditLogPage = lazy(() => import("./pages/company/AuditLogPage"));
 const PrivacyRequestsPage = lazy(() => import("./pages/company/PrivacyRequestsPage"));
+const ComplianceUpdatesPage = lazy(() => import("./pages/company/ComplianceUpdatesPage"));
 const DataImportPage = lazy(() => import("./pages/company/DataImportPage"));
 const GettingStartedPage = lazy(() => import("./pages/company/GettingStartedPage"));
 const IndustryEditionPage = lazy(() => import("./pages/company/IndustryEditionPage"));
@@ -391,6 +392,7 @@ export default function AppRouter() {
           <Route path="/adoption" element={<AdoptionPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
           <Route path="/privacy-requests" element={<PrivacyRequestsPage />} />
+          <Route path="/compliance-updates" element={<ComplianceUpdatesPage />} />
           <Route path="/system-health" element={<SystemHealthPage />} />
           <Route path="/data-import" element={<DataImportPage />} />
           {/* Go-live is now the HR, payroll & attendance tab of Data Import */}

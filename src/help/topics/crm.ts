@@ -152,6 +152,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "With more than one pipeline, pick it in the list above the deals: the board and the table show that pipeline's deals and stages.",
           "A new deal goes to the pipeline shown; in the deal's form, Pipeline moves it to another one (to the stage there that stands for its current stage).",
           "A stage may need things before a deal moves there, such as its value, products or a quotation. The move is refused with what is missing; fill it in and move it again.",
+          "A stage can also need your company's own deal fields (Settings → Custom fields). Moving a deal there asks for the empty ones in a small window: fill them in and choose Save and move; they are kept with the deal.",
         ],
       },
       {
@@ -1333,7 +1334,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       {
         name: "Pipelines",
         meaning:
-          "Your own sales pipelines and their stages. Each stage stands for one of the fixed stages (Prospecting, Qualified, Negotiation, Won, Lost), which reports, credit checks and stock holds go by. Open stages come first in that order, any number of each, then one Won and one Lost. A stage can have its own probability, and can need things of a deal before it moves there: its value, expected close date, a customer, products, a quotation or an owner. Moving forward needs what the stages on the way need too. Until you first save a change every deal is in the standard pipeline; a stage or pipeline with deals can't be removed until they are moved. One pipeline is the default for new deals.",
+          "Your own sales pipelines and their stages. Each stage stands for one of the fixed stages (Prospecting, Qualified, Negotiation, Won, Lost), which reports, credit checks and stock holds go by. Open stages come first in that order, any number of each, then one Won and one Lost. A stage can have its own probability, and can need things of a deal before it moves there: its value, expected close date, a customer, products, a quotation or an owner, and your own deal fields (the dashed choices, from Settings → Custom fields). Moving forward needs what the stages on the way need too. A custom field that is switched off isn't asked for any more. Until you first save a change every deal is in the standard pipeline; a stage or pipeline with deals can't be removed until they are moved. One pipeline is the default for new deals.",
       },
       {
         name: "Onboarding",
