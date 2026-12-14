@@ -661,7 +661,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     route: "/cashFlowForecast",
     module: "Invoice",
     title: "Cash Flow Forecast",
-    summary: "The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices, cheques, recurring invoices, vendor bills, payroll and UAE Corporate Tax; and what they don't hold yet: VAT / GST due, purchase orders not billed and sales orders not invoiced.",
+    summary: "The money in your bank and cash accounts today, then week by week from what the books already expect: customer invoices, cheques, recurring invoices, vendor bills, payroll and UAE Corporate Tax; and what they don't hold yet: VAT / GST due, purchase orders not billed and sales orders not invoiced. Try what ifs, keep them by name, and get a bell alert on Mondays when cash may run short.",
     who: FINANCE_WHO,
     tasks: [
       {
@@ -683,7 +683,30 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         steps: [
           "Under What if, add the changes to try: A customer pays late (or Doesn't pay within these weeks), Pay vendors later or earlier, Move a payment, Salaries change, or a One-off amount such as a loan or a bonus.",
           "Click Try it: the chart, the tiles and the weeks show the what if next to the forecast, and each change says how many amounts it touched and what it does to the balance at the end.",
-          "Click Back to the forecast when done. Nothing is saved.",
+          "Click Back to the forecast when done. Nothing changes in the books.",
+        ],
+      },
+      {
+        title: "Keep a what if",
+        steps: [
+          "After trying the changes, enter a name under Keep as, tick Check on Mondays to be warned about it, and click Keep the what if. It is kept with the weeks and minimum shown.",
+          "Open it again from Kept what ifs: it is worked out on today's forecast. A change that can't be tried any more (a payment paid, a date passed) is left out and named.",
+          "To change it, edit the changes and keep it under the same name; Delete removes it.",
+        ],
+      },
+      {
+        title: "Run the stress test",
+        steps: [
+          "Click Stress test: the three customers with the most money expected in these weeks pay 30 days late, and each VAT / GST payment goes out in the same week as the nearest salaries.",
+          "Read it like any what if, and keep it to look at it again.",
+        ],
+      },
+      {
+        title: "Get a warning on Mondays",
+        steps: [
+          "Under Monday check, tick The forecast, The stress test or both, choose how many weeks to Look ahead and the balance to Keep at least, and click Save.",
+          "Every Monday morning the finance managers and company admins get a bell alert when the balance falls below it within the weeks; it clears once the balance stays above it. Kept what ifs ticked Check on Mondays are checked too, over their own weeks and minimum.",
+          "Click Check now to see what the check finds today, without warning anyone.",
         ],
       },
     ],
@@ -697,6 +720,9 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Purchase orders not billed are paid their payment terms after the goods come: received goods from the receipt, goods on an inbound shipment from its arrival date, the rest from the promised or expected delivery date. Bills made from the order are taken off.",
       "Sales orders not invoiced are counted from the delivery date (delivered goods from today), then the order's credit days and the customer's usual delay. Issued invoices of the order are taken off. A customer or vendor who pays later in a what if moves their orders too.",
       "Not in it yet: social security payments, rent and other costs not entered as bills, and loans.",
+      "A company keeps up to 20 what ifs. Keeping or deleting one and changing the Monday check need the right to update in the Invoice module; anyone who can see the forecast can open them and check now.",
+      "The stress test is made afresh from each day's forecast, so the Monday check always tries today's biggest customers and the coming VAT and salaries.",
+      "Ask MyTrade can try a what if too, for example \"What if Al Noor pays 60 days late?\" or \"Run the stress test over 8 weeks\".",
     ],
     related: [
       { route: "/accountsReceivable", label: "Accounts Receivable" },

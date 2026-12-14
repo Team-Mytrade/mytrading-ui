@@ -312,7 +312,7 @@ export const CrmForecast: React.FC = () => {
         </FilterBar>
         {pipelineNote}
         <ReportWarnings warnings={report?.warnings} missingRates={report?.missingRates} />
-        <TargetNotes info={report?.targets} shown={withTarget} />
+        {!pipelineNote && <TargetNotes info={report?.targets} shown={withTarget} />}
         <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
           {withTarget && <TotalCard label="Target" value={money(report?.totals.target, cur)} hint={t("{won} won, {expected} with the weighted", { won: pct(report?.totals.targetPercent), expected: pct(report?.totals.expectedPercent) })} />}
           <TotalCard label="Weighted" tone="cyan" value={money(report?.totals.weightedValue, cur)} hint={t("Each open deal × its probability")} />
@@ -435,7 +435,7 @@ export const CrmByOwner: React.FC = () => {
         </FilterBar>
         {pipelineNote}
         <ReportWarnings missingRates={report?.missingRates} />
-        <TargetNotes info={report?.targets} shown={withTarget} months />
+        {!pipelineNote && <TargetNotes info={report?.targets} shown={withTarget} months />}
         <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
           {withTarget && <TotalCard label="Target" value={money(report?.totals.target, cur)} hint={t("{percent} reached", { percent: pct(report?.totals.targetPercent) })} />}
           <TotalCard label="Won value" tone="green" value={money(report?.totals.wonValue, cur)} hint={count(report?.totals.dealsWon, "deal", "deals")} />
@@ -549,7 +549,7 @@ export const CrmByTeam: React.FC = () => {
         </FilterBar>
         {pipelineNote}
         <ReportWarnings missingRates={report?.missingRates} />
-        <TargetNotes info={report?.targets} shown={withTarget} months />
+        {!pipelineNote && <TargetNotes info={report?.targets} shown={withTarget} months />}
         <div className={`grid grid-cols-2 gap-3 ${withTarget ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
           {withTarget && <TotalCard label="Target" value={money(report?.totals.target, cur)} hint={t("{percent} reached", { percent: pct(report?.totals.targetPercent) })} />}
           <TotalCard label="Won value" tone="green" value={money(report?.totals.wonValue, cur)} hint={count(report?.totals.dealsWon, "deal", "deals")} />

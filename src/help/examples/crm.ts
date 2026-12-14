@@ -134,7 +134,15 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "One lead is left, with both its notes, 3 tasks and the deal.",
   },
-  "privacy-requests": {
+  "compliance-updates": {
+    story: "Gulf Electronics in Dubai gets the bell alert Rule change: UAE e-invoicing starts for large businesses.",
+    data: [
+      { label: "Starts", value: "1 January 2027 (revenue of AED 50 million or more)" },
+      { label: "What to do", value: "Choose an accredited service provider, fill in UAE e-invoicing, send a test invoice" },
+      { label: "Note", value: "ASP signed on 20 June; test invoice accepted" },
+    ],
+    result: "Huda marks it done with her note. It moves to Done with her name and the date, and the alert closes for everyone.",
+  },  "privacy-requests": {
     story: "Anna Haddad, who once enquired about racks, asks Gulf Electronics to be erased.",
     data: [
       { label: "Found", value: "1 lead with 3 tasks, 2 notes and a copy of her ID; 1 contact; 4 invoices of her company" },

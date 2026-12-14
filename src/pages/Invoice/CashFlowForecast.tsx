@@ -1,6 +1,6 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { AlertTriangle, ChevronDown, ChevronRight, FlaskConical, Landmark, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { AlertTriangle, BellRing, ChevronDown, ChevronRight, FlaskConical, Landmark, Plus, RefreshCw, Save, Trash2, X, Zap } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -43,6 +43,22 @@ interface Draft {
 }
 interface Effect { change: number; type: ChangeType; items: number; endChange: number }
 interface Scenario { base: Forecast; scenario: Forecast; leftOut: Item[]; effects: Effect[] }
+
+// What ifs kept by name, the stress test and the Monday check (LEAD-11 step 3)
+interface ChangeBody {
+  type: ChangeType; partyId?: number | null; days?: number | null; noPayment?: boolean | null; kind?: Kind | null; id?: number | null;
+  dueDate?: string | null; reference?: string | null; date?: string | null; percent?: number | null; amount?: number | null;
+  fromMonth?: string | null; label?: string | null; direction?: "IN" | "OUT" | null;
+}
+interface Saved { id: number; name: string; weeks: number; minimumBalance: number; changes: ChangeBody[]; watched: boolean; alertOpen: boolean }
+interface Skipped { change: number; type: ChangeType | null; reason: "PASSED" | "GONE" | "INVALID"; what: string | null }
+interface Opened { saved: Saved; scenario: Scenario; changes: ChangeBody[]; skipped: Skipped[] }
+interface Watch { watchForecast: boolean; watchStress: boolean; weeks: number; minimumBalance: number; checkedOn: string | null; openAlerts: string[] }
+interface Status {
+  key: string; scenarioId: number | null; name: string; weeks: number; minimumBalance: number; currency: string | null; lowestBalance: number | null;
+  lowestWeekFrom: string | null; firstWeekBelowMinimum: string | null; skipped: Skipped[]; alertOpen: boolean; error: string | null;
+}
+const WEEKS = [4, 8, 13, 26];
 
 const KIND: Record<Kind, string> = {
   RECEIVABLES: "Customer invoices", CHEQUES_RECEIVED: "Cheques received", RECURRING: "Recurring invoices",
@@ -93,11 +109,27 @@ const itemKey = (i: Item) => `${i.kind}|${i.id ?? ""}|${i.dueDate ?? ""}|${i.ref
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 let nextKey = 1;
 
+// A kept (or ready-made) change back in the what if's form
+const draftOf = (c: ChangeBody): Draft => ({
+  key: nextKey++, type: c.type, partyId: c.partyId != null ? String(c.partyId) : "", days: c.days != null ? String(Math.abs(c.days)) : "30",
+  earlier: (c.days ?? 0) < 0, noPayment: !!c.noPayment,
+  item: c.type === "MOVE" ? `${c.kind ?? ""}|${c.id ?? ""}|${c.dueDate ?? ""}|${c.reference ?? ""}` : "", date: c.date ?? "",
+  fromMonth: c.fromMonth ?? thisMonth(), percent: c.percent != null ? String(c.percent) : "", amount: c.amount != null ? String(c.amount) : "",
+  label: c.label ?? "", direction: c.direction ?? "OUT",
+});
+const skippedText = (s: Skipped) => {
+  const what = s.what ? (s.type === "MOVE" ? withDates(s.what) : s.what) : t("A change");
+  if (s.reason === "PASSED") return t("{what}: its date has passed", { what });
+  if (s.reason === "GONE") return t("{what}: no longer in the forecast within these weeks", { what });
+  return t("{what}: can't be tried any more", { what });
+};
+
 /**
  * Cash-flow forecast (backlog 7.2.3): the money in the bank and cash accounts today, then week by week from what the
  * books already expect: customer invoices (moved by how late each customer usually pays), cheques, recurring invoices,
  * vendor bills, payroll and UAE Corporate Tax. Every amount comes from a document listed under its week. What if
- * (LEAD-11) tries changes on the same forecast and shows both; nothing is saved.
+ * (LEAD-11) tries changes on the same forecast and shows both; nothing changes in the books. Step 3: what ifs kept by
+ * name (INVOICE:UPDATE), the ready-made stress test, and the Monday check that raises a bell alert when cash falls short.
  */
 export default function CashFlowForecast() {
   const { theme } = useTheme();
@@ -114,6 +146,19 @@ export default function CashFlowForecast() {
   const [open, setOpen] = useState<number | null>(1);
   const [vat, setVat] = useState<VatSettings | null>(null);
   const { canUpdate } = usePermissions("INVOICE");
+  // Kept what ifs: the one opened, the name and Monday tick it is saved with, and what couldn't be tried again
+  const [kept, setKept] = useState<Saved[]>([]);
+  const [current, setCurrent] = useState<Saved | null>(null);
+  const [name, setName] = useState("");
+  const [watched, setWatched] = useState(false);
+  const [skipped, setSkipped] = useState<Skipped[]>([]);
+  // The Monday check: what is watched (as saved, and as edited) and what a check now finds
+  const [watch, setWatch] = useState<Watch | null>(null);
+  const [watchForm, setWatchForm] = useState({ watchForecast: false, watchStress: false, weeks: 13, minimum: "" });
+  const [statuses, setStatuses] = useState<Status[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  // An opened what if arrives worked out: the reload its new weeks, minimum and changes would start is skipped once
+  const skipLoad = useRef(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -134,7 +179,21 @@ export default function CashFlowForecast() {
       })
       .finally(() => setLoading(false));
   }, [weeks, minimum, tried]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (skipLoad.current) { skipLoad.current = false; return; }
+    load();
+  }, [load]);
+  const loadKept = useCallback(() => {
+    axios.get<Saved[]>(`${BASE}/scenarios`, QUIET).then((r) => setKept(r.data)).catch(() => setKept([]));
+  }, []);
+  useEffect(() => { loadKept(); }, [loadKept]);
+  const showWatch = (w: Watch) => {
+    setWatch(w);
+    setWatchForm({ watchForecast: w.watchForecast, watchStress: w.watchStress, weeks: w.weeks, minimum: w.minimumBalance ? String(w.minimumBalance) : "" });
+  };
+  useEffect(() => {
+    axios.get<Watch>(`${BASE}/watch`, QUIET).then((r) => showWatch(r.data)).catch(() => setWatch(null));
+  }, []);
   // VAT period: shown with the forecast; without it the forecast still works
   useEffect(() => {
     axios.get<VatSettings>(`${BASE}/settings`, QUIET).then((r) => setVat(r.data)).catch(() => setVat(null));
@@ -190,8 +249,81 @@ export default function CashFlowForecast() {
       case "ONE_OFF": return { type: d.type, label: d.label, date: d.date || null, amount: number(d.amount), direction: d.direction };
     }
   };
-  const tryIt = () => setTried(drafts.map(body));
-  const clear = () => { setTried(null); setScenario(null); };
+  const tryIt = () => { setSkipped([]); setTried(drafts.map(body)); };
+  const clear = () => { setTried(null); setScenario(null); setSkipped([]); };
+
+  // A kept what if, worked out on today's forecast with its own weeks and minimum
+  const openKept = (id: number) => {
+    setLoading(true);
+    axios.post<Opened>(`${BASE}/scenarios/${id}/open`, {}, QUIET)
+      .then((r) => {
+        const o = r.data;
+        const keep = o.saved.minimumBalance ? String(o.saved.minimumBalance) : "";
+        skipLoad.current = true;
+        setWeeks(o.saved.weeks);
+        setMinimumInput(keep);
+        setMinimum(keep);
+        setDrafts(o.changes.map(draftOf));
+        setTried(o.changes);
+        setForecast(o.scenario.base);
+        setScenario(o.scenario);
+        setCurrent(o.saved);
+        setName(o.saved.name);
+        setWatched(o.saved.watched);
+        setSkipped(o.skipped);
+      })
+      .catch((err) => ToasterService.error(t("The what if could not be opened"), apiError(err, t("Please try again."))))
+      .finally(() => setLoading(false));
+  };
+  // The ready-made stress test on this forecast: its changes go into the what if and are tried
+  const stressTest = () => {
+    axios.get<ChangeBody[]>(`${BASE}/stress-test`, { ...QUIET, params: { weeks } })
+      .then((r) => {
+        if (r.data.length === 0) {
+          ToasterService.info(t("Nothing to stress"), t("There are no customer amounts, VAT or salaries in these weeks."));
+          return;
+        }
+        setDrafts(r.data.map(draftOf));
+        setSkipped([]);
+        setCurrent(null);
+        setName("");
+        setWatched(false);
+        setTried(r.data);
+      })
+      .catch((err) => ToasterService.error(t("The stress test could not be worked out"), apiError(err, t("Please try again."))));
+  };
+  const saveKept = () => {
+    const request = { name: name.trim(), weeks, minimumBalance: minimum === "" ? 0 : Number(minimum), changes: drafts.map(body), watched };
+    const same = kept.find((s) => s.name.toLowerCase() === request.name.replace(/\s+/g, " ").toLowerCase());
+    if (same && same.id !== current?.id && !window.confirm(t("Replace the kept what if \"{name}\"?", { name: same.name }))) return;
+    (same ? axios.put<Saved>(`${BASE}/scenarios/${same.id}`, request) : axios.post<Saved>(`${BASE}/scenarios`, request))
+      .then((r) => { setCurrent(r.data); setName(r.data.name); loadKept(); })
+      .catch((err) => ToasterService.error(t("The what if could not be kept"), apiError(err, t("Please try again."))));
+  };
+  const deleteKept = () => {
+    if (!current || !window.confirm(t("Delete the kept what if \"{name}\"?", { name: current.name }))) return;
+    axios.delete(`${BASE}/scenarios/${current.id}`)
+      .then(() => { setCurrent(null); setName(""); setWatched(false); loadKept(); })
+      .catch((err) => ToasterService.error(t("The what if could not be deleted"), apiError(err, t("Please try again."))));
+  };
+  const saveWatch = () => {
+    axios.put<Watch>(`${BASE}/watch`, {
+      watchForecast: watchForm.watchForecast, watchStress: watchForm.watchStress, weeks: watchForm.weeks,
+      minimumBalance: watchForm.minimum === "" ? 0 : Number(watchForm.minimum),
+    })
+      .then((r) => { showWatch(r.data); setStatuses(null); })
+      .catch((err) => ToasterService.error(t("The Monday check could not be saved"), apiError(err, t("Please try again."))));
+  };
+  const checkNow = () => {
+    setChecking(true);
+    axios.get<Status[]>(`${BASE}/watch/check`, QUIET)
+      .then((r) => setStatuses(r.data))
+      .catch((err) => ToasterService.error(t("The check could not be worked out"), apiError(err, t("Please try again."))))
+      .finally(() => setChecking(false));
+  };
+  const watchChanged = watch !== null && (watch.watchForecast !== watchForm.watchForecast || watch.watchStress !== watchForm.watchStress
+    || watch.weeks !== watchForm.weeks || String(watch.minimumBalance || "") !== watchForm.minimum);
+  const statusName = (s: Status) => (s.key === "FORECAST" ? t("The forecast") : s.key === "STRESS" ? t("The stress test") : s.name);
 
   const tile = (label: string, value: number, hint?: string, tone = "", was?: number) => (
     <div className={`${CARD} p-4`}>
@@ -374,7 +506,20 @@ export default function CashFlowForecast() {
           <section className={`${CARD} space-y-3 p-4`} aria-label={t("What if")}>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className={`${CARD_TITLE} flex items-center gap-1.5`}><FlaskConical className="h-4 w-4 text-slate-400" />{t("What if")}</h2>
-              <p className="text-xs text-slate-500 dark:text-gray-400">{t("Try changes on this forecast to see what they do to the balance. Nothing is saved.")}</p>
+              <p className="text-xs text-slate-500 dark:text-gray-400">{t("Try changes on this forecast to see what they do to the balance. Nothing changes in the books; keep a what if by name to open it again.")}</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className={`${LABEL} w-64`}>{t("Kept what ifs")}
+                <select className={`${INPUT} mt-1`} value={current?.id ?? ""} disabled={loading || kept.length === 0}
+                  onChange={(e) => { if (e.target.value) openKept(Number(e.target.value)); }}>
+                  <option value="">{kept.length === 0 ? t("None kept yet") : t("Open one…")}</option>
+                  {kept.map((s) => (
+                    <option key={s.id} value={s.id}>{[s.name, s.watched ? t("checked on Mondays") : null, s.alertOpen ? t("warning out") : null].filter(Boolean).join(" · ")}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className={SECONDARY_BUTTON} onClick={stressTest} disabled={loading}><Zap className="h-4 w-4" /> {t("Stress test")}</button>
+              <span className="self-center text-xs text-slate-500 dark:text-gray-400">{t("The three biggest customers pay 30 days late, and salaries and VAT go out in the same week.")}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {CHANGES.map((c) => (
@@ -407,6 +552,27 @@ export default function CashFlowForecast() {
               {scenario && <button type="button" className={SECONDARY_BUTTON} onClick={clear}><X className="h-4 w-4" /> {t("Back to the forecast")}</button>}
               {scenario && <span className="text-xs font-medium text-cyan-700 dark:text-cyan-300">{t("Showing the what if next to the forecast.")}</span>}
             </div>
+            {drafts.length > 0 && canUpdate && (
+              <div className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-3 dark:border-gray-800">
+                <label className={`${LABEL} w-64`}>{t("Keep as")}
+                  <input className={`${INPUT} mt-1`} maxLength={80} placeholder={t("e.g. Slow first quarter")} value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <label className="flex items-center gap-1.5 self-center pt-4 text-sm text-slate-700 dark:text-gray-200">
+                  <input type="checkbox" checked={watched} onChange={(e) => setWatched(e.target.checked)} />{t("Check on Mondays")}
+                </label>
+                <button type="button" className={SECONDARY_BUTTON} onClick={saveKept} disabled={loading || name.trim() === ""}><Save className="h-4 w-4" /> {t("Keep the what if")}</button>
+                {current && <button type="button" className={SECONDARY_BUTTON} onClick={deleteKept}><Trash2 className="h-4 w-4" /> {t("Delete")}</button>}
+                <span className="self-center text-xs text-slate-500 dark:text-gray-400">{t("Kept with the weeks and minimum shown.")}</span>
+              </div>
+            )}
+            {skipped.length > 0 && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                <p className="font-semibold">{t("Left out of the kept what if, as they can't be tried on today's forecast:")}</p>
+                <ul className="mt-1 list-disc space-y-0.5 ps-4">
+                  {skipped.map((s) => <li key={s.change}>{t("Change {n}", { n: s.change })}: {skippedText(s)}</li>)}
+                </ul>
+              </div>
+            )}
             {scenario && scenario.leftOut.length > 0 && (
               <div className="border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-gray-800 dark:text-gray-400">
                 <p className="font-semibold">{t("Left out in the what if ({total} within these weeks):", { total: money(leftOutTotal) })}</p>
@@ -417,6 +583,61 @@ export default function CashFlowForecast() {
                 </ul>
               </div>
             )}
+          </section>
+        )}
+
+        {watch && (
+          <section className={`${CARD} space-y-3 p-4`} aria-label={t("Monday check")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className={`${CARD_TITLE} flex items-center gap-1.5`}><BellRing className="h-4 w-4 text-slate-400" />{t("Monday check")}</h2>
+              <p className="text-xs text-slate-500 dark:text-gray-400">{t("Every Monday morning the finance managers and company admins get a bell alert when the balance falls below the minimum within the weeks: once, until it is above it again.")}</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex items-center gap-1.5 self-center pt-4 text-sm text-slate-700 dark:text-gray-200">
+                <input type="checkbox" checked={watchForm.watchForecast} disabled={!canUpdate} onChange={(e) => setWatchForm((f) => ({ ...f, watchForecast: e.target.checked }))} />{t("The forecast")}
+              </label>
+              <label className="flex items-center gap-1.5 self-center pt-4 text-sm text-slate-700 dark:text-gray-200">
+                <input type="checkbox" checked={watchForm.watchStress} disabled={!canUpdate} onChange={(e) => setWatchForm((f) => ({ ...f, watchStress: e.target.checked }))} />{t("The stress test")}
+              </label>
+              <label className={`${LABEL} w-36`}>{t("Look ahead")}
+                <select className={`${INPUT} mt-1`} value={watchForm.weeks} disabled={!canUpdate} onChange={(e) => setWatchForm((f) => ({ ...f, weeks: Number(e.target.value) }))}>
+                  {WEEKS.map((n) => <option key={n} value={n}>{t("{n} weeks", { n })}</option>)}
+                </select>
+              </label>
+              <label className={`${LABEL} w-48`}>{t("Keep at least")}
+                <input className={`${INPUT} mt-1`} type="number" min={0} placeholder="0" value={watchForm.minimum} disabled={!canUpdate}
+                  onChange={(e) => setWatchForm((f) => ({ ...f, minimum: e.target.value }))} />
+              </label>
+              {canUpdate && <button type="button" className={SECONDARY_BUTTON} onClick={saveWatch} disabled={!watchChanged}><Save className="h-4 w-4" /> {t("Save")}</button>}
+              <button type="button" className={SECONDARY_BUTTON} onClick={checkNow} disabled={checking}>
+                <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} /> {t("Check now")}
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-gray-400">
+              {t("Kept what ifs ticked \"Check on Mondays\" are checked too, over their own weeks and minimum.")}
+              {watch.checkedOn && <> {t("Last checked on {date}.", { date: formatDate(watch.checkedOn) })}</>}
+            </p>
+            {statuses && (statuses.length === 0 ? <p className="text-xs text-slate-500 dark:text-gray-400">{t("Nothing is checked on Mondays yet.")}</p> : (
+              <ul className="divide-y divide-slate-100 text-sm dark:divide-gray-800">
+                {statuses.map((s) => {
+                  const amount = (value: number | null) => formatMoney(value ?? 0, { currency: s.currency ?? forecast?.currency });
+                  return (
+                    <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                      <span className="font-medium text-slate-700 dark:text-gray-200" dir="auto">{statusName(s)}</span>
+                      <span className="text-xs text-slate-400">{t("{n} weeks", { n: s.weeks })} · {t("at least {amount}", { amount: amount(s.minimumBalance) })}</span>
+                      {s.error ? <span className="text-xs text-amber-700 dark:text-amber-300">{t("Couldn't be worked out just now")}</span>
+                        : s.firstWeekBelowMinimum ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                            <AlertTriangle className="h-3 w-3" />{t("falls below it in the week of {date}; lowest {amount}", { date: formatDate(s.firstWeekBelowMinimum), amount: amount(s.lowestBalance) })}
+                          </span>
+                        ) : <span className="text-xs text-slate-600 dark:text-gray-300">{t("stays above it; lowest {amount} in the week of {date}", { amount: amount(s.lowestBalance), date: formatDate(s.lowestWeekFrom) })}</span>}
+                      {s.alertOpen && <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{t("warning out")}</span>}
+                      {s.skipped.length > 0 && <span className="text-xs text-slate-500 dark:text-gray-400">{t("{n} kept change(s) left out", { n: s.skipped.length })}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
           </section>
         )}
 
