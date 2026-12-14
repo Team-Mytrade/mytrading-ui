@@ -56,6 +56,31 @@ type StockRecord = {
   warehouse?: Warehouse | null;
 };
 
+// A reservation as GET /inventory-reservations lists it; quantities still held are reservedQty (consuming lowers it)
+type ReservationRecord = {
+  id: number;
+  reservationNo?: string;
+  referenceType?: string;
+  referenceNumber?: string;
+  salesOrderId?: number | null;
+  warehouseId?: number | null;
+  status?: string;
+  reservationDate?: string | null;
+  items?: { productId: number; reservedQty?: number | null }[];
+};
+
+type SalesOrderOption = { id: number; orderNumber?: string; customerName?: string };
+
+// Who one stock record's reserved quantity is held for
+type Hold = {
+  key: string;
+  document: string;
+  forWhom: string;
+  quantity: number;
+  date?: string | null;
+  link: string;
+};
+
 type AvailabilityCheck = {
   requiredQty: number;
   isAvailable: boolean;
@@ -67,6 +92,10 @@ type AvailabilityCheck = {
 const STOCK_LEVELS_API_URL = "/v1/api/inventory/stock-levels";
 const WAREHOUSE_API_URL = "/v1/api/inventory/warehouses";
 const PRODUCT_API_URL = "/v1/api/common/products";
+const RESERVATIONS_API_URL = "/v1/api/inventory/inventory-reservations";
+const SALES_ORDER_API_URL = "/v1/api/sales/sales-orders";
+// Reservations still holding stock; consumed, released and cancelled ones hold nothing
+const OPEN_RESERVATION = new Set(["RESERVED", "PARTIALLY_CONSUMED"]);
 const PAGE_SIZE = 10;
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -117,6 +146,49 @@ function getStockStatus(stock: StockRecord) {
   };
 }
 
+/** The documents a stock record's reserved quantity is held for: order or deal, customer, quantity, since when. */
+const ReservedFor: React.FC<{ holds: Hold[]; unassigned: number; onOpen: (path: string) => void; compact?: boolean }> = ({
+  holds,
+  unassigned,
+  onOpen,
+  compact,
+}) => {
+  if (holds.length === 0 && unassigned <= 0) {
+    return compact ? null : <p className="mt-4 text-sm text-slate-500">{t("Nothing is reserved.")}</p>;
+  }
+  return (
+    <div className={compact ? "" : "mt-4"}>
+      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Reserved for")}</p>
+      <div className="overflow-hidden rounded-lg border border-orange-100 dark:border-orange-900/40">
+        <table className="w-full text-sm">
+          <tbody className="divide-y divide-orange-50 dark:divide-orange-900/30">
+            {holds.map((h) => (
+              <tr key={h.key} className="bg-white dark:bg-transparent">
+                <td className="px-3 py-1.5">
+                  <button type="button" className="font-medium text-cyan-700 hover:underline" onClick={() => onOpen(h.link)}>
+                    {h.document}
+                  </button>
+                  {!compact && h.date && <p className="text-xs text-slate-400">{t("since")} {h.date}</p>}
+                </td>
+                <td className="px-3 py-1.5 text-slate-700 dark:text-slate-300">{h.forWhom}</td>
+                <td className="px-3 py-1.5 text-right font-semibold text-orange-600">{h.quantity}</td>
+              </tr>
+            ))}
+            {unassigned > 0 && (
+              <tr className="bg-white dark:bg-transparent">
+                <td className="px-3 py-1.5 text-slate-500" colSpan={2}>
+                  {t("Reserved on the stock record, no document")}
+                </td>
+                <td className="px-3 py-1.5 text-right font-semibold text-orange-600">{unassigned}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
 const InventoryStockManager: React.FC = () => {
   const { canUpdate } = usePermissions();
   const token = localStorage.getItem("accessToken");
@@ -131,6 +203,8 @@ const InventoryStockManager: React.FC = () => {
   const [stocks, setStocks] = useState<StockRecord[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [reservations, setReservations] = useState<ReservationRecord[]>([]);
+  const [salesOrders, setSalesOrders] = useState<SalesOrderOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [lowOnly, setLowOnly] = useState(false);
 
@@ -165,10 +239,19 @@ const InventoryStockManager: React.FC = () => {
   };
 
   const fetchDropdowns = async () => {
-    const [productsRes, warehousesRes] = await Promise.allSettled([
+    const [productsRes, warehousesRes, reservationsRes, ordersRes] = await Promise.allSettled([
       axios.get<ProductOption[]>(PRODUCT_API_URL, { headers }),
       axios.get<Warehouse[]>(WAREHOUSE_API_URL, { headers }),
+      axios.get<ReservationRecord[]>(RESERVATIONS_API_URL, { headers }),
+      axios.get<SalesOrderOption[]>(SALES_ORDER_API_URL, { headers }),
     ]);
+    // Who stock is reserved for; without these the counts still show, only the names are missing
+    if (reservationsRes.status === "fulfilled" && Array.isArray(reservationsRes.value.data)) {
+      setReservations(reservationsRes.value.data);
+    }
+    if (ordersRes.status === "fulfilled" && Array.isArray(ordersRes.value.data)) {
+      setSalesOrders(ordersRes.value.data);
+    }
     if (productsRes.status === "fulfilled") {
       setProducts(Array.isArray(productsRes.value.data) ? productsRes.value.data : []);
     } else {
@@ -181,6 +264,52 @@ const InventoryStockManager: React.FC = () => {
 
   const productById = useMemo(() => new Map(products.map((p) => [Number(p.id), p])), [products]);
   const productName = (productId: number) => productLabel(productById.get(Number(productId)), productId);
+
+  // Open reservation quantities per product and warehouse, each with the document and customer it is held for
+  const holdsByStock = useMemo(() => {
+    const orderById = new Map(salesOrders.map((o) => [Number(o.id), o]));
+    const orderByNumber = new Map(salesOrders.filter((o) => o.orderNumber).map((o) => [o.orderNumber as string, o]));
+    const result = new Map<string, Hold[]>();
+    for (const r of reservations) {
+      if (!r.status || !OPEN_RESERVATION.has(r.status) || r.warehouseId == null) continue;
+      const reference = r.referenceNumber ?? "";
+      let document: string;
+      let forWhom: string;
+      let link = `/inventory-reservation`;
+      if (r.referenceType === "CRM_DEAL") {
+        // DEAL-12/<warehouse>/<stamp>
+        document = reference.split("/")[0] || t("CRM deal");
+        forWhom = t("CRM deal");
+      } else if (r.referenceType === "SALES_ORDER" || r.salesOrderId) {
+        const order = (r.salesOrderId ? orderById.get(Number(r.salesOrderId)) : undefined) ?? orderByNumber.get(reference);
+        document = order?.orderNumber || (reference && !/^\d+$/.test(reference) ? reference : t("Sales order"));
+        forWhom = order?.customerName || "—";
+        link = "/sales-orders";
+      } else {
+        document = reference || r.reservationNo || t("Reservation");
+        forWhom = r.referenceType ? r.referenceType.replace(/_/g, " ").toLowerCase() : "—";
+      }
+      const perProduct = new Map<number, number>();
+      for (const item of r.items ?? []) {
+        const qty = num(item.reservedQty);
+        if (qty > 0) perProduct.set(Number(item.productId), (perProduct.get(Number(item.productId)) ?? 0) + qty);
+      }
+      perProduct.forEach((quantity, productId) => {
+        const key = `${productId}-${r.warehouseId}`;
+        const list = result.get(key) ?? [];
+        list.push({ key: `${r.id}-${productId}`, document, forWhom, quantity, date: r.reservationDate, link });
+        result.set(key, list);
+      });
+    }
+    result.forEach((list) => list.sort((a, b) => b.quantity - a.quantity));
+    return result;
+  }, [reservations, salesOrders]);
+
+  const holdsOf = (stock: StockRecord) => holdsByStock.get(`${stock.productId}-${stock.warehouse?.id}`) ?? [];
+
+  // Reserved straight on the stock record (Stock Level → Reserve), with no document behind it
+  const unassignedOf = (stock: StockRecord, holds: Hold[]) =>
+    Math.max(0, num(stock.reserved) - holds.reduce((sum, h) => sum + h.quantity, 0));
 
   const visibleStocks = useMemo(
     () =>
@@ -321,7 +450,33 @@ const InventoryStockManager: React.FC = () => {
       key: "reserved",
       label: "Reserved",
       sortable: true,
-      render: (stock) => <span className="text-sm text-orange-600">{num(stock.reserved)}</span>,
+      render: (stock) => {
+        const holds = holdsOf(stock);
+        const unassigned = unassignedOf(stock, holds);
+        const shown = holds.slice(0, 2);
+        const tip = [
+          ...holds.map((h) => `${h.quantity} for ${h.forWhom} (${h.document})`),
+          ...(unassigned > 0 ? [`${unassigned} ${t("reserved without a document")}`] : []),
+        ].join("\n");
+        return (
+          <div className="text-sm" title={tip || undefined}>
+            <span className="text-orange-600">{num(stock.reserved)}</span>
+            {num(stock.reserved) > 0 && (
+              <div className="mt-0.5 space-y-0.5 text-xs leading-tight text-slate-500 dark:text-slate-400">
+                {shown.map((h) => (
+                  <p key={h.key} className="max-w-[12rem] truncate">
+                    {h.quantity} · {h.forWhom !== "—" ? h.forWhom : h.document}
+                  </p>
+                ))}
+                {holds.length > shown.length && (
+                  <p className="text-slate-400">+{holds.length - shown.length} {t("more")}</p>
+                )}
+                {unassigned > 0 && holds.length === 0 && <p>{t("No document")}</p>}
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "available",
@@ -495,6 +650,7 @@ const InventoryStockManager: React.FC = () => {
           defaultSortOrder="asc"
           enableRowDetails={true}
           rowDetailsTitle="Stock Details"
+          rowDetailsExtra={(stock) => <ReservedFor holds={holdsOf(stock)} unassigned={unassignedOf(stock, holdsOf(stock))} onOpen={navigate} />}
           emptyState={
             <div className="flex flex-col items-center justify-center py-12">
               <CubeIcon className="mb-3 h-12 w-12 text-gray-400" />
@@ -674,10 +830,8 @@ const InventoryStockManager: React.FC = () => {
                     <div className="space-y-2">
                       <p className="text-sm font-medium text-gray-700">{t("Warehouse breakdown:")}</p>
                       {productStockData.map((stock) => (
-                        <div
-                          key={stock.id}
-                          className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 p-3 dark:bg-gray-800/40"
-                        >
+                        <div key={stock.id} className="rounded-lg border border-gray-100 bg-gray-50 p-3 dark:bg-gray-800/40">
+                        <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <BuildingOffice2Icon className="h-4 w-4 text-slate-400" />
                             <span className="text-sm font-medium">{warehouseLabel(stock.warehouse)}</span>
@@ -690,6 +844,12 @@ const InventoryStockManager: React.FC = () => {
                             <span className="text-orange-600">{t("Reserved:")} <strong>{num(stock.reserved)}</strong></span>
                             <span className="text-green-600">{t("Available:")} <strong>{num(stock.available)}</strong></span>
                           </div>
+                        </div>
+                        {num(stock.reserved) > 0 && (
+                          <div className="mt-2">
+                            <ReservedFor holds={holdsOf(stock)} unassigned={unassignedOf(stock, holdsOf(stock))} onOpen={navigate} compact />
+                          </div>
+                        )}
                         </div>
                       ))}
                     </div>

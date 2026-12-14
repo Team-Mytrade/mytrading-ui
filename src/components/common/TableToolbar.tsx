@@ -70,12 +70,26 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
     );
   };
 
+  // The table cleared its search (Clear filters): empty the box here too
+  React.useEffect(() => {
+    const sync = (event: Event) => {
+      if (!String((event as CustomEvent<string>).detail ?? "")) setQuickSearch("");
+    };
+    window.addEventListener("reusable-table:quick-search", sync);
+    return () => window.removeEventListener("reusable-table:quick-search", sync);
+  }, []);
+
   const handleShare = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (onShare) onShare();
     else notifyTable("export", event.currentTarget);
   };
 
   const handleRefresh = (event: React.MouseEvent<HTMLButtonElement>) => {
+    // Refresh starts afresh: the search typed before is cleared (the table clears its column filters)
+    if (quickSearch) {
+      setQuickSearch("");
+      window.dispatchEvent(new CustomEvent("reusable-table:quick-search", { detail: "" }));
+    }
     onRefresh?.();
     notifyTable("refresh", event.currentTarget);
   };

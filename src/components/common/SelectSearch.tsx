@@ -215,6 +215,8 @@ export default function SelectSearch() {
               aria-disabled={item.disabled}
               onMouseEnter={() => !item.disabled && setHighlight(index)}
               onClick={() => pick(item)}
+              // A long label is cut short in the list: hovering shows it whole
+              title={item.label}
               className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-sm ${
                 item.disabled
                   ? "cursor-not-allowed text-slate-300 dark:text-gray-600"

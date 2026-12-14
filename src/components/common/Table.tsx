@@ -825,7 +825,14 @@ export function ReusableTable<T extends { id?: number | string }>({
   }, [showColumnPicker]);
 
   useEffect(() => {
-    const toggleColumnFilters = () => setShowColumnFilters((current) => !current);
+    // Hiding the filter row also clears what was typed in it: filters nobody can see must not keep hiding rows
+    const toggleColumnFilters = () => setShowColumnFilters((current) => {
+      if (current) {
+        setColumnFilters({});
+        setPage(1);
+      }
+      return !current;
+    });
     window.addEventListener("reusable-table:toggle-column-filters", toggleColumnFilters);
     return () => window.removeEventListener("reusable-table:toggle-column-filters", toggleColumnFilters);
   }, []);
@@ -863,6 +870,10 @@ export function ReusableTable<T extends { id?: number | string }>({
     const showRefreshSkeleton = (event: Event) => {
       const source = (event as CustomEvent<{ source?: HTMLElement }>).detail?.source;
       if (!source || !isAssociatedToolbar(source)) return;
+      // Refresh starts the list afresh: no column filter or search left over from before
+      setColumnFilters({});
+      setSearch("");
+      setPage(1);
       setIsToolbarRefreshing(true);
       window.setTimeout(() => setIsToolbarRefreshing(false), 600);
     };
@@ -1083,7 +1094,18 @@ export function ReusableTable<T extends { id?: number | string }>({
     }
   };
 
-  const showEmptyState = !isLoading && paginated.length === 0;
+  const hasFilters = Boolean(search.trim()) || Object.values(columnFilters).some((value) => value?.trim());
+  // The page's empty state is for a list with no records. When records exist but the search or column filters
+  // hide them all, the table (and its filter row) stays so the filters can be changed or cleared.
+  const showEmptyState = !isLoading && paginated.length === 0 && !(hasFilters && data.length > 0);
+  const showNoMatches = !isLoading && paginated.length === 0 && !showEmptyState;
+  const clearFilters = () => {
+    setColumnFilters({});
+    setSearch("");
+    setPage(1);
+    // The toolbar's search box (and a page that searches by it) clears too
+    window.dispatchEvent(new CustomEvent("reusable-table:quick-search", { detail: "" }));
+  };
   const selectedRowDetailsTitle = selectedRow
     ? typeof rowDetailsTitle === "function"
       ? rowDetailsTitle(selectedRow)
@@ -1383,6 +1405,16 @@ export function ReusableTable<T extends { id?: number | string }>({
                         )}
                       </tr>
                     ))}
+                {showNoMatches && (
+                  <tr>
+                    <td colSpan={visibleColumns.length - (hidesActions ? 1 : 0) + (selection ? 1 : 0)} className="px-4 py-10 text-center">
+                      <p className="text-sm text-gray-500 dark:text-gray-400">{t("No records match the search or filters")}</p>
+                      <button type="button" onClick={clearFilters} className="mt-2 text-xs font-medium text-cyan-600 hover:text-cyan-700 hover:underline">
+                        {t("Clear filters")}
+                      </button>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

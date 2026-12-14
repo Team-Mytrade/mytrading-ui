@@ -1398,6 +1398,11 @@ export default function Deals() {
                             className={cellInput}
                             value={line.productId ? String(line.productId) : ""}
                             onChange={(e) => pickLineProduct(index, e.target.value)}
+                            // The chosen product's full name on hover (the box cuts long names short)
+                            title={(() => {
+                              const p = products.find((x) => String(x.id) === String(line.productId));
+                              return p ? (p.productCode ? `${p.productCode} - ${p.productName}` : p.productName) : undefined;
+                            })()}
                           >
                             <option value="">{t("Not in the catalogue (type the name)")}</option>
                             {products.map((p) => (
