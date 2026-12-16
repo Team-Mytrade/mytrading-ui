@@ -76,16 +76,75 @@ export interface MatchHint {
   reason: HintReason;
   count: number;
   suggestions: MatchSuggestion[];
+  /** The bank rule Auto-match would post it with (LEAD-4 step 2). */
+  rule?: RuleHit | null;
+  /** Customers (money in) or vendors (money out) the line names, when nothing in the books is near it. */
+  parties?: PartyProposal[];
 }
 
-/** What Auto-match did: matched = oneToOne + sets + cardTakings; cardFees posted to Card fees. */
+export interface RuleHit {
+  ruleId: number;
+  name: string;
+  accountId: number;
+  accountCode: string;
+  accountName: string;
+}
+
+/** RECEIPT: from a customer, on their open invoices; PAYMENT: to a vendor, on their bills. unallocated: their credit / advance. */
+export interface PartyProposal {
+  kind: "RECEIPT" | "PAYMENT";
+  partyId: number;
+  partyName: string;
+  matchedBy: "NUMBER" | "NAME";
+  allocations: { documentId: number; number: string; dueDate?: string | null; balance: number; amount: number }[];
+  unallocated: number;
+}
+
+/** What Auto-match did: matched = oneToOne + sets + cardTakings + byRules; cardFees posted to Card fees. */
 export interface AutoMatchResult {
   matched: number;
   oneToOne: number;
   sets: number;
   cardTakings: number;
   cardFees: number;
+  byRules?: number;
 }
+
+/** Words in the statement text (all of them, any order) and an optional amount range post a line to an account. */
+export interface BankRule {
+  id: number;
+  name: string;
+  /** null: every bank account */
+  bankAccountId?: number | null;
+  bankAccountName?: string | null;
+  matchText: string;
+  /** IN, OUT or null for both */
+  direction?: "IN" | "OUT" | null;
+  minAmount?: number | null;
+  maxAmount?: number | null;
+  generalAccountId: number;
+  accountCode?: string | null;
+  accountName?: string | null;
+  description?: string | null;
+  active: boolean;
+  timesUsed: number;
+  lastUsedOn?: string | null;
+}
+
+export type BankRuleRequest = Omit<BankRule, "id" | "bankAccountName" | "accountCode" | "accountName" | "timesUsed" | "lastUsedOn">;
+
+export const BANK_RULES_API = `${BANK_API}/rules`;
+
+const MONTH_WORDS = /^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC|JANUARY|FEBRUARY|MARCH|APRIL|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)$/;
+
+/** A rule's words from a statement line: words without digits, not month names, at most three ("SERVICE CHARGES DEC 2026" → "SERVICE CHARGES"). */
+export const ruleTextFrom = (description?: string | null) =>
+  (description ?? "")
+    .toUpperCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 2 && !/\d/.test(word) && !MONTH_WORDS.test(word))
+    .slice(0, 3)
+    .join(" ");
 
 export interface Reconciliation {
   account: BankAccount;

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowUpTrayIcon, LinkIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { AdjustmentsHorizontalIcon, ArrowUpTrayIcon, LinkIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import BankRulesDialog from "./BankRulesDialog";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -15,18 +16,22 @@ import { DialogFooter } from "./invoiceUi";
 import {
   AutoMatchResult,
   BANK_API,
+  BANK_RULES_API,
   BookLine,
   DateOrder,
   MatchHint,
   MatchSuggestion,
   ParsedStatementLine,
+  PartyProposal,
   Reconciliation,
+  RuleHit,
   StatementColumns,
   StatementLine,
   bankAccountLabel,
   findHeaderRow,
   guessColumns,
   readStatementFile,
+  ruleTextFrom,
   toStatementLines,
 } from "./bankShared";
 
@@ -85,8 +90,10 @@ const BankReconciliation: React.FC = () => {
   const [chosen, setChosen] = useState<number[]>([]);
   const [difference, setDifference] = useState<Difference>("");
   const [posting, setPosting] = useState<StatementLine | null>(null);
-  const [postForm, setPostForm] = useState({ accountId: "", description: "" });
+  // everyTime: also save a bank rule with these words, so Auto-match posts such lines from now on
+  const [postForm, setPostForm] = useState({ accountId: "", description: "", everyTime: false, matchText: "" });
   const [importing, setImporting] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -144,6 +151,7 @@ const BankReconciliation: React.FC = () => {
         result.oneToOne ? t("{count} one to one", { count: result.oneToOne }) : "",
         result.sets ? t("{count} as sets of entries", { count: result.sets }) : "",
         result.cardTakings ? t("{count} card payouts, fees {fees}", { count: result.cardTakings, fees: money(result.cardFees, currency) }) : "",
+        result.byRules ? t("{count} posted by bank rules", { count: result.byRules }) : "",
       ].filter(Boolean);
       return `${t("{count} line(s) matched", { count: result.matched })}: ${parts.join(", ")}`;
     }, t("Could not match automatically"));
@@ -175,6 +183,30 @@ const BankReconciliation: React.FC = () => {
       case "FAR": return t("Same amount on {days}", { days: days(s) });
       default: return t("Entry of {days}", { days: days(s) });
     }
+  };
+
+  // A bank rule fits the line: post it as the rule says
+  const applyRule = (line: StatementLine, rule: RuleHit) =>
+    run(async () => {
+      await axios.post(`${BANK_API}/${id}/statement-lines/${line.id}/post`, { ruleId: rule.ruleId });
+      return t("Posted to {account} and matched", { account: `${rule.accountCode} ${rule.accountName}` });
+    }, t("Could not post the line"));
+
+  // The line names a customer or vendor: record their receipt / payment by bank transfer and match it, in one click
+  const recordParty = (line: StatementLine, party: PartyProposal) =>
+    run(async () => {
+      await axios.post(`${BANK_API}/${id}/statement-lines/${line.id}/${party.kind === "RECEIPT" ? "receipt" : "payment"}`, {
+        partyId: party.partyId,
+      });
+      return t(party.kind === "RECEIPT" ? "Receipt from {name} recorded and matched" : "Payment to {name} recorded and matched", { name: party.partyName });
+    }, t(party.kind === "RECEIPT" ? "Could not record the receipt" : "Could not record the payment"));
+
+  const partyLabel = (party: PartyProposal) => {
+    const documents = party.allocations.map((a) => a.number).join(", ");
+    const rest = party.unallocated > 0.0005
+      ? ` + ${t(party.kind === "RECEIPT" ? "{amount} as their credit" : "{amount} as an advance", { amount: money(party.unallocated, currency) })}`
+      : "";
+    return `${t(party.kind === "RECEIPT" ? "Record receipt from {name}" : "Record payment to {name}", { name: party.partyName })}: ${documents}${rest}`;
   };
 
   const unmatch = (line: StatementLine) =>
@@ -240,14 +272,31 @@ const BankReconciliation: React.FC = () => {
   const savePost = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!posting) return;
-    if (!postForm.accountId) return ToasterService.error("Choose the account");
+    if (!postForm.accountId) return ToasterService.error(t("Choose the account"));
     const ok = await run(async () => {
+      // The rule first, so words the server won't take stop the posting too; the rule's description stays empty (each line keeps its own)
+      let ruleId: number | null = null;
+      if (postForm.everyTime) {
+        const { data: rule } = await axios.post<{ id: number }>(BANK_RULES_API, {
+          name: null,
+          bankAccountId: account?.id ?? null,
+          matchText: postForm.matchText.trim(),
+          direction: posting.amount < 0 ? "OUT" : "IN",
+          minAmount: null,
+          maxAmount: null,
+          generalAccountId: Number(postForm.accountId),
+          description: null,
+          active: true,
+        });
+        ruleId = rule.id;
+      }
       await axios.post(`${BANK_API}/${id}/statement-lines/${posting.id}/post`, {
         accountId: Number(postForm.accountId),
         description: postForm.description.trim() || null,
+        ruleId,
       });
-      return "Posted and matched";
-    }, "Could not post the line");
+      return t(ruleId ? "Posted and matched; Auto-match will post lines like it from now on" : "Posted and matched");
+    }, t("Could not post the line"));
     if (ok) setPosting(null);
   };
 
@@ -278,6 +327,10 @@ const BankReconciliation: React.FC = () => {
                 <ArrowUpTrayIcon className="h-4 w-4" /> {t("Import statement")}
               </button>
             )}
+            <button type="button" onClick={() => setRulesOpen(true)} disabled={busy}
+              className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+              <AdjustmentsHorizontalIcon className="h-4 w-4" /> {t("Bank rules")}
+            </button>
             {canUpdate && (
               <button type="button" onClick={autoMatch} disabled={busy || openCount === 0}
                 className="flex h-8 items-center gap-1.5 rounded-md bg-cyan-600 px-3 text-xs font-medium text-white hover:bg-cyan-700 disabled:opacity-50">
@@ -367,6 +420,31 @@ const BankReconciliation: React.FC = () => {
                                 ))}
                               </span>
                             )}
+                            {line.hint.rule && (
+                              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-slate-600">
+                                {t("Bank rule “{name}” posts it to {account}", {
+                                  name: line.hint.rule.name,
+                                  account: `${line.hint.rule.accountCode} ${line.hint.rule.accountName}`,
+                                })}
+                                {canCreate && (
+                                  <button type="button" disabled={busy} onClick={() => applyRule(line, line.hint!.rule!)}
+                                    className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[11px] text-cyan-800 hover:bg-cyan-100 disabled:opacity-60">
+                                    {t("Apply rule")}
+                                  </button>
+                                )}
+                              </span>
+                            )}
+                            {(line.hint.parties?.length ?? 0) > 0 && (
+                              <span className="mt-1 flex flex-wrap gap-1.5">
+                                {line.hint.parties!.map((party) => (
+                                  <button key={`${party.kind}-${party.partyId}`} type="button" disabled={busy || !canCreate}
+                                    onClick={() => recordParty(line, party)}
+                                    className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-start text-[11px] text-emerald-800 hover:bg-emerald-100 disabled:cursor-default disabled:opacity-60">
+                                    {partyLabel(party)}
+                                  </button>
+                                ))}
+                              </span>
+                            )}
                           </span>
                         )}
                       </td>
@@ -385,7 +463,10 @@ const BankReconciliation: React.FC = () => {
                             {canUpdate && <button type="button" disabled={busy} onClick={() => openMatch(line)} className="text-xs font-medium text-cyan-700 hover:underline">{t("Match")}</button>}
                             {canCreate && (
                               <button type="button" disabled={busy} className="text-xs font-medium text-cyan-700 hover:underline"
-                                onClick={() => { setPosting(line); setPostForm({ accountId: "", description: line.description ?? "" }); }}>
+                                onClick={() => {
+                                  setPosting(line);
+                                  setPostForm({ accountId: "", description: line.description ?? "", everyTime: false, matchText: ruleTextFrom(line.description) });
+                                }}>
                                 {t("Post")}
                               </button>
                             )}
@@ -499,6 +580,21 @@ const BankReconciliation: React.FC = () => {
                 required value={postForm.accountId} options={postOptions} onChange={(e) => setPostForm((f) => ({ ...f, accountId: e.target.value }))} />
               <FloatingInput label={t("Description")} name="description" value={postForm.description}
                 onChange={(e) => setPostForm((f) => ({ ...f, description: e.target.value }))} />
+              <label className="flex items-center gap-1.5 text-sm text-slate-700">
+                <input type="checkbox" checked={postForm.everyTime} onChange={(e) => setPostForm((f) => ({ ...f, everyTime: e.target.checked }))} />
+                {t("Do this every time: save a bank rule for lines like it")}
+              </label>
+              {postForm.everyTime && (
+                <>
+                  <FloatingInput label={t("Words in the statement text")} name="matchText" required value={postForm.matchText}
+                    onChange={(e) => setPostForm((f) => ({ ...f, matchText: e.target.value }))} />
+                  <p className="text-xs text-slate-500">
+                    {t(posting && posting.amount < 0
+                      ? "Auto-match will post money out with all these words to the chosen account, on this bank account. Change it under Bank rules."
+                      : "Auto-match will post money in with all these words to the chosen account, on this bank account. Change it under Bank rules.")}
+                  </p>
+                </>
+              )}
               <p className="text-xs text-slate-500">
                 A journal entry is made on the statement date ({posting && posting.amount < 0 ? "Dr the account / Cr the bank" : "Dr the bank / Cr the account"})
                 and matched to this line. Unmatching reverses it.
@@ -511,6 +607,12 @@ const BankReconciliation: React.FC = () => {
 
       {importing && id && (
         <ImportStatementDialog bankAccountId={id} currency={currency} onClose={() => setImporting(false)} onImported={load} />
+      )}
+
+      {rulesOpen && (
+        <BankRulesDialog bankAccountId={account?.id ?? null} bankAccountName={account ? bankAccountLabel(account) : undefined}
+          bankLedgerId={account?.generalAccountId} currency={currency} ledgerAccounts={ledgerAccounts}
+          canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} onClose={() => setRulesOpen(false)} onChanged={load} />
       )}
     </>
   );

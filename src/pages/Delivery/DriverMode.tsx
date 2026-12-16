@@ -85,6 +85,7 @@ const DriverMode: React.FC = () => {
   const [vehicleId, setVehicleId] = useState("");
   const [trip, setTrip] = useState<Trip | null>(null);
   const [deliveries, setDeliveries] = useState<DeliveryOrder[]>([]);
+  const [runStops, setRunStops] = useState<Map<number, RunStop>>(new Map());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +129,11 @@ const DriverMode: React.FC = () => {
         params: forVehicle ? { vehicleId: forVehicle } : {},
       });
       setDeliveries(data);
+      // LEAD-12: today's run for the vehicle puts the deliveries in stop order with planned arrivals (none: as before)
+      axios.get<DriverRun | "">(`${DRIVER_API}/run`, { params: forVehicle ? { vehicleId: forVehicle } : {}, quiet: true } as object)
+        .then((r) => setRunStops(new Map((r.data ? r.data.stops : []).map((s) => [s.order.id, {
+          sequence: s.sequence, plannedEta: s.plannedEta, latitude: s.order.latitude, longitude: s.order.longitude }]))))
+        .catch(() => setRunStops(new Map()));
     } catch (err) {
       setError(apiError(err, "Could not load your deliveries"));
     }
@@ -634,8 +640,8 @@ const DriverMode: React.FC = () => {
               </div>
             ) : (
               <ul className="space-y-3">
-                {deliveries.map((order) => (
-                  <DeliveryCard key={order.id} order={order} canAct={!!trip && !busy} onAction={openAction} />
+                {inRunOrder(deliveries, runStops).map((order) => (
+                  <DeliveryCard key={order.id} order={order} stop={runStops.get(order.id)} canAct={!!trip && !busy} onAction={openAction} />
                 ))}
               </ul>
             )}
@@ -761,11 +767,26 @@ const DriverMode: React.FC = () => {
 
 /* ================= Pieces ================= */
 
+// LEAD-12: a delivery's place on today's run
+interface RunStop { sequence: number; plannedEta: string | null; latitude: number | null; longitude: number | null }
+interface DriverRun { stops: { sequence: number; plannedEta: string | null; order: { id: number; latitude: number | null; longitude: number | null } }[] }
+
+// Open deliveries in stop order (those off the run after them), finished ones last as before
+const inRunOrder = (deliveries: DeliveryOrder[], stops: Map<number, RunStop>) => {
+  if (stops.size === 0) return deliveries;
+  const done = (d: DeliveryOrder) => ["DELIVERED", "RETURNED", "CANCELLED"].includes(d.status);
+  return [...deliveries].sort((a, b) => {
+    if (done(a) !== done(b)) return done(a) ? 1 : -1;
+    return (stops.get(a.id)?.sequence ?? 9999) - (stops.get(b.id)?.sequence ?? 9999);
+  });
+};
+
 const DeliveryCard: React.FC<{
   order: DeliveryOrder;
+  stop?: RunStop;
   canAct: boolean;
   onAction: (order: DeliveryOrder, status: DeliveryStatus) => void;
-}> = ({ order, canAct, onAction }) => {
+}> = ({ order, stop, canAct, onAction }) => {
   const done = ["DELIVERED", "RETURNED", "CANCELLED"].includes(order.status);
   const button = "rounded-xl px-3 py-2.5 text-sm font-semibold disabled:opacity-40";
   return (
@@ -776,13 +797,20 @@ const DeliveryCard: React.FC<{
           <p className="text-xs text-slate-500">
             {order.deliveryOrderNumber} · due {companyFormatDateTime(order.deliveryDate)}
           </p>
+          {stop && !done && (
+            <p className="mt-1 text-xs font-semibold text-cyan-700 dark:text-cyan-400">
+              {stop.plannedEta
+                ? t("Stop {n} · about {time}", { n: stop.sequence, time: formatTime(stop.plannedEta) })
+                : t("Stop {n}", { n: stop.sequence })}
+            </p>
+          )}
         </div>
         <StatusBadge status={order.status} />
       </div>
 
       {order.deliveryAddress && (
         <a
-          href={directionsUrl(order.deliveryAddress)}
+          href={stop?.latitude != null && stop?.longitude != null ? directionsUrl(`${stop.latitude},${stop.longitude}`) : directionsUrl(order.deliveryAddress)}
           target="_blank"
           rel="noreferrer"
           className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 hover:bg-slate-100 dark:bg-gray-800 dark:text-gray-200"

@@ -641,6 +641,40 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "amc-contracts",
+    route: "/amc-contracts",
+    module: "CRM",
+    title: "Maintenance contracts",
+    summary: "Annual maintenance contracts (AMC) for a customer's products: tickets on them are marked, preventive visits open tickets by themselves, and you're reminded before one ends.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Make a contract",
+        steps: [
+          "Click New contract, choose the customer and give it a name.",
+          "Set the start and end (a year by default), what it covers (parts and labour, or labour only) and how many preventive visits a year.",
+          "Add the serial numbers or products it covers, or none for everything of the customer's, and choose who looks after it.",
+        ],
+      },
+      {
+        title: "Renew a contract",
+        steps: ["Open the contract and click Renew.", "The next period starts the day after it ends, as long, with the same items, visits and value. Change anything with Edit."],
+      },
+      { title: "See its tickets", steps: ["Open the contract: its tickets are listed at the bottom. Click one to open it."] },
+    ],
+    rules: [
+      "A ticket for the customer on a covered serial or product shows Under maintenance contract, unless it is still in warranty. A serial listed on a contract wins over a product, a product over a contract with nothing listed.",
+      "Preventive visits are spread evenly over the contract from the start (4 a year: every 3 months). On the day, a Maintenance ticket opens for the person who looks after the contract.",
+      "30 days before the end, they (or the CRM admins, when nobody looks after it) get a bell alert, unless it was renewed.",
+      "Contracts are never deleted: cancel one instead. Its tickets keep their link and no more visits open.",
+      "The contract value shows only to people who may see customers' money figures.",
+    ],
+    related: [
+      { route: "/tickets", label: "Service tickets", why: "Where AMC tickets and visits are worked on." },
+      { route: "/crm-settings", label: "CRM Settings", why: "Warranty terms and service levels." },
+    ],
+  },
+  {
     id: "crm-reports",
     route: "/crm-reports",
     module: "CRM",

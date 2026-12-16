@@ -36,6 +36,10 @@ interface Suggestion {
   // LEAD-1: every vendor it was bought from (cheapest first), why the vendor above was chosen, the buyer's minimum and multiple
   vendors?: VendorOption[]; vendorChoice?: Choice; vendorReason?: string | null; minOrderQuantity?: number | null; orderMultiple?: number | null;
   agentExcluded?: boolean;
+  // LEAD-10: demand from the seasonal forecast (a year of sales) or the history above; the next season that lifts sales,
+  // what it needs until it ends and whether stock and orders fall short
+  demandFrom?: "SEASONAL" | "HISTORY"; forecastDaily?: number | null; season?: string | null; seasonDate?: string | null;
+  seasonLift?: number | null; seasonNeed?: number; seasonShort?: boolean;
 }
 type Choice = "PINNED" | "CHEAPEST" | "FASTEST" | "ONLY" | "NONE";
 interface VendorOption {
@@ -312,6 +316,14 @@ export default function ReorderSuggestionsPage() {
   const explain = (s: Suggestion) => {
     const parts = [
       t("Sold {sold} in the last {days} days: {daily} a day.", { sold: formatNumber(s.soldInPeriod, 0), days: s.periodDays, daily: formatNumber(s.dailyDemand) }),
+      s.demandFrom === "SEASONAL"
+        ? t("With a year of sales, demand over the lead time and cover comes from the seasonal forecast: {daily} a day on average.", { daily: formatNumber(s.forecastDaily ?? 0) })
+        : "",
+      s.season && s.seasonDate
+        ? t("{season} on {date}: the last ones sold {lift} times a usual week; it needs {need} until it ends, against {position} in stock and on order.", {
+          season: t(s.season), date: formatDate(s.seasonDate), lift: formatNumber(s.seasonLift ?? 1), need: s.seasonNeed ?? 0,
+          position: s.available + s.onOrder + s.inDraft })
+        : "",
       s.leadTimeFrom === "PRODUCT"
         ? t("Lead time {days} days, the average of its last {n} order(s).", { days: s.leadDays, n: s.leadSamples })
         : s.leadTimeFrom === "VENDOR"
@@ -450,7 +462,19 @@ export default function ReorderSuggestionsPage() {
                       </td>
                       <td className={TD}>
                         <Sparkline weeks={s.weekly} />
-                        <span className="block text-xs text-slate-400">{t("{n} a day", { n: formatNumber(s.dailyDemand) })}</span>
+                        <span className="block text-xs text-slate-400">
+                          {s.demandFrom === "SEASONAL"
+                            ? t("{n} a day, seasonal", { n: formatNumber(s.forecastDaily ?? 0) })
+                            : t("{n} a day", { n: formatNumber(s.dailyDemand) })}
+                        </span>
+                        {s.season && s.seasonDate && (
+                          <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-xs ${s.seasonShort
+                            ? "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                            : "bg-cyan-50 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200"}`}>
+                            {t(s.season)} · {formatDate(s.seasonDate)} · ×{formatNumber(s.seasonLift ?? 1)}
+                            {s.seasonShort ? ` · ${t("short")}` : ""}
+                          </span>
+                        )}
                       </td>
                       <td className={`${TD} text-end`}>
                         {t("{n} days", { n: s.leadDays })}

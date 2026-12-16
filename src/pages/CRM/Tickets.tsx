@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { currentClock, SlaDetail, SlaPill, TicketSla, useTicketSla } from "./ticketSla";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PencilSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -37,7 +37,7 @@ const PRIMARY = "h-9 rounded-lg bg-cyan-600 px-4 text-sm font-semibold text-whit
 
 const STATUS_LABELS: Record<string, string> = { OPEN: "Open", IN_PROGRESS: "In progress", WAITING: "Waiting on customer", RESOLVED: "Resolved", CLOSED: "Closed" };
 const PRIORITY_LABELS: Record<string, string> = { LOW: "Low", MEDIUM: "Medium", HIGH: "High", URGENT: "Urgent" };
-const CATEGORY_LABELS: Record<string, string> = { COMPLAINT: "Complaint", REPAIR: "Repair", INSTALLATION: "Installation", QUESTION: "Question", RETURN: "Return", OTHER: "Other" };
+const CATEGORY_LABELS: Record<string, string> = { COMPLAINT: "Complaint", REPAIR: "Repair", INSTALLATION: "Installation", MAINTENANCE: "Maintenance", QUESTION: "Question", RETURN: "Return", OTHER: "Other" };
 const CHANNEL_LABELS: Record<string, string> = { PHONE: "Phone", EMAIL: "Email", WHATSAPP: "WhatsApp", WALK_IN: "In person", PORTAL: "Portal", OTHER: "Other" };
 const STATUS_COLORS: Record<string, string> = {
   OPEN: "bg-cyan-50 text-cyan-700", IN_PROGRESS: "bg-amber-50 text-amber-700", WAITING: "bg-violet-50 text-violet-700",
@@ -59,6 +59,8 @@ interface Ticket {
   sourceKey?: string | null; answerBy?: string | null; customerWaiting?: boolean; lastCustomerAt?: string | null; firstAnswerAt?: string | null;
   // 8.6.4 step 2: what the serial was covered by when it was given (WARRANTY, EXPIRED, UNKNOWN)
   coverage?: string | null; warrantyUntil?: string | null;
+  // 8.6.4 step 3: the maintenance contract it falls under (coverage AMC)
+  amcContractId?: number | null; amcContractNumber?: string | null;
 }
 interface Customer { id: number; customerName?: string; contacts?: { id: number; fullName: string }[] }
 interface Lead { id: number; name?: string; companyName?: string; status?: string }
@@ -292,13 +294,14 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
         {row("Product", ticket.productName)}
         {row("Serial number", ticket.serialNumber ? <span className="inline-flex flex-wrap items-center gap-1">{ticket.serialNumber} <CoverageBadge coverage={ticket.coverage} until={ticket.warrantyUntil} /></span> : null)}
         {row("Invoice number", ticket.invoiceNumber)}
+        {ticket.amcContractId && row("Maintenance contract", <Link data-ticket-amc className="text-cyan-700 hover:underline" to={`/amc-contracts?open=${ticket.amcContractId}`}>{ticket.amcContractNumber}</Link>)}
         {row("Opened", formatDateTime(ticket.createdDate))}
         {ticket.firstAnswerAt && row("First answer", formatDateTime(ticket.firstAnswerAt))}
         {ticket.lastCustomerAt && row("Customer last wrote", formatDateTime(ticket.lastCustomerAt))}
         {ticket.resolvedAt && row("Resolved", formatDateTime(ticket.resolvedAt))}
         {ticket.closedAt && row("Closed", formatDateTime(ticket.closedAt))}
       </dl>
-      {ticket.serialNumber && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
+      {ticket.serialNumber && ticket.coverage !== "AMC" && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
       {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{ticket.description}</p>}
       {ticket.resolution && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">

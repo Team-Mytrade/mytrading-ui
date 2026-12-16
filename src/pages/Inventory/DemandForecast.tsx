@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { CalendarDays, Pencil, Plus, RefreshCw, Save, Trash2, TrendingUp, X } from "lucide-react";
+import { CalendarDays, Minus, Pencil, Plus, RefreshCw, Save, Trash2, TrendingUp, X } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -30,7 +30,15 @@ const COLORS = {
 };
 
 type Method = "SEASONAL" | "AVERAGE" | "NO_SALES";
-interface OccasionView { key: string; kind: string; name: string; date: string; endDate: string; windowStart: string; windowEnd: string; eventId: number | null }
+interface OccasionView {
+  key: string; kind: string; name: string; date: string; endDate: string; windowStart: string; windowEnd: string; eventId: number | null;
+  // step 3: days moved by the company (moon sighting) and the calendar's own date
+  movedDays?: number | null; calendarDate?: string;
+}
+interface AccuracyLine { productId: number; weeks: number; forecast: number; sold: number; accuracy: number | null; bias: number | null }
+interface Accuracy { from: string | null; to: string | null; weeks: number; accuracy: number | null; bias: number | null; products: AccuracyLine[] }
+const MOST_MOVED = 3;
+const ACCURACY_SHOWN = 10;
 interface OverviewLine {
   productId: number; method: Method; last13: number; next13: number; changePercent: number | null;
   nextOccasion: string | null; nextOccasionDate: string | null; occasionLift: number | null;
@@ -92,6 +100,18 @@ export default function DemandForecast() {
   const loadCalendar = useCallback(() => {
     axios.get<Calendar>(`${BASE}/calendar`, QUIET).then((r) => setCalendar(r.data)).catch(() => setCalendar(null));
   }, []);
+
+  const [accuracy, setAccuracy] = useState<Accuracy | null>(null);
+  useEffect(() => {
+    axios.get<Accuracy>(`${BASE}/accuracy`, QUIET).then((r) => setAccuracy(r.data)).catch(() => setAccuracy(null));
+  }, []);
+
+  const moveOccasion = (o: OccasionView, delta: number) => {
+    const days = (o.movedDays ?? 0) + delta;
+    axios.put(`${BASE}/occasions/move`, { key: o.key, date: o.calendarDate ?? o.date, days })
+      .then(() => { loadCalendar(); loadOverview(); })
+      .catch((e) => ToasterService.error(apiError(e, t("Could not move the date"))));
+  };
 
   useEffect(() => { loadOverview(); }, [loadOverview]);
   useEffect(() => { loadCalendar(); }, [loadCalendar]);
@@ -321,11 +341,60 @@ export default function DemandForecast() {
         )}
       </div>
 
+      {accuracy && (
+        <div className={`${CARD} mb-4 p-4`}>
+          <h2 className={CARD_TITLE}>{t("How accurate the forecast was")}</h2>
+          {accuracy.weeks === 0 ? (
+            <p className="mt-1 text-sm text-slate-500 dark:text-gray-400">
+              {t("Each morning the coming week's forecast is kept; once a kept week has ended it is compared here with what sold.")}
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-slate-700 dark:text-gray-200">
+                {t("Over the last {weeks} week(s) ({from} – {to}): {accuracy}% accurate, forecast {bias}.", {
+                  weeks: accuracy.weeks, from: formatDate(accuracy.from), to: formatDate(accuracy.to),
+                  accuracy: accuracy.accuracy ?? "—",
+                  bias: accuracy.bias == null ? "—" : accuracy.bias > 0 ? t("{p}% too high", { p: accuracy.bias })
+                    : accuracy.bias < 0 ? t("{p}% too low", { p: -accuracy.bias }) : t("on target"),
+                })}
+              </p>
+              <div className="mt-3 overflow-x-auto">
+                <table className="min-w-full">
+                  <thead>
+                    <tr>
+                      <th className={TH}>{t("Least accurate")}</th>
+                      <th className={`${TH} text-end`}>{t("Weeks")}</th>
+                      <th className={`${TH} text-end`}>{t("Forecast")}</th>
+                      <th className={`${TH} text-end`}>{t("Sold")}</th>
+                      <th className={`${TH} text-end`}>{t("Accuracy")}</th>
+                      <th className={`${TH} text-end`}>{t("Too high / low")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+                    {accuracy.products.slice(0, ACCURACY_SHOWN).map((l) => (
+                      <tr key={l.productId} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5" onClick={() => setSelected(l.productId)}>
+                        <td className={TD}>{name(l.productId)}</td>
+                        <td className={`${TD} text-end`}>{l.weeks}</td>
+                        <td className={`${TD} text-end`}>{formatNumber(l.forecast, 1)}</td>
+                        <td className={`${TD} text-end`}>{formatNumber(l.sold, 0)}</td>
+                        <td className={`${TD} text-end font-medium`}>{l.accuracy == null ? t("none sold") : `${l.accuracy}%`}</td>
+                        <td className={`${TD} text-end`}>{l.bias == null ? "—" : `${l.bias > 0 ? "+" : ""}${l.bias}%`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {calendar && (
         <div className={`${CARD} p-4`}>
           <h2 className={CARD_TITLE}>{t("Occasions and events")}</h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
             {t("Ramadan and the Eids follow the Umm al-Qura calendar; a moon sighting can move them by a day. Events with the same name in different years count as one event.")}
+            {canUpdate && ` ${t("Use − and + to move a date by a day, up to 3 days.")}`}
           </p>
 
           <div className="mt-4 grid gap-6 lg:grid-cols-2">
@@ -334,9 +403,28 @@ export default function DemandForecast() {
               <ul className="mt-2 divide-y divide-slate-100 text-sm dark:divide-gray-800">
                 {calendar.occasions.map((o) => (
                   <li key={`${o.key}-${o.date}`} className="flex justify-between gap-3 py-1.5 text-slate-700 dark:text-gray-200">
-                    <span>{occasionName(o)}</span>
-                    <span className="text-slate-500 dark:text-gray-400">
+                    <span>
+                      {occasionName(o)}
+                      {o.movedDays ? (
+                        <span className="ms-1 text-xs text-amber-700 dark:text-amber-300">
+                          ({t("moved from {date}", { date: formatDate(o.calendarDate ?? o.date) })})
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="flex items-center gap-1 text-slate-500 dark:text-gray-400">
                       {formatDate(o.date)}{o.endDate !== o.date ? ` – ${formatDate(o.endDate)}` : ""}
+                      {canUpdate && o.kind !== "COMPANY" && (
+                        <>
+                          <button type="button" className={ROW_ICON_BUTTON} aria-label={t("A day earlier")} title={t("A day earlier")}
+                            disabled={(o.movedDays ?? 0) <= -MOST_MOVED} onClick={() => moveOccasion(o, -1)}>
+                            <Minus size={12} />
+                          </button>
+                          <button type="button" className={ROW_ICON_BUTTON} aria-label={t("A day later")} title={t("A day later")}
+                            disabled={(o.movedDays ?? 0) >= MOST_MOVED} onClick={() => moveOccasion(o, 1)}>
+                            <Plus size={12} />
+                          </button>
+                        </>
+                      )}
                     </span>
                   </li>
                 ))}

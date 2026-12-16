@@ -86,6 +86,17 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "On Thursday 51 emails go out in a few minutes, each logged on the customer; 3 people click the opt-out link and won't get the next one.",
   },
+  "amc-contracts": {
+    story: "Hive Coworking Spaces signs a year's maintenance for the AC units at its main floor.",
+    data: [
+      { label: "Customer", value: "Hive Coworking Spaces" },
+      { label: "Period", value: "1 Jan – 31 Dec 2027" },
+      { label: "Covers", value: "Parts and labour · 3 serial numbers" },
+      { label: "Preventive visits a year", value: "4" },
+      { label: "Looked after by", value: "Ravi Kumar" },
+    ],
+    result: "On 1 April a Maintenance ticket opens for Ravi; a call about one of the units is marked Under maintenance contract; on 1 December Ravi is reminded to renew.",
+  },
   "service-tickets": {
     story: "Hive Coworking Spaces calls: an AC unit sold last month stopped cooling.",
     data: [
