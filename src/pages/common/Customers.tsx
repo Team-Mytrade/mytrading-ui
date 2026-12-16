@@ -24,7 +24,7 @@ import StatsCard from "../../components/common/Statscard";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import DynamicPopup from "../../components/common/Popup";
 import { todayIso } from "../../utils/localDate";
-import { COMMUNICATION_TYPE_OPTIONS, apiError, toDateTimeInput, toLocalDateTime } from "../CRM/crmShared";
+import { COMMUNICATION_TYPE_OPTIONS, apiError, toDateTimeInput, toLocalDateTime, nowDateTimeInput, withZoneOffset } from "../CRM/crmShared";
 import { usePermissions } from "../../access/usePermissions";
 import { BULK_MAX, SegmentBulkBar } from "../CRM/crmBulk";
 
@@ -247,12 +247,17 @@ const Customers: React.FC = () => {
   const handleSubmitComm = async (e: FormEvent) => {
     e.preventDefault();
     if (!selectedCustomer?.id) return;
+    // An interaction has already happened: a later time is a task to plan (the service refuses it too)
+    if (commForm.communicationTime.slice(0, 16) > nowDateTimeInput()) {
+      ToasterService.warning("The date and time can't be in the future. To plan a call or meeting, add a task instead.");
+      return;
+    }
 
     try {
       const payload = {
         ...commForm,
-        // datetime-local value is local wall-clock time, which the service stores as given
-        communicationTime: `${commForm.communicationTime.slice(0, 16)}:00`,
+        // The picker shows the display zone's time: sent with that zone's offset (whatever the browser's zone is)
+        communicationTime: withZoneOffset(`${commForm.communicationTime.slice(0, 16)}:00`),
         customer: { id: selectedCustomer.id },
       };
       await axios.post("/v1/api/crm/communications", payload);
@@ -678,6 +683,7 @@ const Customers: React.FC = () => {
                   <input
                     type="datetime-local"
                     value={commForm.communicationTime}
+                    max={nowDateTimeInput()}
                     onChange={(e) => setCommForm({ ...commForm, communicationTime: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500"
                     required

@@ -36,7 +36,12 @@ type PaginatedPopupProps = {
    * Return false to stay on (or go back to) that step; the page shows its own field errors.
    */
   validateStep?: (step: number) => boolean;
+  /** Also show Save on the earlier steps (when the later steps hold only optional fields), not just Next. */
+  saveOnEveryStep?: boolean;
 };
+
+// A field the page marked wrong: FloatingInput & co. render these
+const FIELD_ERROR = '.error-text, [aria-invalid="true"]';
 
 const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
   isOpen,
@@ -58,19 +63,58 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
   requireComplete = false,
   canSubmit = true,
   validateStep,
+  saveOnEveryStep = false,
 }) => {
   const [page, setPage] = useState(0);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const allowSubmitRef = useRef(false);
-  const stepComplete = useFormComplete(formRef, isOpen && requireComplete && !content);
+  // After Save: when the page reports a problem on a field of another step, that step is shown (not a silent failure)
+  const errorJumpRef = useRef<{ pending: boolean; sawSubmitting: boolean }>({ pending: false, sawSubmitting: false });
+  // The step whose first marked field is brought into view once it is shown
+  const focusErrorRef = useRef<number | null>(null);
+  // Every step's fields stay mounted (the others hidden), so only the visible step's mandatory fields gate Next / Save
+  const stepComplete = useFormComplete(formRef, isOpen && requireComplete && !content, pageRef);
   const incompleteTitle = stepComplete ? undefined : t(INCOMPLETE_TITLE);
   const submitTitle = stepComplete && canSubmit ? undefined : t(INCOMPLETE_TITLE);
 
   useEffect(() => {
     if (!isOpen) {
       setPage(0);
+      errorJumpRef.current = { pending: false, sawSubmitting: false };
+      focusErrorRef.current = null;
     }
   }, [isOpen]);
+
+  // After a Save attempt: once the page has checked (or the service answered), show the first step with a field error
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const jump = errorJumpRef.current;
+    const form = formRef.current;
+    if (!isOpen || !jump.pending || !form) return;
+    if (submitting) {
+      jump.sawSubmitting = true;
+      return;
+    }
+    // The page's own checks have run (or the service has answered): this attempt is settled either way
+    errorJumpRef.current = { pending: false, sawSubmitting: false };
+    const withError = Array.from(form.querySelectorAll<HTMLElement>("[data-popup-step]"))
+      .find((step) => step.querySelector(FIELD_ERROR));
+    if (!withError) return;
+    const target = Number(withError.dataset.popupStep);
+    focusErrorRef.current = target;
+    if (target !== page) setPage(target);
+  });
+
+  // Bring the first marked field into view on the step just shown
+  useEffect(() => {
+    if (focusErrorRef.current !== page || !pageRef.current) return;
+    focusErrorRef.current = null;
+    const invalid = pageRef.current.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const marked = invalid ?? pageRef.current.querySelector<HTMLElement>(".error-text");
+    marked?.scrollIntoView?.({ block: "center" });
+    invalid?.focus?.({ preventScroll: true });
+  });
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -103,7 +147,6 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
 
   const isLastPage = page === pages.length - 1;
   const currentPage = pages[page] || { label: `Step ${page + 1}`, fields: [] };
-  const currentPageFields = currentPage.fields;
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     if (!allowSubmitRef.current) {
@@ -127,9 +170,11 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
   // Forward only past steps whose fields are right; going back is always allowed
   const goToPage = (target: number) => {
     const next = Math.max(0, Math.min(pages.length - 1, target));
+    errorJumpRef.current = { pending: false, sawSubmitting: false };
     if (next > page) {
       const invalid = firstInvalidStep(next);
       if (invalid !== null) {
+        focusErrorRef.current = invalid;
         setPage(invalid);
         return;
       }
@@ -142,10 +187,12 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
     // A problem on an earlier step: show that step (with its errors) instead of a form that silently won't save
     const invalid = firstInvalidStep(pages.length - 1);
     if (invalid !== null) {
+      focusErrorRef.current = invalid;
       setPage(invalid);
       return;
     }
 
+    errorJumpRef.current = { pending: true, sawSubmitting: false };
     allowSubmitRef.current = true;
     formRef.current?.requestSubmit();
   };
@@ -193,11 +240,22 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
           <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 px-3 py-3 sm:px-4 sm:py-4 dark:bg-gray-950">
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:px-5 dark:border-gray-800 dark:bg-gray-900">
             <div className={sidePanel ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(380px,.9fr)]" : "grid grid-cols-1 gap-3 pt-1 md:grid-cols-2"}>
-              <div className={sidePanel ? "grid grid-cols-1 gap-3 pt-1 md:grid-cols-2" : "contents"}>
-                {currentPageFields.map((field, index) => (
-                  <React.Fragment key={index}>{field}</React.Fragment>
-                ))}
-              </div>
+              {/* Every step stays mounted (only the current one shown), so a field on another step keeps its state and
+                  an error the page marks on it can be found and shown */}
+              {pages.map((step, stepIndex) => (
+                <div
+                  key={stepIndex}
+                  ref={stepIndex === page ? pageRef : undefined}
+                  data-popup-step={stepIndex}
+                  className={sidePanel ? "grid grid-cols-1 gap-3 pt-1 md:grid-cols-2" : "contents"}
+                  style={stepIndex === page ? undefined : { display: "none" }}
+                  aria-hidden={stepIndex === page ? undefined : true}
+                >
+                  {step.fields.map((field, index) => (
+                    <React.Fragment key={index}>{field}</React.Fragment>
+                  ))}
+                </div>
+              ))}
               {sidePanel && <aside className="min-w-0 border-t border-slate-100 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">{sidePanel}</aside>}
             </div>
             </div>
@@ -218,7 +276,10 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
               </button>
               {pages.length > 1 && <button
                 type="button"
-                onClick={() => setPage((current) => Math.max(0, current - 1))}
+                onClick={() => {
+                  errorJumpRef.current = { pending: false, sawSubmitting: false };
+                  setPage((current) => Math.max(0, current - 1));
+                }}
                 disabled={page === 0}
                 className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -235,6 +296,18 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
                   {t(submitting ? "Saving..." : submitLabel)}
                 </button>
               ) : (
+                <>
+                {saveOnEveryStep && (
+                  <button
+                    type="button"
+                    onClick={handleFinalSubmitClick}
+                    disabled={submitting || !stepComplete || !canSubmit}
+                    title={submitTitle}
+                    className="rounded-lg border border-cyan-600 bg-white px-4 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-gray-900 dark:text-cyan-300"
+                  >
+                    {t(submitting ? "Saving..." : submitLabel)}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => goToPage(page + 1)}
@@ -244,6 +317,7 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
                 >
                   {t(nextLabel)}
                 </button>
+                </>
               )}
             </div>
           </div>

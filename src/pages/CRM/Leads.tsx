@@ -16,6 +16,8 @@ import {
   PhoneIcon,
   EnvelopeIcon,
   ArrowRightCircleIcon,
+  BriefcaseIcon,
+  ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
 import axios, { AxiosRequestConfig } from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -214,6 +216,26 @@ const normalizeCustomer = (
 const getCustomerLabel = (c: Customer) =>
   c.customerName || c.name || `Customer #${c.id}`;
 
+// A name or company must have at least one letter (any script): "123467645654" is not a name
+const HAS_LETTER = /\p{L}/u;
+
+// Optional text left blank is sent as null, not ""
+const orNull = (value: string) => (value.trim() === "" ? null : value.trim());
+
+// Company names compared loosely: case, punctuation and legal endings (LLC, WLL, Ltd …) don't count
+const LEGAL_ENDINGS = /\b(w\.?\s?l\.?\s?l|l\.?\s?l\.?\s?c|ltd|limited|llp|inc|co|company|corp|corporation|est|establishment|trading|group|fze|fzc|fzco|pvt|private|plc|spc|qpsc|qfzc)\b/g;
+const companyKey = (name: string) =>
+  name.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(LEGAL_ENDINGS, " ").replace(/\s+/g, " ").trim();
+/** Whether the lead (its company, else its name) looks like the customer it is being linked to. */
+const sameCompany = (lead: Pick<Lead, "name" | "companyName">, customerLabel: string) => {
+  const target = companyKey(customerLabel);
+  if (!target) return true;
+  return [lead.companyName, lead.name].filter(Boolean).some((candidate) => {
+    const key = companyKey(candidate);
+    return !!key && (key === target || key.includes(target) || target.includes(key));
+  });
+};
+
 const emptyForm = (owner: string): LeadForm => ({
   name: "",
   email: "",
@@ -299,6 +321,9 @@ const Leads: React.FC = () => {
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(
     null
   );
+  // Linking to a customer whose name doesn't match the lead's company asks first
+  const [linkMismatch, setLinkMismatch] = useState(false);
+  const [linking, setLinking] = useState(false);
 
   const [formData, setFormData] = useState<LeadForm>(emptyForm(""));
   // Leads or customers with the same email or phone, found when saving
@@ -426,6 +451,7 @@ const Leads: React.FC = () => {
       new: shownLeads.filter((l) => l.status === "NEW").length,
       contacted: shownLeads.filter((l) => l.status === "CONTACTED").length,
       qualified: shownLeads.filter((l) => l.status === "QUALIFIED").length,
+      converted: shownLeads.filter((l) => l.status === "CONVERTED").length,
     }),
     [shownLeads]
   );
@@ -455,6 +481,8 @@ const Leads: React.FC = () => {
   const formProblems = (): Record<string, string> => {
     const problems: Record<string, string> = {};
     if (!formData.name.trim()) problems.name = "Enter the lead name";
+    else if (!HAS_LETTER.test(formData.name)) problems.name = "The name needs at least one letter";
+    if (formData.companyName.trim() && !HAS_LETTER.test(formData.companyName)) problems.companyName = "The company name needs at least one letter";
     if (!formData.email.trim()) problems.email = "Enter the email";
     else if (emailProblem(formData.email)) problems.email = emailProblem(formData.email) as string;
     if (!formData.phone.trim()) problems.phone = "Enter the phone number";
@@ -485,22 +513,23 @@ const Leads: React.FC = () => {
     try {
       setIsSaving(true);
       const payload = {
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
         status: formData.status,
         // Empty = unassigned
         owner: formData.owner,
-        companyName: formData.companyName,
-        jobTitle: formData.jobTitle,
-        source: formData.source,
-        country: formData.country,
-        city: formData.city,
-        interest: formData.interest,
-        campaign: formData.campaign,
+        // Optional fields left blank go as null, not ""
+        companyName: orNull(formData.companyName),
+        jobTitle: orNull(formData.jobTitle),
+        source: orNull(formData.source),
+        country: orNull(formData.country),
+        city: orNull(formData.city),
+        interest: orNull(formData.interest),
+        campaign: orNull(formData.campaign),
         expectedValue: formData.expectedValue.trim() === "" ? null : Number(formData.expectedValue),
         currencyCode: formData.currencyCode || null,
-        notes: formData.notes,
+        notes: orNull(formData.notes),
         lostReason: formData.status === "DISQUALIFIED" ? formData.lostReason : null,
       };
       // quiet: this page shows its own messages (and the duplicates dialog instead of an error toast)
@@ -667,16 +696,34 @@ const Leads: React.FC = () => {
   const openLinkModal = (leadId: number) => {
     setSelectedLeadId(leadId);
     setSelectedCustomerId(null);
+    setLinkMismatch(false);
     setShowLinkModal(true);
     fetchCustomers();
   };
 
-  const handleLinkCustomer = async () => {
+  const closeLinkModal = () => {
+    if (linking) return;
+    setShowLinkModal(false);
+    setSelectedCustomerId(null);
+    setLinkMismatch(false);
+  };
+
+  const linkLead = leads.find((l) => l.id === selectedLeadId) ?? null;
+  const linkCustomer = customers.find((c) => c.id === selectedCustomerId) ?? null;
+
+  // confirmed: the user has seen that the names don't match and links anyway
+  const handleLinkCustomer = async (confirmed = false) => {
     if (!selectedLeadId || !selectedCustomerId) {
       ToasterService.warning("Please select a customer.");
       return;
     }
+    // A wrong pick would mark the lead converted into another company: ask first when the names differ
+    if (!confirmed && linkLead && linkCustomer && !sameCompany(linkLead, getCustomerLabel(linkCustomer))) {
+      setLinkMismatch(true);
+      return;
+    }
     try {
+      setLinking(true);
       await axios.post(
         `${API_URL}/${selectedLeadId}/customer/${selectedCustomerId}`,
         {},
@@ -685,10 +732,13 @@ const Leads: React.FC = () => {
       ToasterService.success("Lead linked to customer successfully!");
       setShowLinkModal(false);
       setSelectedCustomerId(null);
+      setLinkMismatch(false);
       await fetchData();
     } catch (err: any) {
       console.error("Error linking customer:", err);
       ToasterService.error(apiError(err, "Failed to link customer"));
+    } finally {
+      setLinking(false);
     }
   };
 
@@ -917,6 +967,26 @@ const Leads: React.FC = () => {
             </button>
           )}
 
+          {/* Create a deal for the lead (for a converted lead: for its customer), filled in from the lead */}
+          {canCreate && lead.status !== "DISQUALIFIED" && (
+            <button
+              type="button"
+              onClick={() => {
+                const params = new URLSearchParams();
+                if (lead.customer) params.set("newCustomerId", String(lead.customer.id));
+                else params.set("newLeadId", String(lead.id));
+                params.set("dealName", lead.interest || lead.companyName || lead.name);
+                if (lead.expectedValue != null && lead.expectedValue > 0) params.set("amount", String(lead.expectedValue));
+                navigate(`/opportunities?${params.toString()}`);
+              }}
+              className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
+              title={t("Create Deal")}
+              aria-label={t("Create Deal")}
+            >
+              <BriefcaseIcon className="h-4 w-4" />
+            </button>
+          )}
+
           {/* Edit */}
           {canUpdate && (
             <button
@@ -981,7 +1051,7 @@ const Leads: React.FC = () => {
         {isLeadScoped && <div className="mb-4 mx-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900"><span>{t("Showing lead:")} <strong>{scopedLeadName}</strong></span><button type="button" onClick={() => navigate("/leads")} className="font-semibold text-cyan-700 hover:text-cyan-900 hover:underline">{t("View all leads")}</button></div>}
         <OwnRecordsNote settings={crmSettings} />
         <div className="py-4 px-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-[17px]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-6 gap-4 mb-[17px]">
             <StatsCard
               label={t("Total Leads")}
               value={stats.total}
@@ -1009,6 +1079,21 @@ const Leads: React.FC = () => {
               gradient="from-orange-50 to-yellow-50"
               borderColor="border-orange-100"
               labelColor="text-orange-600"
+            />
+            <StatsCard
+              label={t("Converted")}
+              value={stats.converted}
+              gradient="from-emerald-50 to-teal-50"
+              borderColor="border-emerald-100"
+              labelColor="text-emerald-600"
+            />
+            {/* Converted leads out of all leads shown */}
+            <StatsCard
+              label={t("Conversion rate")}
+              value={`${stats.total ? Math.round((stats.converted / stats.total) * 100) : 0}%`}
+              gradient="from-sky-50 to-indigo-50"
+              borderColor="border-sky-100"
+              labelColor="text-sky-600"
             />
           </div>
 
@@ -1103,10 +1188,7 @@ const Leads: React.FC = () => {
                     </p>
                   </div>
                   <button
-                    onClick={() => {
-                      setShowLinkModal(false);
-                      setSelectedCustomerId(null);
-                    }}
+                    onClick={closeLinkModal}
                     className="text-gray-400 hover:text-gray-600"
                   >
                     <XMarkIcon className="h-5 w-5" />
@@ -1119,11 +1201,12 @@ const Leads: React.FC = () => {
                       label={t("Select Customer")}
                       name="customerId"
                       value={selectedCustomerId ?? ""}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setSelectedCustomerId(
                           e.target.value ? Number(e.target.value) : null
-                        )
-                      }
+                        );
+                        setLinkMismatch(false);
+                      }}
                       options={customers.map((c) => ({
                         id: c.id,
                         name: getCustomerLabel(c),
@@ -1132,21 +1215,38 @@ const Leads: React.FC = () => {
                     />
                   </div>
 
+                  {/* What linking does: the lead is marked converted and its person becomes a key contact of the customer */}
+                  <p className="mb-4 rounded-lg bg-blue-50 p-2.5 text-xs text-blue-700">
+                    {t("Linking marks the lead as Converted and leaves the pipeline. The lead's person is added as a key contact of the customer.")}
+                  </p>
+
+                  {linkMismatch && linkLead && linkCustomer && (
+                    <div role="alert" className="mb-4 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-link-mismatch>
+                      <ExclamationTriangleIcon className="h-5 w-5 shrink-0 text-amber-600" />
+                      <div>
+                        <p className="font-semibold">{t("This Lead's company name does not match the selected Customer. Are you sure?")}</p>
+                        <p className="mt-1 text-xs">
+                          {t("Lead")}: <strong>{linkLead.companyName || linkLead.name}</strong> · {t("Customer")}: <strong>{getCustomerLabel(linkCustomer)}</strong>
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex justify-end gap-2">
                     <button
-                      onClick={() => {
-                        setShowLinkModal(false);
-                        setSelectedCustomerId(null);
-                      }}
+                      onClick={closeLinkModal}
                       className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200"
                     >
                       {t("Cancel")}
                     </button>
                     <button
-                      onClick={handleLinkCustomer}
-                      className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg text-sm font-medium hover:from-cyan-700 hover:to-blue-700 shadow-sm"
+                      onClick={() => handleLinkCustomer(linkMismatch)}
+                      disabled={linking || !selectedCustomerId}
+                      className={`px-4 py-2 text-white rounded-lg text-sm font-medium shadow-sm disabled:opacity-60 ${
+                        linkMismatch ? "bg-amber-600 hover:bg-amber-700" : "bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700"
+                      }`}
                     >
-                      {t("Link Customer")}
+                      {t(linking ? "Saving..." : linkMismatch ? "Yes, link anyway" : "Link Customer")}
                     </button>
                   </div>
                 </div>
@@ -1166,6 +1266,8 @@ const Leads: React.FC = () => {
         submitLabel={t(editingId ? "Update Lead" : "Add Lead")}
         submitting={isSaving}
         validateStep={validateStep}
+        // The Details step is optional: a quick lead (name, email, phone) can be saved from the first step
+        saveOnEveryStep
         maxWidthClassName="max-w-2xl"
         tabs={[
           {

@@ -141,15 +141,29 @@ const KeyContacts: React.FC = () => {
   });
   // Problems found on save, shown under each field (cleared when the form opens again)
   const [contactErrors, setContactErrors] = useState<Record<string, string>>({});
-  const contactProblems = (c: { fullName: string; email: string; phone: string }) => {
+  // id: the contact being edited (its own email is not a duplicate)
+  const contactProblems = (c: { fullName: string; email: string; phone: string; designation?: string; role?: string }, id?: number) => {
     const problems: Record<string, string> = {};
     if (!c.fullName.trim()) problems.fullName = "Enter the full name";
     if (!c.email.trim()) problems.email = "Enter the email";
     else if (emailProblem(c.email)) problems.email = emailProblem(c.email) as string;
+    else {
+      // One email, one contact: a second contact with it would split the person's history
+      const email = c.email.trim().toLowerCase();
+      // An edit that keeps the contact's own email isn't checked (contacts saved before this rule keep working)
+      const unchanged = id != null && (contacts.find((other) => other.id === id)?.email || "").trim().toLowerCase() === email;
+      const taken = unchanged ? undefined : contacts.find((other) => other.id !== id && (other.email || "").trim().toLowerCase() === email);
+      if (taken) problems.email = t("This email is already used by {name}", { name: taken.fullName });
+    }
     if (!c.phone.trim()) problems.phone = "Enter the phone number";
     else if (phoneProblem(c.phone)) problems.phone = phoneProblem(c.phone) as string;
+    // The list shows the job title under the name, and sales relies on the role: both are needed
+    if (!(c.designation || "").trim()) problems.designation = "Enter the designation (job title)";
+    if (!(c.role || "").trim()) problems.role = "Choose the role";
     return problems;
   };
+  // "Priya    Menon" is saved (and found by search) as "Priya Menon"
+  const cleanName = (name: string) => name.replace(/\s+/g, " ").trim();
   const showSaveError = (error: unknown, fallback: string) => {
     const message = apiError(error, fallback);
     const onField = fieldErrorOf(message);
@@ -375,6 +389,8 @@ const KeyContacts: React.FC = () => {
       matchesFilter = c.role === Role.INFLUENCER;
     } else if (activeFilter === "WITH_CUSTOMER") {
       matchesFilter = !!c.customer;
+    } else if (activeFilter === "PRIMARY") {
+      matchesFilter = !!c.primaryContact;
     }
     const matchesScope = !scopedCustomerId || c.customer?.id === scopedCustomerId;
 
@@ -401,10 +417,10 @@ const handleAddContact = async (e: FormEvent) => {
   try {
      setIsSaving(true);
      const payload = {
-      fullName: newContact.fullName,
-      email: newContact.email,
-      phone: newContact.phone,
-      designation: newContact.designation || null,
+      fullName: cleanName(newContact.fullName),
+      email: newContact.email.trim(),
+      phone: newContact.phone.trim(),
+      designation: newContact.designation.trim() || null,
       role: newContact.role || null,
       // The company's first contact is primary anyway; a later one only when ticked
       primaryContact: newContact.primaryContact,
@@ -443,7 +459,7 @@ const handleAddContact = async (e: FormEvent) => {
 const handleEditContact = async (e: FormEvent) => {
   e.preventDefault();
   if (!editContact) return;
-  const problems = contactProblems(editContact);
+  const problems = contactProblems(editContact, editContact.id);
   setContactErrors(problems);
   if (Object.keys(problems).length > 0) return;
 
@@ -475,17 +491,14 @@ const handleEditContact = async (e: FormEvent) => {
         );
         return; // stop — don't bother with the PUT if assign failed
       }
-       finally {
-    setIsSaving(false);    
-  }
-    };
+    }
 
     // Step 2: scalar fields (the service replaces all of them, so send the designation too)
     const payload = {
-      fullName: editContact.fullName,
-      email: editContact.email,
-      phone: editContact.phone,
-      designation: editContact.designation || null,
+      fullName: cleanName(editContact.fullName),
+      email: editContact.email.trim(),
+      phone: editContact.phone.trim(),
+      designation: (editContact.designation || "").trim() || null,
       role: editContact.role || null,
       primaryContact: !!editContact.primaryContact,
     };
@@ -502,10 +515,7 @@ const handleEditContact = async (e: FormEvent) => {
         data: err.response?.data,
         url: err.config?.url,
       });
-      ToasterService.error(
-        err.response?.data?.message ||
-          `Failed to update contact (HTTP ${err.response?.status ?? "?"})`
-      );
+      showSaveError(err, `Failed to update contact (HTTP ${err.response?.status ?? "?"})`);
       return;
     }
 
@@ -519,6 +529,9 @@ const handleEditContact = async (e: FormEvent) => {
     const err = error as any;
     console.error("Unexpected error updating contact:", err);
     ToasterService.error(err.response?.data?.message || "Failed to update contact.");
+  } finally {
+    // Always: a stuck "Saving..." would block the next contact until the page is reloaded
+    setIsSaving(false);
   }
 };
 
@@ -551,7 +564,8 @@ const handleEditContact = async (e: FormEvent) => {
 
   // Stats
   const totalContacts = contacts.length;
-  const withCustomers = contacts.filter((c) => c.customer).length;
+  // Every contact belongs to a customer, so "with customers" always equalled the total: count the main contacts instead
+  const primaryContacts = contacts.filter((c) => c.primaryContact).length;
   const decisionMakers = contacts.filter((c) => c.role === Role.DECISION_MAKER).length;
   const influencers = contacts.filter((c) => c.role === Role.INFLUENCER).length;
 
@@ -724,6 +738,7 @@ const handleEditContact = async (e: FormEvent) => {
             onClick={() => {
               // From a customer's page, the new contact is for that customer
               if (scopedCustomerId) setNewContact((c) => ({ ...c, customerId: String(scopedCustomerId) }));
+              setContactErrors({});
               setShowAddModal(true);
             }}
             label={t("Add Key Contact")}
@@ -750,8 +765,8 @@ const handleEditContact = async (e: FormEvent) => {
             labelColor="text-cyan-600"
           />
           <StatsCard
-            label={t("With Customers")}
-            value={withCustomers}
+            label={t("Primary Contacts")}
+            value={primaryContacts}
             gradient="from-green-50 to-emerald-50"
             borderColor="border-green-100"
             labelColor="text-green-600"
@@ -897,19 +912,26 @@ const handleEditContact = async (e: FormEvent) => {
             label={t("Designation")}
             name="designation"
             value={editContact.designation || ""}
-            onChange={(e) =>
-              setEditContact({ ...editContact, designation: e.target.value })
-            }
+            onChange={(e) => {
+              setEditContact({ ...editContact, designation: e.target.value });
+              setContactErrors((prev) => (prev.designation ? { ...prev, designation: "" } : prev));
+            }}
+            error={contactErrors.designation}
+            example={t("e.g. Purchase Manager")}
+            required
           />,
           <FloatingSelect
             key="role"
             label={t("Role")}
             name="role"
             value={editContact.role || ""}
-            onChange={(e) =>
-              setEditContact({ ...editContact, role: e.target.value })
-            }
+            onChange={(e) => {
+              setEditContact({ ...editContact, role: e.target.value });
+              setContactErrors((prev) => (prev.role ? { ...prev, role: "" } : prev));
+            }}
             options={CONTACT_ROLE_OPTIONS}
+            error={contactErrors.role}
+            required
           />,
           <label key="primaryContact" className="md:col-span-2 flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
             <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-gray-300 text-cyan-600"
@@ -917,7 +939,7 @@ const handleEditContact = async (e: FormEvent) => {
               onChange={(e) => setEditContact({ ...editContact, primaryContact: e.target.checked })} />
             <span>
               {t("Primary contact")}
-              <span className="block text-[11px] text-gray-500">{t("The company's main contact. Only one per company: ticking this moves it from the current one. A company's first contact is primary anyway.")}</span>
+              <span className="block text-[11px] text-gray-500">{t("The company's main contact. Only one per company: ticking this moves it from the current one. A company's first contact is primary anyway.")} {t("Quotations and invoices go to the customer's primary email (on the customer record), not to this contact.")}</span>
             </span>
           </label>,
           <div key="customer" className="md:col-span-2">
@@ -987,19 +1009,26 @@ const handleEditContact = async (e: FormEvent) => {
             label={t("Designation")}
             name="designation"
             value={newContact.designation}
-            onChange={(e) =>
-              setNewContact({ ...newContact, designation: e.target.value })
-            }
+            onChange={(e) => {
+              setNewContact({ ...newContact, designation: e.target.value });
+              setContactErrors((prev) => (prev.designation ? { ...prev, designation: "" } : prev));
+            }}
+            error={contactErrors.designation}
+            example={t("e.g. Purchase Manager")}
+            required
           />,
           <FloatingSelect
             key="role"
             label={t("Role")}
             name="role"
             value={newContact.role}
-            onChange={(e) =>
-              setNewContact({ ...newContact, role: e.target.value })
-            }
+            onChange={(e) => {
+              setNewContact({ ...newContact, role: e.target.value });
+              setContactErrors((prev) => (prev.role ? { ...prev, role: "" } : prev));
+            }}
             options={CONTACT_ROLE_OPTIONS}
+            error={contactErrors.role}
+            required
           />,
           <label key="primaryContact" className="md:col-span-2 flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
             <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-gray-300 text-cyan-600"
@@ -1007,11 +1036,11 @@ const handleEditContact = async (e: FormEvent) => {
               onChange={(e) => setNewContact({ ...newContact, primaryContact: e.target.checked })} />
             <span>
               {t("Primary contact")}
-              <span className="block text-[11px] text-gray-500">{t("The company's main contact. Only one per company: ticking this moves it from the current one. A company's first contact is primary anyway.")}</span>
+              <span className="block text-[11px] text-gray-500">{t("The company's main contact. Only one per company: ticking this moves it from the current one. A company's first contact is primary anyway.")} {t("Quotations and invoices go to the customer's primary email (on the customer record), not to this contact.")}</span>
             </span>
           </label>,
           <div key="customerId" className="md:col-span-2">
-            {contactErrors.customerId && <p className="mb-1 text-xs text-red-600">{contactErrors.customerId}</p>}
+            {contactErrors.customerId && <p className="error-text mb-1 text-xs text-red-600">{t(contactErrors.customerId)}</p>}
             <FloatingSelect
               label={t("Company")}
               required

@@ -39,13 +39,14 @@ import {
   apiError,
   contactsOfCustomers,
   toDateTimeInput,
-  toLocalDateTime,
   crmDateTime,
+  nowDateTimeInput,
+  withZoneOffset,
 } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
 import { formatDate as companyFormatDate } from "../../company/format";
 import { t } from "../../i18n/i18n";
-import FollowUpOffer, { FollowUpTarget, openTasksOf } from "./FollowUpOffer";
+import FollowUpOffer, { FollowUpTarget, LinkedFollowUps, openTasksOf } from "./FollowUpOffer";
 import { useMyUsername } from "./crmOwnership";
 interface CommunicationEntry {
   id: number;
@@ -269,6 +270,11 @@ const Interactions: React.FC = () => {
       ToasterService.warning("Please fill in type, subject, and date");
       return;
     }
+    // An interaction has already happened: a later time is a task to plan (the service refuses it too)
+    if (String(communicationTime).slice(0, 16) > nowDateTimeInput()) {
+      ToasterService.warning("The date and time can't be in the future. To plan a call or meeting, add a task instead.");
+      return;
+    }
 
     try {
       setIsSaving(true);
@@ -276,13 +282,15 @@ const Interactions: React.FC = () => {
         type: (type as string).toUpperCase(),
         subject,
         notes,
-        // datetime-local value is the user's local time; the service stores it as given
-        communicationTime: `${String(communicationTime).slice(0, 16)}:00`,
+        // The picker shows the display zone's time (the company's, or the person's own): sent with that zone's offset,
+        // so the service files it at the right moment whatever zone the browser is in
+        communicationTime: withZoneOffset(`${String(communicationTime).slice(0, 16)}:00`),
       };
       if (leadId) payload.lead = { id: Number(leadId) };
       if (customerId) payload.customer = { id: Number(customerId) };
       if (contactId) payload.contact = { id: Number(contactId) };
 
+      let createdId: number | null = null;
       if (editingId !== null) {
         await axios.put(
           `${API_BASE}${COMMUNICATIONS_API}/${editingId}`,
@@ -290,7 +298,8 @@ const Interactions: React.FC = () => {
         );
         ToasterService.success("Interaction updated");
       } else {
-        await axios.post(`${API_BASE}${COMMUNICATIONS_API}`, payload);
+        const created = await axios.post(`${API_BASE}${COMMUNICATIONS_API}`, payload);
+        createdId = Number(created.data?.id) || null;
         ToasterService.success("Interaction added");
       }
       const isNew = editingId === null;
@@ -306,6 +315,8 @@ const Interactions: React.FC = () => {
             ? leads.find((l) => l.id === Number(leadId))?.name || ""
             : getCustomerLabel(customers.find((c) => c.id === Number(customerId))),
           subject: String(subject),
+          // The follow-up planned next is linked to this interaction
+          communicationId: createdId,
         };
         setFollowUpTasks(await openTasksOf(target));
         setFollowUp(target);
@@ -567,7 +578,7 @@ const Interactions: React.FC = () => {
                 leadId: scope.leadId ?? "",
                 type: "",
                 subject: "",
-                communicationTime: toDateTimeInput(toLocalDateTime(new Date())),
+                communicationTime: nowDateTimeInput(),
                 notes: "",
               });
               setShowFormModal(true);
@@ -628,6 +639,9 @@ const Interactions: React.FC = () => {
             rowDetailsTitle={(row) => row.subject || `Interaction #${row.id}`}
              rowDetailsSubtitle={t("Interaction details")}
              hiddenDetailKeys={["id", "tenantId",]}
+            rowDetailsExtra={(row) => (
+              <LinkedFollowUps communicationId={row.id} leadId={row.lead?.id} customerId={row.customer?.id} />
+            )}
 
             emptyState={
               <div className="flex flex-col items-center justify-center py-12">
@@ -722,6 +736,8 @@ const Interactions: React.FC = () => {
           label={t("Date & Time")}
           name="communicationTime"
           value={String(form.communicationTime || "")}
+          // Up to now: an interaction is logged once it has happened
+          max={nowDateTimeInput()}
           onChange={(e) =>
             setForm({
               ...form,
@@ -819,6 +835,7 @@ const Interactions: React.FC = () => {
                     <span>{t("Lead:")} {getLeadName(selectedEntry)}</span>
                   </div>
                 </div>
+                <LinkedFollowUps communicationId={selectedEntry.id} leadId={selectedEntry.lead?.id} customerId={selectedEntry.customer?.id} />
               </div>
               <div className="sticky bottom-0 bg-white flex justify-end p-5 border-t border-gray-100">
                 <button

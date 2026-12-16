@@ -1039,6 +1039,10 @@ export default function Deals() {
       <div className="crm-report-page w-full max-w-none px-0 sm:px-0 lg:px-0 py-4">
         <OwnRecordsNote settings={crmSettings} />
         <div className="mb-[17px]">
+          {/* The money cards are the open pipeline, not every deal in the table: said so, so they aren't read as all deals */}
+          <p className="mx-3 mb-2 text-xs text-gray-500 dark:text-gray-400" data-active-pipeline-note>
+            {t("Active pipeline: the value cards count open, active deals only. Won, lost and cancelled deals are in the table but not in these figures.")}
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">
             <StatsCard label={t("Total Deals")} value={shownDeals.length} />
             <StatsCard
@@ -1046,15 +1050,15 @@ export default function Deals() {
               value={activeDeals.length}
             />
             <StatsCard
-              label={t("Pipeline value")}
+              label={t("Active pipeline value")}
               value={formatCurrency(pipelineValue)}
             />
             <StatsCard
-              label={t("Weighted pipeline")}
+              label={t("Weighted active pipeline")}
               value={formatCurrency(weightedValue)}
             />
             <StatsCard
-              label={t("Average Deal Size")}
+              label={t("Avg. active deal size")}
               value={formatCurrency(valued.length ? pipelineValue / valued.length : 0)}
             />
           </div>
