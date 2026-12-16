@@ -7,7 +7,7 @@ import { errorText } from "../../access/accessApi";
 import { ADD_BUTTON_COLORS } from "../../components/common/AddButton";
 import { CARD, CARD_TITLE, PAGE_BODY, TOOL_BUTTON } from "../Payroll/hrmsUi";
 import { DATE_FORMATS, LANGUAGES, formatDateIn, formatTimeIn, timeZones } from "../../company/regional";
-import { loadPreferences, NO_PREFERENCES, savePreferences, UserPreferences } from "../../user/preferences";
+import { DEVICE_TIME_ZONE, deviceTimeZone, loadPreferences, NO_PREFERENCES, savePreferences, UserPreferences } from "../../user/preferences";
 import { t } from "../../i18n/i18n";
 import TwoStepSignInCard from "./TwoStepSignInCard";
 import StaffWhatsAppCard from "./StaffWhatsAppCard";
@@ -67,7 +67,8 @@ export default function MyPreferences() {
   };
 
   // How times look with the choices on screen (or the company's)
-  const zone = form.timeZone || company?.timeZone || "UTC";
+  const device = deviceTimeZone();
+  const zone = (form.timeZone === DEVICE_TIME_ZONE ? device : form.timeZone) || company?.timeZone || "UTC";
   const now = new Date();
   const preview = `${formatDateIn(now, form.dateFormat || company?.dateFormat || "dd/MM/yyyy", zone)} ${formatTimeIn(now, form.timeFormat || company?.timeFormat || "12h", zone)}`;
   const companyDefault = (value?: string | null) => `${t("Company default")}${value ? ` (${value})` : ""}`;
@@ -112,9 +113,15 @@ export default function MyPreferences() {
                   <select id="pref-timeZone" className={INPUT} value={form.timeZone ?? ""}
                     onChange={(e) => set("timeZone", e.target.value || null)}>
                     <option value="">{companyDefault(company?.timeZone)}</option>
+                    <option value={DEVICE_TIME_ZONE}>{t("Use my device's time zone")} ({device})</option>
                     {zones.map((z) => <option key={z} value={z}>{z}</option>)}
                   </select>
                   <p className={HINT}>{t("Times are shown in this zone; due dates and \"today\" keep the company's.")}</p>
+                  {form.timeZone === DEVICE_TIME_ZONE && (
+                    <p className={HINT}>
+                      {t("Follows the time zone this device is set to, so times change when you travel. Applies on this device only; others keep their own setting.")}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className={LABEL} htmlFor="pref-dateFormat">{t("Date format")}</label>

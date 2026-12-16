@@ -8,6 +8,46 @@ import { clearLanguageChoice, Language, setLanguage } from "../i18n/i18n";
 
 const API = "/v1/api/user/preferences/me";
 
+/**
+ * The time zone choice "Use my device's time zone": times follow the zone this browser is set to. It is kept in this
+ * browser for the signed-in user (another device has its own zone); the service keeps "company default" for them, so
+ * what the server decides by a person's zone (Staff WhatsApp quiet hours) uses the company's.
+ */
+export const DEVICE_TIME_ZONE = "device";
+const deviceKey = (who: string) => `mytrade.deviceTimeZone.${who}`;
+
+/** The zone this browser is set to (Asia/Kolkata…). */
+export const deviceTimeZone = (): string => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+};
+
+const followsDevice = (who: string | null): boolean => {
+  if (!who) return false;
+  try {
+    return localStorage.getItem(deviceKey(who)) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const setFollowsDevice = (who: string | null, on: boolean) => {
+  if (!who) return;
+  try {
+    if (on) localStorage.setItem(deviceKey(who), "1");
+    else localStorage.removeItem(deviceKey(who));
+  } catch {
+    // Storage blocked: the choice lasts until the page is reloaded
+  }
+};
+
+// What the service stores: the device choice is kept here, so it gets "company default"
+const forServer = (preferences: UserPreferences): UserPreferences =>
+  preferences.timeZone === DEVICE_TIME_ZONE ? { ...preferences, timeZone: null } : preferences;
+
 export interface UserPreferences {
   language: Language | null;
   timeZone: string | null;
@@ -46,7 +86,8 @@ const signedInAs = (): string | null => {
 /** Shows the settings: dates and times, language and theme follow them. */
 const apply = (preferences: UserPreferences) => {
   current = preferences;
-  setPersonalRegional({ timeZone: preferences.timeZone ?? undefined, dateFormat: preferences.dateFormat ?? undefined,
+  const zone = preferences.timeZone === DEVICE_TIME_ZONE ? deviceTimeZone() : preferences.timeZone;
+  setPersonalRegional({ timeZone: zone ?? undefined, dateFormat: preferences.dateFormat ?? undefined,
     timeFormat: preferences.timeFormat ?? undefined });
   if (preferences.language) setLanguage(preferences.language);
   else clearLanguageChoice();
@@ -62,7 +103,10 @@ export const loadPreferences = (): Promise<UserPreferences | null> => {
   loadedFor = who;
   loading = axios.get<UserPreferences>(API)
     .then((r) => {
-      apply({ ...NO_PREFERENCES, ...r.data });
+      const loaded = { ...NO_PREFERENCES, ...r.data };
+      // A zone chosen on the server (another device) wins over this browser's device choice, and ends it
+      if (loaded.timeZone) setFollowsDevice(who, false);
+      apply(!loaded.timeZone && followsDevice(who) ? { ...loaded, timeZone: DEVICE_TIME_ZONE } : loaded);
       return current;
     })
     .catch(() => null)
@@ -73,9 +117,12 @@ export const loadPreferences = (): Promise<UserPreferences | null> => {
 };
 
 export const savePreferences = (preferences: UserPreferences): Promise<UserPreferences> =>
-  axios.put<UserPreferences>(API, preferences).then((r) => {
+  axios.put<UserPreferences>(API, forServer(preferences)).then((r) => {
     loadedFor = signedInAs();
-    apply({ ...NO_PREFERENCES, ...r.data });
+    const device = preferences.timeZone === DEVICE_TIME_ZONE;
+    setFollowsDevice(loadedFor, device);
+    const saved = { ...NO_PREFERENCES, ...r.data };
+    apply(device ? { ...saved, timeZone: DEVICE_TIME_ZONE } : saved);
     return current as UserPreferences;
   });
 
@@ -92,7 +139,7 @@ const remember = (change: Partial<UserPreferences>) => {
   const base = current ?? NO_PREFERENCES;
   const next = { ...base, ...change };
   current = next;
-  axios.put(API, next, { quiet: true } as AxiosRequestConfig).catch(() => undefined);
+  axios.put(API, forServer(next), { quiet: true } as AxiosRequestConfig).catch(() => undefined);
 };
 
 export const rememberLanguage = (language: Language) => remember({ language });
