@@ -1,5 +1,5 @@
 import { BuyerCheckList, BuyerResult, useDebouncedCheck } from "../CRM/CrmOnboarding";
-import React, { FormEvent, useEffect, useMemo, useState } from "react";
+import React, { FormEvent, useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -16,8 +16,22 @@ import {
   StarIcon,
   TrashIcon,
   TruckIcon,
+  UserGroupIcon,
   WalletIcon,
 } from "@heroicons/react/24/outline";
+import { AuthContext } from "../../context/AuthContext";
+import { canAccessPath } from "../../access/access";
+import { usePermissions } from "../../access/usePermissions";
+import { KeyContactsEditor } from "./CustomerKeyContacts";
+import {
+  KeyContactErrors,
+  KeyContactRow,
+  KnownContact,
+  changedKeyContacts,
+  keyContactProblems,
+  keyContactRowsOf,
+  saveKeyContacts,
+} from "./keyContactRows";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -314,6 +328,12 @@ const ContactList: React.FC<{
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         {t(isEmail ? "Email addresses" : "Phone numbers")}
       </p>
+      {isEmail && (
+        // Which address documents go to (CRM bug report: primary email vs primary contact)
+        <p className="mb-2 text-[11px] text-gray-500 dark:text-gray-400" data-primary-email-note>
+          {t("Quotations and invoices are emailed to the primary email (you can change the address on each document). The CRM's primary key contact is the person your team deals with; documents are not sent to them automatically.")}
+        </p>
+      )}
       {rows.map((row, index) => (
         <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,9rem)_auto] items-start gap-x-2">
           <FloatingInput
@@ -386,6 +406,18 @@ const CustomerFormPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [salesPersons, setSalesPersons] = useState<SalesPerson[] | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  // A new customer already saved while some of its contacts weren't: Save again updates it instead of adding another
+  const [createdId, setCreatedId] = useState<number | null>(null);
+  const savedId = id ?? (createdId != null ? String(createdId) : null);
+
+  // Key contacts on the form (CRM): shown to those who may open CRM → Key Contacts
+  const { access } = useContext(AuthContext);
+  const crm = usePermissions("CRM");
+  const showsKeyContacts = canAccessPath(access, "/contactPerson");
+  const [keyContacts, setKeyContacts] = useState<KeyContactRow[]>([]);
+  const [initialKeyContacts, setInitialKeyContacts] = useState<KeyContactRow[]>([]);
+  const [keyContactErrors, setKeyContactErrors] = useState<KeyContactErrors>({});
+  const [knownContacts, setKnownContacts] = useState<KnownContact[]>([]);
 
   // Address being added (index = null) or edited (index = position)
   const [addressDraft, setAddressDraft] = useState<{ index: number | null; value: Address } | null>(null);
@@ -394,7 +426,40 @@ const CustomerFormPage: React.FC = () => {
   const { company } = useCompany();
   const formOptions = useCustomerFormOptions();
 
-  const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialForm), [form, initialForm]);
+  const isDirty = useMemo(
+    () => JSON.stringify(form) !== JSON.stringify(initialForm) || changedKeyContacts(keyContacts, initialKeyContacts).length > 0,
+    [form, initialForm, keyContacts, initialKeyContacts]
+  );
+
+  // The company's contacts (to refuse an email already in use) and, when editing, this customer's own
+  useEffect(() => {
+    if (!showsKeyContacts) return undefined;
+    let live = true;
+    axios
+      .get("/v1/api/crm/contacts", { quiet: true } as object)
+      .then((res) => live && setKnownContacts(Array.isArray(res.data) ? res.data : []))
+      .catch(() => live && setKnownContacts([]));
+    if (id) {
+      axios
+        .get(`/v1/api/crm/contacts/customer/${id}`, { quiet: true } as object)
+        .then((res) => {
+          if (!live) return;
+          const rows = keyContactRowsOf(res.data);
+          setKeyContacts(rows);
+          setInitialKeyContacts(rows);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      live = false;
+    };
+  }, [id, showsKeyContacts]);
+
+  const updateKeyContacts = (rows: KeyContactRow[]) => {
+    setKeyContacts(rows);
+    // After a failed save, errors clear as the contacts are fixed
+    if (Object.keys(keyContactErrors).length) setKeyContactErrors(keyContactProblems(rows, initialKeyContacts, knownContacts));
+  };
 
   useEffect(() => {
     // Sales persons come from the Sales module; without access the field is simply left out
@@ -509,7 +574,10 @@ const CustomerFormPage: React.FC = () => {
     setSubmitted(true);
     const problems = validate(form, formOptions, company?.country);
     setErrors(problems);
-    if (Object.keys(problems).length) {
+    // The contacts are checked before anything is saved, so a customer isn't saved with contacts that can't be
+    const contactProblems = showsKeyContacts ? keyContactProblems(keyContacts, initialKeyContacts, knownContacts) : {};
+    setKeyContactErrors(contactProblems);
+    if (Object.keys(problems).length || Object.keys(contactProblems).length) {
       ToasterService.error("Please fix the highlighted fields");
       return;
     }
@@ -567,14 +635,32 @@ const CustomerFormPage: React.FC = () => {
 
     setSaving(true);
     try {
-      if (isEditing) {
-        await axios.put(`${API_URL}/${id}`, payload);
-        ToasterService.success("Customer updated");
+      let customerId = savedId;
+      if (customerId) {
+        await axios.put(`${API_URL}/${customerId}`, payload);
       } else {
-        await axios.post(API_URL, payload);
-        ToasterService.success("Customer created");
+        const res = await axios.post(API_URL, payload);
+        customerId = res.data?.id != null ? String(res.data.id) : null;
+        if (customerId) setCreatedId(Number(customerId));
       }
       setInitialForm(form);
+      // Then the key contacts (CRM): a contact that can't be saved stays on the form with its problem; the customer is kept
+      if (showsKeyContacts && customerId && changedKeyContacts(keyContacts, initialKeyContacts).length) {
+        const result = await saveKeyContacts(customerId, keyContacts, initialKeyContacts);
+        const savedRows = result.rows.filter((row) => !result.errors[row.key]);
+        setKeyContacts(result.rows);
+        // What is saved now is the new starting point; the failed ones still count as changed
+        setInitialKeyContacts([
+          ...initialKeyContacts.filter((i) => !savedRows.some((r) => r.id === i.id)),
+          ...savedRows.filter((r) => r.id != null),
+        ]);
+        setKeyContactErrors(result.errors);
+        if (result.failed) {
+          ToasterService.warning(t("The customer was saved, but {n} key contact(s) couldn't be. Fix them and save again.", { n: String(result.failed) }));
+          return;
+        }
+      }
+      ToasterService.success(isEditing || createdId != null ? "Customer updated" : "Customer created");
       navigate("/customer-management");
     } catch (err: any) {
       // Show the service's field errors next to the fields
@@ -786,6 +872,22 @@ const CustomerFormPage: React.FC = () => {
                   </div>
                 </div>
               </Section>
+
+              {showsKeyContacts && (
+                <Section
+                  icon={UserGroupIcon}
+                  title={t("Key contacts")}
+                  description="The people you deal with at this customer (CRM). Saved with the customer; the starred one is the primary contact"
+                >
+                  <KeyContactsEditor
+                    rows={keyContacts}
+                    errors={keyContactErrors}
+                    canAdd={crm.canCreate}
+                    canEdit={crm.canUpdate}
+                    onChange={updateKeyContacts}
+                  />
+                </Section>
+              )}
 
               <Section
                 icon={MapPinIcon}
@@ -1093,7 +1195,9 @@ const CustomerFormPage: React.FC = () => {
                 </Section>
               ) : (
                 <p className="rounded-xl border border-dashed border-gray-200 px-4 py-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                  {t("The customer code is assigned automatically when you create the customer. Add contact people afterwards under CRM → Key Contacts.")}
+                  {t(showsKeyContacts
+                    ? "The customer code is assigned automatically when you create the customer."
+                    : "The customer code is assigned automatically when you create the customer. Add contact people afterwards under CRM → Key Contacts.")}
                 </p>
               )}
             </div>

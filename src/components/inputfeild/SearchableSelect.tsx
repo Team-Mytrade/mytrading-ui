@@ -55,6 +55,7 @@ export default function SearchableSelect({
 }: SearchableSelectProps) {
   const listId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   const selected = options.find((option) => String(option.value) === String(value ?? ""));
@@ -174,6 +175,7 @@ export default function SearchableSelect({
       </label>
       <div className="relative">
       <input
+        ref={inputRef}
         type="text"
         role="combobox"
         aria-expanded={open}
@@ -213,7 +215,30 @@ export default function SearchableSelect({
             <XMarkIcon className="h-4 w-4" />
           </button>
         )}
-        <ChevronDownIcon className={`h-4 w-4 text-slate-400 transition dark:text-gray-500 ${open ? "rotate-180" : ""}`} />
+        {/* The arrow opens and closes the list too (it used to be a picture that ignored clicks) */}
+        <button
+          type="button"
+          tabIndex={-1}
+          // Keeps the focus in the box, so the list isn't closed by a blur first
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (open) {
+              commitOnLeave();
+              return;
+            }
+            const input = inputRef.current;
+            if (input && document.activeElement !== input) {
+              // Focusing opens the list (onFocus)
+              input.focus();
+            } else {
+              setOpen(true);
+            }
+          }}
+          className="rounded p-0.5 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
+          aria-label={`${t(open ? "Close" : "Open")} ${t(label)}`}
+        >
+          <ChevronDownIcon className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} />
+        </button>
       </div>
       </div>
 

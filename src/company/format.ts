@@ -44,6 +44,8 @@ export const setPersonalRegional = (choices: Personal | null) => {
 };
 
 const displayZone = () => personal.timeZone ?? regional.timeZone;
+/** The zone times are shown in: the person's own choice, else the company's (Company Settings → Regional settings). */
+export const displayTimeZone = (): string | undefined => displayZone() || undefined;
 const displayDateFormat = () => personal.dateFormat ?? regional.dateFormat;
 const displayTimeFormat = () => personal.timeFormat ?? regional.timeFormat;
 

@@ -956,6 +956,8 @@ interface FloatingSelectProps1 {
   disabled?: boolean;
   includeEmptyOption?: boolean;
   emptyOptionLabel?: string;
+  /** Shown under the field (and the field marked) when it is wrong. */
+  error?: string;
 }
 
 export const FloatingSelect1: React.FC<FloatingSelectProps1> = ({
@@ -969,11 +971,12 @@ export const FloatingSelect1: React.FC<FloatingSelectProps1> = ({
   disabled = false,
   includeEmptyOption = true,
   emptyOptionLabel,
+  error,
 }) => {
   return (
     <div style={FIELD_GROUP} className={className}>
       <style>{floatingStyles}</style>
-      <FieldLabel htmlFor={name} label={label} required={required} />
+      <FieldLabel htmlFor={name} label={label} required={required} error={error} />
       <select
         value={value}
         onChange={onChange}
@@ -981,8 +984,9 @@ export const FloatingSelect1: React.FC<FloatingSelectProps1> = ({
         name={name}
         id={name}
         disabled={disabled}
-        className="floating-select"
-        style={selectBox(undefined, disabled)}
+        className={`floating-select ${error ? "error" : ""}`}
+        style={selectBox(error, disabled)}
+        aria-invalid={error ? true : undefined}
       >
         {includeEmptyOption && <option value="">{t(emptyOptionLabel ?? "Select")}</option>}
         {options.map((opt) => (
@@ -991,6 +995,7 @@ export const FloatingSelect1: React.FC<FloatingSelectProps1> = ({
           </option>
         ))}
       </select>
+      {error && <span className="error-text">{t(error)}</span>}
     </div>
   );
 };

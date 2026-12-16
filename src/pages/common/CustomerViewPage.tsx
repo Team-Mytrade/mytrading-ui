@@ -137,6 +137,27 @@ export default function CustomerViewPage() {
   const { canUpdate } = usePermissions("CRM");
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The customer's key contacts at a glance ("3 contacts, 1 primary"), without opening Key Contacts
+  const [keyContacts, setKeyContacts] = useState<{ fullName?: string; primaryContact?: boolean }[] | null>(null);
+
+  useEffect(() => {
+    setKeyContacts(null);
+    if (!id) return undefined;
+    let live = true;
+    axios.get(`/v1/api/crm/contacts/customer/${id}`, { quiet: true } as object)
+      .then((res) => live && setKeyContacts(Array.isArray(res.data) ? res.data : []))
+      // No CRM access (or the CRM is off): the link keeps its usual text
+      .catch(() => live && setKeyContacts(null));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  const primaryContact = keyContacts?.find((c) => c.primaryContact);
+  const keyContactsNote = keyContacts === null
+    ? t("The people you deal with")
+    : keyContacts.length === 0
+      ? t("No contacts yet")
+      : `${t(keyContacts.length === 1 ? "{n} contact" : "{n} contacts", { n: String(keyContacts.length) })}, ${t("{n} primary", { n: primaryContact ? "1" : "0" })}${primaryContact?.fullName ? ` · ${primaryContact.fullName}` : ""}`;
 
   useEffect(() => {
     setCustomer(null);
@@ -176,7 +197,7 @@ export default function CustomerViewPage() {
     { label: "Record a payment", note: "Payment receipts", icon: Wallet, to: `/paymentReceipts?customerId=${customer.id}` },
     { label: "Interactions", note: "Calls, emails and meetings", icon: MessageSquare,
       to: `/communication-history?customerId=${customer.id}&name=${encodeURIComponent(customer.customerName ?? "")}` },
-    { label: "Key contacts", note: "The people you deal with", icon: Users, to: `/contactPerson?customerId=${customer.id}` },
+    { label: "Key contacts", note: keyContactsNote, icon: Users, to: `/contactPerson?customerId=${customer.id}` },
     { label: "Segments", note: "Groups this customer is in", icon: Tags, to: `/customer-segment?customerId=${customer.id}` },
   ].filter((l) => canAccessPath(access, l.to.split("?")[0])) : [];
 

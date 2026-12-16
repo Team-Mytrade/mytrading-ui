@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import { CheckCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { ToasterService } from "../../Services/ToasterService";
 import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../components/inputfeild/FloatingInput";
-import { ACTIVITY_TYPE_OPTIONS, apiError, crmDateTime, toDateTimeInput, toLocalDateTime } from "./crmShared";
+import { ACTIVITY_TYPE_OPTIONS, apiError, crmDateTime, dayAtInput, withZoneOffset } from "./crmShared";
 import { t } from "../../i18n/i18n";
 
 // After an interaction is logged (backlog 8.3.5): close the open tasks on the same lead or customer
@@ -24,6 +25,8 @@ interface OpenTask {
   lead?: { id: number } | null;
   customer?: { id: number } | null;
   contact?: { id: number } | null;
+  // The interaction it was planned from (Follow up after logging one)
+  communicationId?: number | null;
 }
 
 export interface FollowUpTarget {
@@ -33,14 +36,12 @@ export interface FollowUpTarget {
   name: string;
   // The interaction's subject, a starting point for the next task's title
   subject: string;
+  // The interaction just logged: the planned follow-up is linked to it (shown on the interaction)
+  communicationId?: number | null;
 }
 
-const inDays = (days: number) => {
-  const when = new Date();
-  when.setDate(when.getDate() + days);
-  when.setHours(10, 0, 0, 0);
-  return toDateTimeInput(toLocalDateTime(when));
-};
+// 10:00 on a day ahead, in the zone the app shows times in (not the browser's own)
+const inDays = (days: number) => dayAtInput(days, "10:00");
 
 /** The open tasks on a lead (or customer), or [] when they can't be read. */
 export const openTasksOf = async (target: FollowUpTarget): Promise<OpenTask[]> => {
@@ -54,6 +55,67 @@ export const openTasksOf = async (target: FollowUpTarget): Promise<OpenTask[]> =
   } catch {
     return [];
   }
+};
+
+/**
+ * The follow-up tasks planned from an interaction (its "Follow up" step), shown with the interaction so the whole
+ * story is in one place. Read from the lead's or customer's tasks; nothing is shown when there are none.
+ */
+export const LinkedFollowUps: React.FC<{
+  communicationId: number;
+  leadId?: number | null;
+  customerId?: number | null;
+}> = ({ communicationId, leadId, customerId }) => {
+  const [tasks, setTasks] = useState<OpenTask[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    const path = leadId ? `lead/${leadId}` : customerId ? `customer/${customerId}` : null;
+    if (!path) {
+      setTasks([]);
+      return undefined;
+    }
+    axios
+      .get<OpenTask[]>(`${ACTIVITIES_API}/${path}`)
+      .then((res) => {
+        if (!live) return;
+        const all = Array.isArray(res.data) ? res.data : [];
+        setTasks(all.filter((task) => Number(task.communicationId) === communicationId)
+          .sort((a, b) => String(a.scheduledTime ?? "").localeCompare(String(b.scheduledTime ?? ""))));
+      })
+      .catch(() => live && setTasks([]));
+    return () => {
+      live = false;
+    };
+  }, [communicationId, leadId, customerId]);
+
+  return (
+    <section className="mt-4" data-linked-follow-ups>
+      <h4 className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">{t("Linked follow-ups")}</h4>
+      {tasks === null ? (
+        <p className="text-xs text-gray-400">{t("Loading...")}</p>
+      ) : tasks.length === 0 ? (
+        <p className="text-xs text-gray-500 dark:text-gray-400">{t("No follow-up task was planned from this interaction.")}</p>
+      ) : (
+        <ul className="space-y-1.5">
+          {tasks.map((task) => (
+            <li key={task.id}>
+              <Link
+                to={`/activities?openId=${task.id}`}
+                className="block rounded-lg border border-gray-200 px-3 py-2 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5"
+              >
+                <span className="block truncate font-medium text-gray-800 dark:text-gray-100">{task.title}</span>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">
+                  {task.scheduledTime ? crmDateTime(task.scheduledTime) : t("No date")}
+                  {task.status ? ` · ${t(task.status === "PENDING" ? "Pending" : task.status === "COMPLETED" ? "Completed" : "Cancelled")}` : ""}
+                  {task.assignedTo ? ` · ${task.assignedTo}` : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 };
 
 const linkQuery = (task: OpenTask) => {
@@ -136,8 +198,10 @@ const FollowUpOffer: React.FC<Props> = ({ target, openTasks, me, onClose }) => {
           activityType: type,
           priority: "MEDIUM",
           status: "PENDING",
-          scheduledTime: `${when.slice(0, 16)}:00`,
+          // The picked wall time with its zone's offset, so the task is at that moment for the service too
+          scheduledTime: withZoneOffset(`${when.slice(0, 16)}:00`),
           assignedTo: me || undefined,
+          communicationId: target.communicationId ?? undefined,
         });
       }
       if (failed) {

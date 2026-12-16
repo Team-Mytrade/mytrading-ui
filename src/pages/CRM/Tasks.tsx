@@ -48,6 +48,7 @@ import {
   contactsOfCustomers,
   toDateTimeInput,
   toLocalDateTime,
+  withZoneOffset,
   crmDateTime,
   isOverdue,
 } from "./crmShared";
@@ -225,8 +226,10 @@ const Tasks: React.FC = () => {
     activityType: a.activityType?.toUpperCase(),
     priority: a.priority?.toUpperCase(),
     status: a.status?.toUpperCase(),
-    scheduledTime: a.scheduledTime || undefined,
-    completedTime: a.completedTime || undefined,
+    // A picked time is the display zone's wall time: sent with that zone's offset (a time read from the service
+    // already has one and goes back unchanged)
+    scheduledTime: withZoneOffset(a.scheduledTime),
+    completedTime: withZoneOffset(a.completedTime),
     assignedTo: a.assignedTo,
   });
 
@@ -251,7 +254,7 @@ const Tasks: React.FC = () => {
       return;
     }
     if (form.scheduledTime && form.completedTime
-        && new Date(form.completedTime).getTime() < new Date(form.scheduledTime).getTime()) {
+        && new Date(withZoneOffset(form.completedTime) as string).getTime() < new Date(withZoneOffset(form.scheduledTime) as string).getTime()) {
       ToasterService.error("Completed time can't be before the scheduled time");
       return;
     }
