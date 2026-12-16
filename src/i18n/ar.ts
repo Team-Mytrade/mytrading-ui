@@ -5557,6 +5557,8 @@ export const ar: Record<string, string> = {
   "Could not save your preferences.": "تعذّر حفظ تفضيلاتك.",
   "Language, time zone and formats": "اللغة والمنطقة الزمنية والتنسيقات",
   "Times are shown in this zone; due dates and \"today\" keep the company's.": "تُعرض الأوقات بهذه المنطقة؛ أما تواريخ الاستحقاق و\"اليوم\" فتتبع منطقة الشركة.",
+  "Use my device's time zone": "استخدام المنطقة الزمنية لجهازي",
+  "Follows the time zone this device is set to, so times change when you travel. Applies on this device only; others keep their own setting.": "تتبع المنطقة الزمنية المضبوطة على هذا الجهاز، لذا تتغير الأوقات عند السفر. تنطبق على هذا الجهاز فقط؛ وتحتفظ الأجهزة الأخرى بإعدادها.",
   "12-hour": "12 ساعة",
   "24-hour": "24 ساعة",
   Theme: "المظهر",
