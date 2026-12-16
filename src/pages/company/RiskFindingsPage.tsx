@@ -43,6 +43,20 @@ interface EventRow {
   summary: string | null;
 }
 
+interface Settings {
+  rules: { rule: string; on: boolean }[];
+  startHour: number;
+  endHour: number;
+  duplicateDays: number;
+  tillLimit: number;
+  shortTimes: number;
+  shrinkagePercent: number;
+  shrinkageMinValue: number;
+  overtimeTimes: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
 interface Page {
   summary: { open: number; high: number; medium: number; low: number; reviewed: number; dismissed: number };
   findings: Finding[];
@@ -88,6 +102,26 @@ const RISK_AR: Record<string, string> = {
   OUT_OF_HOURS: "خارج ساعات العمل",
   SELF_APPROVAL: "اعتماد ذاتي",
   BURST: "كثير في يوم واحد",
+  DUPLICATE_PAYMENT: "دفعة مكررة",
+  MANUAL_JOURNAL_CASH: "قيد يدوي على النقد أو البنك",
+  TILL_DIFFERENCE: "فرق في الصندوق",
+  TILL_SHORT_OFTEN: "عجز متكرر في الصندوق",
+  SHRINKAGE: "فاقد المخزون",
+  OVERTIME_OUTLIER: "عمل إضافي غير معتاد",
+  "Rules and limits": "القواعد والحدود",
+  "Working hours from": "ساعات العمل من",
+  "Working hours to": "ساعات العمل إلى",
+  "Same amount to a vendor within (days)": "نفس المبلغ لمورد خلال (أيام)",
+  "Till difference over": "فرق الصندوق أكثر من",
+  "Short shifts in 30 days": "ورديات بعجز خلال 30 يومًا",
+  "Stock lost, % of what went out": "المخزون المفقود، % مما خرج",
+  "Least value lost": "أقل قيمة مفقودة",
+  "Overtime, times the usual": "العمل الإضافي، أضعاف المعتاد",
+  "Amounts are in the company currency.": "المبالغ بعملة الشركة.",
+  Save: "حفظ",
+  "Saved.": "تم الحفظ.",
+  "Last changed by {who} on {when}.": "آخر تغيير بواسطة {who} في {when}.",
+  "From the module records, not the audit log.": "من سجلات الوحدة، وليس من سجل التدقيق.",
 };
 
 const rt = (text: string, vars?: Record<string, string | number>): string => {
@@ -102,6 +136,12 @@ const RULE_NAME: Record<string, string> = {
   OUT_OF_HOURS: "Out of working hours",
   SELF_APPROVAL: "Approved own request",
   BURST: "Many in one day",
+  DUPLICATE_PAYMENT: "Duplicate vendor payment",
+  MANUAL_JOURNAL_CASH: "Manual journal to cash or bank",
+  TILL_DIFFERENCE: "Till difference",
+  TILL_SHORT_OFTEN: "Till often short",
+  SHRINKAGE: "Stock shrinkage",
+  OVERTIME_OUTLIER: "Unusual overtime",
 };
 const ruleName = (rule: string) => (language() === "ar" ? RISK_AR[rule] ?? rule : RULE_NAME[rule] ?? rule);
 
@@ -161,7 +201,9 @@ function FindingDetail({ finding, onChanged }: { finding: Finding; onChanged: (f
           <span className="text-xs font-semibold text-slate-600 dark:text-gray-300">{rt("What the audit log shows")}</span>
           <Link to="/audit-log" className="text-xs text-cyan-700 hover:underline dark:text-cyan-400">{rt("Open the audit log")}</Link>
         </div>
-        {events === null ? (
+        {events !== null && events.length === 0 ? (
+          <p className="text-xs text-slate-500">{rt("From the module records, not the audit log.")}</p>
+        ) : events === null ? (
           <p className="text-xs text-slate-500">{t("Loading...")}</p>
         ) : (
           <ul className="space-y-1 text-xs text-slate-600 dark:text-gray-300">
@@ -193,6 +235,82 @@ function FindingDetail({ finding, onChanged }: { finding: Finding; onChanged: (f
           <button type="button" className={SECONDARY_BUTTON} disabled={saving} onClick={() => review("OPEN")}>{rt("Open again")}</button>
         )}
       </div>
+    </div>
+  );
+}
+
+type Limit = "startHour" | "endHour" | "duplicateDays" | "tillLimit" | "shortTimes" | "shrinkagePercent" | "shrinkageMinValue" | "overtimeTimes";
+const LIMITS: { key: Limit; label: string; step: string }[] = [
+  { key: "startHour", label: "Working hours from", step: "1" },
+  { key: "endHour", label: "Working hours to", step: "1" },
+  { key: "duplicateDays", label: "Same amount to a vendor within (days)", step: "1" },
+  { key: "tillLimit", label: "Till difference over", step: "0.01" },
+  { key: "shortTimes", label: "Short shifts in 30 days", step: "1" },
+  { key: "shrinkagePercent", label: "Stock lost, % of what went out", step: "0.1" },
+  { key: "shrinkageMinValue", label: "Least value lost", step: "0.01" },
+  { key: "overtimeTimes", label: "Overtime, times the usual", step: "0.1" },
+];
+
+/** Which rules run and their limits; saved for the company, used from the next check. */
+function SettingsCard() {
+  const [s, setS] = useState<Settings | null>(null);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    axios.get<Settings>("/v1/api/user/audit/risk-settings").then((r) => setS(r.data)).catch(() => undefined);
+  }, []);
+
+  if (!s) return null;
+
+  const save = () => {
+    setSaving(true);
+    axios.put<Settings>("/v1/api/user/audit/risk-settings", {
+      disabledRules: s.rules.filter((r) => !r.on).map((r) => r.rule),
+      startHour: s.startHour, endHour: s.endHour, duplicateDays: s.duplicateDays, tillLimit: s.tillLimit, shortTimes: s.shortTimes,
+      shrinkagePercent: s.shrinkagePercent, shrinkageMinValue: s.shrinkageMinValue, overtimeTimes: s.overtimeTimes,
+    })
+      .then((r) => {
+        setS(r.data);
+        ToasterService.success(rt("Saved."));
+      })
+      .catch((err) => ToasterService.error(t("Could not save"), errorText(err, t("Please try again."))))
+      .finally(() => setSaving(false));
+  };
+
+  return (
+    <div className={CARD}>
+      <button type="button" className="flex w-full items-center gap-2 px-4 py-3 text-start" onClick={() => setOpen(!open)}>
+        {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:rotate-180" />}
+        <span className={CARD_TITLE}>{rt("Rules and limits")}</span>
+      </button>
+      {open && (
+        <div className="space-y-4 border-t border-slate-100 p-4 dark:border-gray-800">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {s.rules.map((r) => (
+              <label key={r.rule} className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-200">
+                <input type="checkbox" checked={r.on}
+                  onChange={(e) => setS({ ...s, rules: s.rules.map((x) => (x.rule === r.rule ? { ...x, on: e.target.checked } : x)) })} />
+                {ruleName(r.rule)}
+              </label>
+            ))}
+          </div>
+          <div className="grid gap-3 md:grid-cols-4">
+            {LIMITS.map((l) => (
+              <div key={l.key}>
+                <label className={LABEL} htmlFor={`risk-${l.key}`}>{rt(l.label)}</label>
+                <input id={`risk-${l.key}`} type="number" min="0" step={l.step} className={INPUT} value={s[l.key]}
+                  onChange={(e) => setS({ ...s, [l.key]: Number(e.target.value) })} />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 dark:text-gray-400">
+            {rt("Amounts are in the company currency.")}
+            {s.updatedBy ? ` ${rt("Last changed by {who} on {when}.", { who: s.updatedBy, when: when(s.updatedAt) })}` : ""}
+          </p>
+          <button type="button" className={PRIMARY_BUTTON} disabled={saving} onClick={save}>{rt("Save")}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -258,6 +376,7 @@ export default function RiskFindingsPage() {
           <Stat label="Medium" value={s?.medium ?? 0} tone="text-amber-600 dark:text-amber-400" />
           <Stat label="Reviewed or dismissed" value={(s?.reviewed ?? 0) + (s?.dismissed ?? 0)} />
         </div>
+        <SettingsCard />
         <div className={`${CARD} grid gap-3 p-4 md:grid-cols-3`}>
           <div>
             <label className={LABEL} htmlFor="risk-status">{rt("Status")}</label>

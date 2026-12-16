@@ -254,6 +254,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Once the three steps are fixed on their pages, Check again shows them done and Lock up to 30 Nov 2026 locks November.",
   },
+  "audit-pack": {
+    story: "The FTA asks Gulf Electronics for its books from January to June 2026.",
+    data: [
+      { label: "Period", value: "1 Jan 2026 – 30 Jun 2026 (locked up to 30 Jun)" },
+      { label: "General ledger", value: "1,842 entries, 5,960 lines" },
+      { label: "Sales invoices", value: "412, all cleared with the e-invoicing provider" },
+      { label: "VAT return", value: "2 quarters, net VAT due AED 61,240" },
+    ],
+    result: "One workbook goes to the auditor the same day instead of a week of exports.",
+  },
   projects: {
     story: "Gulf Electronics fits out a villa and follows its cabling cost.",
     data: [

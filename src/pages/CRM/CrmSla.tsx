@@ -14,7 +14,7 @@ const INPUT =
   "h-9 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-800 outline-none focus:border-cyan-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 const WORDS: Record<string, string> = {
   LOW: "Low", MEDIUM: "Medium", HIGH: "High", URGENT: "Urgent",
-  COMPLAINT: "Complaint", REPAIR: "Repair", INSTALLATION: "Installation", QUESTION: "Question", RETURN: "Return", OTHER: "Other",
+  COMPLAINT: "Complaint", REPAIR: "Repair", INSTALLATION: "Installation", MAINTENANCE: "Maintenance", QUESTION: "Question", RETURN: "Return", OTHER: "Other",
 };
 
 interface Row { priority: string; category: string; responseHours: string; resolveHours: string; pauseWhileWaiting: boolean }

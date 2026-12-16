@@ -211,6 +211,8 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       "The agent's drafts say Raised by the reorder agent and wait for approval like any other order. It never approves or sends anything. Each run leaves one bell item for the buyers, replaced by the next run's, and is written to the audit log.",
       "Changing the agent's settings needs the right to approve purchases; Run now needs the right to raise them.",
       "The agent's email has no PDF (the PDF is made in your browser); send the PDF from the order if the vendor needs it. Only the agent's own orders are emailed, never orders people raised.",
+      "A product with a year of sales or more uses the Demand Forecast instead of the average: the demand over its lead time and cover is the forecast's for those very days, so a season such as Ramadan coming within the lead time is ordered for. The row says seasonal and names the season, with short when stock and orders won't last to its end. It also counts for a product that sold nothing lately but sells in a season.",
+      "Each morning the buyers get one bell item per coming season (once a year) when it starts within a product's lead time plus 14 days and some products won't last to its end, the worst five named.",
     ],
     related: [
       { route: "/purchase-service/orders", label: "Purchase Orders" },

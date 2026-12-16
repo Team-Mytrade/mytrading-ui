@@ -24,6 +24,8 @@ const COVERAGE: Record<string, { label: string; tone: string }> = {
   WARRANTY: { label: "In warranty", tone: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" },
   EXPIRED: { label: "Out of warranty", tone: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" },
   UNKNOWN: { label: "Warranty not known", tone: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300" },
+  // 8.6.4 step 3: not in warranty, but a maintenance contract covers it
+  AMC: { label: "Under maintenance contract", tone: "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300" },
 };
 
 export function CoverageBadge({ coverage, until }: { coverage?: string | null; until?: string | null }) {

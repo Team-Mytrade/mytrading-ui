@@ -567,7 +567,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Import statement: the CSV or Excel file from online banking (lines already imported are skipped).",
           "Click Auto-match, then Match the rest: tick the ledger lines a bank line clears (a deposit of several receipts can clear many).",
           "Each open line says why it is still open; click one of its suggestions to match it in one go.",
-          "A bank line not in the books yet (charges, interest): Post it to the books.",
+          "A line naming a customer or vendor (an invoice or bill number, or their name): click Record receipt or Record payment to record it by bank transfer and match it.",
+          "A bank line not in the books yet (charges, interest): Post it to the books. Tick Do this every time to save a bank rule, so Auto-match posts lines like it from then on.",
         ],
       },
     ],
@@ -579,6 +580,9 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Auto-match takes only what is certain: the one entry of the same amount within 5 days (of several, the one with the statement's reference), the only set of one day's entries that adds up to the line, and card payouts.",
       "A card payout is the card receipts of one day, or of up to 3 days in a row, less the acquirer's fee of at most 3%; the fee posts to Card fees (5640). Unmatching reverses it.",
       "When you match by hand and the bank paid a little less, post the difference to Card fees (card receipts, up to 3%) or Bank charges (up to 2%).",
+      "A bank rule posts lines whose text has all its words, in any order, with an amount in its range; Auto-match applies the rules to lines nothing in the books matches, the rule with the most words first. Rules can't post to receivables, payables, inventory or other accounts kept by documents.",
+      "A line naming an open invoice's or bill's number, or the customer's or vendor's name, is offered as a receipt or payment: the named documents first, then their other open ones oldest due first, the rest as their credit or an advance. Only documents in the bank account's currency count.",
+      "Recording from a line needs the right to record receipts or vendor payments. A payment over the approval limit, or one tax would be deducted from, is recorded on Vendor Payments and then matched here.",
     ],
     related: [
       { route: "/cheques", label: "Cheques" },
@@ -1082,7 +1086,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     route: "/monthClose",
     module: "Invoice",
     title: "Month Close",
-    summary: "The month-end close as a checklist: each step is checked against the books, with what is left and the page that fixes it. When it is clear, lock the month.",
+    summary: "The month-end close as a checklist: each step is checked against the books, with what is left and the page that fixes it. Tick what only you can confirm, then sign the month off: it is locked, and who closed it is kept.",
     who: [
       { role: "Finance Manager", can: "See the checklist (approver right) and lock the books (finance administrator right)." },
       { role: "Finance Executive", can: "Not this page; they do the steps on their own pages." },
@@ -1094,15 +1098,23 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Open Month Close: it shows the last month that has ended. Choose another under Month.",
           "Work down the list. A step marked To do shows what is left (click Show); Go to opens the page that fixes it.",
           "Click Check again after fixing something.",
-          "File the VAT return is marked You confirm: only you know it was filed.",
+          "File the VAT return is marked You confirm: only you know it was filed. Click Mark as done, add a note if you like (e.g. filed on 20 Dec) and Confirm.",
+          "A step marked Look at it can be marked as done the same way once you have looked. Undo takes the tick back. A To do step can't be ticked: fix it on its page.",
         ],
       },
       {
-        title: "Lock it",
+        title: "Sign the month off",
         who: "Finance Manager",
         steps: [
-          "Click Lock up to (the month's end). While steps are still to do, you are asked once more; Lock anyway locks it.",
-          "Nothing dated up to that day can then be posted, changed or removed. To open it again, use Lock the books on Posting Accounts with a reason.",
+          "Click Sign off and lock up to (the month's end), add a note if you like, and click Close the month. While steps are still to do it says how many; Close anyway closes it.",
+          "The books are locked up to that day, and the page shows who closed it, when, and what was still to do then. Months closed lists the last ones.",
+          "Nothing dated up to that day can then be posted, changed or removed. To open it again, use Lock the books on Posting Accounts with a reason; then sign it off again once it is right.",
+        ],
+      },
+      {
+        title: "The reminder",
+        steps: [
+          "From the 5th of a month, if last month had entries in the books and isn't locked, finance administrators get one reminder in the bell. It opens the checklist for that month and goes away once the month is locked.",
         ],
       },
     ],
@@ -1134,6 +1146,46 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { route: "/bankAccounts", label: "Bank & Cash" },
     ],
     flows: ["month-end"],
+  },
+  {
+    id: "audit-pack",
+    route: "/auditPack",
+    module: "Invoice",
+    title: "Audit Pack",
+    summary: "For a tax audit (FTA, ZATCA) or the external auditor: the period's books and documents in one Excel workbook, instead of exporting a dozen reports by hand.",
+    who: [
+      { role: "Finance Manager", can: "Download the pack (approver right)." },
+      { role: "Finance Executive", can: "Not this page." },
+    ],
+    tasks: [
+      {
+        title: "Make the pack",
+        steps: [
+          "Choose the period under From and To, or click Last month, Last quarter, Last year or This year. At most a year at a time.",
+          "Close and lock the period first (Month Close), so the figures can't change after you send them; the cover says how far the books are locked.",
+          "Click Download the pack. The page then shows how many entries, accounts, invoices, credit notes, bills and VAT periods are in it.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Cover", meaning: "Company, tax number, period, who prepared it and when, how far the books are locked, ledger totals, whether the trial balance agrees, net VAT due." },
+      { name: "General ledger", meaning: "Every journal line of the period: entry, date, source document, account, debit, credit, cost centre." },
+      { name: "Trial balance", meaning: "Opening, period and closing debit and credit of every account." },
+      { name: "Sales invoices", meaning: "Issued invoices with net, VAT, total, paid and balance, and their e-invoice status and id (ZATCA, UAE or India)." },
+      { name: "Credit notes", meaning: "Credit notes with their invoice, type, reason, VAT and e-invoice status." },
+      { name: "Purchase bills", meaning: "Vendor bills with taxable value, input VAT, reverse charge, goods receipt and purchase order." },
+      { name: "VAT return", meaning: "The return's boxes for each VAT period in the range (cut to the range at its ends)." },
+    ],
+    rules: [
+      "Drafts are left out; cancelled documents are listed with their status.",
+      "Amounts are in each document's currency; the ledger and trial balance are in the company's currency.",
+      "Each download is kept in the audit log.",
+    ],
+    related: [
+      { route: "/monthClose", label: "Month Close", why: "Close and lock the period before making the pack." },
+      { route: "/vatReturn", label: "VAT Return" },
+      { route: "/financialStatements", label: "Financial Statements" },
+    ],
   },
   {
     id: "projects",

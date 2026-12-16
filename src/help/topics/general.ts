@@ -2253,6 +2253,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Check now", steps: ["The rules run every night. Click Check now to run them at once, for example after changing a vendor."] },
+      {
+        title: "Hear about high findings",
+        steps: [
+          "A high finding shows in the bell of every administrator, except the person it is about.",
+          "It also goes out on the alert channels (WhatsApp, email, SMS…) switched on for System alerts under Alert channels.",
+          "Ask MyTrade answers questions like \"anything suspicious this week?\" from the open findings.",
+        ],
+      },
     ],
     rules: [
       "Bank details changed, then paid (high): a vendor's bank details changed and the vendor was paid within 14 days.",
@@ -2260,9 +2268,16 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Out of working hours: payments, refunds, price and order approvals, role changes and till PIN removal before 7:00, from 20:00 or on the weekend (from Company profile). Medium when money moved, else low; one finding per person and day.",
       "Approved own request (medium): the person who raised a payment, order or price approval approved it too. Approval limits can make a second person approve.",
       "Many in one day (medium): one person deleted 10 or more records, or recorded 5 or more refunds, in a day.",
+      "Duplicate vendor payment: a bill paid beyond its total (high), or the same vendor paid the same amount in the same currency twice within 7 days (medium).",
+      "Manual journal to cash or bank (medium): a journal typed in by hand that moves a cash or bank account, by someone who posted no such journal in the half year before while others did.",
+      "Till difference: a shift closed with cash over or short by more than 50 (medium; high from five times that). Till often short (medium): one cashier's shifts closed short 3 times in 30 days.",
+      "Stock shrinkage: in a warehouse, a product's stock written off as lost or damaged in the last 30 days is at least 2% of what was sold or issued, and worth at least 500 (high from three times the share, or when nothing went out).",
+      "Unusual overtime (medium): in last month's payroll, a person's overtime pay is at least twice both their own average of the six months before and the median of others in their department.",
+      "Open Rules and limits to turn a rule off or change its numbers and the working hours; amounts are in the company currency. Changes count from the next check and are in the audit log.",
       "Findings never block or change anything, and are never deleted: a dismissed finding keeps its note. Each is raised once.",
       "A finding about you is reviewed by another administrator. Reviewing and dismissing are in the audit log.",
       "Scheduled jobs are left out of the rules about people.",
+      "Each high finding is announced once; reviewing or dismissing it takes it off the bell. The morning summary adds a line with the new findings when it goes to administrators only.",
     ],
     related: [
       { route: "/audit-log", label: "Audit Log", why: "The entries behind each finding" },

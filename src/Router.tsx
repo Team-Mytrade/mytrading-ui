@@ -77,6 +77,7 @@ const Projects = lazy(() => import("./pages/Invoice/Projects"));
 const Budgets = lazy(() => import("./pages/Invoice/Budgets"));
 const FixedAssets = lazy(() => import("./pages/Invoice/FixedAssets"));
 const MonthClose = lazy(() => import("./pages/Invoice/MonthClose"));
+const AuditPack = lazy(() => import("./pages/Invoice/AuditPack"));
 const DeliveryOrderPage = lazy(() => import("./pages/Delivery/DeliveryOrderPage"));
 const TransporterPage = lazy(() => import("./pages/Delivery/TransporterPage"));
 const VehiclePage = lazy(() => import("./pages/Delivery/VehiclePage"));
@@ -227,6 +228,7 @@ const GoodsIssuePage = lazy(() => import("./pages/Delivery/GoodsIssue"));
 const Schedule = lazy(() => import("./pages/Delivery/Schedule"));
 const LiveTracking = lazy(() => import("./pages/Delivery/LiveTracking"));
 const DriverMode = lazy(() => import("./pages/Delivery/DriverMode"));
+const DeliveryRuns = lazy(() => import("./pages/Delivery/DeliveryRuns"));
 const TaxTypesInvoice = lazy(() => import("./pages/common/TaxTypes"));
 const TaxDetailsInvoice = lazy(() => import("./pages/common/TaxDetails"));
 const PurchaseInvoices = lazy(() => import("./pages/Invoice/PurchaseInvoices"));
@@ -528,6 +530,7 @@ export default function AppRouter() {
           <Route path="/budgets" element={<Budgets />} />
           <Route path="/fixedAssets" element={<FixedAssets />} />
           <Route path="/monthClose" element={<MonthClose />} />
+          <Route path="/auditPack" element={<AuditPack />} />
               <Route path="/zatca" element={<ZatcaSettings />} />
           <Route path="/uae-einvoicing" element={<UaeEInvoicing />} />
           <Route path="/tcs" element={<TcsPage />} />
@@ -609,6 +612,7 @@ export default function AppRouter() {
           <Route path="/schedule" element={<Schedule />} />
           <Route path="/goodsIssue" element={<GoodsIssuePage />} />
           <Route path="/vehicle-tracking" element={<LiveTracking />} />
+          <Route path="/delivery-runs" element={<DeliveryRuns />} />
 
 
           <Route path="/employeeRecords" element={<EmployeeRecordsPage />} />
