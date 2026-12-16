@@ -48,6 +48,7 @@ export const FLOW_EXAMPLES: Record<string, HelpFlowExample> = {
   "month-end": {
     story: "Closing November 2026.",
     steps: [
+      "Month Close shows 3 steps to do: 4 bank lines not matched, depreciation not posted and Rahul's commission waiting.",
       "Emirates NBD statement AED 284,115.20 agrees with books AED 268,627.70 plus the uncleared cheque.",
       "Creek Side's post-dated cheque (AED 4,725, 10 Dec) stays open; two cheques cleared this month.",
       "Depreciation: AED 2,200 for the van and AED 1,150 for office equipment.",

@@ -47,6 +47,7 @@ const InventoryModule = lazy(() => import("./pages/Inventory/inventory"));
 const StockLevel = lazy(() => import("./pages/Inventory/stock-level"));
 const QualityInspection = lazy(() => import("./pages/Inventory/quality-inspection"));
 const SerialNumber = lazy(() => import("./pages/Inventory/serial-number"));
+const DemandForecast = lazy(() => import("./pages/Inventory/DemandForecast"));
 const StockMovement = lazy(() => import("./pages/Inventory/stock-movement"));
 const InventoryReservation = lazy(() => import("./pages/Inventory/inventory-reservation"));
 const InventoryReport = lazy(() => import("./pages/reports/inventory-report"));
@@ -75,6 +76,7 @@ const CostCentres = lazy(() => import("./pages/Invoice/CostCentres"));
 const Projects = lazy(() => import("./pages/Invoice/Projects"));
 const Budgets = lazy(() => import("./pages/Invoice/Budgets"));
 const FixedAssets = lazy(() => import("./pages/Invoice/FixedAssets"));
+const MonthClose = lazy(() => import("./pages/Invoice/MonthClose"));
 const DeliveryOrderPage = lazy(() => import("./pages/Delivery/DeliveryOrderPage"));
 const TransporterPage = lazy(() => import("./pages/Delivery/TransporterPage"));
 const VehiclePage = lazy(() => import("./pages/Delivery/VehiclePage"));
@@ -116,6 +118,8 @@ const RecentInteractions = lazy(() => import("./pages/Dashboard/RecentInteractio
 const Leads = lazy(() => import("./pages/CRM/Leads"));
 // 8.6.8: the real campaigns page took the place of the demo one (pages/Marketing/CampaignPage)
 const Campaigns = lazy(() => import("./pages/CRM/Campaigns"));
+// 8.6.4 step 3: annual maintenance contracts
+const AmcContracts = lazy(() => import("./pages/CRM/AmcContracts"));
 const CampaignReports = lazy(() => import("./pages/Marketing/CampaignReports"));
 const EmailMarketingPage = lazy(() => import("./pages/Marketing/EmailMarketingPage"));
 const SegmentationManager = lazy(() => import("./pages/Marketing/SegmentationManager"));
@@ -193,6 +197,7 @@ const TenantsPage = lazy(() => import("./pages/Platform/TenantsPage"));
 const PlansPage = lazy(() => import("./pages/Platform/PlansPage"));
 const MonitoringPage = lazy(() => import("./pages/Platform/MonitoringPage"));
 const AdoptionPage = lazy(() => import("./pages/company/AdoptionPage"));
+const RiskFindingsPage = lazy(() => import("./pages/company/RiskFindingsPage"));
 const CompanyGroupsPage = lazy(() => import("./pages/Platform/CompanyGroupsPage"));
 const PlatformAdoptionPage = lazy(() => import("./pages/Platform/PlatformAdoptionPage"));
 const SystemHealthPage = lazy(() => import("./pages/company/SystemHealthPage"));
@@ -390,6 +395,7 @@ export default function AppRouter() {
           <Route path="/notification-settings" element={<NotificationSettingsPage />} />
           <Route path="/platform/adoption" element={<PlatformAdoptionPage />} /><Route path="/platform/groups" element={<CompanyGroupsPage />} />
           <Route path="/adoption" element={<AdoptionPage />} />
+          <Route path="/risk-findings" element={<RiskFindingsPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
           <Route path="/privacy-requests" element={<PrivacyRequestsPage />} />
           <Route path="/compliance-updates" element={<ComplianceUpdatesPage />} />
@@ -441,6 +447,7 @@ export default function AppRouter() {
           <Route path="/stock-count" element={<StockCount />} />
           <Route path="/approvals" element={<Approvals />} />
           <Route path="/serial-number" element={<SerialNumber />} />
+          <Route path="/demand-forecast" element={<DemandForecast />} />
           <Route path="/quality-inspection" element={<QualityInspection />} />
           <Route path="/inventory-reservation" element={<InventoryReservation />} />
           <Route path="/customer" element={<Customers />} />
@@ -520,6 +527,7 @@ export default function AppRouter() {
           <Route path="/projects" element={<Projects />} />
           <Route path="/budgets" element={<Budgets />} />
           <Route path="/fixedAssets" element={<FixedAssets />} />
+          <Route path="/monthClose" element={<MonthClose />} />
               <Route path="/zatca" element={<ZatcaSettings />} />
           <Route path="/uae-einvoicing" element={<UaeEInvoicing />} />
           <Route path="/tcs" element={<TcsPage />} />
@@ -709,6 +717,7 @@ export default function AppRouter() {
           <Route path="/campaignReports" element={<Unfinished path="/campaignReports" page={<CampaignReports />} />} />
 
           <Route path="/tickets" element={<TicketsPage />} />
+            <Route path="/amc-contracts" element={<AmcContracts />} />
           <Route path="/crm-visits" element={<VisitsPage />} />
           <Route path="/crm-customer-health" element={<CustomerHealthPage />} />
           <Route path="/my-earnings" element={<MyEarningsPage />} />

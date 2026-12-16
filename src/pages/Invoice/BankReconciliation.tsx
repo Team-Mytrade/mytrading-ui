@@ -13,9 +13,12 @@ import { getRegional } from "../../company/format";
 import { GeneralAccount, INVOICE_API, accountLabel, apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { DialogFooter } from "./invoiceUi";
 import {
+  AutoMatchResult,
   BANK_API,
   BookLine,
   DateOrder,
+  MatchHint,
+  MatchSuggestion,
   ParsedStatementLine,
   Reconciliation,
   StatementColumns,
@@ -47,6 +50,26 @@ const DATE_ORDER_OPTIONS = [
   { id: "YMD", name: "Year / month / day" },
 ];
 
+// What the bank may keep when a line is matched to a little more in the books (the server checks the same limits)
+type Difference = "" | "CARD_FEES" | "BANK_CHARGES";
+const DIFFERENCE_LIMIT: Record<Exclude<Difference, "">, number> = { CARD_FEES: 0.03, BANK_CHARGES: 0.02 };
+const differenceFor = (kind: MatchSuggestion["kind"]): Difference => (kind === "CARD" ? "CARD_FEES" : kind === "CHARGE" ? "BANK_CHARGES" : "");
+
+/** Why the line is still open, in words; the suggestions say what each would clear. */
+const hintText = (hint: MatchHint) => {
+  switch (hint.reason) {
+    case "READY": return t("One way fits: take it, or run Auto-match");
+    case "SEVERAL": return t("{count} entries in the books have this amount: choose the right one", { count: hint.count });
+    case "SETS": return t("{count} sets of entries add up to it: choose the right one", { count: hint.count });
+    case "CARD": return t("{count} runs of card takings could be this payout: choose the right one", { count: hint.count });
+    case "CHARGE": return t("Nothing has this exact amount; the bank may have taken charges");
+    case "FAR": return t("The same amount is in the books, but more than 5 days away");
+    default: return t("Nothing in the books is near it: post it, or enter what it was for first");
+  }
+};
+
+const days = (s: MatchSuggestion) => (s.from === s.to ? dateLabel(s.from) : `${dateLabel(s.from)} – ${dateLabel(s.to)}`);
+
 /** One account's bank statement against its ledger account: import, match, post what only the bank did. */
 const BankReconciliation: React.FC = () => {
   const { id } = useParams();
@@ -60,6 +83,7 @@ const BankReconciliation: React.FC = () => {
   // Dialogs
   const [matching, setMatching] = useState<StatementLine | null>(null);
   const [chosen, setChosen] = useState<number[]>([]);
+  const [difference, setDifference] = useState<Difference>("");
   const [posting, setPosting] = useState<StatementLine | null>(null);
   const [postForm, setPostForm] = useState({ accountId: "", description: "" });
   const [importing, setImporting] = useState(false);
@@ -114,9 +138,44 @@ const BankReconciliation: React.FC = () => {
 
   const autoMatch = () =>
     run(async () => {
-      const res = await axios.post<{ matched: number }>(`${BANK_API}/${id}/auto-match`);
-      return res.data.matched ? `${res.data.matched} line(s) matched` : "Nothing more could be matched automatically";
-    }, "Could not match automatically");
+      const { data: result } = await axios.post<AutoMatchResult>(`${BANK_API}/${id}/auto-match`);
+      if (!result.matched) return t("Nothing more could be matched automatically; the open lines say why");
+      const parts = [
+        result.oneToOne ? t("{count} one to one", { count: result.oneToOne }) : "",
+        result.sets ? t("{count} as sets of entries", { count: result.sets }) : "",
+        result.cardTakings ? t("{count} card payouts, fees {fees}", { count: result.cardTakings, fees: money(result.cardFees, currency) }) : "",
+      ].filter(Boolean);
+      return `${t("{count} line(s) matched", { count: result.matched })}: ${parts.join(", ")}`;
+    }, t("Could not match automatically"));
+
+  // One click on a suggestion: match those lines, posting what the bank kept to Card fees or Bank charges
+  const takeSuggestion = (line: StatementLine, suggestion: MatchSuggestion) =>
+    run(async () => {
+      await axios.put(`${BANK_API}/${id}/statement-lines/${line.id}/match`, {
+        entryLineIds: suggestion.entryLineIds,
+        difference: differenceFor(suggestion.kind) || null,
+      });
+      return suggestion.difference < 0
+        ? t("Matched; {amount} posted to {account}", {
+          amount: money(Math.abs(suggestion.difference), currency),
+          account: t(suggestion.kind === "CARD" ? "Card fees" : "Bank charges"),
+        })
+        : t("Matched");
+    }, t("Could not match"));
+
+  const suggestionLabel = (s: MatchSuggestion) => {
+    const lines = s.entryLineIds.length;
+    const kept = money(Math.abs(s.difference), currency);
+    switch (s.kind) {
+      case "CARD": return t("Card takings {days}: {total} less fees {fees}", { days: days(s), total: money(s.booksTotal, currency), fees: kept });
+      // Money in arrives short by the charges; money out leaves with the charges on top
+      case "CHARGE": return t(s.booksTotal < 0 ? "{days}: {total} paid plus charges {fees}" : "{days}: {total} less charges {fees}",
+        { days: days(s), total: money(Math.abs(s.booksTotal), currency), fees: kept });
+      case "SET": return t("{count} entries of {days}", { count: lines, days: days(s) });
+      case "FAR": return t("Same amount on {days}", { days: days(s) });
+      default: return t("Entry of {days}", { days: days(s) });
+    }
+  };
 
   const unmatch = (line: StatementLine) =>
     run(async () => {
@@ -141,9 +200,16 @@ const BankReconciliation: React.FC = () => {
     });
   }, [matching, data]);
   const chosenTotal = candidates.filter((line) => chosen.includes(line.id)).reduce((sum, line) => sum + Number(line.amount), 0);
+  // The bank kept part of it (statement − books < 0, on the same side): money in arrived short, money out left with charges on top
+  const shortfall = matching ? chosenTotal - Number(matching.amount) : 0;
+  const keptShare = matching && chosenTotal !== 0 && Math.sign(chosenTotal) === Math.sign(Number(matching.amount))
+    && shortfall > 0.0005 ? shortfall / Math.abs(chosenTotal) : null;
+  const differenceAllowed = !!difference && keptShare != null && keptShare <= DIFFERENCE_LIMIT[difference] + 1e-9;
+  const canSaveMatch = !!matching && chosen.length > 0 && (difference ? differenceAllowed : near(shortfall));
 
   const openMatch = (line: StatementLine) => {
     setMatching(line);
+    setDifference("");
     const exact = data?.unmatchedBookLines.filter((book) => near(book.amount - line.amount)) ?? [];
     setChosen(exact.length === 1 ? [exact[0].id] : []);
   };
@@ -152,9 +218,9 @@ const BankReconciliation: React.FC = () => {
     event.preventDefault();
     if (!matching) return;
     const ok = await run(async () => {
-      await axios.put(`${BANK_API}/${id}/statement-lines/${matching.id}/match`, { entryLineIds: chosen });
-      return "Matched";
-    }, "Could not match");
+      await axios.put(`${BANK_API}/${id}/statement-lines/${matching.id}/match`, { entryLineIds: chosen, difference: difference || null });
+      return t("Matched");
+    }, t("Could not match"));
     if (ok) setMatching(null);
   };
 
@@ -287,6 +353,22 @@ const BankReconciliation: React.FC = () => {
                             <LinkIcon className="mr-1 inline h-3 w-3" />{book.entryNumber} · {book.description || book.narration}
                           </span>
                         ))}
+                        {!line.matched && line.hint && (
+                          <span className="mt-1 block text-xs text-amber-700">
+                            {hintText(line.hint)}
+                            {line.hint.suggestions.length > 0 && (
+                              <span className="mt-1 flex flex-wrap gap-1.5">
+                                {line.hint.suggestions.map((s) => (
+                                  <button key={`${s.kind}-${s.entryLineIds.join("-")}`} type="button" disabled={busy || !canUpdate}
+                                    onClick={() => takeSuggestion(line, s)}
+                                    className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[11px] text-cyan-800 hover:bg-cyan-100 disabled:cursor-default disabled:opacity-60">
+                                    {suggestionLabel(s)}
+                                  </button>
+                                ))}
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right font-medium">
                         {signed(Number(line.amount), currency)}
@@ -377,12 +459,28 @@ const BankReconciliation: React.FC = () => {
               {matching && (
                 <p className={`mt-3 text-sm ${near(chosenTotal - matching.amount) ? "text-emerald-700" : "text-slate-600"}`}>
                   {t("Chosen")} {money(chosenTotal, currency)} of {money(matching.amount, currency)}
-                  {!near(chosenTotal - matching.amount) && chosen.length > 0 && ` · ${money(matching.amount - chosenTotal, currency)} still to find`}
+                  {!near(chosenTotal - matching.amount) && chosen.length > 0 && keptShare == null && ` · ${money(matching.amount - chosenTotal, currency)} still to find`}
                 </p>
               )}
+              {matching && keptShare != null && (
+                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  <p>{t(Number(matching.amount) < 0 ? "The bank took {amount} more than the chosen entries. Post the difference to:"
+                    : "The bank paid {amount} less than the chosen entries. Post the difference to:", { amount: money(Math.abs(shortfall), currency) })}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-3">
+                    {(["CARD_FEES", "BANK_CHARGES"] as const).map((kind) => (
+                      <label key={kind} className="flex items-center gap-1.5">
+                        <input type="radio" name="difference" checked={difference === kind} onChange={() => setDifference(kind)} />
+                        {t(kind === "CARD_FEES" ? "Card fees (card takings, up to 3%)" : "Bank charges (up to 2%)")}
+                      </label>
+                    ))}
+                  </div>
+                  {difference && !differenceAllowed && (
+                    <p className="mt-1 text-rose-700">{t("That is more than the bank may keep: choose other entries, or post the line instead")}</p>
+                  )}
+                </div>
+              )}
             </div>
-            <DialogFooter onCancel={() => setMatching(null)} submitLabel={t("Match")} busy={busy}
-              disabled={!matching || chosen.length === 0 || !near(chosenTotal - matching.amount)} />
+            <DialogFooter onCancel={() => setMatching(null)} submitLabel={t("Match")} busy={busy} disabled={!canSaveMatch} />
           </form>
         }
       />

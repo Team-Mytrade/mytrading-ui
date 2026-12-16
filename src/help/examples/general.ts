@@ -131,6 +131,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Eight people get a short training and the delivery team starts using delivery notes.",
   },
+  "risk-findings": {
+    story: "On Saturday night someone changes Gulf Steel's bank account; on Tuesday a vendor payment of AED 48,000 goes to it.",
+    data: [
+      { label: "Finding", value: "High · Gulf Steel LLC was paid 3 days after its bank details changed" },
+      { label: "Also", value: "Medium · bank details changed out of working hours" },
+      { label: "Note", value: "Called Gulf Steel on the old number: they never changed banks" },
+    ],
+    result: "The finance manager stops the next payment, the bank recalls the transfer and the vendor record is put right.",
+  },
   "audit-log": {
     story: "A customer's credit limit changed and the finance manager wants to know who did it.",
     data: [

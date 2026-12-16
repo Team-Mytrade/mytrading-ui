@@ -343,6 +343,36 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     related: [{ route: "/quality-inspection", label: "Quality Inspection" }],
   },
   {
+    id: "demand-forecast",
+    route: "/demand-forecast",
+    aliases: ["seasonal forecast", "Ramadan stock", "Eid demand"],
+    module: "Inventory",
+    title: "Demand Forecast",
+    summary: "What each product should sell in the next 13 weeks, by branch, with Ramadan, the Eids, Diwali, the school start and your own events taken into account.",
+    who: INVENTORY_WHO,
+    tasks: [
+      { title: "See what a product will sell", steps: ["Pick a branch, or All branches.", "Click the product in the list: the chart shows the last year week by week and the next 13 weeks dashed, with the occasion weeks shaded.", "Read the notes under the chart: why the forecast is what it is."] },
+      { title: "Add your own event", steps: ["Under Your events, click Add event.", "Give the name, the first and the last day (at most two months), and save.", "Add the past ones too, with the same name: the forecast learns from them how much the next one sells."] },
+      { title: "Set the school start", steps: ["Under School start, click the pencil.", "Choose the day and month, or tick We don't sell for school, and save. Use the usual date goes back to your country's."] },
+    ],
+    fields: [
+      { name: "Forecast, next 13 weeks", meaning: "The units the product should sell from tomorrow over 13 weeks, after returns." },
+      { name: "Change", meaning: "The forecast against what sold in the last 13 weeks." },
+      { name: "Next occasion", meaning: "The first occasion in the forecast weeks and how much its earlier ones sold (×1.8 = 1.8 times a usual week); as a usual week when none is in the sales yet." },
+      { name: "Forecast from", meaning: "Seasons: a year or more of sales, so the same weeks of earlier years count. Average: under a year, so every week is the recent average." },
+    ],
+    rules: [
+      "Sold means goods issued to customers less customer returns; kits are counted through their components.",
+      "Ramadan and the Eids follow the Umm al-Qura calendar, so they move about 11 days earlier each year and the forecast follows them; a moon sighting can move them by a day.",
+      "Up to 3 years of sales are read. A branch counts from its first sale; warehouses without a branch count only under All branches.",
+      "An occasion that never came up in your sales is forecast as a usual week until it has.",
+    ],
+    related: [
+      { route: "/purchase-service/reorder", label: "Reorder Suggestions" },
+      { route: "/stock-level", label: "Stock Levels & Reorder" },
+    ],
+  },
+  {
     id: "warehouses",
     route: "/warehouse",
     module: "Inventory",

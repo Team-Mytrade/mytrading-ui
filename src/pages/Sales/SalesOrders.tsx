@@ -149,6 +149,8 @@ type SalesOrder = {
   creditShortfall?: number;
   creditReleasedBy?: string | null;
   creditReleaseReason?: string | null;
+  // PORTAL: sent by the customer from the customer portal (8.7.1)
+  source?: string | null;
   // Its proforma invoice (PF-YYYY-NNNNN), once issued
   proformaNumber?: string | null;
   proformaIssuedAt?: string | null;
@@ -758,9 +760,13 @@ const SalesOrders: React.FC = () => {
     return fromQuery || fromState;
   }, [location.search, location.state]);
   const convertedQuotationNumber = (location.state as { convertedQuotationNumber?: string } | null)?.convertedQuotationNumber;
+  // Orders customers sent from the customer portal (8.7.1 step 2); ?source=portal (the bell alert's link) opens with it
+  const [sourceFilter, setSourceFilter] = useState<"" | "PORTAL" | "PORTAL_DRAFT">(
+    () => (new URLSearchParams(location.search).get("source") === "portal" ? "PORTAL_DRAFT" : ""));
   const displayedOrders = useMemo(
-    () => convertedQuotationId ? orders.filter((order) => Number(order.quotationId) === convertedQuotationId) : orders,
-    [convertedQuotationId, orders]
+    () => (convertedQuotationId ? orders.filter((order) => Number(order.quotationId) === convertedQuotationId) : orders)
+      .filter((order) => !sourceFilter || (order.source === "PORTAL" && (sourceFilter === "PORTAL" || order.status === "DRAFT"))),
+    [convertedQuotationId, orders, sourceFilter]
   );
 
   useEffect(() => {
@@ -1618,6 +1624,10 @@ const SalesOrders: React.FC = () => {
         <div>
           <div className="text-sm font-semibold text-slate-900 dark:text-white">
             {order.orderNumber || `Order #${order.id}`}
+            {order.source === "PORTAL" && (
+              <span className="ms-1.5 inline-flex rounded-full bg-cyan-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300"
+                title={t("Sent by the customer from the customer portal")}>{t("Portal")}</span>
+            )}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {order.subject || order.quotationNumber || "No subject"}
@@ -1898,6 +1908,14 @@ const SalesOrders: React.FC = () => {
           pageSize={PAGE_SIZE}
           defaultSortKey="orderDate"
           defaultSortOrder="desc"
+          toolbar={orders.some((o) => o.source === "PORTAL") || sourceFilter ? (
+            <select aria-label={t("Where the orders came from")} value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value as typeof sourceFilter)}
+              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 dark:border-gray-700 dark:bg-[#222222] dark:text-gray-200">
+              <option value="">{t("All orders")}</option>
+              <option value="PORTAL">{t("From the customer portal")}</option>
+              <option value="PORTAL_DRAFT">{t("From the portal, to confirm")}</option>
+            </select>
+          ) : undefined}
           rowDetailsExtra={(o) => <CustomFieldsPanel record="SALES_ORDER" id={o.id} />}
           emptyState={
             <div className="flex flex-col items-center justify-center py-12">

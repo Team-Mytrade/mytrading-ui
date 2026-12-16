@@ -47,6 +47,7 @@ const USED_FOR: Record<string, string> = {
   GROUP_PAYABLE: "What this company owes other companies of its group for journals between them (Consolidation → Journals).",
   BANK_CHARGES: "Charges the bank makes, such as on a bounced or stopped cheque.",
   MARKETPLACE_FEES: "Amazon and noon commissions and fees taken from their payouts, and other payout adjustments.",
+  CARD_FEES: "What the card acquirer keeps from card takings it pays out, posted when the payout is matched in bank reconciliation.",
   RETAINED_EARNINGS: "Each closed year's profit or loss (the year-end close).",
   UNREALISED_EXCHANGE:"Month-end revaluation of open foreign-currency invoices and bills (reversed the next day).",
   OUTPUT_TAX: "VAT / GST charged on sales, and reverse-charge VAT on purchases.",

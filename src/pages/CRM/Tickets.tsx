@@ -16,6 +16,7 @@ import { t } from "../../i18n/i18n";
 import { apiError, contactsOfCustomers, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
 import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
+import { CoverageBadge, TicketWarranty } from "./warranty";
 
 // CRM → Service tickets (backlog 8.5.7): complaints, repairs and questions after the sale. Staff open them (step 1), or
 // they come from a mailbox that opens tickets, from an email or WhatsApp conversation, or from the customer portal
@@ -56,6 +57,8 @@ interface Ticket {
   // Step 2: the conversation it follows, how an answer goes (EMAIL, WHATSAPP, PORTAL; none when it can't be answered),
   // and whether the customer wrote last
   sourceKey?: string | null; answerBy?: string | null; customerWaiting?: boolean; lastCustomerAt?: string | null; firstAnswerAt?: string | null;
+  // 8.6.4 step 2: what the serial was covered by when it was given (WARRANTY, EXPIRED, UNKNOWN)
+  coverage?: string | null; warrantyUntil?: string | null;
 }
 interface Customer { id: number; customerName?: string; contacts?: { id: number; fullName: string }[] }
 interface Lead { id: number; name?: string; companyName?: string; status?: string }
@@ -287,7 +290,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
         {row("Contact", ticket.contactName)}
         {row("Assigned to", ticket.assignedToName || ticket.assignedTo)}
         {row("Product", ticket.productName)}
-        {row("Serial number", ticket.serialNumber)}
+        {row("Serial number", ticket.serialNumber ? <span className="inline-flex flex-wrap items-center gap-1">{ticket.serialNumber} <CoverageBadge coverage={ticket.coverage} until={ticket.warrantyUntil} /></span> : null)}
         {row("Invoice number", ticket.invoiceNumber)}
         {row("Opened", formatDateTime(ticket.createdDate))}
         {ticket.firstAnswerAt && row("First answer", formatDateTime(ticket.firstAnswerAt))}
@@ -295,6 +298,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
         {ticket.resolvedAt && row("Resolved", formatDateTime(ticket.resolvedAt))}
         {ticket.closedAt && row("Closed", formatDateTime(ticket.closedAt))}
       </dl>
+      {ticket.serialNumber && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
       {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{ticket.description}</p>}
       {ticket.resolution && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -495,6 +499,10 @@ export default function Tickets() {
     ...(byTicket.size > 0 ? [{
       key: "sla", label: t("Service level"),
       render: (r: Ticket) => { const s = byTicket.get(r.id); return s ? <SlaPill clock={currentClock(s)} /> : "—"; },
+    } as ColumnDef<Ticket>] : []),
+    ...(tickets.some((r) => r.coverage) ? [{
+      key: "coverage", label: t("Warranty"), sortable: true,
+      render: (r: Ticket) => (r.coverage ? <CoverageBadge coverage={r.coverage} /> : "—"),
     } as ColumnDef<Ticket>] : []),
     { key: "assignedToName", label: t("Assigned to"), sortable: true, render: (r) => r.assignedToName || r.assignedTo || t("Unassigned") },
     { key: "createdDate", label: t("Opened"), sortable: true, render: (r) => formatDateTime(r.createdDate) },
