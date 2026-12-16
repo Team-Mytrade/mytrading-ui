@@ -53,6 +53,38 @@ export interface StatementLine {
   matched: boolean;
   posted: boolean;
   matches: BookLine[];
+  /** Why an open line is still open, with up to three ways to clear it (LEAD-4); none on matched lines. */
+  hint?: MatchHint | null;
+}
+
+/** ONE: the same amount; SET: lines adding up to it; CARD: card takings less the fee; CHARGE: less bank charges; FAR: the same amount weeks away. */
+export type SuggestionKind = "ONE" | "SET" | "CARD" | "CHARGE" | "FAR";
+
+export interface MatchSuggestion {
+  kind: SuggestionKind;
+  entryLineIds: number[];
+  booksTotal: number;
+  /** Statement − books: negative is what the bank kept (card fees, charges). */
+  difference: number;
+  from: string;
+  to: string;
+}
+
+export type HintReason = "READY" | "SEVERAL" | "SETS" | "CARD" | "CHARGE" | "FAR" | "NOTHING";
+
+export interface MatchHint {
+  reason: HintReason;
+  count: number;
+  suggestions: MatchSuggestion[];
+}
+
+/** What Auto-match did: matched = oneToOne + sets + cardTakings; cardFees posted to Card fees. */
+export interface AutoMatchResult {
+  matched: number;
+  oneToOne: number;
+  sets: number;
+  cardTakings: number;
+  cardFees: number;
 }
 
 export interface Reconciliation {

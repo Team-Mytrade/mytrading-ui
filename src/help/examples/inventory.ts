@@ -127,6 +127,17 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The warranty runs from 14 Nov 2026.",
   },
+  "demand-forecast": {
+    story: "In mid-January Rahul plans Ramadan stock for the Deira Showroom Store.",
+    data: [
+      { label: "Product", value: "Samsung Galaxy A55 128GB" },
+      { label: "A usual week now", value: "20 units" },
+      { label: "Ramadan (starts 8 Feb 2027)", value: "×1.8 · about 36 a week" },
+      { label: "The last two Ramadans", value: "34 and 38 a week" },
+      { label: "Forecast, next 13 weeks", value: "364 units (260 usual, about 100 more for Ramadan and Eid al-Fitr)" },
+    ],
+    result: "He orders about 100 more than usual before the end of January, so the stock arrives before Ramadan.",
+  },
   warehouses: {
     story: "The company runs one main store and a showroom.",
     data: [

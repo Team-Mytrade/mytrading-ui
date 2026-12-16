@@ -244,6 +244,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Running depreciation each month posts AED 2,200 to depreciation expense.",
   },
+  "finance-month-close": {
+    story: "On 2 December the Finance Manager closes November.",
+    data: [
+      { label: "Reconcile the bank", value: "To do: Emirates NBD, 4 statement lines not matched" },
+      { label: "Depreciate", value: "To do: AED 3,350 not posted yet" },
+      { label: "Approve commission", value: "To do: Rahul, AED 3,686" },
+      { label: "File the VAT return", value: "You confirm: Sep–Nov return due 28 Dec" },
+    ],
+    result: "Once the three steps are fixed on their pages, Check again shows them done and Lock up to 30 Nov 2026 locks November.",
+  },
   projects: {
     story: "Gulf Electronics fits out a villa and follows its cabling cost.",
     data: [

@@ -57,6 +57,7 @@ export const HELP_FLOWS: HelpFlow[] = [
     title: "Closing the month",
     summary: "Get the month's books right, then lock them: bank, cheques, depreciation, commission, foreign currency, statements and VAT.",
     steps: [
+      { title: "Open the close checklist", route: "/monthClose", who: "Finance Manager", detail: "Month Close shows what is left in each step below, with a link to its page, and locks the month at the end." },
       { title: "Reconcile the bank", route: "/bankAccounts", who: "Finance Executive", detail: "Import each account's statement, match it and post the bank charges and interest that aren't in the books yet." },
       { title: "Clear the cheques", route: "/cheques", who: "Finance Executive", detail: "Mark the cheques the bank paid as Cleared; the Finance Manager marks bounced ones." },
       { title: "Depreciate", route: "/fixedAssets", who: "Finance Manager", detail: "Run depreciation up to the month." },

@@ -527,6 +527,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Subject and the customer or lead are required.",
       "Tickets are never deleted: a ticket opened by mistake is closed.",
       "When CRM Settings has service levels, the Service level column shows the clock that matters now: the first answer until someone answers, then resolving (On track, At risk once 80% of the time is used, Paused while waiting on the customer, Missed, Met). The ticket shows both clocks. The person working on it is alerted when time runs short; the CRM admins too when it runs out.",
+      "A ticket with a serial number shows its warranty: In warranty, Out of warranty or Warranty not known. The serial's own warranty dates in inventory win; otherwise it runs from the date of the invoice that sold the serial, for the months in CRM Settings → Warranty terms. When the ticket names no product or invoice, they are filled in from that sale. Opening the ticket checks again; it also warns when the serial was sold to another customer.",
       "Every change, move and comment is kept in the history with who did it and when.",
       "The person a ticket is given to gets a bell alert. It clears when the ticket is resolved, closed or given to someone else.",
       "When CRM Settings shows sales people only their own, they see the tickets given to them or their team, those they opened, and those on a lead they can see.",
@@ -1330,6 +1331,11 @@ export const CRM_TOPICS: HelpTopic[] = [
         name: "Service levels",
         meaning:
           "How many hours a ticket of each priority may wait for its first answer and to be resolved; a category (a repair, say) can have its own. Hours are calendar hours from opening. The first comment, answer to the customer or status change is the first answer. The resolve clock stops while the ticket waits on the customer, unless you untick it. With no levels, tickets have none.",
+      },
+      {
+        name: "Warranty terms",
+        meaning:
+          "How many months your warranty runs from the invoice date: one general term for all products and, if wanted, a term for a product. A serial with its own warranty dates in inventory uses those instead. With no terms, a serial sold on an invoice shows Warranty not known.",
       },
       {
         name: "Pipelines",

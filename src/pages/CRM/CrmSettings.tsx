@@ -16,6 +16,7 @@ import CrmAdLeads from "./CrmAdLeads";
 import CrmOnboarding from "./CrmOnboarding";
 import CrmPipelines from "./CrmPipelines";
 import CrmSla from "./CrmSla";
+import { WarrantyTermsSettings } from "./warranty";
 
 // The lists a company starts with (the service's defaults)
 const STANDARD_SOURCES = ["Walk-in", "Phone", "Website", "Exhibition", "Referral", "WhatsApp", "Email", "Social media", "Marketplace", "Other"];
@@ -622,6 +623,7 @@ export default function CrmSettings() {
       {settings.canChange && <CrmMailboxes />}
       {settings.canChange && <CrmTicketSettings />}
       {settings.canChange && <CrmSla />}
+      {settings.canChange && <WarrantyTermsSettings />}
       {settings.canChange && <CrmAdLeads />}
         {settings.canChange && <CrmOnboarding />}
         {settings.canChange && <CrmPipelines />}

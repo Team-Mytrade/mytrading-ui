@@ -163,6 +163,8 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/communication-history", "CRM"],
   ["/activities", "CRM"],
   ["/tickets", "CRM"],
+  // Maintenance contracts (8.6.4 step 3)
+  ["/amc-contracts", "CRM"],
   ["/task", "CRM"],
   ["/taskPage", "CRM"],
   ["/crm*", "CRM"],
@@ -203,6 +205,8 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/quality-inspection", "INVENTORY"],
   ["/batch", "INVENTORY"],
   ["/serial-number", "INVENTORY"],
+  // LEAD-10: seasonal demand forecast
+  ["/demand-forecast", "INVENTORY"],
   ["/inventory*", "INVENTORY"],
   ["/stock-*", "INVENTORY"],
 
@@ -248,6 +252,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/projects", "INVOICE"],
   ["/budgets", "INVOICE"],
   ["/fixedAssets", "INVOICE"],
+  ["/monthClose", "INVOICE"],
   ["/zatca", "INVOICE"],
   ["/uae-einvoicing", "INVOICE"],
   ["/tcs", "INVOICE"],
@@ -405,6 +410,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/compliance-updates", "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE"],
   // Adoption score (9.1.23): company administrators
   ["/adoption", "USERS:ADMIN"],
+  // Risk & fraud (LEAD-7): as the audit log
+  ["/risk-findings", "USERS:ADMIN"],
   // Custom fields (7.1.8): company administrators design them
   ["/customFields", "USERS:ADMIN"],
   // Vendor portal accounts (PUR-1): purchasing, or user administrators

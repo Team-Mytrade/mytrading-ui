@@ -9,6 +9,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import PortalOrderingSettings from "./PortalOrderingSettings";
 
 const API = "/v1/api/user/portal-accounts";
 const INPUT =
@@ -113,6 +114,8 @@ export default function PortalAccounts() {
             </div>
           </div>
         )}
+        {/* 8.7.1: whether these accounts may also order (sales people see it, sales admins change it) */}
+        <PortalOrderingSettings />
         <div className={`${CARD} overflow-hidden`}>
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
             <h2 className={CARD_TITLE}>{t("Portal accounts")}</h2>
