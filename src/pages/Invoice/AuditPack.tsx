@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
-import { CheckCircle2, Download, FileSpreadsheet } from "lucide-react";
+import { CheckCircle2, Download, FileArchive, FileSpreadsheet } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
@@ -19,8 +19,8 @@ const PRESETS: { value: PeriodPreset; label: string }[] = [
   { value: "this-year", label: "This year" },
 ];
 
-/** What the workbook holds, sheet by sheet (LEAD-22 step 1). */
-const SHEETS: { name: string; meaning: string }[] = [
+/** What the ZIP holds: the workbook sheet by sheet, then the files beside it (LEAD-22 steps 1–3). */
+const SHEETS: { name: string; meaning: string; file?: boolean }[] = [
   { name: "Cover", meaning: "Company, tax number, period, who prepared it and when, how far the books are locked, totals" },
   { name: "General ledger", meaning: "Every journal line of the period with its entry, source document and account" },
   { name: "Trial balance", meaning: "Opening, period and closing debit and credit of every account" },
@@ -28,7 +28,30 @@ const SHEETS: { name: string; meaning: string }[] = [
   { name: "Credit notes", meaning: "Credit notes with their invoice, reason, VAT and e-invoice status" },
   { name: "Purchase bills", meaning: "Vendor bills with taxable value, input VAT and reverse charge" },
   { name: "VAT return", meaning: "The return's boxes for each VAT period in the range" },
+  { name: "Audit trail", meaning: "Who changed what in finance, sales, purchasing, stock, payroll, users and settings during the period" },
+  { name: "E-invoice files", meaning: "Each invoice's and credit note's file as the tax authority has it (ZATCA or UAE XML, India signed JSON)", file: true },
+  { name: "FTA Audit File", meaning: "For UAE companies: the FAF in the Federal Tax Authority's layout (company, purchases, supplies, general ledger in AED)", file: true },
+  { name: "Bill documents", meaning: "The invoice file each vendor uploaded and the e-invoice XML they sent, by bill number (up to 100 MB)", file: true },
+  { name: "Checksums", meaning: "The SHA-256 of every file, so the auditor can see nothing was changed after you made the pack", file: true },
 ];
+
+/** One pack made (step 3): the record kept of what was given to whom. */
+type Issue = {
+  id: number;
+  from: string;
+  to: string;
+  givenTo?: string | null;
+  purpose?: string | null;
+  fileName: string;
+  sha256: string;
+  files: number;
+  sizeBytes: number;
+  madeBy?: string | null;
+  madeAt: string;
+};
+
+const sizeLabel = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 /** A failed blob request carries its error as a blob: read the message out of it. */
 const blobError = async (err: any, fallback: string) => {
@@ -53,7 +76,23 @@ export default function AuditPack() {
   const [from, setFrom] = useState(start.from);
   const [to, setTo] = useState(start.to);
   const [busy, setBusy] = useState(false);
+  const [givenTo, setGivenTo] = useState("");
+  const [purpose, setPurpose] = useState("");
   const [made, setMade] = useState<{ from: string; to: string; counts: [string, number][] } | null>(null);
+  const [history, setHistory] = useState<Issue[]>([]);
+
+  const loadHistory = async () => {
+    try {
+      const res = await axios.get<Issue[]>(`${INVOICE_API}/audit-pack/history`);
+      setHistory(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      setHistory([]);
+    }
+  };
+
+  useEffect(() => {
+    void loadHistory();
+  }, []);
 
   const pick = (preset: PeriodPreset) => {
     const p = periodFor(preset);
@@ -64,8 +103,11 @@ export default function AuditPack() {
   const download = async () => {
     setBusy(true);
     try {
-      const res = await axios.get(`${INVOICE_API}/audit-pack`, { params: { from, to }, responseType: "blob" });
-      saveBlob(res.data, `audit-pack-${from}-to-${to}.xlsx`);
+      const res = await axios.get(`${INVOICE_API}/audit-pack`, {
+        params: { from, to, givenTo: givenTo.trim() || undefined, purpose: purpose.trim() || undefined },
+        responseType: "blob",
+      });
+      saveBlob(res.data, `audit-pack-${from}-to-${to}.zip`);
       const header = String(res.headers["x-audit-pack-counts"] ?? "");
       const counts = header.split(";").filter(Boolean).map((part) => {
         const [name, value] = part.split("=");
@@ -73,6 +115,7 @@ export default function AuditPack() {
       });
       setMade({ from, to, counts });
       ToasterService.success(t("Audit pack downloaded"));
+      void loadHistory();
     } catch (err) {
       ToasterService.error(await blobError(err, "Could not make the audit pack"));
     } finally {
@@ -89,7 +132,7 @@ export default function AuditPack() {
           <div>
             <h2 className={CARD_TITLE}>{t("Audit-ready pack")}</h2>
             <p className="text-xs text-slate-500 dark:text-gray-400">
-              {t("For a tax audit or your auditor: the period's ledger, trial balance, invoices, credit notes, bills and VAT workings in one Excel workbook.")}
+              {t("For a tax audit or your auditor: the period's books, audit trail and e-invoice files in one ZIP, with a checksum for every file.")}
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
@@ -104,6 +147,18 @@ export default function AuditPack() {
             {PRESETS.map((p) => (
               <button key={p.value} type="button" className={SECONDARY_BUTTON} onClick={() => pick(p.value)}>{t(p.label)}</button>
             ))}
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs font-semibold text-slate-600 dark:text-gray-300">
+              {t("Given to")}
+              <input className={`${INPUT} mt-1 block w-56`} maxLength={200} value={givenTo} placeholder={t("e.g. FTA audit team")}
+                onChange={(e) => setGivenTo(e.target.value)} />
+            </label>
+            <label className="text-xs font-semibold text-slate-600 dark:text-gray-300">
+              {t("Purpose")}
+              <input className={`${INPUT} mt-1 block w-72`} maxLength={300} value={purpose}
+                placeholder={t("e.g. Tax audit notice, year-end audit")} onChange={(e) => setPurpose(e.target.value)} />
+            </label>
             <button type="button" className={PRIMARY_BUTTON} disabled={busy || !from || !to} onClick={() => void download()}>
               <Download className="h-4 w-4" /> {busy ? t("Preparing…") : t("Download the pack")}
             </button>
@@ -133,7 +188,7 @@ export default function AuditPack() {
           <ul className="mt-2 divide-y divide-slate-100 dark:divide-gray-800">
             {SHEETS.map((sheet) => (
               <li key={sheet.name} className="flex items-start gap-3 py-2">
-                <FileSpreadsheet className="mt-0.5 h-4 w-4 text-emerald-600" />
+                {sheet.file ? <FileArchive className="mt-0.5 h-4 w-4 text-cyan-700" /> : <FileSpreadsheet className="mt-0.5 h-4 w-4 text-emerald-600" />}
                 <div>
                   <div className="text-sm font-semibold text-slate-800 dark:text-white">{t(sheet.name)}</div>
                   <div className="text-xs text-slate-500 dark:text-gray-400">{t(sheet.meaning)}</div>
@@ -142,6 +197,43 @@ export default function AuditPack() {
             ))}
           </ul>
           <p className="mt-2 text-xs text-slate-500">{t("Drafts are left out; cancelled documents are listed with their status. Each download is kept in the audit log.")}</p>
+        </div>
+
+        <div className={`${CARD} p-4`} data-history>
+          <h3 className={CARD_TITLE}>{t("Packs made")}</h3>
+          {history.length === 0 ? (
+            <p className="mt-2 text-xs text-slate-500">{t("No packs made yet.")}</p>
+          ) : (
+            <div className="mt-2 overflow-x-auto">
+              <table className="min-w-full text-left text-xs">
+                <thead className="text-slate-500">
+                  <tr>
+                    <th className="px-2 py-1.5">{t("Made")}</th>
+                    <th className="px-2 py-1.5">{t("Period")}</th>
+                    <th className="px-2 py-1.5">{t("Given to")}</th>
+                    <th className="px-2 py-1.5">{t("Purpose")}</th>
+                    <th className="px-2 py-1.5">{t("Files")}</th>
+                    <th className="px-2 py-1.5">SHA-256</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+                  {history.slice(0, 10).map((issue) => (
+                    <tr key={issue.id} className="text-slate-700 dark:text-gray-200">
+                      <td className="whitespace-nowrap px-2 py-1.5">{dateLabel(issue.madeAt?.slice(0, 10))} · {issue.madeBy}</td>
+                      <td className="whitespace-nowrap px-2 py-1.5">{dateLabel(issue.from)} – {dateLabel(issue.to)}</td>
+                      <td className="px-2 py-1.5">{issue.givenTo || "—"}</td>
+                      <td className="px-2 py-1.5">{issue.purpose || "—"}</td>
+                      <td className="whitespace-nowrap px-2 py-1.5">{issue.files} · {sizeLabel(issue.sizeBytes)}</td>
+                      <td className="px-2 py-1.5 font-mono" title={issue.sha256}>{issue.sha256.slice(0, 12)}…</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-slate-500">
+            {t("The SHA-256 is the ZIP's own: compare it with the auditor's copy to show it is the file you gave.")}
+          </p>
         </div>
       </div>
     </>

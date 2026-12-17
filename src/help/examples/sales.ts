@@ -60,6 +60,17 @@ export const SALES_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "A tax invoice prints at once and both items leave the Deira Showroom Store stock.",
   },
+  "van-sales": {
+    company: "GET",
+    story: "Before the Monday route, the store keeper loads van V-01 for Ravi Kumar.",
+    data: [
+      { label: "Van", value: "V-01 · Sharjah route (DXB 12345)" },
+      { label: "Loads from", value: "Main Warehouse Jebel Ali" },
+      { label: "Products", value: "Anker 65W USB-C Charger 40 · Samsung Galaxy A55 128GB 10" },
+      { label: "Load sheet", value: "VLS-2026-00014" },
+    ],
+    result: "Both lines move into the van's stock; Ravi sells from it on the van's till all day.",
+  },
   "sales-online-stores": {
     story: "The company sells on its Shopify store and on noon.",
     data: [

@@ -321,6 +321,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       "Without a connection, positions are kept on the phone and sent once it is back.",
       "One trip per driver and per vehicle. Opening Driver Mode again on the same vehicle carries on the same trip.",
       "Delivered here updates the delivery only; the office confirms the delivery note with the delivered quantities, which takes the goods out of stock.",
+      "When the vehicle has a delivery run today, deliveries show in stop order with the stop number and planned arrival, and Navigate goes to the map pin.",
       "Proof of delivery needs the receiver's name and a signature or the one-time code. Signature and name work without HTTPS; camera and location need HTTPS (photos can still be chosen from the gallery).",
       "The one-time code needs the company's SMS or WhatsApp channel switched on (Settings → Alert channels). It is valid for 15 minutes, 5 tries.",
     ],
@@ -329,6 +330,65 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       { route: "/deliveryStatus", label: "Delivery Status" },
     ],
     flows: ["delivery-run"],
+  },
+  {
+    id: "delivery-runs",
+    route: "/delivery-runs",
+    module: "Delivery",
+    title: "Delivery Runs",
+    summary: "Put a vehicle's delivery orders for a day in order, with a planned arrival time at each stop, on a map.",
+    who: DELIVERY_WHO,
+    tasks: [
+      {
+        title: "Plan a run",
+        steps: [
+          "Pick the Day and click Plan a run.",
+          "Choose the Vehicle and when it Leaves at, tick the orders, and save. The orders go on that vehicle, so they show in Driver Mode.",
+          "Click Optimise to put the stops in the shortest order that keeps to the delivery windows.",
+        ],
+      },
+      { title: "Change the order", steps: ["Use the up and down arrows on a stop; arrival times are worked out again."] },
+      { title: "Pin an address", steps: ["Click Set pin on a stop without one, then click the map where the customer is."] },
+      { title: "Set a delivery window", steps: ["Click the clock on a stop and enter From and To."] },
+      {
+        title: "Set how runs are planned",
+        steps: [
+          "Click the settings button under the runs.",
+          "Enter the average km/h and minutes a stop, name the start point and click Set the start on the map.",
+          "Tick or untick Text customers when the van is on the way, and save.",
+        ],
+      },
+      {
+        title: "Follow a run on the road",
+        steps: [
+          "The run starts when the driver starts the trip on its vehicle in Driver Mode: it shows On the road.",
+          "Arrives (live) shows each stop's arrival worked out from the van's last position, and On time, Cutting it close or Late against the window. The page looks again every minute.",
+          "Copy tracking link gives you the customer's link, to send or read out.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Arrives", meaning: "Planned arrival at the stop. Red when it is after the window." },
+      { name: "Window", meaning: "When the customer takes deliveries. (usual) means it comes from the customer's address." },
+      { name: "km", meaning: "Distance from the stop before." },
+      { name: "Arrives (live)", meaning: "Once the run is on the road: the arrival worked out from the van's last position, or when the stop was done. Planned shows the time first planned." },
+      { name: "Cutting it close", meaning: "Arriving within 15 minutes of the window's end." },
+    ],
+    rules: [
+      "Distances are straight lines plus 30% for roads, at the average speed; traffic is not known, so arrival times are a guide.",
+      "Arrival times on the road are worked out again every 2 minutes while the driver's phone shares its location.",
+      "Customers are texted by the company's SMS / WhatsApp channels: when the run starts (on the way, about when), when they are next, and again if the arrival slips by more than 30 minutes. Each text goes once; the stop shows what happened. Customers who opted out get none.",
+      "The text has a tracking link the customer opens without signing in. It shows about when the van comes and how many stops are before theirs (no map, no van position) and works until 2 days after the run.",
+      "A run that is on the road can't be changed.",
+      "Optimise tries a few orders and keeps the shortest one; each minute late counts as 2 km.",
+      "A stop without a map pin goes last and has no arrival time. The pin is also set from the first proof of delivery at that address.",
+      "Without a start point a run starts at its first stop.",
+      "Deleting a run keeps its orders on the vehicle.",
+    ],
+    related: [
+      { route: "/driver", label: "Driver Mode" },
+      { route: "/customerAddress", label: "Customer Addresses" },
+    ],
   },
   {
     id: "delivery-schedule",

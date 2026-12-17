@@ -71,6 +71,15 @@ export const DELIVERY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Each delivery is confirmed live; the trip and route are saved.",
   },
+  "delivery-runs": {
+    story: "Logistics plans van D-48213's stops for Saturday.",
+    data: [
+      { label: "Run", value: "Leaves Al Quoz warehouse 08:00 · 5 stops · about 46 km" },
+      { label: "Stop 2", value: "Emirates IT Mart · window 09:00–11:00 · arrives about 09:20" },
+      { label: "Optimise", value: "62 km → 46 km, no stop after its window" },
+    ],
+    result: "The driver sees the stops in order with arrival times, and the office can tell each customer when to expect the van.",
+  },
   "delivery-schedule": {
     story: "Logistics plans Saturday's runs.",
     data: [

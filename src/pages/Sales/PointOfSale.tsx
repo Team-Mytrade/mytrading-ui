@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import { Minus, Plus, Printer, RotateCw, Settings, Trash2, Undo2 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -46,6 +47,8 @@ interface Shift {
   cashRefunds: number; cardRefunds: number; returnsPending: number; differencePosted?: boolean | null; differenceError?: string | null;
   // Exchange credit used by sales / given by returns (no cash moved); returns waiting for a supervisor
   creditSales?: number; exchangeCredits?: number; returnsAwaitingApproval?: number;
+  // A van (8.7.2): cash collected on customers' invoices, sold on account
+  cashCollected?: number; accountSales?: number;
 }
 interface ReturnableLine {
   saleLineId: number; productCode: string | null; productName: string | null; quantity: number; lineTotal: number; returnable: number;
@@ -82,6 +85,8 @@ interface Sale {
   subTotal: number; taxAmount: number; grandTotal: number; cashAmount: number; cardAmount: number; cashTendered: number; changeGiven: number; cardReference: string | null; lines: SaleLine[];
   // An exchange: what the returned goods' credit paid, and that return
   creditAmount?: number | null; exchangeReturnNumber?: string | null;
+  // A van's sale left owing on the customer's account (8.7.2)
+  accountAmount?: number | null;
   // Sold without a connection: the number on the receipt (9.3.8); the card machine it was paid on
   offlineNumber?: string | null; cardTerminalName?: string | null;
   // The tax invoice QR (PNG data URI) for the receipt; none outside VAT
@@ -147,6 +152,9 @@ export default function PointOfSale() {
   const [cash, setCash] = useState("");
   const [card, setCard] = useState("");
   const [cardReference, setCardReference] = useState("");
+  // A van's till (8.7.2): part of a named customer's sale may go on their account
+  const [vanTills, setVanTills] = useState<{ id: number; tillId: number; active: boolean }[]>([]);
+  const [account, setAccount] = useState("");
   const [reference, setReference] = useState(newReference);
   const [lastSale, setLastSale] = useState<Sale | null>(null);
   // An exchange return whose credit pays for this sale
@@ -210,6 +218,7 @@ export default function PointOfSale() {
     axios.get("/v1/api/common/products").then((r) => setProducts(asArray<Product>(r.data).filter((p) => p.active !== false))).catch(() => undefined);
     axios.get("/v1/api/common/customers").then((r) => setCustomers(asArray<Named>(r.data))).catch(() => setCustomers([]));
     axios.get("/v1/api/inventory/warehouses").then((r) => setWarehouses(asArray<Named>(r.data))).catch(() => setWarehouses([]));
+    axios.get("/v1/api/sales/vans").then((r) => setVanTills(asArray<{ id: number; tillId: number; active: boolean }>(r.data))).catch(() => setVanTills([]));
     // Finance's accounts are optional here: a cashier without finance access just uses the company's defaults
     axios.get("/v1/api/invoice/bank-accounts").then((r) => setBanks(asArray<Named>(r.data))).catch(() => setBanks([]));
   }, [offlineFrom]);
@@ -232,6 +241,7 @@ export default function PointOfSale() {
 
   const till = tills?.find((x) => x.id === tillId) ?? null;
   const currency = till?.currencyCode ?? companyCurrency();
+  const van = vanTills.find((v) => v.active && v.tillId === tillId) ?? null;
 
   // What the till needs without a connection, kept while it has one; again every half hour
   useEffect(() => {
@@ -467,7 +477,10 @@ export default function PointOfSale() {
   const credit = exchange ? Number(exchange.refundAmount) : 0;
   // The new items must be worth at least the exchange credit
   const creditTooBig = credit > 0 && cart.length > 0 && totals.total < credit;
-  const cashDue = round(Math.max(0, totals.total - credit - cardAmount));
+  // On account: only a van, a named customer, with a connection and no exchange
+  const accountAllowed = !!van && !!customerId && !exchange && offlineFrom == null;
+  const accountAmount = accountAllowed ? Number(account) || 0 : 0;
+  const cashDue = round(Math.max(0, totals.total - credit - cardAmount - accountAmount));
   const tendered = Number(cash) || 0;
   const change = round(Math.max(0, tendered - cashDue));
   const short = round(Math.max(0, cashDue - tendered));
@@ -479,6 +492,7 @@ export default function PointOfSale() {
     setCardReference("");
     setCardPayment(null);
     setCustomerId("");
+    setAccount("");
     setExchange(null);
     setReference(newReference());
     searchRef.current?.focus();
@@ -534,6 +548,7 @@ export default function PointOfSale() {
         clientReference: reference, shiftId: shift.id, customerId: exchange ? null : customerId ? Number(customerId) : null,
         exchangeReturnId: exchange?.id ?? null,
         cashTendered: tendered, cardAmount, cardReference: cardReference.trim() || null,
+        onAccount: accountAmount > 0 ? accountAmount : null,
         lines: cart.map((l) => ({
           productId: l.product.id, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice), discountAmount: Number(l.discount) || null,
           taxCode: l.product.taxCode ?? null, taxRate: lineAmounts(l).rate, batchNumber: l.batchNumber.trim() || null,
@@ -919,7 +934,7 @@ export default function PointOfSale() {
         <tr><td>${Number(l.quantity)}${l.unitCode ? ` ${escapeHtml(l.unitCode)}` : ""} x ${escapeHtml(amount(l.unitPrice))}${Number(l.discountAmount) ? ` - ${escapeHtml(amount(l.discountAmount))}` : ""}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}</td><td class="r">${escapeHtml(amount(l.lineTotal))}</td></tr>`).join("")}</table>
       <table>${line("Subtotal", amount(sale.subTotal), true)}${gstOf(sale.gst, company?.taxRegime, sale.taxAmount).map(([label, value]) => line(label, amount(value))).join("")}${line("Total", amount(sale.grandTotal), true)}
       ${Number(sale.creditAmount) ? line(`Exchange credit ${sale.exchangeReturnNumber ?? ""}`, amount(sale.creditAmount ?? 0)) : ""}
-      ${sale.cashAmount ? line("Cash", amount(sale.cashTendered)) : ""}${sale.cardAmount ? line(`Card${sale.cardReference ? ` ${sale.cardReference}` : ""}`, amount(sale.cardAmount)) : ""}${sale.changeGiven ? line("Change", amount(sale.changeGiven)) : ""}</table>
+      ${sale.cashAmount ? line("Cash", amount(sale.cashTendered)) : ""}${sale.cardAmount ? line(`Card${sale.cardReference ? ` ${sale.cardReference}` : ""}`, amount(sale.cardAmount)) : ""}${sale.changeGiven ? line("Change", amount(sale.changeGiven)) : ""}${Number(sale.accountAmount) ? line("On account", amount(sale.accountAmount ?? 0)) : ""}</table>
       ${sale.receiptQr && sale.receiptQr.startsWith("data:image/png;base64,") ? `<p style="margin-top:6px"><img src="${escapeHtml(sale.receiptQr)}" width="140" height="140" alt="QR"></p>` : ""}
       <p style="margin-top:8px">Thank you</p></body></html>`;
     const win = window.open("", "_blank", "width=340,height=600");
@@ -1008,7 +1023,8 @@ export default function PointOfSale() {
               {(Number(shift.cashRefunds) > 0 || Number(shift.cardRefunds) > 0) && <span>{t("Refunds")}: <b>{money(Number(shift.cashRefunds) + Number(shift.cardRefunds))}</b></span>}
               {Number(shift.returnsAwaitingApproval) > 0 && <span className="font-semibold text-amber-700 dark:text-amber-300">{t("Awaiting a supervisor")}: {shift.returnsAwaitingApproval}</span>}
               {canCreate && offlineFrom == null && !returning && <button type="button" className={SECONDARY_BUTTON} onClick={() => setReturning(blankReturn())}><Undo2 className="h-4 w-4" /> {t("Return")}</button>}
-              {canCreate && offlineFrom == null && !closing && <button type="button" className={SECONDARY_BUTTON} onClick={() => setClosing({ counted: "", notes: "" })}>{t("Close shift")}</button>}
+              {van && offlineFrom == null && <Link className={SECONDARY_BUTTON} to={`/van-sales?tab=collections&van=${van.id}`}>{t("Collect a payment")}</Link>}
+        {canCreate && offlineFrom == null && !closing && <button type="button" className={SECONDARY_BUTTON} onClick={() => setClosing({ counted: "", notes: "" })}>{t("Close shift")}</button>}
             </div>
           )}
         </div>
@@ -1103,6 +1119,8 @@ export default function PointOfSale() {
               <div><span className={LABEL}>{t("Card refunds")}</span>{money(shift.cardRefunds)}</div>
               {Number(shift.exchangeCredits) > 0 && <div><span className={LABEL}>{t("Exchange credit given")}</span>{money(shift.exchangeCredits)}</div>}
               {Number(shift.creditSales) > 0 && <div><span className={LABEL}>{t("Paid by exchange credit")}</span>{money(shift.creditSales)}</div>}
+              {Number(shift.cashCollected) > 0 && <div><span className={LABEL}>{t("Cash collected on the road")}</span>{money(shift.cashCollected)}</div>}
+              {Number(shift.accountSales) > 0 && <div><span className={LABEL}>{t("Sold on account")}</span>{money(shift.accountSales)}</div>}
               <div><span className={LABEL}>{t("Tax collected")}</span>{money(shift.taxTotal)}</div>
               <div><span className={LABEL}>{t("Opened")}</span>{formatDateTime(shift.openedAt)} · {shift.openedBy}</div>
               {sales.some((s) => s.cardTerminalName) && (
@@ -1402,13 +1420,21 @@ export default function PointOfSale() {
                   ))}
                 </div>
               )}
+              {accountAllowed && (
+                <div>
+                  <label className={LABEL} htmlFor="pos-account">{t("On account")}</label>
+                  <input id="pos-account" type="number" min="0" step="any" className={INPUT} value={account} onChange={(e) => setAccount(e.target.value)} />
+                  <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{t("Left owing on the customer's account, within their credit limit.")}</p>
+                </div>
+              )}
               <div>
                 <label className={LABEL} htmlFor="pos-cash">{t("Cash received")}</label>
                 <input id="pos-cash" type="number" min="0" step="any" className={INPUT} value={cash} onChange={(e) => setCash(e.target.value)} />
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0} onClick={() => setCash(String(cashDue))}>{t("Exact cash")}</button>
-                <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0 || onTerminal} onClick={() => { setCard(String(round(Math.max(0, totals.total - credit)))); setCash(""); }}>{t("All on card")}</button>
+                <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0 || onTerminal} onClick={() => { setCard(String(round(Math.max(0, totals.total - credit)))); setCash(""); setAccount(""); }}>{t("All on card")}</button>
+                {accountAllowed && <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0} onClick={() => { setAccount(String(round(Math.max(0, totals.total - cardAmount)))); setCash(""); }}>{t("All on account")}</button>}
               </div>
               <div className="flex justify-between text-sm font-semibold">
                 <span className="text-slate-600 dark:text-gray-300">{t(short > 0 ? "Still to pay" : "Change")}</span>

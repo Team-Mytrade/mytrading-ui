@@ -180,6 +180,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { route: "/reports/dispatched-not-invoiced", label: "Dispatched Not Invoiced" },
       { route: "/reports/quotation-conversion", label: "Quotation Conversion" },
       { route: "/reports/returns-refunds", label: "Returns & Refunds" },
+      { route: "/reports/secondary-sales", label: "Secondary sales" },
       { route: "/reports/gross-margin", label: "Gross Margin" },
       { route: "/reports/purchase-register", label: "Purchase Register" },
       { route: "/reports/purchase-analysis", label: "Purchase Analysis" },
@@ -404,6 +405,44 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { route: "/return-requests", label: "Return Requests" },
       { route: "/sales-pos", label: "Point of Sale" },
     ],
+  },
+  {
+    id: "secondary-sales",
+    route: "/reports/secondary-sales",
+    module: "Reports",
+    title: "Secondary sales",
+    summary: "What your dealers sold on to shops each month, as they report it in the customer portal, next to what they bought from you, with the shops they reach and the months they haven't reported.",
+    who: [
+      ...salesReader,
+      { role: "Sales staff who can update (SALES:UPDATE)", can: "Reopen a sent report so the dealer can correct it." },
+    ],
+    tasks: [
+      {
+        title: "Read the reports",
+        steps: [
+          "Choose the Period (last month at first) and, if you need to, one Dealer. Reports are whole months.",
+          "The cards show how many dealers reported, the reports sent, the months not reported and the shops reached.",
+          "Dealers shows each dealer's months sent out of those expected, shops and products; click a month to open that report.",
+          "Products shows what was bought from you and what was sold on to shops, in the base unit, and the difference. Shops lists each shop with its dealer. Not reported lists the past months each dealer still owes.",
+        ],
+      },
+      {
+        title: "Let a dealer correct a report",
+        steps: ["Open the report from Dealers and click Reopen for the dealer. It goes back to a draft the dealer can change and send again."],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print: you get the view you are on."] },
+    ],
+    fields: [
+      { name: "Bought from us", meaning: "What was dispatched to the dealer in those months (confirmed dispatches), in the product's base unit." },
+      { name: "Sold on to shops", meaning: "The quantities in the dealer's sent reports for those months, turned into the base unit." },
+      { name: "Difference", meaning: "Bought from us less Sold on to shops. Below zero means they reported selling more than they bought in the period, for example from earlier stock." },
+    ],
+    rules: [
+      "Dealers are customers who sent a report or ordered in the portal in the last 12 months. The month in progress is never counted as missing.",
+      "Drafts are shown on the dealer but never counted; a reopened report counts again once the dealer sends it.",
+      "A period can cover 24 months at most.",
+    ],
+    related: [{ route: "/portal-accounts", label: "Customer Portal" }],
   },
   {
     id: "till-report",
@@ -2405,6 +2444,23 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Dispatch it as usual from Sales Orders. The carrier, tracking number and vehicle you enter on the dispatch are what the customer sees and what the dispatch email says.",
         ],
       },
+      {
+        title: "Ask dealers for their sales to shops",
+        steps: [
+          "In Ordering in the portal tick Dealers report their sales to shops each month, then Save.",
+          "Every customer portal account gets a My sales tab. Customers who haven't bought from you in the last 15 months see that there is nothing to report.",
+          "Read what they send in Reports → Sales → Secondary sales.",
+        ],
+      },
+      {
+        title: "What the dealer does in My sales",
+        steps: [
+          "Choose the Month: last month at first, or this month and the 12 before it.",
+          "Add a line for each shop and product: the Shop, its Town, the Product (only products they bought from you, in the unit they last bought) and the Quantity. Shops from earlier months are offered as they type.",
+          "Or click Paste from a spreadsheet and paste four columns: shop, town, product code and quantity.",
+          "Click Save draft to finish later, or Send report once the month is over. A sent month can't be changed until you reopen it.",
+        ],
+      },
     ],
     rules: [
       "When the company takes payments online, open invoices show Pay now: the customer pays by card and the payment shows on the invoice.",
@@ -2415,8 +2471,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "The order uses each product's sales unit. An order sent twice (for example after a lost connection) is saved once.",
       "Emails go only for orders sent from the portal, to the account that sent them, and never to an address that asked for no emails. They need email set up for the sales service; if sending fails, the order and the dispatch still stand.",
       "Customers see only confirmed dispatches of their own orders, and only proof of delivery recorded for them.",
+      "Sales to shops are quantities only, never prices. The same shop and product twice in a month is added up into one line.",
     ],
-    related: [{ route: "/customer-management", label: "Customers" }, { route: "/vendor-portal-accounts", label: "Vendor portal accounts" }],
+    related: [
+      { route: "/customer-management", label: "Customers" },
+      { route: "/vendor-portal-accounts", label: "Vendor portal accounts" },
+      { route: "/reports/secondary-sales", label: "Secondary sales" },
+    ],
   },
   {
     id: "vendor-portal-accounts",

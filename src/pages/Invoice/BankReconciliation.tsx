@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
-import { AdjustmentsHorizontalIcon, ArrowUpTrayIcon, LinkIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { AdjustmentsHorizontalIcon, ArrowUpTrayIcon, BanknotesIcon, LinkIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import BankRulesDialog from "./BankRulesDialog";
+import BankPayoutsDialog, { payoutDays } from "./BankPayoutsDialog";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -23,11 +24,15 @@ import {
   MatchSuggestion,
   ParsedStatementLine,
   PartyProposal,
+  PayoutView,
   Reconciliation,
   RuleHit,
   StatementColumns,
+  StatementImportResult,
   StatementLine,
+  autoMatchSummary,
   bankAccountLabel,
+  payoutProblem,
   findHeaderRow,
   guessColumns,
   readStatementFile,
@@ -69,6 +74,7 @@ const hintText = (hint: MatchHint) => {
     case "CARD": return t("{count} runs of card takings could be this payout: choose the right one", { count: hint.count });
     case "CHARGE": return t("Nothing has this exact amount; the bank may have taken charges");
     case "FAR": return t("The same amount is in the books, but more than 5 days away");
+    case "PAYOUT": return t("A card, gateway or marketplace payout of this amount:");
     default: return t("Nothing in the books is near it: post it, or enter what it was for first");
   }
 };
@@ -94,6 +100,7 @@ const BankReconciliation: React.FC = () => {
   const [postForm, setPostForm] = useState({ accountId: "", description: "", everyTime: false, matchText: "" });
   const [importing, setImporting] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [payoutsOpen, setPayoutsOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -146,15 +153,25 @@ const BankReconciliation: React.FC = () => {
   const autoMatch = () =>
     run(async () => {
       const { data: result } = await axios.post<AutoMatchResult>(`${BANK_API}/${id}/auto-match`);
-      if (!result.matched) return t("Nothing more could be matched automatically; the open lines say why");
-      const parts = [
-        result.oneToOne ? t("{count} one to one", { count: result.oneToOne }) : "",
-        result.sets ? t("{count} as sets of entries", { count: result.sets }) : "",
-        result.cardTakings ? t("{count} card payouts, fees {fees}", { count: result.cardTakings, fees: money(result.cardFees, currency) }) : "",
-        result.byRules ? t("{count} posted by bank rules", { count: result.byRules }) : "",
-      ].filter(Boolean);
-      return `${t("{count} line(s) matched", { count: result.matched })}: ${parts.join(", ")}`;
+      return autoMatchSummary(result, currency) || t("Nothing more could be matched automatically; the open lines say why");
     }, t("Could not match automatically"));
+
+  // A settlement report's or marketplace payout fits the line: clear it with the payout's receipts (and its fees)
+  const matchPayout = (line: StatementLine, payout: PayoutView) =>
+    run(async () => {
+      await axios.put(`${BANK_API}/${id}/statement-lines/${line.id}/payout`, { key: payout.key });
+      return payout.fees > 0.0005
+        ? t("Matched; {amount} posted to {account}", { amount: money(payout.fees, currency), account: t("Card fees") })
+        : t("Matched");
+    }, t("Could not match"));
+
+  const payoutLabel = (p: PayoutView) => {
+    const name = `${p.label}${p.reference ? ` ${p.reference}` : ""}`;
+    if (p.kind === "MARKETPLACE") return t("Match {payout} of {date}", { payout: name, date: dateLabel(p.payoutDate) });
+    return p.fees > 0.0005
+      ? t("Match {payout}: takings {days} {gross} less fees {fees}", { payout: name, days: payoutDays(p), gross: money(p.gross - p.refunds, currency), fees: money(p.fees, currency) })
+      : t("Match {payout}: takings {days}", { payout: name, days: payoutDays(p) });
+  };
 
   // One click on a suggestion: match those lines, posting what the bank kept to Card fees or Bank charges
   const takeSuggestion = (line: StatementLine, suggestion: MatchSuggestion) =>
@@ -331,6 +348,12 @@ const BankReconciliation: React.FC = () => {
               className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
               <AdjustmentsHorizontalIcon className="h-4 w-4" /> {t("Bank rules")}
             </button>
+            {account?.kind === "BANK" && (
+              <button type="button" onClick={() => setPayoutsOpen(true)} disabled={busy}
+                className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                <BanknotesIcon className="h-4 w-4" /> {t("Card & gateway payouts")}
+              </button>
+            )}
             {canUpdate && (
               <button type="button" onClick={autoMatch} disabled={busy || openCount === 0}
                 className="flex h-8 items-center gap-1.5 rounded-md bg-cyan-600 px-3 text-xs font-medium text-white hover:bg-cyan-700 disabled:opacity-50">
@@ -409,6 +432,23 @@ const BankReconciliation: React.FC = () => {
                         {!line.matched && line.hint && (
                           <span className="mt-1 block text-xs text-amber-700">
                             {hintText(line.hint)}
+                            {(line.hint.payouts?.length ?? 0) > 0 && (
+                              <span className="mt-1 flex flex-col items-start gap-1">
+                                {line.hint.payouts!.map((p) => p.status === "READY" ? (
+                                  <button key={p.key} type="button" disabled={busy || !canUpdate} onClick={() => matchPayout(line, p)}
+                                    className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-start text-[11px] text-cyan-800 hover:bg-cyan-100 disabled:cursor-default disabled:opacity-60">
+                                    {payoutLabel(p)}
+                                  </button>
+                                ) : (
+                                  <span key={p.key} className="text-slate-600">
+                                    {p.label}{p.reference ? ` ${p.reference}` : ""}: {payoutProblem(p, currency)}
+                                    {p.status === "NOT_POSTED" && (
+                                      <Link to="/marketplacePayouts" className="ms-1 text-cyan-700 hover:underline">{t("Marketplace Payouts")}</Link>
+                                    )}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
                             {line.hint.suggestions.length > 0 && (
                               <span className="mt-1 flex flex-wrap gap-1.5">
                                 {line.hint.suggestions.map((s) => (
@@ -614,6 +654,11 @@ const BankReconciliation: React.FC = () => {
           bankLedgerId={account?.generalAccountId} currency={currency} ledgerAccounts={ledgerAccounts}
           canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} onClose={() => setRulesOpen(false)} onChanged={load} />
       )}
+
+      {payoutsOpen && id && (
+        <BankPayoutsDialog bankAccountId={id} bankAccountName={account ? bankAccountLabel(account) : undefined} currency={currency}
+          canCreate={canCreate} canDelete={canDelete} onClose={() => setPayoutsOpen(false)} onChanged={load} />
+      )}
     </>
   );
 };
@@ -678,12 +723,14 @@ const ImportStatementDialog: React.FC<{ bankAccountId: string; currency?: string
     if (usable.length === 0) return ToasterService.error("No lines with an amount to import");
     setBusy(true);
     try {
-      const res = await axios.post<{ imported: number; duplicates: number; skipped: number }>(
+      const res = await axios.post<StatementImportResult>(
         `${BANK_API}/${bankAccountId}/statement-lines`,
         { batch: fileName, lines: usable }
       );
-      const { imported, duplicates } = res.data;
-      ToasterService.success(`${imported} line(s) imported${duplicates ? `; ${duplicates} were already there` : ""}`);
+      const { imported, duplicates, autoMatch } = res.data;
+      // Auto-match runs on every import (LEAD-4 step 3)
+      const matched = autoMatchSummary(autoMatch, currency);
+      ToasterService.success(`${imported} line(s) imported${duplicates ? `; ${duplicates} were already there` : ""}${matched ? `; ${matched}` : ""}`);
       onImported();
       onClose();
     } catch (err) {

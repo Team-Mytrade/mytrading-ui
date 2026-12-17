@@ -1,6 +1,6 @@
 // Request for quotation document: what a vendor receives (print or email attachment). No prices; same look as the PO.
 import { jsPDF } from "jspdf";
-import { createPdf } from "../../utils/pdfDocument";
+import { openDocumentPdf } from "../../documents/documentPdf";
 import autoTable from "jspdf-autotable";
 import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company/companyApi";
 import { formatDate, formatDateHijri, formatNumber, pdfText } from "../../company/format";
@@ -15,7 +15,9 @@ const LINE: [number, number, number] = [226, 232, 240];
 
 export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | null): Promise<Blob> {
   const [company, logo] = await Promise.all([loadCompany(), loadCompanyLogo()]);
-  const doc = await createPdf({ unit: "mm", format: "a4" });
+  // On the company's document template for RFQs, when one is finalized
+  const frame = await openDocumentPdf("RFQ");
+  const { doc } = frame;
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
   const margin = 14;
@@ -24,6 +26,10 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
   const buyerName = company?.legalName || company?.companyName || "My Trading";
 
   const header = () => {
+    if (frame.letterhead) {
+      frame.title("REQUEST FOR QUOTATION", [t(`No. ${rfq.rfqNumber}`), t(formatDate(rfq.rfqDate))]);
+      return;
+    }
     doc.setFillColor(...brandShade(600));
     doc.rect(0, 0, width, 31, "F");
     if (logo) {
@@ -51,19 +57,19 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
     styles: { font: "helvetica", fontSize: 8, cellPadding: 2.4, textColor: INK, lineColor: LINE, lineWidth: 0.15, valign: "middle" as const },
     headStyles: { fillColor: brandShade(700), textColor: [255, 255, 255] as [number, number, number], fontStyle: "bold" as const },
     alternateRowStyles: { fillColor: [248, 250, 252] as [number, number, number] },
-    margin: { left: margin, right: margin, top: 37, bottom: 18 },
+    margin: { left: margin, right: margin, top: frame.top, bottom: frame.bottom },
   };
   const label = { fontStyle: "bold" as const, textColor: [71, 85, 105] as [number, number, number] };
 
   header();
-  autoTable(doc, { ...table, startY: 39, tableWidth: 87, head: [["FROM"]], body: [
+  autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["FROM"]], body: [
     [t(buyerName)],
     [t(companyAddressLines(company).join(", "))],
     [t([company?.phone ? `Phone: ${company.phone}` : "", company?.email ? `Email: ${company.email}` : ""].filter(Boolean).join("   "))],
   ] });
   const buyerEnd = tableEnd();
   const vendorAddress = [vendor?.address, vendor?.city, vendor?.state, vendor?.postalCode, vendor?.country].filter(Boolean).join(", ");
-  autoTable(doc, { ...table, startY: 39, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["TO"]], body: [
+  autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["TO"]], body: [
     [t((vendor?.legalName || vendor?.name || row.vendorName || "") + (row.vendorCode ? ` (${row.vendorCode})` : ""))],
     [t(vendorAddress)],
     [t([vendor?.contactName, vendor?.contactPhone, vendor?.contactEmail].filter(Boolean).join("   "))],
@@ -105,11 +111,11 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
   for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
     doc.setPage(page);
     doc.setDrawColor(...LINE);
-    doc.line(margin, height - 13, width - margin, height - 13);
+    doc.line(margin, frame.footerRuleY, width - margin, frame.footerRuleY);
     doc.setTextColor(...MUTED);
     doc.setFontSize(7.5);
-    doc.text(t(`${buyerName} · Request for quotation ${rfq.rfqNumber}`), margin, height - 8);
-    doc.text(`Page ${page} of ${doc.getNumberOfPages()}`, width - margin, height - 8, { align: "right" });
+    doc.text(t(`${buyerName} · Request for quotation ${rfq.rfqNumber}`), margin, frame.footerTextY);
+    doc.text(`Page ${page} of ${doc.getNumberOfPages()}`, width - margin, frame.footerTextY, { align: "right" });
   }
   return doc.output("blob");
 }

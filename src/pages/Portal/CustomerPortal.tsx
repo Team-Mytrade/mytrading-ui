@@ -17,6 +17,7 @@ import { t } from "../../i18n/i18n";
 import { PortalAccountSettings, tv } from "./portalShared";
 import PortalSupport from "./PortalSupport";
 import { PORTAL_SALES, PortalMyOrders, PortalOrdering, type Catalogue, type OrderView, type Prefill } from "./PortalOrders";
+import { PortalSecondarySales, SECONDARY_API, type DealerView } from "./PortalSecondarySales";
 
 const PORTAL = "/v1/api/invoice/portal";
 const INPUT =
@@ -32,7 +33,7 @@ interface Statement {
   openingBalance: number; totalDebit: number; totalCredit: number; closingBalance: number;
   entries: { transactionDate: string; type: string; documentNumber: string | null; description: string | null; debit: number | null; credit: number | null }[];
 }
-type Tab = "ORDER" | "ORDERS" | "INVOICES" | "PAYMENTS" | "CREDITS" | "STATEMENT" | "SUPPORT" | "ACCOUNT";
+type Tab = "ORDER" | "ORDERS" | "SALES" | "INVOICES" | "PAYMENTS" | "CREDITS" | "STATEMENT" | "SUPPORT" | "ACCOUNT";
 
 const STATUS: Record<string, string> = {
   ISSUED: "Issued", PARTIALLY_PAID: "Partly paid", PAID: "Paid", OVERDUE: "Overdue", CANCELLED: "Cancelled", VOID: "Cancelled",
@@ -63,6 +64,8 @@ export default function CustomerPortal() {
   const [placed, setPlaced] = useState<OrderView | null>(null);
   // Order again (step 2): an earlier order's products, put into the order being put together
   const [prefill, setPrefill] = useState<Prefill | null>(null);
+  // Sales to shops (step 3): the tab shows once the company has opened it
+  const [secondary, setSecondary] = useState<DealerView | null>(null);
 
   const payNow = async (invoiceId: number) => {
     setPaying(invoiceId);
@@ -82,6 +85,7 @@ export default function CustomerPortal() {
     axios.get<ReceiptRow[]>(`${PORTAL}/receipts`).then((r) => setReceipts(r.data)).catch(() => setReceipts([]));
     axios.get<CreditRow[]>(`${PORTAL}/credit-notes`).then((r) => setCredits(r.data)).catch(() => setCredits([]));
     axios.get<Catalogue>(`${PORTAL_SALES}/catalogue`, { quiet: true } as object).then((r) => setCatalogue(r.data?.enabled ? r.data : null)).catch(() => setCatalogue(null));
+    axios.get<DealerView>(SECONDARY_API, { quiet: true } as object).then((r) => setSecondary(r.data?.enabled ? r.data : null)).catch(() => setSecondary(null));
     axios.get<{ enabled: boolean }>(`${PORTAL}/online-payments`).then((r) => setCanPay(!!r.data?.enabled)).catch(() => setCanPay(false));
   }, []);
 
@@ -151,7 +155,7 @@ export default function CustomerPortal() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {([...(catalogue ? [["ORDER", "Order"], ["ORDERS", "My orders"]] : []), ["INVOICES", "Invoices"], ["PAYMENTS", "Payments"], ["CREDITS", "Credit notes"], ["STATEMENT", "Statement"], ["SUPPORT", "Support"], ["ACCOUNT", "My account"]] as [Tab, string][]).map(([id, label]) => (
+          {([...(catalogue ? [["ORDER", "Order"], ["ORDERS", "My orders"]] : []), ...(secondary ? [["SALES", "My sales"]] : []), ["INVOICES", "Invoices"], ["PAYMENTS", "Payments"], ["CREDITS", "Credit notes"], ["STATEMENT", "Statement"], ["SUPPORT", "Support"], ["ACCOUNT", "My account"]] as [Tab, string][]).map(([id, label]) => (
             <button key={id} type="button" className={tab === id ? PRIMARY_BUTTON : SECONDARY_BUTTON} onClick={() => setTab(id)}>{tv(label)}</button>
           ))}
         </div>
@@ -163,10 +167,11 @@ export default function CustomerPortal() {
             <PortalOrdering initial={catalogue} prefill={prefill} onPlaced={(order) => { setPlaced(order); setTab("ORDERS"); }} />
           </div>
         )}
+        {tab === "SALES" && secondary && <PortalSecondarySales initial={secondary} />}
         {tab === "ORDERS" && <PortalMyOrders placed={placed} onReorder={catalogue ? (again) => { setPrefill(again); setTab("ORDER"); } : undefined} />}
         {/* Service requests (8.5.7): the invoice is offered by number only */}
         {tab === "SUPPORT" && <PortalSupport invoices={(invoices ?? []).map((i) => i.invoiceNumber)} />}
-        <div className={`${CARD} overflow-x-auto ${["ACCOUNT", "SUPPORT", "ORDER", "ORDERS"].includes(tab) ? "hidden" : ""}`}>
+        <div className={`${CARD} overflow-x-auto ${["ACCOUNT", "SUPPORT", "ORDER", "ORDERS", "SALES"].includes(tab) ? "hidden" : ""}`}>
           {tab === "INVOICES" && (
             <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
               <thead className="bg-slate-50 dark:bg-[#222222]"><tr>

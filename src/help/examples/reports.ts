@@ -81,6 +81,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Most returns are speakers; quality is raised with the vendor.",
   },
+  "secondary-sales": {
+    story: "A building supplies distributor checks what its dealers sold on to shops in November.",
+    data: [
+      { label: "Gulf Traders", value: "2 of 2 months sent · 14 shops · 6 products" },
+      { label: "Cement 50 kg", value: "1,200 bags bought from us · 1,050 sold on to shops" },
+      { label: "Not reported", value: "Al Noor Hardware · October 2026" },
+    ],
+    result: "The sales person calls Al Noor Hardware about October; dealers still hold about a week of cement.",
+  },
   "till-report": {
     story: "The store manager reviews November at the two Deira tills.",
     data: [

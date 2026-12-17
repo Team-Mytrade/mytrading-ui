@@ -1,7 +1,8 @@
 import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { jsPDF } from "jspdf";
-import { createPdf, printPdfBlob } from "../../utils/pdfDocument";
+import { printPdfBlob } from "../../utils/pdfDocument";
+import { openDocumentPdf, type DocumentFrame } from "../../documents/documentPdf";
 import autoTable from "jspdf-autotable";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -408,12 +409,13 @@ const loadQuotationPdfLogo = async (): Promise<QuotationPdfLogo> => {
 
 /** Draws one quotation from the document's current page on; its pages are numbered on their own. */
 const drawQuotationPdf = (
-  doc: jsPDF,
+  frame: DocumentFrame,
   quotation: Quotation,
   sellerProfile: SellerProfile,
   customer: Customer | null | undefined,
   logo: QuotationPdfLogo
 ) => {
+  const { doc } = frame;
   const firstPage = doc.getNumberOfPages();
   const logoDataUrl = logo.dataUrl;
   const logoSize = { width: logo.width, height: logo.height };
@@ -437,6 +439,11 @@ const drawQuotationPdf = (
   const reportCustomerName = customer?.customerName || quotation.billingAddress?.customerName || `Customer #${quotation.customerId}`;
   const tableEnd = () => (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 0;
   const drawReportHeader = () => {
+    // On the company's document template: its letterhead carries the brand, the quotation adds its name and number
+    if (frame.letterhead) {
+      frame.title("QUOTATION", [`No. ${quotation.quoteNumber || quotation.id}`, getQuotationStatus(quotation.status) || "DRAFT"]);
+      return;
+    }
     doc.setFillColor(...brandShade(600));
     doc.rect(0, 0, reportWidth, 31, "F");
     if (logoDataUrl) {
@@ -464,14 +471,14 @@ const drawQuotationPdf = (
     styles: { font: "helvetica", fontSize: 7.7, cellPadding: 2.4, textColor: [15, 23, 42] as [number, number, number], lineColor: [226, 232, 240] as [number, number, number], lineWidth: 0.15, valign: "middle" as const },
     headStyles: { fillColor: brandShade(700), textColor: [255, 255, 255] as [number, number, number], fontStyle: "bold" as const },
     alternateRowStyles: { fillColor: [248, 250, 252] as [number, number, number] },
-    margin: { left: reportMargin, right: reportMargin, top: 37, bottom: 18 },
+    margin: { left: reportMargin, right: reportMargin, top: frame.top, bottom: frame.bottom },
   };
 
   drawReportHeader();
-  autoTable(doc, { ...reportTableOptions, startY: 39, tableWidth: 87, head: [["SELLER"]], body: [[sellerProfile.legalName || sellerProfile.companyName || "My Trading"], [sellerProfile.addressLines.join(", ")], [`Email: ${sellerProfile.contactEmail || "-"}`], [[`Phone: ${sellerProfile.contactPhone || "-"}`, sellerProfile.taxLine].filter(Boolean).join("   ")]] });
+  autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, tableWidth: 87, head: [["SELLER"]], body: [[sellerProfile.legalName || sellerProfile.companyName || "My Trading"], [sellerProfile.addressLines.join(", ")], [`Email: ${sellerProfile.contactEmail || "-"}`], [[`Phone: ${sellerProfile.contactPhone || "-"}`, sellerProfile.taxLine].filter(Boolean).join("   ")]] });
   const sellerTableEnd = tableEnd();
-  autoTable(doc, { ...reportTableOptions, startY: 39, margin: { ...reportTableOptions.margin, left: 109 }, tableWidth: 87, head: [["CUSTOMER"]], body: [[reportCustomerName], [`Code: ${customer?.customerCode || quotation.billingAddress?.customerCode || "-"}   Type: ${customer?.customerType || "-"}`], [`Email: ${quotation.email || customer?.email || "-"}`], [`Phone: ${customer?.phone || "-"}`]] });
-  let reportY = Math.max(sellerTableEnd, tableEnd(), 79) + 5;
+  autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, margin: { ...reportTableOptions.margin, left: 109 }, tableWidth: 87, head: [["CUSTOMER"]], body: [[reportCustomerName], [`Code: ${customer?.customerCode || quotation.billingAddress?.customerCode || "-"}   Type: ${customer?.customerType || "-"}`], [`Email: ${quotation.email || customer?.email || "-"}`], [`Phone: ${customer?.phone || "-"}`]] });
+  let reportY = Math.max(sellerTableEnd, tableEnd(), frame.top + 42) + 5;
   autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["QUOTE DETAILS", "", "COMMERCIAL DETAILS", ""]], body: [
     ["Quote date", formatPdfDate(quotation.quoteDate), "Customer reference", quotation.customerReference || "-"],
     ["Valid until", formatPdfDate(quotation.validUntil), "Reference date", quotation.customerReferenceDate ? formatPdfDate(quotation.customerReferenceDate) : "-"],
@@ -498,19 +505,19 @@ const drawQuotationPdf = (
   reportY = tableEnd() + 6;
   const noteRows = [["Customer notes", quotation.customerNotes], ["Terms and conditions", quotation.termsAndConditions], ["Remarks", quotation.remarks], ["Internal notes", quotation.internalNotes]].filter(([, value]) => Boolean(value));
   if (noteRows.length) {
-    if (reportY > reportHeight - 50) { doc.addPage(); drawReportHeader(); reportY = 40; }
+    if (reportY > reportHeight - 50) { doc.addPage(); drawReportHeader(); reportY = frame.top + 3; }
     autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["NOTES AND TERMS", ""]], body: noteRows, columnStyles: { 0: { cellWidth: 36, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 146 } } });
   }
   const lastPage = doc.getNumberOfPages();
   for (let page = firstPage; page <= lastPage; page += 1) {
     doc.setPage(page);
     doc.setDrawColor(226, 232, 240);
-    doc.line(reportMargin, reportHeight - 13, reportWidth - reportMargin, reportHeight - 13);
+    doc.line(reportMargin, frame.footerRuleY, reportWidth - reportMargin, frame.footerRuleY);
     doc.setTextColor(100, 116, 139);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
-    doc.text("System generated quotation", reportMargin, reportHeight - 8);
-    doc.text(`Page ${page - firstPage + 1} of ${lastPage - firstPage + 1}`, reportWidth - reportMargin, reportHeight - 8, { align: "right" });
+    doc.text("System generated quotation", reportMargin, frame.footerTextY);
+    doc.text(`Page ${page - firstPage + 1} of ${lastPage - firstPage + 1}`, reportWidth - reportMargin, frame.footerTextY, { align: "right" });
   }
 };
 
@@ -520,12 +527,13 @@ const createQuotationsPdfBlob = async (
   sellerProfile: SellerProfile
 ): Promise<Blob> => {
   const logo = await loadQuotationPdfLogo();
-  const doc = await createPdf({ unit: "mm", format: "a4" });
+  // On the company's document template for quotations, when one is finalized
+  const frame = await openDocumentPdf("QUOTATION");
   entries.forEach(({ quotation, customer }, index) => {
-    if (index > 0) doc.addPage();
-    drawQuotationPdf(doc, quotation, sellerProfile, customer, logo);
+    if (index > 0) frame.doc.addPage();
+    drawQuotationPdf(frame, quotation, sellerProfile, customer, logo);
   });
-  return doc.output("blob");
+  return frame.doc.output("blob");
 };
 
 /** Builds a client-side PDF for downloading an individual quotation. */

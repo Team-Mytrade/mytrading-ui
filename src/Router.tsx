@@ -37,6 +37,8 @@ const Refunds = lazy(() => import("./pages/Sales/Refunds"));
 const CreditLimit = lazy(() => import("./pages/Sales/CreditLimit"));
 const PriceListsPage = lazy(() => import("./pages/Sales/PriceListsPage"));
 const PointOfSale = lazy(() => import("./pages/Sales/PointOfSale"));
+// 8.7.2: vans and load sheets
+const VanSales = lazy(() => import("./pages/Sales/VanSales"));
 const OnlineStores = lazy(() => import("./pages/Sales/OnlineStores"));
 const CustomerPortal = lazy(() => import("./pages/Portal/CustomerPortal"));
 const PortalAccounts = lazy(() => import("./pages/Portal/PortalAccounts"));
@@ -54,6 +56,7 @@ const InventoryReport = lazy(() => import("./pages/reports/inventory-report"));
 const StockAdjustment = lazy(() => import("./pages/Inventory/stock-adjustment"));
 const StockCount = lazy(() => import("./pages/Inventory/StockCount"));
 const ReceiveGoods = lazy(() => import("./pages/purchase-service/receive/ReceiveGoods"));
+const SiteMoves = lazy(() => import("./pages/Inventory/site/SiteMoves"));
 const RepMode = lazy(() => import("./pages/Sales/rep/RepMode"));
 const Approvals = lazy(() => import("./pages/Approvals/Approvals"));
 const PurchaseRequisitions = lazy(() => import("./pages/purchase-service/PurchaseRequisitions"));
@@ -283,6 +286,7 @@ const OpenOrdersReport = lazy(() => import("./pages/reports/center/OpenOrders"))
 const DispatchedNotInvoiced = lazy(() => import("./pages/reports/center/DispatchedNotInvoiced"));
 const QuotationConversion = lazy(() => import("./pages/reports/center/QuotationConversion"));
 const ReturnsRefunds = lazy(() => import("./pages/reports/center/ReturnsRefunds"));
+const SecondarySales = lazy(() => import("./pages/reports/center/SecondarySales"));
 const GrossMargin = lazy(() => import("./pages/reports/center/GrossMargin"));
 const ProfitBridge = lazy(() => import("./pages/reports/center/ProfitBridge"));
 const PriceVolumeMix = lazy(() => import("./pages/reports/center/PriceVolumeMix"));
@@ -360,6 +364,7 @@ export default function AppRouter() {
           <Route path="/driver" element={<DriverMode />} />
           <Route path="/sales-rep" element={<RepMode />} />
           <Route path="/purchase-service/receive" element={<ReceiveGoods />} />
+          <Route path="/site-moves" element={<SiteMoves />} />
         </Route>
 
         <Route element={<AppLayout />}>
@@ -430,6 +435,7 @@ export default function AppRouter() {
           <Route path="/credit-limit" element={<CreditLimit />} />
           <Route path="/sales-price-lists" element={<PriceListsPage />} />
           <Route path="/sales-pos" element={<PointOfSale />} />
+            <Route path="/van-sales" element={<VanSales />} />
           <Route path="/sales-online-stores" element={<OnlineStores />} />
           <Route path="/sales-channels" element={<SalesChannels />} />
           <Route path="/service-schedules" element={<ServiceSchedules />} />
@@ -559,6 +565,7 @@ export default function AppRouter() {
           <Route path="/reports/dispatched-not-invoiced" element={<DispatchedNotInvoiced />} />
           <Route path="/reports/quotation-conversion" element={<QuotationConversion />} />
           <Route path="/reports/returns-refunds" element={<ReturnsRefunds />} />
+          <Route path="/reports/secondary-sales" element={<SecondarySales />} />
           <Route path="/reports/gross-margin" element={<GrossMargin />} />
           <Route path="/reports/profit-bridge" element={<ProfitBridge />} />
           <Route path="/reports/price-volume-mix" element={<PriceVolumeMix />} />
