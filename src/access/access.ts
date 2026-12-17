@@ -188,6 +188,8 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/common/products", "PRODUCT_CATALOGUE"],
 
   ["/sales-*", "SALES"],
+  // Van sales (8.7.2)
+  ["/van-sales", "SALES"],
   ["/quotations", "SALES"],
   ["/quote-from-request", "SALES"],
   ["/quote-view", "SALES"],
@@ -370,9 +372,12 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/dispatched-not-invoiced", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/quotation-conversion", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/returns-refunds", "SALES:VIEW|INVOICE:VIEW"],
+  ["/reports/secondary-sales", "SALES:VIEW|INVOICE:VIEW"],
   ["/reports/till-report", "SALES:APPROVE"],
   // What customers owe and their credit limits: finance and the sales approvers who release credit
   ["/credit-limit", "INVOICE:VIEW|SALES:APPROVE"],
+  // Site Store (LEAD-13): moving stock from the phone
+  ["/site-moves", "INVENTORY:CREATE"],
   // My earnings (8.6.7): a sales person's own commission; for sales and CRM people as well as finance (invoice checks it is theirs)
   ["/my-earnings", "CRM:VIEW|SALES:VIEW|INVOICE:VIEW"],
   // Shows what goods cost: finance only

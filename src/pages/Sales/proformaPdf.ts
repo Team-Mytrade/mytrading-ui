@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { createPdf } from "../../utils/pdfDocument";
+import { openDocumentPdf } from "../../documents/documentPdf";
 import { CompanyProfile, companyAddressLines, loadCompanyLogo } from "../../company/companyApi";
 import { fitLogo } from "../../components/common/export";
 import { brandShade } from "../../company/brand";
@@ -47,7 +47,9 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
     servicesOnly: lines.length > 0 && lines.every((l) => l.itemType && l.itemType !== "PRODUCT") });
   const taxRows = gstRows(gstAt, Number(order.taxAmount || 0), lines.map((l) => Number(l.taxAmount || 0)));
   const logo = await loadCompanyLogo();
-  const doc = await createPdf({ unit: "mm", format: "a4" });
+  // On the company's document template for proformas, when one is finalized
+  const frame = await openDocumentPdf("PROFORMA");
+  const { doc } = frame;
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
   const margin = 14;
@@ -56,6 +58,10 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   const tableEnd = () => (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 0;
 
   const header = () => {
+    if (frame.letterhead) {
+      frame.title("PROFORMA INVOICE", [`No. ${order.proformaNumber || "-"}`, `Sales order ${order.orderNumber}`]);
+      return;
+    }
     doc.setFillColor(...brandShade(600));
     doc.rect(0, 0, width, 31, "F");
     if (logo) {
@@ -82,16 +88,16 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
     theme: "grid" as const,
     styles: { font: "helvetica", fontSize: 7.7, cellPadding: 2.4, textColor: [15, 23, 42] as [number, number, number], lineColor: [226, 232, 240] as [number, number, number], lineWidth: 0.15 },
     headStyles: { fillColor: brandShade(700), textColor: [255, 255, 255] as [number, number, number], fontStyle: "bold" as const },
-    margin: { left: margin, right: margin, top: 37, bottom: 18 },
+    margin: { left: margin, right: margin, top: frame.top, bottom: frame.bottom },
   };
 
   header();
-  autoTable(doc, { ...table, startY: 39, tableWidth: 87, head: [["SELLER"]], body: [[sellerName], [companyAddressLines(company).join(", ") || "-"],
+  autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["SELLER"]], body: [[sellerName], [companyAddressLines(company).join(", ") || "-"],
     [`Email: ${company?.email || "-"}   Phone: ${company?.phone || "-"}`], [`Tax number: ${company?.gstin || "-"}`]] });
   const sellerEnd = tableEnd();
-  autoTable(doc, { ...table, startY: 39, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["BILL TO"]],
+  autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["BILL TO"]],
     body: [[customerName], [address(order.billingAddress)]] });
-  let y = Math.max(sellerEnd, tableEnd(), 70) + 5;
+  let y = Math.max(sellerEnd, tableEnd(), frame.top + 33) + 5;
   autoTable(doc, { ...table, startY: y, head: [["DETAILS", "", "", ""]], body: [
     ["Proforma date", formatDate(order.proformaIssuedAt || undefined) || "-", "Currency", currency],
     ["Sales order", order.orderNumber, "Order date", formatDate(order.orderDate) || "-"],
@@ -112,7 +118,7 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
       4: { cellWidth: 14, halign: "right" }, 5: { cellWidth: 14, halign: "right" }, 6: { cellWidth: 38, halign: "right" } },
     didDrawPage: header });
   y = tableEnd() + 5;
-  if (y > height - 60) { doc.addPage(); header(); y = 40; }
+  if (y > height - 60) { doc.addPage(); header(); y = frame.top + 3; }
   autoTable(doc, { ...table, startY: y, margin: { ...table.margin, left: 118 }, tableWidth: 78, head: [["TOTALS", "AMOUNT"]], body: [
     ["Subtotal", `${currency} ${amount(order.subTotal)}`],
     ["Discount", `- ${currency} ${amount(Number(order.discountAmount || 0) + Number(order.additionalDiscount || 0))}`],
@@ -122,19 +128,19 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   y = tableEnd() + 6;
   const notes = [["Notes", order.customerNotes ?? ""], ["Terms and conditions", order.termsAndConditions ?? ""]].filter(([, value]) => Boolean(value));
   if (notes.length) {
-    if (y > height - 50) { doc.addPage(); header(); y = 40; }
+    if (y > height - 50) { doc.addPage(); header(); y = frame.top + 3; }
     autoTable(doc, { ...table, startY: y, head: [["NOTES AND TERMS", ""]], body: notes,
       columnStyles: { 0: { cellWidth: 36, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 146 } } });
   }
   for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
     doc.setPage(page);
     doc.setDrawColor(226, 232, 240);
-    doc.line(margin, height - 13, width - margin, height - 13);
+    doc.line(margin, frame.footerRuleY, width - margin, frame.footerRuleY);
     doc.setTextColor(100, 116, 139);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
-    doc.text("This is a proforma invoice, not a tax invoice. A tax invoice follows when the goods are supplied.", margin, height - 8);
-    doc.text(`Page ${page} of ${doc.getNumberOfPages()}`, width - margin, height - 8, { align: "right" });
+    doc.text("This is a proforma invoice, not a tax invoice. A tax invoice follows when the goods are supplied.", margin, frame.footerTextY);
+    doc.text(`Page ${page} of ${doc.getNumberOfPages()}`, width - margin, frame.footerTextY, { align: "right" });
   }
   return doc.output("blob");
 }

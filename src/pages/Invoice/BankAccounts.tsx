@@ -15,7 +15,7 @@ import { hasPermission } from "../../access/access";
 import { companyCurrency } from "../../company/format";
 import { GeneralAccount, INVOICE_API, accountLabel, apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { DialogFooter } from "./invoiceUi";
-import { BANK_API, BankAccount, BankAccountKind } from "./bankShared";
+import { BANK_API, BANK_MATCHING_API, BankAccount, BankAccountKind, MatchingView } from "./bankShared";
 
 import { t } from "../../i18n/i18n";
 const KIND_OPTIONS = [
@@ -50,16 +50,20 @@ const BankAccounts: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [matching, setMatching] = useState<Map<number, MatchingView>>(new Map());
 
   const fetchAll = useCallback(async () => {
     try {
       setLoading(true);
-      const [bankRes, ledgerRes] = await Promise.all([
+      const [bankRes, ledgerRes, matchingRes] = await Promise.all([
         axios.get<BankAccount[]>(BANK_API),
         axios.get<GeneralAccount[]>(`${INVOICE_API}/general-accounts`).catch(() => ({ data: [] as GeneralAccount[] })),
+        // How much of each statement is matched (LEAD-4 step 3); an older invoice service just leaves the column empty
+        axios.get<MatchingView[]>(BANK_MATCHING_API).catch(() => ({ data: [] as MatchingView[] })),
       ]);
       setAccounts(Array.isArray(bankRes.data) ? bankRes.data : []);
       setLedgerAccounts(Array.isArray(ledgerRes.data) ? ledgerRes.data : []);
+      setMatching(new Map((Array.isArray(matchingRes.data) ? matchingRes.data : []).map((m) => [m.bankAccountId, m])));
     } catch (err) {
       ToasterService.error(apiError(err, "Failed to load the bank accounts"));
     } finally {
@@ -177,6 +181,34 @@ const BankAccounts: React.FC = () => {
           )}
         </span>
       ),
+    },
+    {
+      key: "matched",
+      label: "Statement matched",
+      sortable: false,
+      // Share of the imported statement matched or posted, what is open, and lines open over a week
+      render: (a) => {
+        const m = matching.get(a.id);
+        if (!m || m.statementLines === 0) return <span className="text-xs text-slate-400">{t("No statement yet")}</span>;
+        const share = Math.floor((m.matched / m.statementLines) * 100);
+        return (
+          <span className="block min-w-[150px] text-xs">
+            <span className="flex items-center gap-2">
+              <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+                <span className={`block h-full rounded-full ${m.openOverDays ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${share}%` }} />
+              </span>
+              <span className="font-medium text-slate-700">{share}%</span>
+            </span>
+            <span className={`block ${m.openOverDays ? "text-amber-700" : "text-slate-500"}`}>
+              {m.open === 0
+                ? t("All matched to {date}", { date: dateLabel(m.lastStatementDate) })
+                : m.openOverDays
+                  ? t("{open} open, {old} over 7 days", { open: m.open, old: m.openOverDays })
+                  : t("{open} open", { open: m.open })}
+            </span>
+          </span>
+        );
+      },
     },
     {
       key: "active",

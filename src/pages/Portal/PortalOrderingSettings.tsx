@@ -18,13 +18,15 @@ const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-30
 
 interface Settings {
   orderingEnabled: boolean; minimumOrderValue: number | null; showStock: "BANDS" | "HIDDEN"; lowStockBelow: number | null; note: string | null; emailUpdates: boolean;
+  secondarySales: boolean;
 }
-interface Form { orderingEnabled: boolean; minimumOrderValue: string; showStock: "BANDS" | "HIDDEN"; lowStockBelow: string; note: string; emailUpdates: boolean }
+interface Form { orderingEnabled: boolean; minimumOrderValue: string; showStock: "BANDS" | "HIDDEN"; lowStockBelow: string; note: string; emailUpdates: boolean; secondarySales: boolean }
 
 const toForm = (s: Settings): Form => ({
   orderingEnabled: s.orderingEnabled, minimumOrderValue: s.minimumOrderValue == null ? "" : String(s.minimumOrderValue),
   showStock: s.showStock ?? "BANDS", lowStockBelow: s.lowStockBelow == null ? "" : String(s.lowStockBelow), note: s.note ?? "",
   emailUpdates: s.emailUpdates ?? true,
+  secondarySales: !!s.secondarySales,
 });
 // "lowStockBelow: Enter a number…" → the sentence
 const said = (err: unknown, fallback: string) => t(errorText(err, fallback).replace(/^[a-zA-Z]+: /, ""));
@@ -56,6 +58,7 @@ export default function PortalOrderingSettings() {
         lowStockBelow: form.lowStockBelow.trim() === "" ? null : Number(form.lowStockBelow),
         note: form.note.trim() || null,
         emailUpdates: form.emailUpdates,
+        secondarySales: form.secondarySales,
       }, { quiet: true } as object);
       setForm(toForm(data));
       ToasterService.success(t(data.orderingEnabled ? "Customers can now order in the portal" : "Ordering in the portal is off"));
@@ -105,6 +108,13 @@ export default function PortalOrderingSettings() {
         <span>
           {t("Email the customer when an order is confirmed and when goods are dispatched")}
           <span className="block text-xs text-slate-500">{t("Sent to the portal account that placed the order, not to anyone who asked for no emails. Needs email set up for the sales service.")}</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-gray-200">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-cyan-600" disabled={!canChange} checked={form.secondarySales} onChange={(e) => setForm({ ...form, secondarySales: e.target.checked })} />
+        <span>
+          {t("Dealers report their sales to shops each month")}
+          <span className="block text-xs text-slate-500">{t("Adds My sales to the portal: the shop, town, product and quantity, for products they bought from you. See them in Reports → Sales → Secondary sales.")}</span>
         </span>
       </label>
       {canChange ? (

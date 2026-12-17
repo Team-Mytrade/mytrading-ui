@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import * as XLSX from "xlsx";
-import { INVOICE_API } from "./invoiceShared";
+import { INVOICE_API, dateLabel, money } from "./invoiceShared";
+import { t } from "../../i18n/i18n";
 
 export const BANK_API = `${INVOICE_API}/bank-accounts`;
 
@@ -70,7 +71,7 @@ export interface MatchSuggestion {
   to: string;
 }
 
-export type HintReason = "READY" | "SEVERAL" | "SETS" | "CARD" | "CHARGE" | "FAR" | "NOTHING";
+export type HintReason = "READY" | "SEVERAL" | "SETS" | "CARD" | "CHARGE" | "FAR" | "NOTHING" | "PAYOUT";
 
 export interface MatchHint {
   reason: HintReason;
@@ -80,6 +81,70 @@ export interface MatchHint {
   rule?: RuleHit | null;
   /** Customers (money in) or vendors (money out) the line names, when nothing in the books is near it. */
   parties?: PartyProposal[];
+  /** Card, gateway or marketplace payouts of this amount (step 3). */
+  payouts?: PayoutView[];
+}
+
+export type PayoutStatus = "READY" | "MATCHED" | "BOOKS_DIFFER" | "REFUNDS_MISSING" | "SPLIT" | "NO_TAKINGS" | "NOT_POSTED";
+
+/**
+ * A payout into the account (LEAD-4 step 3): CARD / GATEWAY from a settlement report (key SET:…), MARKETPLACE a posted
+ * Amazon / noon payout (key MKT:<id>). net is the bank line; booksTotal what its open book lines come to.
+ */
+export interface PayoutView {
+  key: string;
+  kind: "CARD" | "GATEWAY" | "MARKETPLACE";
+  label: string;
+  reference?: string | null;
+  payoutDate?: string | null;
+  takingsFrom: string;
+  takingsTo: string;
+  lines: number;
+  gross: number;
+  fees: number;
+  refunds: number;
+  net: number;
+  booksTotal: number;
+  status: PayoutStatus;
+  statementLineId?: number | null;
+  entryLineIds: number[];
+  bankFrom: string;
+  bankTo: string;
+}
+
+/** What stops a payout being matched, in words. */
+export const payoutProblem = (p: PayoutView, currency?: string | null): string => {
+  const days = p.takingsFrom === p.takingsTo ? dateLabel(p.takingsFrom) : `${dateLabel(p.takingsFrom)} – ${dateLabel(p.takingsTo)}`;
+  switch (p.status) {
+    case "READY": return t("Ready: Auto-match takes it when one bank line fits");
+    case "MATCHED": return t("Matched");
+    case "BOOKS_DIFFER": return p.kind === "MARKETPLACE"
+      ? t("Its entries in the books come to {books}, not the payout of {net}", { books: money(p.booksTotal, currency), net: money(p.net, currency) })
+      : t("The books have {books} of {kind} receipts on {days}; the report {gross}. Record or correct the receipts first.", {
+        books: money(p.booksTotal, currency), kind: t(p.kind === "GATEWAY" ? "online" : "card"), days, gross: money(p.gross, currency),
+      });
+    case "REFUNDS_MISSING": return t("The report has refunds of {refunds} the books don't have on {days}: record the refunds first", {
+      refunds: money(p.refunds, currency), days,
+    });
+    case "SPLIT": return t("Takings of {days} were paid out in more than one payout: match each by hand", { days });
+    case "NO_TAKINGS": return t("No {kind} receipts in the books on {days}", { kind: t(p.kind === "GATEWAY" ? "online" : "card"), days });
+    case "NOT_POSTED": return t("Not posted yet: post it on Marketplace Payouts and it is matched to its bank line");
+    default: return "";
+  }
+};
+
+export const BANK_MATCHING_API = `${BANK_API}/matching`;
+
+/** How much of an account's statement is matched (Bank & Cash); openOverDays: open more than 7 days. */
+export interface MatchingView {
+  bankAccountId: number;
+  statementLines: number;
+  matched: number;
+  open: number;
+  openOverDays: number;
+  oldestOpen?: string | null;
+  lastStatementDate?: string | null;
+  alerted?: string | null;
 }
 
 export interface RuleHit {
@@ -100,7 +165,7 @@ export interface PartyProposal {
   unallocated: number;
 }
 
-/** What Auto-match did: matched = oneToOne + sets + cardTakings + byRules; cardFees posted to Card fees. */
+/** What Auto-match did: matched = oneToOne + sets + cardTakings + byRules + payouts; cardFees posted to Card fees. */
 export interface AutoMatchResult {
   matched: number;
   oneToOne: number;
@@ -108,6 +173,29 @@ export interface AutoMatchResult {
   cardTakings: number;
   cardFees: number;
   byRules?: number;
+  payouts?: number;
+}
+
+/** Auto-match's result in words: "3 line(s) matched: 1 one to one, …"; empty when nothing was matched. */
+export const autoMatchSummary = (result: AutoMatchResult | null | undefined, currency?: string | null): string => {
+  if (!result?.matched) return "";
+  const parts = [
+    result.oneToOne ? t("{count} one to one", { count: result.oneToOne }) : "",
+    result.sets ? t("{count} as sets of entries", { count: result.sets }) : "",
+    result.cardTakings ? t("{count} card payouts, fees {fees}", { count: result.cardTakings, fees: money(result.cardFees, currency) }) : "",
+    result.payouts ? t("{count} settlement payouts", { count: result.payouts }) : "",
+    result.byRules ? t("{count} posted by bank rules", { count: result.byRules }) : "",
+  ].filter(Boolean);
+  const fees = !result.cardTakings && result.payouts && result.cardFees > 0.0005 ? `, ${t("fees {fees}", { fees: money(result.cardFees, currency) })}` : "";
+  return `${t("{count} line(s) matched", { count: result.matched })}: ${parts.join(", ")}${fees}`;
+};
+
+/** A statement import (step 3: Auto-match runs straight after; none when nothing new came in). */
+export interface StatementImportResult {
+  imported: number;
+  duplicates: number;
+  skipped: number;
+  autoMatch?: AutoMatchResult | null;
 }
 
 /** Words in the statement text (all of them, any order) and an optional amount range post a line to an account. */
@@ -342,4 +430,99 @@ export const toStatementLines = (rows: unknown[][], headerRow: number, columns: 
         balance: parseStatementAmount(cell(row, columns.balance)),
       };
     });
+};
+
+/* ================= Card and gateway settlement reports (LEAD-4 step 3) ================= */
+
+export type SettlementSource = "CARD" | "GATEWAY";
+
+/** Columns of a settlement report; -1 where there is none. feeTax: VAT / GST charged on the fees, added to them. */
+export interface SettlementColumns {
+  takingsDate: number;
+  terminal: number;
+  gross: number;
+  refunds: number;
+  fees: number;
+  feeTax: number;
+  net: number;
+  payoutDate: number;
+  payoutRef: number;
+}
+
+/** One line as sent: fees or net may be empty (the server works it out from the rest). */
+export interface SettlementRow {
+  takingsDate: string | null;
+  terminal: string | null;
+  gross: number | null;
+  fees: number | null;
+  refunds: number | null;
+  net: number | null;
+  payoutDate: string | null;
+  payoutRef: string | null;
+}
+
+export interface SettlementImportResult {
+  imported: number;
+  duplicates: number;
+  payouts: number;
+  autoMatch?: AutoMatchResult | null;
+}
+
+/** Acquirers and gateways name their columns differently; -1 where none fits. */
+export const guessSettlementColumns = (header: unknown[]): SettlementColumns => {
+  const names = header.map((cell) => String(cell ?? "").trim().toLowerCase());
+  const find = (pattern: RegExp, except?: RegExp) => names.findIndex((name) => pattern.test(name) && !(except && except.test(name)));
+  const payoutDate = find(/(payout|settle\w*|credit\w*|value|paid|deposit\w*)\s*date/);
+  const takings = (() => {
+    const named = find(/(transaction|txn|sale|sales|trade|takings|batch)\s*date/);
+    return named >= 0 ? named : names.findIndex((name, index) => /date/.test(name) && index !== payoutDate);
+  })();
+  return {
+    takingsDate: takings,
+    terminal: find(/terminal|\btid\b|outlet|store|\bmid\b|merchant id/),
+    gross: find(/gross|sales amount|transaction amount|txn amount|total sales|takings/, /net|fee|refund/),
+    refunds: find(/refund|return|chargeback/, /fee/),
+    fees: find(/fee|commission|mdr|discount|charges?\b/, /vat|tax|gst|refund/),
+    feeTax: find(/vat|tax|gst/, /net|gross/),
+    net: find(/\bnet\b|settled amount|settlement amount|payout amount|credited|amount paid/),
+    payoutRef: find(/(payout|settlement|deposit|transfer)\s*(ref|id|no|number)|\butr\b|batch\s*(no|number|id)/),
+    payoutDate,
+  };
+};
+
+/** The report's lines under the header; rows without a takings amount or net (and total rows) are left out. */
+export const toSettlementRows = (rows: unknown[][], headerRow: number, columns: SettlementColumns, order: DateOrder): SettlementRow[] => {
+  const cell = (row: unknown[], index: number) => (index >= 0 ? row[index] : undefined);
+  const amount = (row: unknown[], index: number) => (index >= 0 ? parseStatementAmount(cell(row, index)) : null);
+  const text = (row: unknown[], index: number) => {
+    const value = String(cell(row, index) ?? "").trim();
+    return value || null;
+  };
+  return rows
+    .slice(headerRow + 1)
+    .filter((row) => row.some((value) => String(value ?? "").trim()))
+    .filter((row) => !row.some((value) => /^\s*(grand\s+)?totals?\b/i.test(String(value ?? ""))))
+    .map((row) => {
+      const fees = amount(row, columns.fees);
+      const tax = amount(row, columns.feeTax);
+      const refunds = amount(row, columns.refunds);
+      return {
+        takingsDate: parseStatementDate(cell(row, columns.takingsDate), order),
+        terminal: text(row, columns.terminal),
+        gross: amount(row, columns.gross),
+        // Fees and refunds the way the report writes them (some put a minus): what was taken off
+        fees: fees == null && tax == null ? null : Math.round((Math.abs(fees ?? 0) + Math.abs(tax ?? 0)) * 1000) / 1000,
+        refunds: refunds == null ? null : Math.abs(refunds),
+        net: amount(row, columns.net),
+        payoutDate: columns.payoutDate >= 0 ? parseStatementDate(cell(row, columns.payoutDate), order) : null,
+        payoutRef: text(row, columns.payoutRef),
+      };
+    })
+    .filter((row) => row.gross != null || row.net != null);
+};
+
+/** Takings less refunds and fees is what was paid out (when the report gives both); null when it can't be checked. */
+export const settlementAddsUp = (row: SettlementRow): boolean | null => {
+  if (row.gross == null || row.fees == null || row.net == null) return null;
+  return Math.abs(row.gross - (row.refunds ?? 0) - row.fees - row.net) < 0.0005;
 };

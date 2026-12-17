@@ -132,7 +132,7 @@ const DriverMode: React.FC = () => {
       // LEAD-12: today's run for the vehicle puts the deliveries in stop order with planned arrivals (none: as before)
       axios.get<DriverRun | "">(`${DRIVER_API}/run`, { params: forVehicle ? { vehicleId: forVehicle } : {}, quiet: true } as object)
         .then((r) => setRunStops(new Map((r.data ? r.data.stops : []).map((s) => [s.order.id, {
-          sequence: s.sequence, plannedEta: s.plannedEta, latitude: s.order.latitude, longitude: s.order.longitude }]))))
+          sequence: s.sequence, plannedEta: s.liveEta ?? s.plannedEta, latitude: s.order.latitude, longitude: s.order.longitude }]))))
         .catch(() => setRunStops(new Map()));
     } catch (err) {
       setError(apiError(err, "Could not load your deliveries"));
@@ -769,7 +769,8 @@ const DriverMode: React.FC = () => {
 
 // LEAD-12: a delivery's place on today's run
 interface RunStop { sequence: number; plannedEta: string | null; latitude: number | null; longitude: number | null }
-interface DriverRun { stops: { sequence: number; plannedEta: string | null; order: { id: number; latitude: number | null; longitude: number | null } }[] }
+// liveEta: from the van's last GPS point once the run started (step 2)
+interface DriverRun { stops: { sequence: number; plannedEta: string | null; liveEta?: string | null; order: { id: number; latitude: number | null; longitude: number | null } }[] }
 
 // Open deliveries in stop order (those off the run after them), finished ones last as before
 const inRunOrder = (deliveries: DeliveryOrder[], stops: Map<number, RunStop>) => {

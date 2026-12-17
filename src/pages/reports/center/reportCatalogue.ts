@@ -80,6 +80,13 @@ export const REPORTS: ReportEntry[] = [
     center: true,
   },
   {
+    path: "/reports/secondary-sales",
+    title: "Secondary sales",
+    description: "What dealers sold on to shops each month, as they report it in the customer portal, next to what they bought.",
+    module: "sales",
+    center: true,
+  },
+  {
     path: "/reports/till-report",
     title: "Till Report",
     description: "Per till and cashier: sales, discounts, price overrides, returns, cash differences per shift and margin.",

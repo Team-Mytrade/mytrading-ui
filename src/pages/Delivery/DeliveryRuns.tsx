@@ -8,6 +8,7 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { companyCurrency, formatDate, formatNumber, formatTime } from "../../company/format";
+import { currentCompanyCountry } from "../../company/companyApi";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t, useLanguage } from "../../i18n/i18n";
 import { todayIso } from "../../utils/localDate";
@@ -30,13 +31,30 @@ interface OrderView {
   addressId: number | null; address: string | null; latitude: number | null; longitude: number | null;
   windowFrom: string | null; windowTo: string | null; windowFromAddress: boolean; vehicleId: number | null; vehiclePlate: string | null;
 }
-interface StopView { sequence: number; order: OrderView; plannedEta: string | null; legKm: number | null; waitMinutes: number | null; late: boolean }
+// state (step 2): DONE, NO_PIN, LATE, AT_RISK or ON_TIME against the window; liveEta from the van's last GPS point once the run started
+interface StopView {
+  sequence: number; order: OrderView; plannedEta: string | null; legKm: number | null; waitMinutes: number | null; late: boolean;
+  liveEta: string | null; arrivedAt: string | null; state: string; textNote: string | null; trackLink: string | null;
+}
 interface RunView {
   id: number; vehicleId: number; vehiclePlate: string; runDate: string; startTime: string; warehouseId: number | null;
   startLatitude: number | null; startLongitude: number | null; status: string; plannedKm: number | null; plannedMinutes: number | null;
   finishAt: string | null; optimisedAt: string | null; lateStops: number; unpinnedStops: number; stops: StopView[];
+  startedAt: string | null; liveAt: string | null;
 }
-interface SettingsView { averageSpeedKmh: number; stopMinutes: number; startLatitude: number | null; startLongitude: number | null; startName: string | null; fromDefaults: boolean }
+interface SettingsView {
+  averageSpeedKmh: number; stopMinutes: number; startLatitude: number | null; startLongitude: number | null; startName: string | null; fromDefaults: boolean;
+  textCustomers: boolean; country: string | null;
+}
+
+const STATE_STYLE: Record<string, string> = {
+  ON_TIME: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  AT_RISK: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  LATE: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
+  DONE: "bg-slate-100 text-slate-600 dark:bg-gray-800 dark:text-gray-300",
+  NO_PIN: "bg-slate-100 text-slate-500 dark:bg-gray-800 dark:text-gray-400",
+};
+const STATE_LABEL: Record<string, string> = { ON_TIME: "On time", AT_RISK: "Cutting it close", LATE: "Late", DONE: "Done", NO_PIN: "No pin" };
 
 // What the next click on the map sets
 type PinMode = { kind: "address"; addressId: number; label: string } | { kind: "start" } | null;
@@ -67,7 +85,7 @@ export default function DeliveryRuns() {
   const [candidates, setCandidates] = useState<OrderView[]>([]);
   const [settings, setSettings] = useState<SettingsView | null>(null);
   const [form, setForm] = useState<{ id: number | null; vehicleId: string; startTime: string; orderIds: number[] } | null>(null);
-  const [settingsForm, setSettingsForm] = useState<{ speed: string; minutes: string; name: string } | null>(null);
+  const [settingsForm, setSettingsForm] = useState<{ speed: string; minutes: string; name: string; texts: boolean } | null>(null);
   const [windowFor, setWindowFor] = useState<{ orderId: number; from: string; to: string } | null>(null);
   const [pinMode, setPinMode] = useState<PinMode>(null);
   const [busy, setBusy] = useState(false);
@@ -76,9 +94,12 @@ export default function DeliveryRuns() {
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const pinModeRef = useRef<PinMode>(null);
+  const fittedRef = useRef<string>("");
   pinModeRef.current = pinMode;
 
   const selected = runs.find((r) => r.id === selectedId) ?? null;
+  // A run that has started (its trip began) is followed, not changed
+  const editable = canUpdate && selected?.status === "PLANNED";
 
   const load = useCallback(() => {
     axios.get<RunView[]>(RUNS, { params: { date } }).then((r) => {
@@ -89,6 +110,17 @@ export default function DeliveryRuns() {
   }, [date]);
 
   useEffect(() => { load(); }, [load]);
+  // Today's runs: the live ETAs are worked out again every two minutes on the server, so look again each minute
+  const liveDay = date === todayIso();
+  useEffect(() => {
+    if (!liveDay) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        axios.get<RunView[]>(RUNS, { params: { date }, quiet: true } as object).then((r) => setRuns(r.data)).catch(() => {});
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [liveDay, date]);
   useEffect(() => {
     axios.get<SettingsView>(`${RUNS}/settings`).then((r) => setSettings(r.data)).catch(() => setSettings(null));
   }, []);
@@ -139,7 +171,7 @@ export default function DeliveryRuns() {
   };
   startRef.current = (lat, lng) => {
     const body = { averageSpeedKmh: settings?.fromDefaults ? null : settings?.averageSpeedKmh, stopMinutes: settings?.fromDefaults ? null : settings?.stopMinutes,
-      startLatitude: lat, startLongitude: lng, startName: settings?.startName ?? null };
+      startLatitude: lat, startLongitude: lng, startName: settings?.startName ?? null, textCustomers: settings?.textCustomers ?? true, country: currentCompanyCountry() };
     axios.put<SettingsView>(`${RUNS}/settings`, body).then((r) => { setSettings(r.data); ToasterService.success(t("Start point saved")); })
       .catch((err) => ToasterService.error(apiError(err, t("Could not save the settings"))));
   };
@@ -159,12 +191,19 @@ export default function DeliveryRuns() {
     for (const s of selected?.stops ?? []) {
       if (s.order.latitude == null || s.order.longitude == null) continue;
       const p: L.LatLngTuple = [s.order.latitude, s.order.longitude];
-      L.marker(p, { icon: stopIcon(String(s.sequence), s.late ? "#e11d48" : "#0891b2") })
-        .bindTooltip(`${s.sequence}. ${s.order.customerName}${s.plannedEta ? ` · ${formatTime(s.plannedEta)}` : ""}`).addTo(layer);
+      const eta = s.liveEta ?? s.plannedEta;
+      const color = s.state === "DONE" ? "#94a3b8" : s.state === "LATE" || (!s.liveEta && s.late) ? "#e11d48" : s.state === "AT_RISK" ? "#d97706" : "#0891b2";
+      L.marker(p, { icon: stopIcon(String(s.sequence), color) })
+        .bindTooltip(`${s.sequence}. ${s.order.customerName}${eta && s.state !== "DONE" ? ` · ${formatTime(eta)}` : ""}`).addTo(layer);
       points.push(p);
     }
     if (points.length > 1) L.polyline(points, { color: "#0891b2", weight: 3, opacity: 0.7, dashArray: "6 6" }).addTo(layer);
-    if (points.length) map.fitBounds(L.latLngBounds(points).pad(0.2), { maxZoom: 14 });
+    // Fit the map when another run is picked, not on every minute's refresh
+    const fitKey = `${selected?.id ?? "none"}:${points.length}`;
+    if (points.length && fittedRef.current !== fitKey) {
+      map.fitBounds(L.latLngBounds(points).pad(0.2), { maxZoom: 14 });
+      fittedRef.current = fitKey;
+    }
   }, [selected, settings]);
 
   useEffect(() => {
@@ -215,7 +254,8 @@ export default function DeliveryRuns() {
   const saveSettings = () => {
     if (!settingsForm) return;
     const body = { averageSpeedKmh: settingsForm.speed ? Number(settingsForm.speed) : null, stopMinutes: settingsForm.minutes ? Number(settingsForm.minutes) : null,
-      startLatitude: settings?.startLatitude ?? null, startLongitude: settings?.startLongitude ?? null, startName: settingsForm.name || null };
+      startLatitude: settings?.startLatitude ?? null, startLongitude: settings?.startLongitude ?? null, startName: settingsForm.name || null,
+      textCustomers: settingsForm.texts, country: currentCompanyCountry() };
     axios.put<SettingsView>(`${RUNS}/settings`, body).then((r) => { setSettings(r.data); setSettingsForm(null); })
       .catch((e) => ToasterService.error(apiError(e, t("Could not save the settings"))));
   };
@@ -300,7 +340,19 @@ export default function DeliveryRuns() {
                 <li key={r.id}>
                   <button type="button" onClick={() => setSelectedId(r.id)}
                     className={`w-full rounded-lg border px-3 py-2 text-start text-sm ${r.id === selectedId ? "border-cyan-500 bg-cyan-50/60 dark:bg-cyan-950/40" : "border-slate-200 hover:bg-slate-50 dark:border-gray-700 dark:hover:bg-white/5"}`}>
-                    <span className="font-medium text-slate-800 dark:text-white/90">{r.vehiclePlate}</span>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-slate-800 dark:text-white/90">{r.vehiclePlate}</span>
+                      {r.status !== "PLANNED" && (
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${r.status === "DONE" ? STATE_STYLE.DONE : "bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300"}`}>
+                          {r.status === "DONE" ? t("Done") : t("On the road")}
+                        </span>
+                      )}
+                    </span>
+                    {r.status === "STARTED" && r.stops.some((s) => s.state === "LATE" || s.state === "AT_RISK") && (
+                      <span className="block text-xs text-rose-700 dark:text-rose-400">
+                        {t("{n} running late or close", { n: r.stops.filter((s) => s.state === "LATE" || s.state === "AT_RISK").length })}
+                      </span>
+                    )}
                     <span className="block text-xs text-slate-500 dark:text-gray-400">
                       {t("{n} stop(s)", { n: r.stops.length })} · {hhmm(r.startTime)}{r.finishAt ? ` – ${formatTime(r.finishAt)}` : ""}
                       {r.plannedKm != null ? ` · ${formatNumber(r.plannedKm, 1)} km` : ""}
@@ -322,7 +374,7 @@ export default function DeliveryRuns() {
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">{t("How runs are planned")}</h3>
                 {canUpdate && settingsForm == null && (
                   <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Change")}
-                    onClick={() => setSettingsForm({ speed: String(settings.averageSpeedKmh), minutes: String(settings.stopMinutes), name: settings.startName ?? "" })}>
+                    onClick={() => setSettingsForm({ speed: String(settings.averageSpeedKmh), minutes: String(settings.stopMinutes), name: settings.startName ?? "", texts: settings.textCustomers })}>
                     <Settings size={14} />
                   </button>
                 )}
@@ -330,7 +382,8 @@ export default function DeliveryRuns() {
               {settingsForm == null ? (
                 <p className="mt-1 text-slate-700 dark:text-gray-200">
                   {t("{speed} km/h on average, {minutes} minutes a stop.", { speed: settings.averageSpeedKmh, minutes: settings.stopMinutes })}{" "}
-                  {settings.startLatitude != null ? t("Runs start at {name}.", { name: settings.startName || t("the start pin") }) : t("No start point yet: runs start at their first stop.")}
+                  {settings.startLatitude != null ? t("Runs start at {name}.", { name: settings.startName || t("the start pin") }) : t("No start point yet: runs start at their first stop.")}{" "}
+                  {settings.textCustomers ? t("Customers get a text when the van is on the way.") : t("Customers are not texted.")}
                 </p>
               ) : (
                 <div className="mt-2 space-y-2">
@@ -349,6 +402,10 @@ export default function DeliveryRuns() {
                     <input id="dr-start-name" className={INPUT} maxLength={100} value={settingsForm.name} placeholder={t("e.g. Main warehouse")} onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })} />
                   </div>
                   <button type="button" className={SECONDARY_BUTTON} onClick={() => setPinMode({ kind: "start" })}><MapPin size={14} /> {t("Set the start on the map")}</button>
+                  <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-gray-200">
+                    <input type="checkbox" className="mt-1" checked={settingsForm.texts} onChange={(e) => setSettingsForm({ ...settingsForm, texts: e.target.checked })} />
+                    <span>{t("Text customers when the van is on the way, when they are next, and if it runs 30 minutes late (by the company's SMS / WhatsApp channels)")}</span>
+                  </label>
                   <div className="flex gap-2">
                     <button type="button" className={PRIMARY_BUTTON} onClick={saveSettings}><Save size={14} /> {t("Save")}</button>
                     <button type="button" className={SECONDARY_BUTTON} onClick={() => setSettingsForm(null)}>{t("Cancel")}</button>
@@ -380,9 +437,15 @@ export default function DeliveryRuns() {
                     {selected.finishAt ? ` · ${t("last stop done about {time}", { time: formatTime(selected.finishAt) })}` : ""}
                     {selected.plannedKm != null ? ` · ${t("about {km} km", { km: formatNumber(selected.plannedKm, 1) })}` : ""}
                   </p>
+                  {selected.startedAt && (
+                    <p className="text-xs font-medium text-cyan-700 dark:text-cyan-400">
+                      {selected.status === "DONE" ? t("All stops done") : t("On the road since {time}", { time: formatTime(selected.startedAt) })}
+                      {selected.liveAt && selected.status !== "DONE" ? ` · ${t("arrival times updated {time}", { time: formatTime(selected.liveAt) })}` : ""}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {canUpdate && (
+                  {editable && (
                     <>
                       <button type="button" className={PRIMARY_BUTTON} disabled={busy || selected.stops.length < 2} onClick={() => optimise(selected)}>
                         <Sparkles size={14} /> {t("Optimise")}
@@ -393,7 +456,7 @@ export default function DeliveryRuns() {
                       </button>
                     </>
                   )}
-                  {canDelete && (
+                  {canDelete && selected.status === "PLANNED" && (
                     <button type="button" className={SECONDARY_BUTTON} onClick={() => deleteRun(selected)}><Trash2 size={14} /> {t("Delete")}</button>
                   )}
                 </div>
@@ -409,7 +472,7 @@ export default function DeliveryRuns() {
                       <th className={TH}>{t("Order")}</th>
                       <th className={TH}>{t("Address")}</th>
                       <th className={TH}>{t("Window")}</th>
-                      <th className={`${TH} text-end`}>{t("Arrives")}</th>
+                      <th className={`${TH} text-end`}>{selected.startedAt ? t("Arrives (live)") : t("Arrives")}</th>
                       <th className={`${TH} text-end`}>{t("km")}</th>
                       <th className={TH} />
                     </tr>
@@ -421,6 +484,13 @@ export default function DeliveryRuns() {
                         <td className={TD}>
                           <span className="font-medium text-slate-800 dark:text-white/90">{s.order.deliveryOrderNumber}</span>
                           <span className="block text-xs text-slate-500 dark:text-gray-400">{s.order.customerName}</span>
+                          {s.textNote && <span className="block text-xs text-slate-400 dark:text-gray-500">{t("Text: {note}", { note: s.textNote })}</span>}
+                          {s.trackLink && s.state !== "DONE" && (
+                            <button type="button" className="text-xs text-cyan-700 hover:underline dark:text-cyan-400"
+                              onClick={() => navigator.clipboard?.writeText(s.trackLink!).then(() => ToasterService.success(t("Tracking link copied")))}>
+                              {t("Copy tracking link")}
+                            </button>
+                          )}
                         </td>
                         <td className={TD}>
                           {s.order.address ?? t("No address")}
@@ -443,7 +513,7 @@ export default function DeliveryRuns() {
                             <span className="inline-flex items-center gap-1">
                               {windowText(s.order) || "—"}
                               {s.order.windowFromAddress && <span className="text-xs text-slate-400">({t("usual")})</span>}
-                              {canUpdate && (
+                              {editable && (
                                 <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Change the window")}
                                   onClick={() => setWindowFor({ orderId: s.order.id, from: hhmm(s.order.windowFrom), to: hhmm(s.order.windowTo) })}>
                                   <Clock size={12} />
@@ -452,16 +522,33 @@ export default function DeliveryRuns() {
                             </span>
                           )}
                         </td>
-                        <td className={`${TD} text-end`}>
-                          {s.plannedEta ? (
-                            <span className={s.late ? "font-medium text-rose-700 dark:text-rose-400" : "font-medium"}>{formatTime(s.plannedEta)}</span>
-                          ) : "—"}
-                          {s.late && <span className="block text-xs text-rose-700 dark:text-rose-400">{t("after the window")}</span>}
-                          {!!s.waitMinutes && s.waitMinutes > 0 && <span className="block text-xs text-slate-500 dark:text-gray-400">{t("waits {n} min", { n: s.waitMinutes })}</span>}
-                        </td>
+                        {selected.startedAt ? (
+                          // On the road: the live arrival (or when it was done) and how it stands against the window
+                          <td className={`${TD} text-end`}>
+                            {s.state === "DONE" ? (
+                              <span className="font-medium">{s.arrivedAt ? formatTime(s.arrivedAt) : "—"}</span>
+                            ) : s.liveEta ? (
+                              <span className="font-medium">{formatTime(s.liveEta)}</span>
+                            ) : "—"}
+                            <span className={`ms-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${STATE_STYLE[s.state] ?? STATE_STYLE.NO_PIN}`}>
+                              {t(STATE_LABEL[s.state] ?? s.state)}
+                            </span>
+                            {s.plannedEta && s.state !== "DONE" && (
+                              <span className="block text-xs text-slate-500 dark:text-gray-400">{t("planned {time}", { time: formatTime(s.plannedEta) })}</span>
+                            )}
+                          </td>
+                        ) : (
+                          <td className={`${TD} text-end`}>
+                            {s.plannedEta ? (
+                              <span className={s.late ? "font-medium text-rose-700 dark:text-rose-400" : "font-medium"}>{formatTime(s.plannedEta)}</span>
+                            ) : "—"}
+                            {s.late && <span className="block text-xs text-rose-700 dark:text-rose-400">{t("after the window")}</span>}
+                            {!!s.waitMinutes && s.waitMinutes > 0 && <span className="block text-xs text-slate-500 dark:text-gray-400">{t("waits {n} min", { n: s.waitMinutes })}</span>}
+                          </td>
+                        )}
                         <td className={`${TD} text-end`}>{s.legKm != null ? formatNumber(s.legKm, 1) : "—"}</td>
                         <td className={`${TD} whitespace-nowrap text-end`}>
-                          {canUpdate && (
+                          {editable && (
                             <>
                               <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Earlier")} disabled={i === 0} onClick={() => move(selected, i, -1)}><ArrowUp size={14} /></button>
                               <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Later")} disabled={i === selected.stops.length - 1} onClick={() => move(selected, i, 1)}><ArrowDown size={14} /></button>

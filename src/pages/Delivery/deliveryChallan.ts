@@ -124,7 +124,9 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
     return { taxable: cents(Number(item.taxableAmount || 0) * share), tax: cents(Number(item.taxAmount || 0) * share), rate: Number(item.taxRate || 0) };
   }) : [];
   const valued = values.length > 0 && values.every((v) => v !== null);
-  const doc = await createPdf({ unit: "mm", format: "a4" });
+  // On the company's document template for challans, when one is finalized
+  const frame = await openDocumentPdf("DELIVERY_CHALLAN");
+  const { doc } = frame;
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
   const margin = 14;
@@ -137,6 +139,10 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
     : company?.taxRegime !== "NONE" && company?.gstin ? `GSTIN: ${company.gstin}` : "";
 
   const header = () => {
+    if (frame.letterhead) {
+      frame.title("DELIVERY CHALLAN", [t(`No. ${data.deliveryNo}`), t(formatDateHijri(data.deliveryDate, "-", true))]);
+      return;
+    }
     doc.setFillColor(...BRAND());
     doc.rect(0, 0, width, 31, "F");
     if (logo) {
@@ -164,17 +170,17 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
     styles: { font: "helvetica", fontSize: 8, cellPadding: 2.4, textColor: INK, lineColor: LINE, lineWidth: 0.15, valign: "middle" as const },
     headStyles: { fillColor: HEAD(), textColor: [255, 255, 255] as [number, number, number], fontStyle: "bold" as const },
     alternateRowStyles: { fillColor: [248, 250, 252] as [number, number, number] },
-    margin: { left: margin, right: margin, top: 37, bottom: 18 },
+    margin: { left: margin, right: margin, top: frame.top, bottom: frame.bottom },
   };
 
   header();
-  autoTable(doc, { ...table, startY: 39, tableWidth: 87, head: [["FROM"]], body: [
+  autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["FROM"]], body: [
     [t(sellerName)],
     [t(companyAddressLines(company).join(", "))],
     [t([company?.phone ? `Phone: ${company.phone}` : "", taxLine].filter(Boolean).join("   "))],
   ] });
   const fromEnd = tableEnd();
-  autoTable(doc, { ...table, startY: 39, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["DELIVER TO"]], body: [
+  autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["DELIVER TO"]], body: [
     [t(data.customerName + (data.customerCode ? ` (${data.customerCode})` : ""))],
     [t(data.deliveryAddress || "Address as on the sales order")],
   ] });

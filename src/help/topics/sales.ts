@@ -345,6 +345,47 @@ export const SALES_TOPICS: HelpTopic[] = [
     flows: ["pos-day"],
   },
   {
+    id: "van-sales",
+    route: "/van-sales",
+    module: "Sales",
+    title: "Van Sales",
+    summary: "Sell from vans on a route. Each van has its own stock; a load sheet moves goods from the home warehouse into the van before it leaves.",
+    who: [
+      { role: "Administrator", can: "Set up vans: the till, the warehouse they load from, the sales person and the vehicle." },
+      { role: "Store keeper", can: "Make load sheets and load the van (needs rights to move stock in Inventory)." },
+      { role: "Sales person", can: "See the van's load sheets and what is in the van." },
+    ],
+    tasks: [
+      {
+        title: "Set up a van",
+        steps: [
+          "Make a warehouse for the van in Inventory, then a till for it under Point of Sale that sells from that warehouse.",
+          "Here, on the Vans tab, click New van: give a code and name, choose that till and the warehouse it loads from.",
+          "Choose the sales person who drives it and add the vehicle number.",
+        ],
+      },
+      {
+        title: "Load a van",
+        steps: [
+          "Click New load sheet, choose the van and the date.",
+          "Add the products and how many go into the van, and save.",
+          "Open the sheet and click Load the van: the goods move from the home warehouse into the van.",
+        ],
+      },
+      { title: "See what is in a van", steps: ["On the Vans tab, click the van: In the van now lists its stock."] },
+    ],
+    rules: [
+      "The van sells through its till like any counter, from the van's own stock.",
+      "Each line moves on its own. A line that can't move (not enough stock at home) stays with the reason: click Load the rest once there is stock, or Drop what didn't move to close the sheet with what did.",
+      "A draft can be changed or cancelled until any line has moved. A loaded sheet can't be changed.",
+      "The same product twice on a sheet becomes one line.",
+      "Goods move at their cost, so the van's stock is valued like the warehouse's.",
+    ],
+    related: [
+      { route: "/sales-pos", label: "Point of Sale", why: "The van's till." },
+    ],
+  },
+  {
     id: "sales-online-stores",
     route: "/sales-online-stores",
     module: "Sales",
