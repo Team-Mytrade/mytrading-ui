@@ -989,7 +989,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     summary: "The UAE Corporate Tax return of each tax period, worked out from the books: taxable income, what isn't deducted, losses, credits and the tax payable.",
     who: [
       { role: "Finance Manager", can: "Everything: how accounts are treated, the settings, adjustments, and marking a return as filed (finance administrator right)." },
-      { role: "Finance staff", can: "Read the returns. Excel, PDF and Print need the export right." },
+      { role: "Finance staff", can: "Read the returns. Excel, PDF and Print need the export right. The Tax group tab needs the finance approval right, in the parent company." },
     ],
     tasks: [
       {
@@ -1019,7 +1019,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
-        title: "File it",
+        title: "Companies taxed as one group",
+        steps: [
+          "In the parent company, open Tax group. Tick the companies it owns at least 95% of, choose the first day of the group's first tax period, and answer the conditions the books can't show.",
+          "A company that joins later is in the group from the first day of one of its tax periods.",
+          "Read what the group pays for a period, and next to it what each company would pay alone. Work through the notes: accounts to be checked, returns with other dates, sales the two books don't agree on.",
+          "The group needs the Federal Tax Authority's approval: apply in EmaraTax before the first period ends.",
+        ],
+      },
+      {        title: "File it",
         steps: [
           "Have the accountant or tax agent check it, then file the return and pay in EmaraTax by the date shown: nine months after the period.",
           "Click Mark as filed with the date and reference. The return is then kept as it was filed; if the books change later, it says by how much.",
@@ -1047,7 +1055,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A Qualifying Free Zone Person pays 0% on its qualifying income and 9% on the rest from the first dirham, with no AED 375,000 band and no Small Business Relief. Income that isn't qualifying is taxed at 0% too while it stays within the de minimis limit: the lower of 5% of the revenue and AED 5,000,000.",
       "If a condition isn't met, or the company elects the usual rates, they apply to all its income in that period and the four after it.",
       "The limit on interest and the losses look at the part at 9% alone. A loss on qualifying income is lost. Income from intellectual property and the rest keep their losses apart; the share of intellectual property that qualifies isn't worked out here: move it.",
-      "The figures follow Federal Decree-Law 47 of 2022 and its decisions for the company's accountant or tax agent to check; they aren't tax advice. Tax groups and the top-up tax on large multinationals aren't covered.",
+      "The figures follow Federal Decree-Law 47 of 2022 and its decisions for the company's accountant or tax agent to check; they aren't tax advice. The return of a tax group and the top-up tax on large multinationals aren't covered.",
+      "A tax group is one taxpayer: one band of AED 375,000 at 0%, one limit on interest and one Small Business Relief test on its revenue without sales between its companies. Losses and interest a company had before it joined are used only against its own part of the income, before the group's losses; all losses together up to 75%.",
     ],
     related: [
       { route: "/financialStatements", label: "Financial Statements" },

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, ArrowUpRight, Lock, RotateCcw, Send, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Lock, RotateCcw, Send, Sparkles, Volume2, VolumeX } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { apiError } from "../../utils/apiError";
@@ -10,6 +10,9 @@ import { hasPermission } from "../../access/access";
 import { formatDate } from "../../company/format";
 import { CARD, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import DictateButton from "../../voice/DictateButton";
+import { vt } from "../../voice/dictation";
+import { canReadAloud, useReadAloud } from "../../voice/readAloud";
 
 const API = "/v1/api/invoice/ask";
 
@@ -49,9 +52,20 @@ export default function AskPage() {
     const handed = (location.state as { question?: unknown } | null)?.question;
     return typeof handed === "string" ? handed.slice(0, 1000) : "";
   });
+  // Handed over while this page is already open (a spoken question, LEAD-28)
+  const [takenFrom, setTakenFrom] = useState(location.key);
+  if (takenFrom !== location.key) {
+    setTakenFrom(location.key);
+    const handed = (location.state as { question?: unknown } | null)?.question;
+    if (typeof handed === "string" && handed) setQuestion(handed.slice(0, 1000));
+  }
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const nextId = useRef(1);
+  // LEAD-28: the answer read out, when asked for (each one, or always on this device)
+  const { auto, setAuto, reading, problem: voiceProblem, read, quiet } = useReadAloud();
+  const aloud = useRef(auto);
+  useEffect(() => { aloud.current = auto; }, [auto]);
 
   const loadStatus = useCallback(() => {
     axios.get<Status>(`${API}/status`).then((r) => setStatus(r.data)).catch(() => setStatus(null));
@@ -64,6 +78,7 @@ export default function AskPage() {
   const ask = async (text: string) => {
     const q = text.trim();
     if (!q || busy) return;
+    quiet();
     // The earlier questions and answers (the server keeps nothing between questions)
     const history = turns.flatMap((turn) => turn.answer
       ? [{ role: "user", text: turn.question }, { role: "assistant", text: turn.answer.answer }] : []);
@@ -75,6 +90,7 @@ export default function AskPage() {
       const { data } = await axios.post<Answer>(API, { question: q, history });
       setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, answer: data } : turn)));
       setStatus((s) => (s ? { ...s, usedThisMonth: data.usedThisMonth } : s));
+      if (aloud.current) void read(id, data.answer);
     } catch (err) {
       setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, error: apiError(err, t("Please try again.")) } : turn)));
       loadStatus();
@@ -128,7 +144,14 @@ export default function AskPage() {
                 <div className={`${CARD} max-w-[92%] space-y-3 p-4`}>
                   <div className="flex items-start gap-2">
                     <Sparkles className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--brand-600,0_151_167))]" />
-                    <div className="whitespace-pre-wrap text-sm leading-6 text-slate-800 dark:text-gray-100" dir="auto">{turn.answer.answer}</div>
+                    <div className="min-w-0 flex-1 whitespace-pre-wrap text-sm leading-6 text-slate-800 dark:text-gray-100" dir="auto">{turn.answer.answer}</div>
+                    {canReadAloud() && (
+                      <button type="button" aria-label={vt(reading === turn.id ? "Stop reading" : "Read aloud")} title={vt(reading === turn.id ? "Stop reading" : "Read aloud")}
+                        className="flex-none rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                        onClick={() => (reading === turn.id ? quiet() : void read(turn.id, turn.answer!.answer))}>
+                        {reading === turn.id ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                      </button>
+                    )}
                   </div>
                   {turn.answer.sources.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 dark:border-gray-800">
@@ -164,7 +187,8 @@ export default function AskPage() {
           <div ref={endRef} />
         </div>
 
-        <form className={`${CARD} sticky bottom-2 flex items-end gap-2 p-2`} onSubmit={(e) => { e.preventDefault(); ask(question); }}>
+        <form className={`${CARD} sticky bottom-2 space-y-2 p-2`} onSubmit={(e) => { e.preventDefault(); ask(question); }}>
+          <div className="flex items-end gap-2">
           <label htmlFor="ask-q" className="sr-only">{t("Your question")}</label>
           <textarea id="ask-q" rows={2} maxLength={1000} dir="auto" value={question} disabled={!ready}
             placeholder={t("Ask a question about your business…")}
@@ -172,6 +196,16 @@ export default function AskPage() {
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(question); } }} />
           <button type="submit" className={PRIMARY_BUTTON} disabled={!ready || busy || !question.trim()}><Send className="h-4 w-4" /> {t("Ask")}</button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <DictateButton value={question} onChange={setQuestion} maxLength={1000} disabled={!ready} className="min-w-0 flex-1" />
+            {canReadAloud() && (
+              <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-gray-300">
+                <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> {vt("Read answers aloud")}
+              </label>
+            )}
+          </div>
+          {voiceProblem && <p role="alert" className="px-1 text-xs text-amber-700 dark:text-amber-400">{vt(voiceProblem)}</p>}
         </form>
         {status?.configured && status.enabled && (
           <p className="text-center text-[11px] text-slate-400">

@@ -19,11 +19,13 @@ import { INPUT, LABEL, TD, TH } from "./corporateTaxUi";
 import CorporateTaxAccounts from "./CorporateTaxAccounts";
 import CorporateTaxReturn from "./CorporateTaxReturn";
 import CorporateTaxSettings from "./CorporateTaxSettings";
+import CorporateTaxGroup, { TaxGroupSetup } from "./CorporateTaxGroup";
 
-type Tab = "returns" | "accounts" | "settings";
+type Tab = "returns" | "accounts" | "group" | "settings";
 const TABS: { id: Tab; label: string }[] = [
   { id: "returns", label: "Returns" },
   { id: "accounts", label: "Account treatment" },
+  { id: "group", label: "Tax group" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -47,8 +49,12 @@ export default function CorporateTax() {
   const { access } = useContext(AuthContext);
   const { company } = useCompany();
   const canEdit = (access.superAdmin || hasPermission(access, "INVOICE:ADMIN")) && !pageDenied(access, "/corporateTax", "UPDATE");
+  // Shows other companies' figures: the parent of a group of companies only, and an approver there
+  const seesGroup = access.superAdmin || hasPermission(access, "INVOICE:APPROVE");
+  const [group, setGroup] = useState<TaxGroupSetup | null>(null);
+  const tabs = TABS.filter((x) => x.id !== "group" || group?.role === "PARENT");
   const [params, setParams] = useSearchParams();
-  const tab: Tab = TABS.find((x) => x.id === params.get("tab"))?.id ?? "returns";
+  const tab: Tab = tabs.find((x) => x.id === params.get("tab"))?.id ?? "returns";
   const openId = Number(params.get("return")) || null;
   const [rows, setRows] = useState<CtReturnRow[] | null>(null);
   const [settings, setSettings] = useState<CtSettings | null>(null);
@@ -69,6 +75,9 @@ export default function CorporateTax() {
       });
   }, []);
   useEffect(load, [load]);
+  useEffect(() => {
+    if (seesGroup) axios.get<TaxGroupSetup>(`${CT_API}/group`).then(({ data }) => setGroup(data)).catch(() => setGroup(null));
+  }, [seesGroup]);
 
   const go = (next: Record<string, string>) => setParams(next, { replace: false });
 
@@ -111,7 +120,7 @@ export default function CorporateTax() {
 
         {!openId && (
           <div className="flex flex-wrap gap-2">
-            {TABS.map((x) => (
+            {tabs.map((x) => (
               <button key={x.id} type="button" onClick={() => go(x.id === "returns" ? {} : { tab: x.id })}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition ${tab === x.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                 {t(x.label)}
@@ -124,6 +133,8 @@ export default function CorporateTax() {
           <CorporateTaxReturn key={openId} id={openId} canEdit={canEdit} onBack={() => { load(); go({}); }} onChanged={load} />
         ) : tab === "accounts" ? (
           <CorporateTaxAccounts canEdit={canEdit} freeZone={!!settings?.freeZonePerson} />
+        ) : tab === "group" ? (
+          group && <CorporateTaxGroup setup={group} canEdit={canEdit} onSaved={setGroup} />
         ) : tab === "settings" ? (
           settings && <CorporateTaxSettings settings={settings} canEdit={canEdit} onSaved={(s) => { setSettings(s); load(); }} />
         ) : (

@@ -675,6 +675,69 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "tenders",
+    route: "/tenders",
+    module: "CRM",
+    title: "Tenders",
+    summary: "The tenders you bid for: each with its client, deadline and deal, the bill of quantities (BOQ) imported from Excel, a submission checklist and the competitors.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Register a tender",
+        steps: [
+          "Click New tender and give its title and the client's tender number.",
+          "Choose the client: a customer, a lead, or type the name of a client not in the CRM yet.",
+          "Set the submission deadline, and the questions date, site visit, bid validity, estimated value and bid bond when the tender gives them.",
+          "Leave Make its deal ticked to open a deal for it, in the Tenders pipeline when the company has a pipeline with Tender in its name.",
+        ],
+      },
+      {
+        title: "Import the BOQ",
+        steps: [
+          "Open the tender, go to BOQ and click Import from Excel or CSV.",
+          "The file needs a header row with a description and a quantity column; item number, unit and section columns are read when there.",
+          "A row with a description but no quantity becomes the section title of the rows under it.",
+          "Check the lines, match any to our products, and click Save the BOQ.",
+        ],
+      },
+      {
+        title: "Price the BOQ",
+        steps: [
+          "Match the BOQ lines to our products, save, and open the Pricing tab.",
+          "Click Fill empty costs: each line takes the lowest of its average stock cost, last purchase price and valid vendor quotes, in the tender's currency. Or choose one source, or type a cost.",
+          "Set the overheads (a percentage of cost, a fixed amount shared over the lines, or both) and the markup. A line can have its own markup, and a price you type wins over both.",
+          "Check the bid, profit and margin at the top, then click Save the prices.",
+          "Click Priced BOQ (Excel) or (PDF) for the copy to send; it never shows costs.",
+        ],
+      },
+      {
+        title: "Ask for the bid bond",
+        steps: [
+          "On Details, click Ask finance for the bond and check the amount and dates.",
+          "Finance gets a bell alert and a draft under Bank guarantees, chooses the bank account and margin, and issues it.",
+          "The tender then shows the bond's number, whether it is issued, and until when.",
+        ],
+      },
+      {
+        title: "Submit it",
+        steps: ["Tick each checklist item as it is done; add or remove items to suit the tender.", "When everything is ticked, click Mark submitted."],
+      },
+    ],
+    rules: [
+      "Mark submitted needs a BOQ, every checklist item ticked, and the deadline not yet passed. If the client extends the deadline, change it with Edit first.",
+      "Costs, overheads, markup and margin show only to people who may see finance or approve sales; others see the prices.",
+      "Costs found are per our product's own unit: a warning shows when the BOQ line uses another unit.",
+      "Importing the BOQ again keeps the prices of lines with the same item number, description and unit.",
+      "Once submitted, the BOQ, prices and checklist are fixed; competitors and their prices can still be written down.",
+      "Three days and one day before the deadline, the person who looks after it (or the CRM admins) gets a bell alert while it is being prepared.",
+      "Tenders are never deleted: mark No bid when you decide not to bid, or Client cancelled; both need a reason.",
+    ],
+    related: [
+      { route: "/opportunities", label: "Deals", why: "The deal made for each tender; move its stage there." },
+      { route: "/bank-guarantees", label: "Bank guarantees", why: "Where finance issues the bid bond." },
+    ],
+  },
+  {
     id: "crm-reports",
     route: "/crm-reports",
     module: "CRM",

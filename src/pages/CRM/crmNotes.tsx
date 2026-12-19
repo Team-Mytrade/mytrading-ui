@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { PaperClipIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { t } from "../../i18n/i18n";
+import DictateButton from "../../voice/DictateButton";
 import { formatDateTime } from "../../company/format";
 import { ToasterService } from "../../Services/ToasterService";
 import DynamicPopup from "../../components/common/Popup";
@@ -144,6 +145,7 @@ function NoteBox({ value, onChange, users, label, autoFocus }: {
           ))}
         </ul>
       )}
+      <DictateButton className="mt-2" value={value} onChange={onChange} maxLength={MAX_LENGTH} />
     </div>
   );
 }

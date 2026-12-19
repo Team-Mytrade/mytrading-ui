@@ -56,6 +56,9 @@ import { formatDate as companyFormatDate, formatDateTime } from "../../company/f
 import TasksCalendar from "./TasksCalendar";
 
 import { t } from "../../i18n/i18n";
+import DictateButton from "../../voice/DictateButton";
+import { useLocation, useNavigate } from "react-router";
+import type { ActivityStart } from "../../voice/commandDraft";
 const API_BASE = "/v1/api/crm/activities";
 const LEADS_API = "/v1/api/crm/leads";
 const CUSTOMERS_API = "/v1/api/common/customers";
@@ -308,6 +311,20 @@ const Tasks: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activities]);
+
+  // From a spoken command (LEAD-28): the new task opens filled in, to be checked and saved here. Taken once; a form that
+  // is already open is finished first.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const handedOver = (location.state as { activityStart?: ActivityStart } | null)?.activityStart;
+  useEffect(() => {
+    if (!handedOver || showFormModal) return;
+    navigate(location.pathname + location.search, { replace: true, state: null });
+    if (!canCreate) return;
+    setForm({ ...handedOver });
+    setShowFormModal(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handedOver, showFormModal]);
 
   const confirmDelete = (id?: number) => {
     if (!id) return;
@@ -943,6 +960,7 @@ const Tasks: React.FC = () => {
             onChange={handleChange}
             rows={4}
           />
+          <DictateButton className="mt-2" value={form.description || ""} onChange={(text) => setForm((f) => ({ ...f, description: text }))} />
         </div>,
         <div key="assignedTo" className="md:col-span-2">
           <FloatingSelect

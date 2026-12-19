@@ -13,6 +13,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import DictateButton from "../../voice/DictateButton";
 import { apiError, contactsOfCustomers, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
 import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
@@ -213,6 +214,7 @@ function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }:
         <span className={LABEL}>{t("What the customer reported")}</span>
         <textarea className={AREA} rows={4} value={draft.description} onChange={(e) => set({ description: e.target.value })} />
       </label>
+      <DictateButton value={draft.description} onChange={(text) => set({ description: text })} />
     </Dialog>
   );
 }
@@ -325,7 +327,8 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
             <div className="mt-3 space-y-2">
               <textarea className={AREA} rows={2} value={note} onChange={(e) => setNote(e.target.value)}
                 placeholder={t(move === "RESOLVED" ? "What was done to resolve it *" : needsNote ? "Why it is reopened *" : "Note (optional)")} />
-              <div className="flex justify-end">
+              <div className="flex items-start justify-between gap-2">
+                <DictateButton value={note} onChange={setNote} disabled={busy} className="min-w-0 flex-1" />
                 <button type="button" disabled={busy || (needsNote && !note.trim())} onClick={moveTo} className={PRIMARY}>{t("Save")}</button>
               </div>
             </div>
@@ -355,6 +358,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
           <div className="mt-3 space-y-2 rounded-lg border border-cyan-200 p-3 dark:border-cyan-900" data-answer-box>
             <div className="text-xs font-semibold text-cyan-800 dark:text-cyan-200">{t(ANSWER_BY[ticket.answerBy] ?? "Answer the customer")}</div>
             <textarea className={AREA} rows={3} dir="auto" maxLength={10000} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={t("What the customer reads")} />
+            <DictateButton value={answer} onChange={setAnswer} maxLength={10000} disabled={busy} />
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] text-slate-500">{t("A comment below stays inside the company.")}</span>
               <button type="button" disabled={busy || !answer.trim()} onClick={sendAnswer} className={PRIMARY}>{t(busy ? "Sending…" : "Send answer")}</button>
@@ -367,7 +371,8 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
         {canCreate && (
           <div className="mt-3 space-y-2">
             <textarea className={AREA} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t(ticket.answerBy ? "Add a comment (the customer doesn't see it)" : "Add a comment")} />
-            <div className="flex justify-end">
+            <div className="flex items-start justify-between gap-2">
+              <DictateButton value={comment} onChange={setComment} disabled={busy} className="min-w-0 flex-1" />
               <button type="button" disabled={busy || !comment.trim()} onClick={addComment} className={PRIMARY}>{t("Add comment")}</button>
             </div>
           </div>

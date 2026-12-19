@@ -51,6 +51,8 @@ const StockLevel = lazy(() => import("./pages/Inventory/stock-level"));
 const QualityInspection = lazy(() => import("./pages/Inventory/quality-inspection"));
 const SerialNumber = lazy(() => import("./pages/Inventory/serial-number"));
 const DemandForecast = lazy(() => import("./pages/Inventory/DemandForecast"));
+const StockOutForecast = lazy(() => import("./pages/Inventory/StockOutForecast"));
+const PriceSuggestions = lazy(() => import("./pages/Inventory/PriceSuggestions"));
 const StockMovement = lazy(() => import("./pages/Inventory/stock-movement"));
 const InventoryReservation = lazy(() => import("./pages/Inventory/inventory-reservation"));
 const InventoryReport = lazy(() => import("./pages/reports/inventory-report"));
@@ -127,6 +129,7 @@ const Leads = lazy(() => import("./pages/CRM/Leads"));
 const Campaigns = lazy(() => import("./pages/CRM/Campaigns"));
 // 8.6.4 step 3: annual maintenance contracts
 const AmcContracts = lazy(() => import("./pages/CRM/AmcContracts"));
+const Tenders = lazy(() => import("./pages/CRM/Tenders"));
 const CampaignReports = lazy(() => import("./pages/Marketing/CampaignReports"));
 const EmailMarketingPage = lazy(() => import("./pages/Marketing/EmailMarketingPage"));
 const SegmentationManager = lazy(() => import("./pages/Marketing/SegmentationManager"));
@@ -465,6 +468,8 @@ export default function AppRouter() {
           <Route path="/approvals" element={<Approvals />} />
           <Route path="/serial-number" element={<SerialNumber />} />
           <Route path="/demand-forecast" element={<DemandForecast />} />
+          <Route path="/stock-out-forecast" element={<StockOutForecast />} />
+          <Route path="/price-suggestions" element={<PriceSuggestions />} />
           <Route path="/quality-inspection" element={<QualityInspection />} />
           <Route path="/inventory-reservation" element={<InventoryReservation />} />
           <Route path="/customer" element={<Customers />} />
@@ -740,6 +745,7 @@ export default function AppRouter() {
 
           <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/amc-contracts" element={<AmcContracts />} />
+            <Route path="/tenders" element={<Tenders />} />
           <Route path="/crm-visits" element={<VisitsPage />} />
           <Route path="/crm-customer-health" element={<CustomerHealthPage />} />
           <Route path="/my-earnings" element={<MyEarningsPage />} />

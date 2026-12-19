@@ -97,6 +97,18 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "On 1 April a Maintenance ticket opens for Ravi; a call about one of the units is marked Under maintenance contract; on 1 December Ravi is reminded to renew.",
   },
+  tenders: {
+    story: "The municipality invites bids for street lighting in Al Quoz; the BOQ comes as an Excel file.",
+    data: [
+      { label: "Client", value: "Dubai Municipality" },
+      { label: "Client's tender number", value: "DM-2026-114" },
+      { label: "Submission deadline", value: "29 Dec 2026, 12:00" },
+      { label: "BOQ", value: "Imported: 2 sections, 46 lines" },
+      { label: "Pricing", value: "Cost 1,000, overheads 10%, markup 20% → 1,320 a light" },
+      { label: "Bid bond", value: "25,000 AED" },
+    ],
+    result: "A deal opens in the Tenders pipeline; Ravi is reminded on 26 and 28 December; when all 8 checklist items are ticked he marks it submitted.",
+  },
   "service-tickets": {
     story: "Hive Coworking Spaces calls: an AC unit sold last month stopped cooling.",
     data: [
