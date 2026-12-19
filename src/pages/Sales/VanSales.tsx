@@ -14,10 +14,13 @@ import { AuthContext } from "../../context/AuthContext";
 import { formatDate, formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
+import { vanMessage } from "../../sales/vanText";
+import VanSettlementTab from "../../sales/VanSettlement";
 
 // Sales → Van Sales (backlog 8.7.2 step 1): vans (a POS till whose warehouse is the van, the home warehouse it loads
 // from, its sales person) and load sheets, posted as warehouse transfers line by line. Step 2: money collected on the
-// road against the customer's open invoices (finance makes the receipt; cash counts in the van's shift).
+// road against the customer's open invoices (finance makes the receipt; cash counts in the van's shift). Step 3: the
+// End of day tab (count, settle, route summary) in sales/VanSettlement.tsx.
 
 const API = "/v1/api/sales/vans";
 const TILLS_API = "/v1/api/sales/pos/tills";
@@ -94,7 +97,10 @@ export default function VanSales() {
   const { access } = useContext(AuthContext);
   const isAdmin = hasPermission(access, "SALES:ADMIN");
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<"loads" | "vans" | "collections">(() => (params.get("tab") === "collections" ? "collections" : "loads"));
+  const [tab, setTab] = useState<"loads" | "vans" | "collections" | "settle">(() => {
+    const asked = params.get("tab");
+    return asked === "collections" || asked === "settle" ? asked : "loads";
+  });
   const [collectVan, setCollectVan] = useState(() => params.get("van") ?? "");
   const [collections, setCollections] = useState<Collection[]>([]);
   const [collectionsLoading, setCollectionsLoading] = useState(false);
@@ -181,7 +187,7 @@ export default function VanSales() {
       setCollectDraft(null);
       loadCollections(collectVan);
     } catch (err) {
-      ToasterService.error(t(apiError(err, "The payment could not be collected")));
+      ToasterService.error(vanMessage(apiError(err, "The payment could not be collected")));
     } finally {
       setBusy(false);
     }
@@ -285,6 +291,7 @@ export default function VanSales() {
   const loadColumns: ColumnDef<Load>[] = [
     { key: "loadNumber", label: t("Load sheet"), sortable: true },
     { key: "vanCode", label: t("Van"), sortable: true, render: (r) => `${r.vanCode ?? ""} ${r.vanName ? "· " + r.vanName : ""}` },
+    { key: "kind", label: t("Kind"), render: (r) => t(r.kind === "UNLOAD" ? "Unload" : "Load") },
     { key: "loadDate", label: t("Date"), sortable: true, render: (r) => formatDate(r.loadDate) },
     { key: "status", label: t("Status"), sortable: true, render: (r) => <Pill load={r} /> },
     { key: "lineCount", label: t("Products"), sortable: true },
@@ -329,10 +336,10 @@ export default function VanSales() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1">
-            {(["loads", "vans", "collections"] as const).map((k) => (
+            {(["loads", "vans", "collections", "settle"] as const).map((k) => (
               <button key={k} type="button" onClick={() => setTab(k)} data-van-tab={k}
                 className={`h-8 rounded-lg px-3 text-xs font-medium ${tab === k ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
-                {t(k === "loads" ? "Load sheets" : k === "vans" ? "Vans" : "Collections")}
+                {t(k === "loads" ? "Load sheets" : k === "vans" ? "Vans" : k === "collections" ? "Collections" : "End of day")}
               </button>
             ))}
           </div>
@@ -359,7 +366,9 @@ export default function VanSales() {
             {t("No vans yet. Set up a till under Point of Sale with the van's own warehouse, then add the van on the Vans tab.")}
           </p>
         )}
-        {tab === "collections" ? (
+        {tab === "settle" ? (
+          <VanSettlementTab vans={vans} products={products} canCreate={canCreate} initialVan={params.get("tab") === "settle" ? params.get("van") ?? undefined : undefined} />
+        ) : tab === "collections" ? (
           <>
             <p className="text-xs text-slate-500 dark:text-gray-400">{t("Money taken from customers on the road, against their open invoices. Cash counts in the van's shift; finance makes the receipt.")}</p>
             <ReusableTable data={collections} columns={collectionColumns} pageSize={10} defaultSortKey="collectionNumber" defaultSortOrder="desc" loading={collectionsLoading}

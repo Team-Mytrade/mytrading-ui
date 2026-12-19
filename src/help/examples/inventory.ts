@@ -63,6 +63,16 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Post differences books two physical-count adjustments dated that day; the other items are left as they are.",
   },
+  "site-moves": {
+    story: "The Marina Tower site store has no signal in the basement; the storekeeper issues cement for the level 3 slab offline.",
+    data: [
+      { label: "Store", value: "MT-SITE · Marina Tower site store" },
+      { label: "Cost code", value: "MT-01 / CON Concrete works" },
+      { label: "Issued", value: "OPC cement 50 kg × 40 · rebar 12 mm × 30" },
+      { label: "Sent", value: "SM-2026-00012, 20 minutes later, back in reach" },
+    ],
+    result: "Both items leave the site store and their cost goes to MT-01 / CON in the project's costing.",
+  },
   "bins-putaway": {
     story: "Received laptops are put on a shelf so pickers can find them.",
     data: [

@@ -73,6 +73,20 @@ export async function openDocumentPdf(type: DocumentType, letterhead?: Letterhea
   paint();
   (doc.internal as unknown as { events: { subscribe: (topic: string, callback: () => void) => void } }).events.subscribe("addPage", paint);
 
+  // Tables paint their cells white (and every other row almost white): on the template that would hide its artwork
+  // and watermark, so near-white fills are left out, as on printed letterhead. Coloured heads and totals stay.
+  const rect = doc.rect.bind(doc);
+  const nearWhite = () => {
+    const hex = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(doc.getFillColor()));
+    return !!hex && hex.slice(1).every((part) => parseInt(part, 16) >= 246);
+  };
+  (doc as unknown as { rect: (...args: unknown[]) => jsPDF }).rect = (x: unknown, y: unknown, w: unknown, h: unknown, style?: unknown) => {
+    const fill = typeof style === "string" && /f/i.test(style);
+    if (!fill || !nearWhite()) return rect(x as number, y as number, w as number, h as number, style as string);
+    // Outline only, or nothing when the cell had no border
+    return /d|s/i.test(style as string) ? rect(x as number, y as number, w as number, h as number, "S") : doc;
+  };
+
   const title = (name: string, lines: string[], warning?: string) => {
     const right = PAGE_WIDTH - BUILDER_MARGIN;
     doc.setTextColor(...brandShade(600));

@@ -113,6 +113,17 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "New invoices, quotations and payslips carry this name, address, TRN and logo.",
   },
+  "document-templates": {
+    story: "The admin uploads the company's printed letterhead artwork and finalizes it for every document.",
+    data: [
+      { label: "Background picture", value: "GET-letterhead-A4.png" },
+      { label: "Header height", value: "38 mm" },
+      { label: "Footer height", value: "22 mm" },
+      { label: "Left margin", value: "18 mm" },
+      { label: "Use for", value: "Default" },
+    ],
+    result: "Quotation QT-2026-00412 for Emirates IT Mart prints, downloads and goes by email on the letterhead, its lines inside the content area.",
+  },
   "notification-settings": {
     story: "Finance turns on payment reminders so customers hear before and after a due date.",
     data: [
@@ -139,6 +150,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
       { label: "Note", value: "Called Gulf Steel on the old number: they never changed banks" },
     ],
     result: "The finance manager stops the next payment, the bank recalls the transfer and the vendor record is put right.",
+  },
+  sync: {
+    story: "A storekeeper at the Marina Tower site worked two days in a basement with no signal.",
+    data: [
+      { label: "On the phone", value: "3 site moves waiting · 1 goods receipt refused: PO-2026-00412 is already fully received" },
+      { label: "Devices", value: "Ravi · Chrome on Android (installed app) · last in reach 2 days ago · 3 waiting" },
+      { label: "Alert", value: "Device not synced for a day, to the administrators and Ravi" },
+    ],
+    result: "Back in reach, the three moves are sent by themselves and the alert goes; the refused receipt is opened from Sync and discarded.",
   },
   "audit-log": {
     story: "A customer's credit limit changed and the finance manager wants to know who did it.",

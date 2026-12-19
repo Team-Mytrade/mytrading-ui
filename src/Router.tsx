@@ -2,6 +2,7 @@ import { ROUTER_BASE } from "./utils/appPath";
 import { lazy, Suspense } from "react";
 import PageLoadBoundary from "./pwa/PageLoadBoundary";
 import PwaNotices from "./pwa/PwaNotices";
+import SyncReporter from "./offline/SyncReporter";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import PageLoading from "./components/common/PageLoading";
 import SessionDraftRestorer from "./components/common/SessionDraftRestorer";
@@ -57,6 +58,7 @@ const StockAdjustment = lazy(() => import("./pages/Inventory/stock-adjustment"))
 const StockCount = lazy(() => import("./pages/Inventory/StockCount"));
 const ReceiveGoods = lazy(() => import("./pages/purchase-service/receive/ReceiveGoods"));
 const SiteMoves = lazy(() => import("./pages/Inventory/site/SiteMoves"));
+const VanCollect = lazy(() => import("./pages/Sales/van/VanCollect"));
 const RepMode = lazy(() => import("./pages/Sales/rep/RepMode"));
 const Approvals = lazy(() => import("./pages/Approvals/Approvals"));
 const PurchaseRequisitions = lazy(() => import("./pages/purchase-service/PurchaseRequisitions"));
@@ -81,6 +83,7 @@ const Budgets = lazy(() => import("./pages/Invoice/Budgets"));
 const FixedAssets = lazy(() => import("./pages/Invoice/FixedAssets"));
 const MonthClose = lazy(() => import("./pages/Invoice/MonthClose"));
 const AuditPack = lazy(() => import("./pages/Invoice/AuditPack"));
+const CreditScore = lazy(() => import("./pages/Invoice/CreditScore"));
 const DeliveryOrderPage = lazy(() => import("./pages/Delivery/DeliveryOrderPage"));
 const TransporterPage = lazy(() => import("./pages/Delivery/TransporterPage"));
 const VehiclePage = lazy(() => import("./pages/Delivery/VehiclePage"));
@@ -157,6 +160,7 @@ const LeaveRequestPage = lazy(() => import("./pages/Attendance/LeaveRequestPage"
 const LeaveTypePage = lazy(() => import("./pages/Attendance/LeaveTypePage"));
 const LeaveYearPage = lazy(() => import("./pages/Attendance/LeaveYearPage"));
 const AttendanceMonthLockPage = lazy(() => import("./pages/Attendance/AttendanceMonthLockPage"));
+const OfflinePunchesPage = lazy(() => import("./pages/Attendance/OfflinePunchesPage"));
 const LeavePolicyPage = lazy(() => import("./pages/Attendance/LeavePolicyPage"));
 const LeaveDashboardPage = lazy(() => import("./pages/Attendance/LeaveDashboardPage"));
 const LeaveManagerDashboardPage = lazy(() => import("./pages/Attendance/LeaveManagerDashboardPage"));
@@ -202,10 +206,12 @@ const PlansPage = lazy(() => import("./pages/Platform/PlansPage"));
 const MonitoringPage = lazy(() => import("./pages/Platform/MonitoringPage"));
 const AdoptionPage = lazy(() => import("./pages/company/AdoptionPage"));
 const RiskFindingsPage = lazy(() => import("./pages/company/RiskFindingsPage"));
+const SyncPage = lazy(() => import("./pages/Sync/SyncPage"));
 const CompanyGroupsPage = lazy(() => import("./pages/Platform/CompanyGroupsPage"));
 const PlatformAdoptionPage = lazy(() => import("./pages/Platform/PlatformAdoptionPage"));
 const SystemHealthPage = lazy(() => import("./pages/company/SystemHealthPage"));
 const CompanySettingsPage = lazy(() => import("./pages/company/CompanySettingsPage"));
+const DocumentTemplatesPage = lazy(() => import("./pages/company/documentTemplates/DocumentTemplatesPage"));
 const MyPreferences = lazy(() => import("./pages/profile/MyPreferences"));
 const NotificationSettingsPage = lazy(() => import("./pages/company/NotificationSettingsPage"));
 const AuditLogPage = lazy(() => import("./pages/company/AuditLogPage"));
@@ -365,6 +371,7 @@ export default function AppRouter() {
           <Route path="/sales-rep" element={<RepMode />} />
           <Route path="/purchase-service/receive" element={<ReceiveGoods />} />
           <Route path="/site-moves" element={<SiteMoves />} />
+          <Route path="/van-collect" element={<VanCollect />} />
         </Route>
 
         <Route element={<AppLayout />}>
@@ -399,10 +406,12 @@ export default function AppRouter() {
           <Route path="/platform/plans" element={<PlansPage />} />
           <Route path="/platform/monitoring" element={<MonitoringPage />} />
           <Route path="/company-settings" element={<CompanySettingsPage />} />
+          <Route path="/document-templates" element={<DocumentTemplatesPage />} />
           <Route path="/notification-settings" element={<NotificationSettingsPage />} />
           <Route path="/platform/adoption" element={<PlatformAdoptionPage />} /><Route path="/platform/groups" element={<CompanyGroupsPage />} />
           <Route path="/adoption" element={<AdoptionPage />} />
           <Route path="/risk-findings" element={<RiskFindingsPage />} />
+          <Route path="/sync" element={<SyncPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
           <Route path="/privacy-requests" element={<PrivacyRequestsPage />} />
           <Route path="/compliance-updates" element={<ComplianceUpdatesPage />} />
@@ -537,6 +546,7 @@ export default function AppRouter() {
           <Route path="/fixedAssets" element={<FixedAssets />} />
           <Route path="/monthClose" element={<MonthClose />} />
           <Route path="/auditPack" element={<AuditPack />} />
+          <Route path="/creditScore" element={<CreditScore />} />
               <Route path="/zatca" element={<ZatcaSettings />} />
           <Route path="/uae-einvoicing" element={<UaeEInvoicing />} />
           <Route path="/tcs" element={<TcsPage />} />
@@ -677,6 +687,7 @@ export default function AppRouter() {
           <Route path="/att_leaveType" element={<LeaveTypePage />} />
           <Route path="/att_leaveYear" element={<LeaveYearPage />} />
           <Route path="/att_monthLock" element={<AttendanceMonthLockPage />} />
+          <Route path="/att_offlinePunches" element={<OfflinePunchesPage />} />
           <Route path="/att_overtimeRule" element={<OvertimeRulePage />} />
           <Route path="/att_payrollComponent" element={<PayrollComponentPage />} />
           <Route path="/att_payrollRecord" element={<PayrollRecordPage />} />
@@ -779,6 +790,7 @@ export default function AppRouter() {
       </Suspense>
       </PageLoadBoundary>
       <PwaNotices />
+      <SyncReporter />
     </BrowserRouter>
   );
 }

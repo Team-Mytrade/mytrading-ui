@@ -2,7 +2,7 @@
 // template each document prints on (cached briefly per company and document type).
 import axios from "axios";
 import { decodeAccess, getSelectedTenant } from "../access/access";
-import type { ContentArea, DocumentType } from "./templateDesign";
+import { parseDesign, type ContentArea, type DocumentType, type TemplateDesign } from "./templateDesign";
 
 const BASE = "/v1/api/user/company/document-templates";
 // Reads that may find nothing (no template) shouldn't raise the app's error toast
@@ -101,6 +101,13 @@ export const templateApi = {
 
 /* ---------------------------------------------------------------- what documents print on */
 
+/** A picture ready for jsPDF: a PNG data: URL and its pixel size. */
+export interface PdfPicture {
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
 /** The finalized template a document prints on: its page (a data: URL for jsPDF) and content area. */
 export interface Letterhead {
   documentType: DocumentType;
@@ -110,6 +117,10 @@ export interface Letterhead {
   area: ContentArea;
   image: string;
   format: "PNG" | "JPEG";
+  /** The finalized design (its quotation layout); absent from a server that doesn't send it */
+  design?: TemplateDesign | null;
+  /** The letter layout's signature, when it has one */
+  signature?: PdfPicture | null;
 }
 
 interface LetterheadInfo {
@@ -119,12 +130,38 @@ interface LetterheadInfo {
   version: number;
   imageType: string;
   contentArea: ContentArea;
+  design?: string | null;
 }
+
+/** Any picture the browser can show, as a PNG for jsPDF (transparency kept); null when it can't be read. */
+export const pictureForPdf = async (src: string | Blob): Promise<PdfPicture | null> => {
+  const url = typeof src === "string" ? src : URL.createObjectURL(src);
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("picture"));
+      img.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !canvas.width || !canvas.height) return null;
+    ctx.drawImage(image, 0, 0);
+    return { dataUrl: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height };
+  } catch {
+    return null;
+  } finally {
+    if (typeof src !== "string") URL.revokeObjectURL(url);
+  }
+};
 
 // A template finalized by someone else reaches documents within this long
 const FRESH_MS = 2 * 60 * 1000;
 const infos = new Map<string, { at: number; info: Promise<LetterheadInfo | null> }>();
 const pages = new Map<string, Promise<string>>();
+const signatures = new Map<string, Promise<PdfPicture | null>>();
 
 const companyKey = () => {
   let token: string | null = null;
@@ -173,6 +210,23 @@ export const loadLetterhead = async (documentType: DocumentType): Promise<Letter
   }
   try {
     const image = await page;
+    const design = info.design ? parseDesign(info.design) : null;
+    // A quotation in the letter layout signs with the template's picture (a missing one just leaves the space)
+    let signature: PdfPicture | null = null;
+    const signatureId = design?.quotation.signature.assetId;
+    if (documentType === "QUOTATION" && design?.quotation.layout === "letter" && signatureId) {
+      const signatureKey = `${companyKey()}|${documentType}|${signatureId}`;
+      let loading = signatures.get(signatureKey);
+      if (!loading) {
+        loading = axios
+          .get(`${BASE}/for/${documentType}/assets/${signatureId}`, { responseType: "blob", ...QUIET })
+          .then((r) => pictureForPdf(r.data as Blob))
+          .catch(() => null);
+        signatures.set(signatureKey, loading);
+      }
+      signature = await loading;
+      if (!signature) signatures.delete(signatureKey);
+    }
     return {
       documentType,
       templateId: info.templateId,
@@ -181,6 +235,8 @@ export const loadLetterhead = async (documentType: DocumentType): Promise<Letter
       area: toNumbers(info.contentArea)!,
       image,
       format: info.imageType === "image/png" ? "PNG" : "JPEG",
+      design,
+      signature,
     };
   } catch {
     return null;

@@ -366,6 +366,14 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
           "Copy tracking link gives you the customer's link, to send or read out.",
         ],
       },
+      {
+        title: "See how runs went against the plan",
+        steps: [
+          "Scroll down to Planned against actual and pick Last 7 days or Last 30 days.",
+          "Read the on-time share, deliveries, km driven against planned and how far the arrival times were off.",
+          "Click a run in the table to open it on its day.",
+        ],
+      },
     ],
     fields: [
       { name: "Arrives", meaning: "Planned arrival at the stop. Red when it is after the window." },
@@ -373,6 +381,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       { name: "km", meaning: "Distance from the stop before." },
       { name: "Arrives (live)", meaning: "Once the run is on the road: the arrival worked out from the van's last position, or when the stop was done. Planned shows the time first planned." },
       { name: "Cutting it close", meaning: "Arriving within 15 minutes of the window's end." },
+      { name: "On time", meaning: "In Planned against actual: the delivery was done inside its window, or within 30 minutes of the planned arrival when it has none." },
     ],
     rules: [
       "Distances are straight lines plus 30% for roads, at the average speed; traffic is not known, so arrival times are a guide.",
@@ -380,6 +389,9 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       "Customers are texted by the company's SMS / WhatsApp channels: when the run starts (on the way, about when), when they are next, and again if the arrival slips by more than 30 minutes. Each text goes once; the stop shows what happened. Customers who opted out get none.",
       "The text has a tracking link the customer opens without signing in. It shows about when the van comes and how many stops are before theirs (no map, no van position) and works until 2 days after the run.",
       "A run that is on the road can't be changed.",
+      "A run is done when every stop is delivered or returned; it then keeps the km its trip drove. One still open 2 days after its day is closed as it stands.",
+      "Each night the company's real speed and minutes a stop are learnt from finished runs of the last 30 days (at least 10 deliveries one after another). New runs plan with them unless you untick Use the speed and minutes a stop learnt from finished runs; the km/h you enter is then used again.",
+      "Ask MyTrade can answer when an order will arrive (by delivery order or dispatch number) and how runs went, for people who can view deliveries. On Mondays the morning summary gives last week's on-time share.",
       "Optimise tries a few orders and keeps the shortest one; each minute late counts as 2 km.",
       "A stop without a map pin goes last and has no arrival time. The pin is also set from the first proof of delivery at that address.",
       "Without a start point a run starts at its first stop.",

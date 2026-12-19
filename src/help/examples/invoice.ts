@@ -262,7 +262,17 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
       { label: "Sales invoices", value: "412, all cleared with the e-invoicing provider" },
       { label: "VAT return", value: "2 quarters, net VAT due AED 61,240" },
     ],
-    result: "One workbook goes to the auditor the same day instead of a week of exports.",
+    result: "One ZIP goes to the auditor the same day instead of a week of exports.",
+  },
+  "credit-score": {
+    story: "Finance reviews credit limits before the new quarter.",
+    data: [
+      { label: "Customer", value: "Creek Side Electricals · 30 days terms · limit AED 50,000" },
+      { label: "How they paid", value: "22 days late on average; 2 cheques bounced; AED 18,400 overdue 75 days" },
+      { label: "Grade", value: "D (score 44)" },
+      { label: "Suggested limit", value: "AED 9,000 (buys AED 9,000 a month × 2 × 0.5) · Lower it" },
+    ],
+    result: "Finance lowers the limit and asks for cheques to clear before the next big order.",
   },
   projects: {
     story: "Gulf Electronics fits out a villa and follows its cabling cost.",

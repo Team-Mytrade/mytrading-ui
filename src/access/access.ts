@@ -190,6 +190,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/sales-*", "SALES"],
   // Van sales (8.7.2)
   ["/van-sales", "SALES"],
+  ["/van-collect", "SALES"],
   ["/quotations", "SALES"],
   ["/quote-from-request", "SALES"],
   ["/quote-view", "SALES"],
@@ -256,6 +257,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/fixedAssets", "INVOICE"],
   ["/monthClose", "INVOICE"],
   ["/auditPack", "INVOICE"],
+  ["/creditScore", "INVOICE"],
   ["/zatca", "INVOICE"],
   ["/uae-einvoicing", "INVOICE"],
   ["/tcs", "INVOICE"],

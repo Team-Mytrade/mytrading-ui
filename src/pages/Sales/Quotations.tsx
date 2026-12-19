@@ -3,6 +3,7 @@ import axios from "axios";
 import { jsPDF } from "jspdf";
 import { printPdfBlob } from "../../utils/pdfDocument";
 import { openDocumentPdf, type DocumentFrame } from "../../documents/documentPdf";
+import { drawQuotationLetter, letterDate } from "../../documents/quotationLetter";
 import autoTable from "jspdf-autotable";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -63,6 +64,7 @@ import { brandShade } from "../../company/brand";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { takeQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
+import CreditGradeWarning from "../Invoice/CreditGradeWarning";
 type Address = {
   id: number;
   customerId?: number;
@@ -438,6 +440,73 @@ const drawQuotationPdf = (
   const taxRows = gstRows(gstAt, resolvedTotals.taxAmount, (quotation.items || []).map(quotationLineTax));
   const reportCustomerName = customer?.customerName || quotation.billingAddress?.customerName || `Customer #${quotation.customerId}`;
   const tableEnd = () => (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 0;
+
+  // The company's template lays quotations out as a letter (Document Templates → Quotation layout)
+  if (frame.template?.design?.quotation.layout === "letter") {
+    const items = quotation.items || [];
+    const contact = customer?.contacts?.find((c) => c.primaryContact) ?? customer?.contacts?.[0];
+    const billing = quotation.billingAddress;
+    // Line amounts before tax; whatever else lowers the total (a discount on the whole quotation) shows as its own row
+    const taxable = (item: QuotationItem) =>
+      Math.max(0, Number(item.quantity || 0) * Number(item.unitPrice || 0) - Number(item.discountAmount || 0) - Number(item.additionalDiscount || 0));
+    const lineSum = items.reduce((sum, item) => sum + taxable(item), 0);
+    const taxLines: [string, number][] = taxRows ?? (resolvedTotals.taxAmount ? [["Tax", resolvedTotals.taxAmount]] : []);
+    const otherDiscount = Math.round((lineSum + resolvedTotals.taxAmount - resolvedTotals.grandTotal) * 1000) / 1000;
+    const discountText = (item: QuotationItem) => {
+      const parts: string[] = [];
+      if (Number(item.discountPercentage || 0)) parts.push(`${Number(item.discountPercentage)}%`);
+      else if (Number(item.discountAmount || 0)) parts.push(formatAmount(item.discountAmount, reportCurrency));
+      if (Number(item.additionalDiscount || 0)) parts.push(formatAmount(item.additionalDiscount, reportCurrency));
+      return parts.join(" + ") || undefined;
+    };
+    drawQuotationLetter(frame, {
+      number: quotation.quoteNumber || String(quotation.id),
+      date: quotation.quoteDate,
+      validUntil: quotation.validUntil,
+      currency: reportCurrency,
+      customer: {
+        name: reportCustomerName,
+        lines: [billing?.addressLine1 || "", [billing?.city, billing?.country].filter(Boolean).join(", ")],
+        attention: contact ? [contact.fullName, contact.role].filter(Boolean).join(", ") : undefined,
+      },
+      reference: quotation.customerReference
+        ? `Your ref: ${quotation.customerReference}${quotation.customerReferenceDate ? ` of ${letterDate(quotation.customerReferenceDate)}` : ""}`
+        : undefined,
+      subject: quotation.subject,
+      lines: items.map((item) => ({
+        name: item.productName || item.description || "Item",
+        detail: [item.description && item.description !== item.productName ? item.description : "", item.remarks].filter(Boolean).join("\n"),
+        quantity: Number(item.quantity || 0),
+        unit: item.unitCode || item.uom || undefined,
+        rate: Number(item.unitPrice || 0),
+        discount: discountText(item),
+        tax: Number(item.taxRate || 0) ? `${Number(item.taxRate)}%` : undefined,
+        amount: taxable(item),
+      })),
+      totals: taxLines.length || otherDiscount > 0.005
+        ? [["Subtotal", lineSum], ...(otherDiscount > 0.005 ? [["Discount", -otherDiscount] as [string, number]] : []), ...taxLines]
+        : [],
+      grandTotal: resolvedTotals.grandTotal,
+      sections: [
+        ["Terms & payment", [quotation.paymentTerms, quotation.creditDays ? `${quotation.creditDays} days credit` : ""].filter(Boolean).join(", ")],
+        ["Delivery", [quotation.deliveryTerms, quotation.shippingMethod].filter(Boolean).join(", ")],
+        ["Notes", quotation.customerNotes],
+        ["Remarks", quotation.remarks],
+        ["Terms and conditions", quotation.termsAndConditions],
+      ],
+      values: {
+        customer: reportCustomerName,
+        contact: contact?.fullName || "",
+        salesPerson: quotation.salesPerson?.name || "",
+        salesPersonEmail: quotation.salesPerson?.email || "",
+        company: sellerProfile.legalName || sellerProfile.companyName || "",
+        phone: sellerProfile.contactPhone || "",
+        email: sellerProfile.contactEmail || "",
+      },
+    });
+    return;
+  }
+
   const drawReportHeader = () => {
     // On the company's document template: its letterhead carries the brand, the quotation adds its name and number
     if (frame.letterhead) {
@@ -503,7 +572,8 @@ const drawQuotationPdf = (
     String(item.quantity || 0), `${reportCurrency} ${money(item.unitPrice)}`, `${Number(item.discountPercentage || 0)}%`, `${reportCurrency} ${money(item.additionalDiscount)}`, `${Number(item.taxRate || 0)}%`, `${reportCurrency} ${money(quotationItemAmount(item))}`
   ]), columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 55 }, 2: { cellWidth: 11, halign: "right" }, 3: { cellWidth: 22, halign: "right" }, 4: { cellWidth: 13, halign: "right" }, 5: { cellWidth: 20, halign: "right" }, 6: { cellWidth: 11, halign: "right" }, 7: { cellWidth: 27, halign: "right" } }, didDrawPage: drawReportHeader });
   reportY = tableEnd() + 6;
-  const noteRows = [["Customer notes", quotation.customerNotes], ["Terms and conditions", quotation.termsAndConditions], ["Remarks", quotation.remarks], ["Internal notes", quotation.internalNotes]].filter(([, value]) => Boolean(value));
+  // Internal notes stay inside the company (the form says so): never on the customer's PDF
+  const noteRows = [["Customer notes", quotation.customerNotes], ["Terms and conditions", quotation.termsAndConditions], ["Remarks", quotation.remarks]].filter(([, value]) => Boolean(value));
   if (noteRows.length) {
     if (reportY > reportHeight - 50) { doc.addPage(); drawReportHeader(); reportY = frame.top + 3; }
     autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["NOTES AND TERMS", ""]], body: noteRows, columnStyles: { 0: { cellWidth: 36, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 146 } } });
@@ -1775,6 +1845,7 @@ const Quotations: React.FC = () => {
               placeholder={t("Type a customer name or code")}
             />
             <CustomerStandingWarning customerId={form.customerId} className="mt-2" />
+            <CreditGradeWarning customerId={form.customerId} className="mt-2" />
             {customers.length === 0 && canCreateCustomer && (
               <button
                 type="button"

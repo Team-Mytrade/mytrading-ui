@@ -71,6 +71,16 @@ export const SALES_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Both lines move into the van's stock; Ravi sells from it on the van's till all day.",
   },
+  "van-collect": {
+    company: "GET",
+    story: "Ravi's route takes him through Hatta, where there is no signal. Al Noor Electronics pays AED 1,200 in cash against an invoice.",
+    data: [
+      { label: "On the phone", value: "Al Noor Electronics owes AED 3,450 on 2 invoices (downloaded at 7:40)" },
+      { label: "Collected", value: "AED 1,200 cash on INV-2026-00318, saved on the phone at 11:05" },
+      { label: "Back in reach", value: "Sent at 12:30, twice (the first answer was lost) → one collection, VCL-2026-00042, receipt RCP-2026-00911" },
+    ],
+    result: "The receipt is dated 11:05, the cash counts in Van 1's shift and the office sees it under Collections.",
+  },
   "sales-online-stores": {
     story: "The company sells on its Shopify store and on noon.",
     data: [

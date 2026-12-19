@@ -440,6 +440,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
     rules: [
       "Dealers are customers who sent a report or ordered in the portal in the last 12 months. The month in progress is never counted as missing.",
       "Drafts are shown on the dealer but never counted; a reopened report counts again once the dealer sends it.",
+      "The note under the chart shows the reminder day and when the last reminders went. On that day the order desk (SALES:UPDATE) gets a bell alert naming the dealers who owe last month; it opens Not reported and clears once they have all sent.",
       "A period can cover 24 months at most.",
     ],
     related: [{ route: "/portal-accounts", label: "Customer Portal" }],
@@ -2057,6 +2058,79 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     related: [
       { route: "/getting-started", label: "Getting started" },
       { route: "/notification-settings", label: "Notification Settings" },
+      { route: "/document-templates", label: "Document Templates" },
+    ],
+    flows: ["company-setup"],
+  },
+  {
+    id: "document-templates",
+    route: "/document-templates",
+    module: "Settings",
+    title: "Document Templates",
+    summary: "The page the company's documents print on: background, header, footer, the area documents print in and a watermark. Once finalized, quotations, proforma invoices, tax invoices, credit notes, purchase orders, requests for quotation and delivery challans are printed, downloaded and sent on it.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Design a template",
+        steps: [
+          "Click New template. It starts with the company logo and details in the header and a line of text in the footer; rename it in the box at the top.",
+          "Under Page choose the Page colour, or upload a Background picture (full letterhead artwork, best at A4 shape) and choose its Fit and Strength. When the artwork already has the company's header and footer, click My picture already has the header and footer.",
+          "Under Header set the Header height, the Company logo and its Logo position, the Text (one line per row), and if you like a Header picture, a Colour band or a Line under the header. Do the same under Footer.",
+          "Under Content area set the Left margin, Right margin, Space below the header and Space above the footer. The dashed frame in the Page preview is where documents print.",
+          "Optional: under Watermark choose Company logo, Text or Picture, with its Strength, Size and Angle.",
+          "Click Save draft to keep your work, and Preview a document to open a sample quotation on the design as a PDF.",
+        ],
+      },
+      {
+        title: "Finalize and choose the documents",
+        steps: [
+          "Click Finalize and confirm. The company's first finalized template is used for every document straight away.",
+          "Under Use for tick the documents that print on this template, or tick Default to use it for every document not ticked on another template, then click Save choice.",
+        ],
+      },
+      {
+        title: "Change a template in use",
+        steps: [
+          "Change the design and click Save draft: documents keep printing on the finalized version, and the template shows Changes not finalized.",
+          "Click Finalize to update the documents, or Back to finalized to throw the draft's changes away.",
+          "To try another look without touching the one in use, click Make a copy (the copy button), change the copy and finalize it.",
+        ],
+      },
+      {
+        title: "Print quotations as a letter",
+        steps: [
+          "Open Quotation layout and choose Letter, and the Font (Serif looks like a typed letter).",
+          "Write the Opening lines (the first line is the greeting) and the Closing words, such as Thanks & Regards.",
+          "Upload the Signature (a scan, best on a transparent background), set its Signature height, and write the lines Under the signature, such as a job title and mobile number.",
+          "Click Preview a document to check a sample, then Finalize. Quotations print as a letter from then on.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Text", meaning: "The header or footer lines. {company}, {legalName}, {address}, {phone}, {email}, {website} and {taxNumber} are filled in from Company Settings." },
+      { name: "Quotation layout", meaning: "Standard: the boxed layout. Letter: ref and date, the customer and Attn (the customer's primary contact), the subject, your opening lines, one plain table showing discount and tax columns only when used, the total in words, terms, notes and validity, then the closing and signature. {customer}, {contact}, {salesPerson} and {salesPersonEmail} fill in." },
+      { name: "Picture placement", meaning: "Fill the whole area (edge to edge, trimmed to fit), or left, centre or right inside the margins." },
+      { name: "Content area", meaning: "Where documents print: below the header and its space, above the footer and its space, between the side margins." },
+      { name: "Use for", meaning: "The documents that print on the template. A document prints on the template it is ticked on, else on the Default one, else in the standard look." },
+    ],
+    statuses: [
+      { name: "Draft", meaning: "Never finalized: no document prints on it yet." },
+      { name: "Final", meaning: "Documents print on this version (v1, v2…)." },
+      { name: "Changes not finalized", meaning: "The draft differs from the finalized version; documents still print on the finalized one." },
+    ],
+    rules: [
+      "Only the finalized version prints. Documents already printed or sent don't change.",
+      "The company details in the header and footer are filled in when you finalize: after changing the address or phone in Company Settings, finalize the template again.",
+      "The content area must be at least 140 mm wide and 150 mm high, and the side margins 5 to 40 mm.",
+      "On a template, documents leave out their own coloured band and logo: the document's name and number print at the top of the content area.",
+      "Pictures: PNG, JPEG or WebP, up to 2 MB each; bigger pictures, GIF and BMP are made smaller and converted for you. A company can keep up to 20 templates.",
+      "The letter layout is for quotations; the other documents keep their own layout on the template. A quotation's internal notes never print.",
+      "Payslips, statements, reports and list exports keep their own look.",
+    ],
+    related: [
+      { route: "/company-settings", label: "Company Settings", why: "The logo, colour and details the template fills in" },
+      { route: "/quotations", label: "Quotations" },
+      { route: "/invoices", label: "Invoices" },
     ],
     flows: ["company-setup"],
   },
@@ -2324,6 +2398,50 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "sync",
+    route: "/sync",
+    module: "Settings",
+    title: "Sync",
+    summary: "Everything this device still has to send (goods receipts, counter sales, site moves, van collections, Rep Mode), what is downloaded for offline, and which devices have been out of reach.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Send what waits",
+        steps: [
+          "Open Company → Sync on the phone or computer that worked offline.",
+          "Each item shows whether it is waiting for a connection, sent without an answer yet, or refused with the reason.",
+          "Click Send now. A refused item: fix what was in the way, then Send again, or Open its page to change or discard it.",
+        ],
+      },
+      {
+        title: "Look at site moves to check",
+        steps: [
+          "Under Site moves to check, each line that couldn't move says why (usually not enough stock in the store).",
+          "Put the stock right and click Send again, or write what was done about it and click Put aside.",
+        ],
+      },
+      {
+        title: "See devices out of reach",
+        steps: [
+          "Administrators see Devices: each person's phone or computer that worked offline in the last 30 days, when it was last in reach and how much it still has to send.",
+          "A device with unsent work and no connection for a day is marked, and raises one alert.",
+        ],
+      },
+    ],
+    rules: [
+      "Nothing waiting is lost: items stay on the device until the server has them, and are never saved twice.",
+      "MyTrade sends what waits by itself every 15 minutes while the device is in reach, and tells the server how much is left.",
+      "A device with unsent work not in reach for 24 hours raises one alert, in the bell and on the alert channels switched on for system alerts, for administrators and the device's user. It goes once the device has sent everything.",
+      "Only devices that worked offline report; others say nothing.",
+      "Downloads older than 3 days are marked: download them again on their page before relying on them.",
+      "Site moves to check need the Inventory approve right; Devices needs the administrator right.",
+    ],
+    related: [
+      { route: "/site-moves", label: "Site Store", why: "Issues to projects and transfers on the phone" },
+      { route: "/purchase-service/receive", label: "Receive Goods", why: "Goods receipts on the phone" },
+    ],
+  },
+  {
     id: "api-keys",
     route: "/api-keys",
     module: "Settings",
@@ -2449,6 +2567,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         steps: [
           "In Ordering in the portal tick Dealers report their sales to shops each month, then Save.",
           "Every customer portal account gets a My sales tab. Customers who haven't bought from you in the last 15 months see that there is nothing to report.",
+          "Choose the day in Remind dealers on (day 5 at first), or No reminders. On that day, dealers who haven't sent last month get one email, and the order desk a bell alert naming them.",
           "Read what they send in Reports → Sales → Secondary sales.",
         ],
       },
@@ -2472,6 +2591,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Emails go only for orders sent from the portal, to the account that sent them, and never to an address that asked for no emails. They need email set up for the sales service; if sending fails, the order and the dispatch still stand.",
       "Customers see only confirmed dispatches of their own orders, and only proof of delivery recorded for them.",
       "Sales to shops are quantities only, never prices. The same shop and product twice in a month is added up into one line.",
+      "Reminders go once a month, only to dealers who bought from you in the last 15 months, at their active portal accounts (first the ones that sent their reports or orders), never to an address that asked for no emails. Until last month is sent, the dealer also sees a notice in the portal.",
     ],
     related: [
       { route: "/customer-management", label: "Customers" },

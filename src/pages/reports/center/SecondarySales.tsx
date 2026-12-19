@@ -24,6 +24,8 @@ interface RetailerRow { retailer: string; town: string | null; customerId: numbe
 interface Missing { customerId: number; customerName: string | null; period: string }
 interface Report {
   from: string; to: string; dealers: DealerRow[]; products: ProductRow[]; retailers: RetailerRow[]; missing: Missing[];
+  // The company's reminder day (null: none) and the last month reminded, when and how many dealers got an email
+  reminders?: { day: number | null; lastPeriod: string | null; lastAt: string | null; dealers: number | null };
   totals: { dealers: number; dealersReported: number; reportsSent: number; reportsMissing: number; retailers: number; products: number };
 }
 interface Detail {
@@ -209,6 +211,15 @@ const SecondarySales: React.FC = () => {
 
         <p className="text-xs text-slate-500">
           {t("Dealers report whole months in the customer portal, in the unit they last bought. Bought from us is what was dispatched to them in those months, in the base unit. Only sent reports are counted.")}{" "}
+          {report?.reminders && (
+            <span data-reminders>
+              {report.reminders.day == null ? t("No reminders are sent.")
+                : t("Dealers who haven't sent last month get an email reminder on day {day}.", { day: report.reminders.day })}{" "}
+              {report.reminders.lastPeriod && t(report.reminders.dealers === 1 ? "Reminders for {month}: 1 dealer emailed on {date}." : "Reminders for {month}: {count} dealers emailed on {date}.", {
+                month: formatMonth(report.reminders.lastPeriod), count: report.reminders.dealers ?? 0, date: dateLabel(report.reminders.lastAt ?? ""),
+              })}{" "}
+            </span>
+          )}
           {canSetUp && <Link to="/portal-accounts" className="font-medium text-cyan-700 hover:underline">{t("Customer portal settings")}</Link>}
         </p>
 

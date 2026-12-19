@@ -62,6 +62,8 @@ export const removeItem = async (key: string): Promise<void> => {
 };
 const range = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}\uffff`);
 export const itemsUnder = async <T,>(prefix: string): Promise<T[]> => (await run("readonly", (s) => s.getAll(range(prefix)))) as T[];
+/** The keys kept under a prefix (the Sync page lists the packs by name). */
+export const keysUnder = async (prefix: string): Promise<string[]> => (await run("readonly", (s) => s.getAllKeys(range(prefix)))).map(String);
 
 /** At sign-out: the downloaded data goes, work not sent yet stays (it's only shown to whoever made it). */
 export const clearPacks = async (): Promise<void> => {

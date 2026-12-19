@@ -18,15 +18,20 @@ const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-30
 
 interface Settings {
   orderingEnabled: boolean; minimumOrderValue: number | null; showStock: "BANDS" | "HIDDEN"; lowStockBelow: number | null; note: string | null; emailUpdates: boolean;
-  secondarySales: boolean;
+  secondarySales: boolean; secondaryReminderDay: number | null;
 }
-interface Form { orderingEnabled: boolean; minimumOrderValue: string; showStock: "BANDS" | "HIDDEN"; lowStockBelow: string; note: string; emailUpdates: boolean; secondarySales: boolean }
+interface Form {
+  orderingEnabled: boolean; minimumOrderValue: string; showStock: "BANDS" | "HIDDEN"; lowStockBelow: string; note: string; emailUpdates: boolean; secondarySales: boolean;
+  secondaryReminderDay: string;
+}
+const REMINDER_DAYS = Array.from({ length: 28 }, (_, i) => String(i + 1));
 
 const toForm = (s: Settings): Form => ({
   orderingEnabled: s.orderingEnabled, minimumOrderValue: s.minimumOrderValue == null ? "" : String(s.minimumOrderValue),
   showStock: s.showStock ?? "BANDS", lowStockBelow: s.lowStockBelow == null ? "" : String(s.lowStockBelow), note: s.note ?? "",
   emailUpdates: s.emailUpdates ?? true,
   secondarySales: !!s.secondarySales,
+  secondaryReminderDay: s.secondaryReminderDay == null ? "" : String(s.secondaryReminderDay),
 });
 // "lowStockBelow: Enter a number…" → the sentence
 const said = (err: unknown, fallback: string) => t(errorText(err, fallback).replace(/^[a-zA-Z]+: /, ""));
@@ -59,6 +64,8 @@ export default function PortalOrderingSettings() {
         note: form.note.trim() || null,
         emailUpdates: form.emailUpdates,
         secondarySales: form.secondarySales,
+        // 0: no reminders
+        secondaryReminderDay: form.secondaryReminderDay === "" ? 0 : Number(form.secondaryReminderDay),
       }, { quiet: true } as object);
       setForm(toForm(data));
       ToasterService.success(t(data.orderingEnabled ? "Customers can now order in the portal" : "Ordering in the portal is off"));
@@ -117,6 +124,21 @@ export default function PortalOrderingSettings() {
           <span className="block text-xs text-slate-500">{t("Adds My sales to the portal: the shop, town, product and quantity, for products they bought from you. See them in Reports → Sales → Secondary sales.")}</span>
         </span>
       </label>
+      {form.secondarySales && (
+        <div className="grid gap-3 ps-6 md:grid-cols-3">
+          <div>
+            <label className={LABEL} htmlFor="pos-remind">{t("Remind dealers on")}</label>
+            <select id="pos-remind" className={INPUT} disabled={!canChange} value={form.secondaryReminderDay}
+              onChange={(e) => setForm({ ...form, secondaryReminderDay: e.target.value })}>
+              <option value="">{t("No reminders")}</option>
+              {REMINDER_DAYS.map((d) => <option key={d} value={d}>{t("Day {day} of the month", { day: d })}</option>)}
+            </select>
+          </div>
+          <p className="self-end text-xs text-slate-500 md:col-span-2">
+            {t("Dealers who haven't sent last month's sales by then get one email, at their portal accounts (not anyone who asked for no emails). The order desk gets a bell alert naming them, which clears once all have sent.")}
+          </p>
+        </div>
+      )}
       {canChange ? (
         <div className="flex justify-end">
           <button type="button" className={PRIMARY_BUTTON} disabled={busy || !minimumOk || !lowOk} onClick={() => void save()}>{busy ? t("Saving…") : t("Save")}</button>

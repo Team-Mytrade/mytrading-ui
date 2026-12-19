@@ -101,6 +101,7 @@ import {
   Users,
   Radar,
   Smartphone,
+  RefreshCw,
   Wallet,
   Warehouse,
   type LucideIcon,
@@ -113,6 +114,7 @@ import {
   PencilRuler,
   LayoutGrid,
   ListPlus,
+  LayoutTemplate,
 } from "lucide-react";
 import { PayrollRegion, usePayrollRegion } from "../company/payrollRegion";
 import { useSidebar } from "../context/SidebarContext";
@@ -255,6 +257,7 @@ export const navItems: NavItem[] = [
       { name: "Sales Orders", path: "/sales-orders", icon: ShoppingCart, section: "Selling" },
       { name: "Point of Sale", path: "/sales-pos", icon: Store, section: "Selling" },
       { name: "Van Sales", path: "/van-sales", icon: Truck, section: "Selling" },
+      { name: "Van Collect", path: "/van-collect", permission: "SALES:CREATE", icon: Smartphone, section: "Selling" },
       { name: "Rep Mode", path: "/sales-rep", permission: "SALES:CREATE|INVOICE:CREATE", icon: Smartphone, section: "Selling" },
       { name: "Online Stores", path: "/sales-online-stores", icon: ShoppingBag, section: "Selling" },
       { name: "Price Lists", path: "/sales-price-lists", icon: Tags, section: "Selling" },
@@ -343,6 +346,7 @@ export const navItems: NavItem[] = [
       { name: "Payment Receipts", path: "/paymentReceipts", icon: ReceiptText, section: "Receivables" },
       { name: "Accounts Receivable", path: "/accountsReceivable", icon: HandCoins, section: "Receivables" },
       { name: "Collections", path: "/collections", icon: HandCoins, section: "Receivables" },
+      { name: "Customer Credit", path: "/creditScore", permission: "INVOICE:APPROVE", icon: Gauge, section: "Receivables" },
       { name: "Export Evidence", path: "/exportEvidence", icon: FileCheck, section: "Receivables" },
       { name: "Sales Commission", path: "/salesCommission", icon: BadgePercent, section: "Receivables" },
       { name: "Marketplace Payouts", path: "/marketplacePayouts", icon: Wallet, section: "Receivables" },
@@ -436,6 +440,7 @@ export const navItems: NavItem[] = [
       { name: "Regularization Approvals", path: "/att_regularizationApproval", permission: "ATTENDANCE:APPROVE", icon: ClipboardCheck, section: "Approvals" },
       { name: "On-Duty Approvals", path: "/att_onDutyApproval", permission: "ATTENDANCE:APPROVE", icon: BadgeCheck, section: "Approvals" },
       { name: "Comp-Off Approvals", path: "/att_compOffApproval", permission: "ATTENDANCE:APPROVE", icon: Gift, section: "Approvals" },
+      { name: "Offline Punches", path: "/att_offlinePunches", permission: "ATTENDANCE:APPROVE", icon: Fingerprint, section: "Approvals" },
 
       { name: "Attendance Tracking", path: "/att_attendanceTracking", permission: "ATTENDANCE:APPROVE", icon: Activity, section: "Team" },
       { name: "Shift Roster & Schedule", path: "/att_shiftSchedule", permission: "ATTENDANCE:ADMIN", icon: CalendarClock, section: "Team" },
@@ -479,7 +484,9 @@ export const navItems: NavItem[] = [
       { name: "Roles & Permissions", path: "/rolesPermissions", icon: ShieldCheck, section: "Users & roles" },
       { name: "Getting started", path: "/getting-started", permission: "USERS:ADMIN", icon: Rocket, section: "Company" },
       { name: "Go-live check", path: "/go-live-check", permission: "USERS:ADMIN", icon: ClipboardCheck, section: "Company" },
+      { name: "Sync", path: "/sync", permission: "USERS:ADMIN|INVENTORY:CREATE|PURCHASE:CREATE|SALES:CREATE", icon: RefreshCw, section: "Company" },
       { name: "Company Settings", path: "/company-settings", permission: "USERS:ADMIN", icon: Building, section: "Company" },
+  { name: "Document Templates", path: "/document-templates", permission: "USERS:ADMIN", icon: LayoutTemplate, section: "Company" },
       { name: "Branches", path: "/branches", permission: "USERS:ADMIN", icon: GitBranch, section: "Company" },
       { name: "Notification Settings", path: "/notification-settings", permission: "USERS:ADMIN", icon: BellRing, section: "Company" },
       { name: "Audit Log", path: "/audit-log", permission: "USERS:ADMIN", icon: History, section: "Company" },

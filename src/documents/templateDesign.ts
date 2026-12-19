@@ -50,6 +50,23 @@ export interface Picture {
   align: Align | "stretch";
 }
 
+/**
+ * How a quotation lays out inside the content area. standard: the app's boxed layout. letter: a business letter (ref and
+ * date, the customer and Attn, subject, opening lines, one plain table, total in words, terms, closing and signature).
+ */
+export interface QuotationLayout {
+  layout: "standard" | "letter";
+  font: "serif" | "sans";
+  /** Lines before the table; {customer} and {contact} fill in */
+  opening: string;
+  /** Under the terms, e.g. "Thanks & Regards" */
+  closing: string;
+  /** Under the signature; {salesPerson}, {salesPersonEmail} and the company placeholders fill in */
+  signer: string;
+  /** A picture never printed on the page itself: the letter places it (mm high) */
+  signature: { assetId: number | null; height: number };
+}
+
 export interface TemplateDesign {
   version: 1;
   background: { assetId: number | null; fit: "cover" | "contain" | "stretch"; opacity: number; color: string };
@@ -63,7 +80,10 @@ export interface TemplateDesign {
     gapBottom: number;
     watermark: { kind: "none" | "logo" | "text" | "image"; text: string; assetId: number | null; opacity: number; size: number; angle: number };
   };
+  quotation: QuotationLayout;
 }
+
+export const LETTER_PLACEHOLDERS = ["{customer}", "{contact}", "{salesPerson}", "{salesPersonEmail}", "{company}", "{phone}", "{email}"] as const;
 
 /** Where a document prints: distances from the page edges (mm). */
 export interface ContentArea {
@@ -102,6 +122,14 @@ export const defaultDesign = (brand = "#0891B2"): TemplateDesign => ({
     gapTop: 6,
     gapBottom: 4,
     watermark: { kind: "none", text: "", assetId: null, opacity: 6, size: 60, angle: -30 },
+  },
+  quotation: {
+    layout: "standard",
+    font: "serif",
+    opening: "Dear Sir / Madam,\nWith reference to your enquiry, we are pleased to submit our best price as below.",
+    closing: "Thanks & Regards",
+    signer: "{salesPerson}\n{company}",
+    signature: { assetId: null, height: 14 },
   },
 });
 
@@ -168,6 +196,17 @@ export const normalizeDesign = (raw: unknown, brand?: string): TemplateDesign =>
         opacity: num(r.body?.watermark?.opacity, d.body.watermark.opacity, 1, 60),
         size: num(r.body?.watermark?.size, d.body.watermark.size, 10, 100),
         angle: num(r.body?.watermark?.angle, d.body.watermark.angle, -90, 90),
+      },
+    },
+    quotation: {
+      layout: pick(r.quotation?.layout, ["standard", "letter"] as const, d.quotation.layout),
+      font: pick(r.quotation?.font, ["serif", "sans"] as const, d.quotation.font),
+      opening: typeof r.quotation?.opening === "string" ? r.quotation.opening.slice(0, 600) : d.quotation.opening,
+      closing: typeof r.quotation?.closing === "string" ? r.quotation.closing.slice(0, 120) : d.quotation.closing,
+      signer: typeof r.quotation?.signer === "string" ? r.quotation.signer.slice(0, 300) : d.quotation.signer,
+      signature: {
+        assetId: asset(r.quotation?.signature?.assetId),
+        height: num(r.quotation?.signature?.height, d.quotation.signature.height, 6, 40),
       },
     },
   };

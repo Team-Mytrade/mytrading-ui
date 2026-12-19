@@ -21,6 +21,16 @@ export const ATTENDANCE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "All four punches are kept; the time away is not counted as work.",
   },
+  "offline-punches": {
+    story: "The site supervisor punches Joseph in at a site with no signal; his check-out arrives after the day was closed.",
+    data: [
+      { label: "Check in", value: "07:58 · with photo · recorded" },
+      { label: "Check out", value: "17:10 · sent next morning" },
+      { label: "Kept because", value: "The day was already closed" },
+      { label: "Decision", value: "Accepted · Signal was down on site" },
+    ],
+    result: "The automatic check-out gives way: the day reads 07:58 – 17:10.",
+  },
   "leave-requests": {
     story: "Joseph asks for annual leave for a family trip.",
     data: [
