@@ -9,6 +9,7 @@ import { apiError } from "../../utils/apiError";
 import { formatDate, todayIso } from "../../company/format";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { t } from "../../i18n/i18n";
+import DictateButton from "../../voice/DictateButton";
 
 // CRM → Visits (backlog 8.6.3 step 1): a rep's visits for the day on the phone — plan them, check in and out with
 // where they are (once they agreed to share it), say how it went and add a photo. Managers see their team's.
@@ -364,6 +365,8 @@ export default function Visits() {
               placeholder={t("What was agreed, what to do next")}
               onChange={(e) => setClosing({ ...closing, outcome: e.target.value })} />
           </label>
+          <DictateButton className="mt-2" value={closing.outcome} maxLength={1000} disabled={busy === closing.view.visit.id}
+            onChange={(text) => setClosing((c) => (c ? { ...c, outcome: text } : c))} />
           <button type="button" className={`${PHONE_PRIMARY} mt-3`} disabled={busy === closing.view.visit.id || !closing.outcome.trim()} onClick={() => void checkOut()} data-save-out>
             {t("Check out")}
           </button>

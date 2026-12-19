@@ -176,7 +176,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "The AI only reads; prices always come from the books (customer price, price list, catalogue). Nothing is saved until you save the quotation.",
-      "Dictation is turned into words by your browser (Chrome, Edge or Safari); MyTrade keeps no sound. The words and any file are sent to Anthropic to be read and aren't kept.",
+      "Dictation is turned into words by your browser (Chrome, Edge or Safari); MyTrade keeps no sound, but your browser may send it to its maker to do so. The words and any file are sent to Anthropic to be read and aren't kept.",
       "Needs AI turned on for the company and an AI use left this month; changing a line afterwards uses none.",
       "Up to 20,000 characters of text and a file up to 10 MB (PDF, JPG, PNG, WebP).",
     ],

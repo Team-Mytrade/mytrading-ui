@@ -165,6 +165,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/tickets", "CRM"],
   // Maintenance contracts (8.6.4 step 3)
   ["/amc-contracts", "CRM"],
+  ["/tenders", "CRM"],
   ["/task", "CRM"],
   ["/taskPage", "CRM"],
   ["/crm*", "CRM"],
@@ -210,6 +211,9 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/serial-number", "INVENTORY"],
   // LEAD-10: seasonal demand forecast
   ["/demand-forecast", "INVENTORY"],
+  // LEAD-27: when products run out
+  ["/stock-out-forecast", "INVENTORY"],
+  ["/price-suggestions", "INVENTORY"],
   ["/inventory*", "INVENTORY"],
   ["/stock-*", "INVENTORY"],
 
@@ -378,6 +382,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/till-report", "SALES:APPROVE"],
   // What customers owe and their credit limits: finance and the sales approvers who release credit
   ["/credit-limit", "INVOICE:VIEW|SALES:APPROVE"],
+  // Price suggestions (LEAD-27) show costs and margins
+  ["/price-suggestions", "INVENTORY:APPROVE"],
   // Site Store (LEAD-13): moving stock from the phone
   ["/site-moves", "INVENTORY:CREATE"],
   // My earnings (8.6.7): a sales person's own commission; for sales and CRM people as well as finance (invoice checks it is theirs)

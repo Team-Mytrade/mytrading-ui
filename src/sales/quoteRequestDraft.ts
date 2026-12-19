@@ -25,12 +25,13 @@ export interface QuoteRequestDraft {
 
 /**
  * Step 3: a request started from a WhatsApp message, an email or a deal (navigation state of /quote-from-request).
- * record/id: the CRM record the conversation is on; a customer is chosen, a deal gives its customer and is linked.
+ * record/id: the CRM record the conversation is on; a customer is chosen, a deal gives its customer and is linked; NONE
+ * (id 0): no record, the customer is chosen on the page (a spoken request, LEAD-28).
  * file: a photo or PDF they sent, fetched by the page from this address.
  */
 export interface QuoteRequestStart {
   text: string;
-  record: "LEAD" | "CONTACT" | "DEAL" | "CUSTOMER";
+  record: "LEAD" | "CONTACT" | "DEAL" | "CUSTOMER" | "NONE";
   id: number;
   from: string;
   file?: { url: string; name: string; type: string | null } | null;

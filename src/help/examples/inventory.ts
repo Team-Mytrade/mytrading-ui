@@ -148,6 +148,28 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "He orders about 100 more than usual before the end of January, so the stock arrives before Ramadan.",
   },
+  "stock-out-forecast": {
+    story: "Rahul checks on Monday what will run out before its next delivery.",
+    data: [
+      { label: "Product", value: "Samsung Galaxy A55 128GB" },
+      { label: "Free stock", value: "30 units, selling 21 a week" },
+      { label: "Runs out", value: "in 11 days" },
+      { label: "Next delivery", value: "in 15 days" },
+      { label: "Sales at risk", value: "12 units in 4 days" },
+    ],
+    result: "He asks the vendor to deliver four days earlier; the product then leaves the list.",
+  },
+  "price-suggestions": {
+    story: "Priya looks at what to do with office chairs that have been in the store since spring.",
+    data: [
+      { label: "Product", value: "Office chair, cost 50" },
+      { label: "Price now", value: "100" },
+      { label: "Won't sell in 13 weeks", value: "209 units, 10,450 at cost" },
+      { label: "Suggested price", value: "90 (10% off) for 30 days" },
+      { label: "Gives away", value: "300 on the 30 that would sell anyway" },
+    ],
+    result: "Priya agrees and puts 90 in a price list that ends in 30 days.",
+  },
   warehouses: {
     story: "The company runs one main store and a showroom.",
     data: [

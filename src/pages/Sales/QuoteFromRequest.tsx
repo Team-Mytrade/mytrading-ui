@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, History, Mic, MicOff, Sparkles, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, History, Sparkles, Upload, X } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import SearchableSelect from "../../components/inputfeild/SearchableSelect";
@@ -11,6 +11,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
+import DictateButton from "../../voice/DictateButton";
 import { ORDER_FROM_REQUEST_PATH, QuoteRequestStart, putOrderFromRequestDraft, putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 
 // Quote from a request (10.2 LEAD-3 step 1); this feature's Arabic is kept here
@@ -21,14 +22,6 @@ const AR: Record<string, string> = {
   "The request": "الطلب",
   "The customer's words": "كلمات العميل",
   "Paste the email or message here, or dictate it": "الصق البريد أو الرسالة هنا أو أملِها صوتيًا",
-  "Dictate": "إملاء",
-  "Stop": "إيقاف",
-  "Listening… speak the request": "أستمع… قل الطلب",
-  "Dictation in": "لغة الإملاء",
-  "Arabic": "العربية",
-  "English": "الإنجليزية",
-  "Dictation isn't available in this browser; use Chrome or Edge, or type the request.": "الإملاء غير متاح في هذا المتصفح؛ استخدم Chrome أو Edge أو اكتب الطلب.",
-  "Dictation stopped: allow the microphone for this site and try again.": "توقف الإملاء: اسمح باستخدام الميكروفون لهذا الموقع وحاول مجددًا.",
   "Or its PDF or photo": "أو ملف PDF أو صورة له",
   "Drop the PDF or photo here, or choose a file": "أفلت ملف PDF أو الصورة هنا، أو اختر ملفًا",
   "PDF, JPG, PNG or WebP, up to 10 MB": "PDF أو JPG أو PNG أو WebP، حتى 10 ميغابايت",
@@ -170,17 +163,6 @@ interface Row {
   unitPrice: number | null; priceSource: string | null; priceListName: string | null; stock: Stock | null; warning: string | null;
 }
 
-// The browser's own speech-to-text (Chrome, Edge, Safari); nothing is recorded or sent by MyTrade
-type Recognition = {
-  lang: string; continuous: boolean; interimResults: boolean; start: () => void; stop: () => void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null;
-};
-const speechApi = (): (new () => Recognition) | null => {
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-};
-
 export default function QuoteFromRequest() {
   const navigate = useNavigate();
   const { canCreate } = usePermissions("SALES");
@@ -201,11 +183,7 @@ export default function QuoteFromRequest() {
   const [reference, setReference] = useState("");
   const [referenceDate, setReferenceDate] = useState("");
   const [wantedBy, setWantedBy] = useState("");
-  const [speechLang, setSpeechLang] = useState(language() === "ar" ? "ar-AE" : "en-US");
-  const [listening, setListening] = useState(false);
-  const recognition = useRef<Recognition | null>(null);
   const priceTimer = useRef<number | undefined>(undefined);
-  const canDictate = useMemo(() => speechApi() !== null, []);
   const location = useLocation();
   // Step 3: started from a WhatsApp message, an email or a deal; a deal is linked while its customer is the one quoted
   const [started, setStarted] = useState<{ from: string; dealId: number | null; dealCustomer: string } | null>(null);
@@ -219,6 +197,8 @@ export default function QuoteFromRequest() {
     setText(start.text ?? "");
     setStarted({ from: start.from, dealId: null, dealCustomer: "" });
     if (start.record === "CUSTOMER") setCustomerId(String(start.id));
+    // A spoken request with no customer found (LEAD-28): not the one chosen for an earlier request
+    if (start.record === "NONE") setCustomerId("");
     if (start.record === "DEAL") {
       axios.get<{ id: number; customer?: { id: number } | null }>(`/v1/api/crm/deals/${start.id}`, QUIET)
         .then((r) => {
@@ -242,44 +222,11 @@ export default function QuoteFromRequest() {
     axios.get<Status>(`${API}/status`).then((r) => setStatus(r.data)).catch(() => setStatus(null));
     axios.get<Customer[]>("/v1/api/sales/quotations/getCustomers").then((r) => setCustomers(Array.isArray(r.data) ? r.data : [])).catch(() => setCustomers([]));
     axios.get<Product[]>("/v1/api/common/products").then((r) => setProducts(Array.isArray(r.data) ? r.data.filter((p) => p.active !== false) : [])).catch(() => setProducts([]));
-    return () => recognition.current?.stop();
   }, []);
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const customerOptions = useMemo(() => customers.map((c) => ({ value: String(c.id), label: c.customerCode ? `${c.customerName} · ${c.customerCode}` : c.customerName })), [customers]);
   const productOptions = useMemo(() => products.map((p) => ({ value: String(p.id), label: p.productCode ? `${p.productName} · ${p.productCode}` : p.productName })), [products]);
-
-  /* ---------------- Dictation ---------------- */
-
-  const dictate = () => {
-    if (listening) {
-      recognition.current?.stop();
-      return;
-    }
-    const Api = speechApi();
-    if (!Api) {
-      ToasterService.error(qt("Dictation isn't available in this browser; use Chrome or Edge, or type the request."));
-      return;
-    }
-    const r = new Api();
-    r.lang = speechLang;
-    r.continuous = true;
-    r.interimResults = false;
-    r.onresult = (e) => {
-      let said = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) said += e.results[i][0].transcript;
-      }
-      if (said.trim()) setText((current) => (current.trim() ? `${current.trimEnd()}\n${said.trim()}` : said.trim()));
-    };
-    r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") ToasterService.error(qt("Dictation stopped: allow the microphone for this site and try again."));
-    };
-    r.onend = () => setListening(false);
-    recognition.current = r;
-    r.start();
-    setListening(true);
-  };
 
   /* ---------------- Reading ---------------- */
 
@@ -289,7 +236,6 @@ export default function QuoteFromRequest() {
 
   const read = async () => {
     if (!text.trim() && !file) return;
-    recognition.current?.stop();
     setBusy(true);
     try {
       const body = new FormData();
@@ -528,20 +474,7 @@ export default function QuoteFromRequest() {
               <textarea className={`${INPUT} ${NORMAL} mt-1 min-h-[9rem]`} dir="auto" value={text} maxLength={20000} disabled={!canCreate}
                 placeholder={qt("Paste the email or message here, or dictate it")} onChange={(e) => setText(e.target.value)} />
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={listening ? PRIMARY_BUTTON : SECONDARY_BUTTON} disabled={!canCreate || !canDictate} onClick={dictate}
-                title={canDictate ? undefined : qt("Dictation isn't available in this browser; use Chrome or Edge, or type the request.")}>
-                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />} {listening ? qt("Stop") : qt("Dictate")}
-              </button>
-              <label className="flex items-center gap-1.5 text-xs text-slate-500">
-                {qt("Dictation in")}
-                <select className={`${INPUT} ${NORMAL} w-auto py-1`} value={speechLang} disabled={listening} onChange={(e) => setSpeechLang(e.target.value)}>
-                  <option value="ar-AE">{qt("Arabic")}</option>
-                  <option value="en-US">{qt("English")}</option>
-                </select>
-              </label>
-              {listening && <span className="animate-pulse text-xs text-cyan-700 dark:text-cyan-300">{qt("Listening… speak the request")}</span>}
-            </div>
+            <DictateButton value={text} onChange={setText} maxLength={20000} separator={"\n"} disabled={!canCreate || busy} />
 
             <div className="text-xs font-semibold text-slate-600 dark:text-gray-300">{qt("Or its PDF or photo")}</div>
             <label

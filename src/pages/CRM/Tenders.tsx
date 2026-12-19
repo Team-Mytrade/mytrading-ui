@@ -1,99 +1,541 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import { TrashIcon } from "@heroicons/react/24/outline";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import * as XLSX from "xlsx";
+import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { AddButton } from "../../components/common/AddButton";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import { ToasterService } from "../../Services/ToasterService";
-import { formatDateTime } from "../../company/format";
+import { usePermissions } from "../../access/usePermissions";
+import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
+import { formatDate, formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
-import { apiError } from "./crmShared";
+import { apiError, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
-import {
-  BUTTON, CLOSED, DaysLeft, INPUT, Modal, PRIMARY, StatusPill, TENDERS_API, TenderDetail, TenderDraft, TenderEditor, TenderView, amount,
-  blankTender, bodyOfTender, errorOf,
-} from "./tenderShared";
+import { BondPanel, Pricing, PricingTab } from "./TenderPricing";
 
-// CRM → Tenders (backlog 8.7.3 step 1): public and private tenders the company bids for, each on a deal. Deadlines are
-// reminded to the deal's owner 7 and 2 days before, on the day, and once after if not submitted.
+// CRM → Tenders (backlog 8.7.3 step 1): the tender register. Each tender has its client, deadline and deal (in a
+// Tenders pipeline when the company has one), its bill of quantities (BOQ) imported from Excel, a submission checklist
+// and the competitors. Step 2 (TenderPricing.tsx): costs, markup and the bid, and the bid bond from finance. The owner is reminded 3 days and 1 day before the deadline. Never deleted: no bid or cancelled.
 
-type Filter = "WORKING" | "SUBMITTED" | "AWARDED" | "CLOSED" | "ALL";
-const FILTERS: [Filter, string][] = [["WORKING", "Being worked on"], ["SUBMITTED", "Submitted"], ["AWARDED", "Won"], ["CLOSED", "Lost, no bid, cancelled"], ["ALL", "All"]];
-const inFilter = (f: Filter, s: string) =>
-  f === "ALL" || (f === "WORKING" ? s === "IDENTIFIED" || s === "PREPARING" : f === "CLOSED" ? CLOSED.includes(s) && s !== "AWARDED" : s === f);
+const API = "/v1/api/crm/tenders";
+const CUSTOMERS_API = "/v1/api/common/customers";
+const LEADS_API = "/v1/api/crm/leads";
+const PRODUCTS_API = "/v1/api/common/products";
+const QUIET = { quiet: true } as object;
 
-/** The checklist new tenders start with (CRM admins change it). */
-function TemplateEditor({ onClose }: { onClose: () => void }) {
-  const [lines, setLines] = useState<string[] | null>(null);
-  const [custom, setCustom] = useState(false);
-  const [canChange, setCanChange] = useState(false);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    axios.get<{ lines: string[]; custom: boolean; canChange: boolean }>(`${TENDERS_API}/checklist-template`)
-      .then((r) => { setLines(r.data.lines ?? []); setCustom(!!r.data.custom); setCanChange(!!r.data.canChange); })
-      .catch((err) => ToasterService.error(t(apiError(err, "The checklist could not be loaded"))));
-  }, []);
-  const save = async (next: string[]) => {
+const INPUT =
+  "h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+const CELL = "h-8 w-full rounded border border-gray-200 bg-white px-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
+const BUTTON = "h-9 rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200";
+const SMALL = "h-8 rounded-lg border border-gray-300 px-3 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200";
+const PRIMARY = "h-9 rounded-lg bg-cyan-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50";
+
+const STATES: Record<string, { label: string; tone: string }> = {
+  PREPARING: { label: "Preparing", tone: "bg-cyan-50 text-cyan-700" },
+  SUBMITTED: { label: "Submitted", tone: "bg-indigo-50 text-indigo-700" },
+  WON: { label: "Won", tone: "bg-emerald-50 text-emerald-700" },
+  LOST: { label: "Lost", tone: "bg-gray-100 text-gray-600" },
+  NO_BID: { label: "No bid", tone: "bg-gray-100 text-gray-600" },
+  CANCELLED: { label: "Cancelled", tone: "bg-rose-50 text-rose-700" },
+};
+const CLOSED = ["WON", "LOST", "NO_BID", "CANCELLED"];
+
+interface Tender {
+  id: number; tenderNumber: string; reference?: string | null; title: string; customerId?: number | null; leadId?: number | null; clientName: string;
+  issuedBy?: string | null; dealId?: number | null; dealName?: string | null; currencyCode?: string | null; status: string; issuedOn?: string | null;
+  siteVisitAt?: string | null; questionsBy?: string | null; submissionAt: string; hoursLeft?: number | null; validityDays?: number | null;
+  estimatedValue?: number | null; bondAmount?: number | null; bidTotal?: number | null; owner?: string | null; ownerName?: string | null; note?: string | null;
+  submittedAt?: string | null; submittedBy?: string | null; closedReason?: string | null; lineCount: number; checksDone: number; checkCount: number;
+}
+interface Line { id?: number; section?: string | null; itemCode?: string | null; description: string; unit?: string | null; quantity: number | string; productId?: number | null; productName?: string | null; note?: string | null }
+interface Check { id?: number; name: string; done: boolean; doneByName?: string | null; doneAt?: string | null }
+interface Competitor { id?: number; name: string; bidAmount?: number | string | null; note?: string | null; winner?: boolean }
+interface Detail { tender: Tender; lines: Line[]; checks: Check[]; competitors: Competitor[] }
+interface Party { id: number; name: string }
+interface Product { id: number; productName: string; active?: boolean; uom?: string | null }
+interface Draft {
+  id?: number; clientKind: "customer" | "lead" | "typed"; customerId: string; leadId: string; clientName: string; title: string; reference: string; issuedBy: string;
+  currencyCode: string; issuedOn: string; siteVisitAt: string; questionsBy: string; submissionAt: string; validityDays: string; estimatedValue: string;
+  bondAmount: string; owner: string; note: string; makeDeal: boolean; hasDeal: boolean;
+}
+
+const money = (v?: number | null) => (v == null ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 }));
+const minutes = (v?: string | null) => (v ? v.slice(0, 16) : "");
+const num = (v: string) => (v.trim() === "" ? null : Number(v));
+/** The server's message in the user's language; "Not ticked yet: A, B" names the checklist items. */
+const say = (err: unknown, fallback: string) => {
+  const message = apiError(err, fallback);
+  const text = Object.values(fieldErrorOf(message))[0] || message;
+  const open = /^Not ticked yet: (.+)$/.exec(text);
+  return open ? `${t("Not ticked yet:")} ${open[1].split(", ").map((n) => t(n)).join("، ")}` : t(text);
+};
+
+const StatePill = ({ state }: { state: string }) => {
+  const s = STATES[state] ?? STATES.PREPARING;
+  return <span data-tender-state={state} className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${s.tone}`}>{t(s.label)}</span>;
+};
+
+/** How long is left, while being prepared: red within a day, amber within three. */
+const Due = ({ tender }: { tender: Tender }) => {
+  if (tender.hoursLeft == null) return <span>{formatDateTime(tender.submissionAt)}</span>;
+  const h = tender.hoursLeft;
+  const tone = h < 0 ? "text-rose-700" : h < 24 ? "text-rose-600" : h < 72 ? "text-amber-700" : "text-slate-500";
+  const left = h < 0 ? t("Deadline passed") : h < 48 ? t("{count} hours left", { count: String(h) }) : t("{count} days left", { count: String(Math.floor(h / 24)) });
+  return (
+    <span className="inline-flex flex-col">
+      <span>{formatDateTime(tender.submissionAt)}</span>
+      <span className={`text-xs font-semibold ${tone}`} data-tender-left>{left}</span>
+    </span>
+  );
+};
+
+function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className={`flex max-h-[90vh] w-full ${wide ? "max-w-6xl" : "max-w-3xl"} flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900`} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
+          <h3 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h3>
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"><XMarkIcon className="h-5 w-5" /></button>
+        </div>
+        <div className="space-y-4 overflow-y-auto p-4">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">{footer}</div>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const inDays = (days: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T12:00`;
+};
+const blankDraft = (owner: string): Draft => ({
+  clientKind: "customer", customerId: "", leadId: "", clientName: "", title: "", reference: "", issuedBy: "", currencyCode: "", issuedOn: "", siteVisitAt: "",
+  questionsBy: "", submissionAt: inDays(14), validityDays: "90", estimatedValue: "", bondAmount: "", owner, note: "", makeDeal: true, hasDeal: false,
+});
+const draftOf = (x: Tender): Draft => ({
+  id: x.id, clientKind: x.customerId ? "customer" : x.leadId ? "lead" : "typed", customerId: x.customerId ? String(x.customerId) : "",
+  leadId: x.leadId ? String(x.leadId) : "", clientName: x.clientName ?? "", title: x.title, reference: x.reference ?? "", issuedBy: x.issuedBy ?? "",
+  currencyCode: x.currencyCode ?? "", issuedOn: x.issuedOn ?? "", siteVisitAt: minutes(x.siteVisitAt), questionsBy: minutes(x.questionsBy),
+  submissionAt: minutes(x.submissionAt), validityDays: x.validityDays == null ? "" : String(x.validityDays),
+  estimatedValue: x.estimatedValue == null ? "" : String(x.estimatedValue), bondAmount: x.bondAmount == null ? "" : String(x.bondAmount), owner: x.owner ?? "",
+  note: x.note ?? "", makeDeal: false, hasDeal: !!x.dealId,
+});
+
+function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }: {
+  draft: Draft; customers: Party[]; leads: Party[]; saving: boolean; onChange: (d: Draft) => void; onCancel: () => void; onSave: () => void;
+}) {
+  const { users } = useUserDirectory();
+  const set = (p: Partial<Draft>) => onChange({ ...draft, ...p });
+  const field = (label: string, el: React.ReactNode, hint?: string) => (
+    <label className="block"><span className={LABEL}>{t(label)}</span>{el}{hint && <span className="mt-1 block text-xs text-slate-500">{t(hint)}</span>}</label>
+  );
+  const lockClient = !!draft.id && draft.hasDeal;
+  return (
+    <Modal title={t(draft.id ? "Edit tender" : "New tender")} onClose={onCancel}
+      footer={<>
+        <button type="button" className={BUTTON} onClick={onCancel}>{t("Cancel")}</button>
+        <button type="button" className={PRIMARY} disabled={saving} onClick={onSave} data-tender-save>{t(saving ? "Saving…" : "Save")}</button>
+      </>}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {field("Tender title", <input className={INPUT} maxLength={200} value={draft.title} placeholder={t("e.g. Street lighting, Al Quoz")} onChange={(e) => set({ title: e.target.value })} data-tender-title />)}
+        {field("Client's tender number", <input className={INPUT} maxLength={100} value={draft.reference} onChange={(e) => set({ reference: e.target.value })} data-tender-reference />)}
+        <div className="sm:col-span-2">
+          <span className={LABEL}>{t("Client")}</span>
+          <div className="mb-2 flex flex-wrap gap-3 text-sm">
+            {(["customer", "lead", "typed"] as const).map((k) => (
+              <label key={k} className="inline-flex items-center gap-1.5">
+                <input type="radio" name="tender-client" checked={draft.clientKind === k} disabled={lockClient} onChange={() => set({ clientKind: k })} />
+                {t(k === "customer" ? "A customer" : k === "lead" ? "A lead" : "Not in the CRM yet")}
+              </label>
+            ))}
+          </div>
+          {draft.clientKind === "customer" && (
+            <select className={INPUT} value={draft.customerId} disabled={lockClient} onChange={(e) => set({ customerId: e.target.value })} data-tender-customer>
+              <option value="">{t("Choose…")}</option>
+              {customers.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+            </select>
+          )}
+          {draft.clientKind === "lead" && (
+            <select className={INPUT} value={draft.leadId} disabled={lockClient} onChange={(e) => set({ leadId: e.target.value })} data-tender-lead>
+              <option value="">{t("Choose…")}</option>
+              {leads.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+            </select>
+          )}
+          {draft.clientKind === "typed" && (
+            <input className={INPUT} maxLength={200} value={draft.clientName} placeholder={t("The client's name")} onChange={(e) => set({ clientName: e.target.value })} data-tender-client-name />
+          )}
+        </div>
+        {field("Issued by", <input className={INPUT} maxLength={200} value={draft.issuedBy} onChange={(e) => set({ issuedBy: e.target.value })} />, "The authority or consultant, when not the client itself")}
+        {field("Issued on", <input type="date" className={INPUT} value={draft.issuedOn} onChange={(e) => set({ issuedOn: e.target.value })} />)}
+        {field("Submission deadline", <input type="datetime-local" className={INPUT} value={draft.submissionAt} onChange={(e) => set({ submissionAt: e.target.value })} data-tender-due />)}
+        {field("Questions by", <input type="datetime-local" className={INPUT} value={draft.questionsBy} onChange={(e) => set({ questionsBy: e.target.value })} />)}
+        {field("Site visit", <input type="datetime-local" className={INPUT} value={draft.siteVisitAt} onChange={(e) => set({ siteVisitAt: e.target.value })} />)}
+        {field("Bid valid for (days)", <input type="number" min={1} max={730} className={INPUT} value={draft.validityDays} onChange={(e) => set({ validityDays: e.target.value })} />)}
+        {field("Estimated value", <input type="number" min={0} step="0.01" className={INPUT} value={draft.estimatedValue} onChange={(e) => set({ estimatedValue: e.target.value })} data-tender-value />)}
+        {field("Bid bond", <input type="number" min={0} step="0.01" className={INPUT} value={draft.bondAmount} onChange={(e) => set({ bondAmount: e.target.value })} />)}
+        {field("Currency", <input className={INPUT} maxLength={3} value={draft.currencyCode} placeholder={t("The customer's or the company's")} onChange={(e) => set({ currencyCode: e.target.value.toUpperCase() })} />)}
+        {field("Looked after by", (
+          <select className={INPUT} value={draft.owner} onChange={(e) => set({ owner: e.target.value })}>
+            {userOptions(users, draft.owner).map((o) => <option key={o.id} value={o.id}>{t(o.name)}</option>)}
+          </select>
+        ))}
+      </div>
+      {!draft.id && draft.clientKind !== "typed" && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={draft.makeDeal} onChange={(e) => set({ makeDeal: e.target.checked })} data-tender-make-deal />
+          {t("Make its deal (in the Tenders pipeline when there is one)")}
+        </label>
+      )}
+      <label className="block">
+        <span className={LABEL}>{t("Note")}</span>
+        <textarea className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" rows={2} maxLength={1000}
+          value={draft.note} onChange={(e) => set({ note: e.target.value })} />
+      </label>
+    </Modal>
+  );
+}
+
+// ── BOQ import: the first row with a description column is the header; rows with a description but no quantity are section titles ──
+const HEADERS: [keyof Line, RegExp][] = [
+  ["description", /desc|particular|item description|work|الوصف|البيان/i],
+  ["quantity", /qty|quant|الكمية/i],
+  ["unit", /^(unit|uom|u\/m)|الوحدة/i],
+  ["itemCode", /^(item|no\.?|s\.? ?no|sl|ref|code|#)|رقم|البند/i],
+  ["section", /section|bill|group|القسم/i],
+];
+export function readBoq(rows: unknown[][]): { lines: Line[]; skipped: number } {
+  const cell = (v: unknown) => (v == null ? "" : String(v).trim());
+  let header = -1;
+  const cols: Partial<Record<keyof Line, number>> = {};
+  for (let r = 0; r < Math.min(rows.length, 30) && header < 0; r++) {
+    const row = rows[r] ?? [];
+    const found: Partial<Record<keyof Line, number>> = {};
+    row.forEach((v, c) => {
+      const text = cell(v);
+      if (!text) return;
+      for (const [key, re] of HEADERS) {
+        if (found[key] == null && re.test(text)) { found[key] = c; break; }
+      }
+    });
+    if (found.description != null && found.quantity != null) { header = r; Object.assign(cols, found); }
+  }
+  if (header < 0) throw new Error("No header row with a description and a quantity column was found");
+  const lines: Line[] = [];
+  let section = "";
+  let skipped = 0;
+  for (const row of rows.slice(header + 1)) {
+    const description = cell(row?.[cols.description!]);
+    const rawQty = cell(row?.[cols.quantity!]).replace(/,/g, "");
+    if (!description && !rawQty) continue;
+    const qty = Number(rawQty);
+    if (description && (!rawQty || !Number.isFinite(qty))) { section = description.slice(0, 100); continue; }
+    if (!description || !(qty > 0)) { skipped++; continue; }
+    lines.push({
+      section: (cols.section != null ? cell(row?.[cols.section]) : "") || section || null, itemCode: cols.itemCode != null ? cell(row?.[cols.itemCode]) || null : null,
+      description: description.slice(0, 1000), unit: cols.unit != null ? cell(row?.[cols.unit]).slice(0, 20) || null : null, quantity: Math.round(qty * 1000) / 1000,
+    });
+  }
+  return { lines, skipped };
+}
+
+function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detail; canEdit: boolean; products: Product[]; onSaved: (d: Detail) => void; onDirty: (dirty: boolean) => void }) {
+  const [lines, setLines] = useState<Line[]>(detail.lines);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => { setLines(detail.lines); setDirty(false); }, [detail]);
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
+  const change = (next: Line[]) => { setLines(next); setDirty(true); };
+  const setLine = (i: number, p: Partial<Line>) => change(lines.map((l, j) => (j === i ? { ...l, ...p } : l)));
+  const pick = async (f: File) => {
     try {
-      setSaving(true);
-      const r = await axios.put<{ lines: string[]; custom: boolean }>(`${TENDERS_API}/checklist-template`, { lines: next });
-      setLines(r.data.lines);
-      setCustom(r.data.custom);
-      ToasterService.success(t("Checklist saved"));
-      onClose();
+      const book = XLSX.read(await f.arrayBuffer(), { type: "array" });
+      const rows = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[book.SheetNames[0]], { header: 1, raw: true, defval: "" });
+      const read = readBoq(rows);
+      if (read.lines.length === 0) { ToasterService.error(t("No BOQ lines with a quantity were found in the file")); return; }
+      if (lines.length > 0 && !window.confirm(t("Replace the {count} lines now in the BOQ?", { count: String(lines.length) }))) return;
+      change(read.lines);
+      ToasterService.success(t("{count} lines read; check them and save", { count: String(read.lines.length) }) + (read.skipped ? ` · ${t("{count} rows skipped", { count: String(read.skipped) })}` : ""));
     } catch (err) {
-      ToasterService.error(t(errorOf(apiError(err, "The checklist could not be saved")).text));
+      ToasterService.error(t(err instanceof Error ? err.message : "The file could not be read"));
+    }
+  };
+  const save = async () => {
+    try {
+      setBusy(true);
+      const body = lines.map((l) => ({ ...l, quantity: Number(l.quantity), productName: products.find((p) => p.id === l.productId)?.productName ?? null }));
+      const res = await axios.put<Detail>(`${API}/${detail.tender.id}/lines`, body, QUIET);
+      ToasterService.success(t("BOQ saved"));
+      onSaved(res.data);
+    } catch (err) {
+      const message = apiError(err, "The BOQ could not be saved");
+      ToasterService.error(t(Object.values(fieldErrorOf(message))[0] || message));
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
   return (
-    <Modal title={t("Checklist for new tenders")} onClose={onClose}
-      footer={canChange ? <>
-        {custom && <button type="button" className={BUTTON} disabled={saving} onClick={() => save([])} data-template-reset>{t("Back to the standard list")}</button>}
-        <button type="button" className={BUTTON} onClick={onClose}>{t("Cancel")}</button>
-        <button type="button" className={PRIMARY} disabled={saving || !lines} onClick={() => lines && save(lines)} data-template-save>{t(saving ? "Saving…" : "Save")}</button>
-      </> : <button type="button" className={BUTTON} onClick={onClose}>{t("Close")}</button>}>
-      <p className="text-xs text-slate-500">{t("Every new tender starts with these lines. Each tender's own list can then be changed on its page.")}</p>
-      {lines?.map((line, i) => (
-        <div key={i} className="flex items-center gap-2" data-template-line>
-          <input aria-label={t("Checklist line")} className={INPUT} maxLength={200} value={line} disabled={!canChange}
-            onChange={(e) => setLines(lines.map((x, j) => (j === i ? e.target.value : x)))} />
-          {canChange && (
-            <button type="button" aria-label={t("Remove")} className="rounded p-1 text-slate-400 hover:text-rose-600" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
-              <TrashIcon className="h-4 w-4" />
-            </button>
-          )}
+    <div className="space-y-3">
+      {canEdit && (
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={file} type="file" accept=".xlsx,.xls,.csv" className="hidden" data-tender-boq-file
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) pick(f); }} />
+          <button type="button" className={SMALL} onClick={() => file.current?.click()}>{t("Import from Excel or CSV")}</button>
+          <button type="button" className={SMALL} onClick={() => change([...lines, { description: "", quantity: "", unit: "" }])} data-tender-add-line>{t("Add a line")}</button>
+          <span className="text-xs text-slate-500">{t("The file needs a header row with a description and a quantity column; rows without a quantity become section titles.")}</span>
+        </div>
+      )}
+      {lines.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">{t("No BOQ yet.")}</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-sm" data-tender-boq>
+            <thead>
+              <tr className="text-start text-xs text-slate-500">
+                <th className="w-8 py-1 text-start">#</th><th className="w-32 text-start">{t("Section")}</th><th className="w-20 text-start">{t("Item")}</th>
+                <th className="text-start">{t("Description")}</th><th className="w-20 text-start">{t("Unit")}</th><th className="w-24 text-start">{t("Quantity")}</th>
+                <th className="w-48 text-start">{t("Our product")}</th>{canEdit && <th className="w-8" />}
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l, i) => (
+                <tr key={i} className="border-t border-gray-100 align-top dark:border-gray-800" data-tender-line>
+                  <td className="py-1 text-xs text-slate-500">{i + 1}</td>
+                  {canEdit ? (<>
+                    <td className="pe-1"><input aria-label={t("Section")} className={CELL} maxLength={100} value={l.section ?? ""} onChange={(e) => setLine(i, { section: e.target.value })} /></td>
+                    <td className="pe-1"><input aria-label={t("Item")} className={CELL} maxLength={50} value={l.itemCode ?? ""} onChange={(e) => setLine(i, { itemCode: e.target.value })} /></td>
+                    <td className="pe-1"><input aria-label={t("Description")} className={CELL} maxLength={1000} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
+                    <td className="pe-1"><input aria-label={t("Unit")} className={CELL} maxLength={20} value={l.unit ?? ""} onChange={(e) => setLine(i, { unit: e.target.value })} /></td>
+                    <td className="pe-1"><input aria-label={t("Quantity")} type="number" min={0} step="0.001" className={CELL} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></td>
+                    <td className="pe-1">
+                      <select aria-label={t("Our product")} className={`${CELL} !py-0 !leading-7`} value={l.productId ? String(l.productId) : ""} onChange={(e) => setLine(i, { productId: e.target.value ? Number(e.target.value) : null })}>
+                        <option value="">—</option>
+                        {products.map((p) => <option key={p.id} value={String(p.id)}>{p.productName}</option>)}
+                      </select>
+                    </td>
+                    <td><button type="button" aria-label={t("Remove")} className="rounded p-1 text-slate-400 hover:text-rose-600" onClick={() => change(lines.filter((_, j) => j !== i))}><TrashIcon className="h-4 w-4" /></button></td>
+                  </>) : (<>
+                    <td className="py-1 pe-2 text-xs text-slate-600">{l.section || "—"}</td><td className="pe-2">{l.itemCode || "—"}</td><td className="pe-2">{l.description}</td>
+                    <td className="pe-2">{l.unit || "—"}</td><td className="pe-2">{Number(l.quantity).toLocaleString()}</td><td className="pe-2 text-xs">{l.productName || "—"}</td>
+                  </>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {canEdit && dirty && (
+        <div className="flex justify-end gap-2">
+          <button type="button" className={BUTTON} onClick={() => { setLines(detail.lines); setDirty(false); }}>{t("Undo changes")}</button>
+          <button type="button" className={PRIMARY} disabled={busy} onClick={save} data-tender-save-boq>{t("Save the BOQ")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChecklistTab({ detail, canEdit, onSaved }: { detail: Detail; canEdit: boolean; onSaved: (d: Detail) => void }) {
+  const [items, setItems] = useState<Check[]>(detail.checks);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setItems(detail.checks), [detail]);
+  const send = async (next: Check[]) => {
+    try {
+      setBusy(true);
+      const res = await axios.put<Detail>(`${API}/${detail.tender.id}/checks`, next.map((c) => ({ id: c.id ?? null, name: c.name, done: c.done })), QUIET);
+      onSaved(res.data);
+    } catch (err) {
+      const message = apiError(err, "The checklist could not be saved");
+      ToasterService.error(t(Object.values(fieldErrorOf(message))[0] || message));
+      setItems(detail.checks);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const [adding, setAdding] = useState("");
+  return (
+    <div className="space-y-2" data-tender-checks>
+      {items.map((c, i) => (
+        <div key={c.id ?? `n${i}`} className="flex items-center gap-2 rounded-lg border border-gray-100 px-3 py-2 dark:border-gray-800" data-tender-check>
+          <input type="checkbox" checked={c.done} disabled={!canEdit || busy} aria-label={c.name}
+            onChange={(e) => send(items.map((x, j) => (j === i ? { ...x, done: e.target.checked } : x)))} />
+          <span className={`flex-1 text-sm ${c.done ? "text-slate-500 line-through" : "text-gray-800 dark:text-gray-100"}`}>{t(c.name)}</span>
+          {c.done && c.doneByName && <span className="text-xs text-slate-500">{c.doneByName}{c.doneAt ? ` · ${formatDateTime(c.doneAt)}` : ""}</span>}
+          {canEdit && <button type="button" aria-label={t("Remove")} disabled={busy} className="rounded p-1 text-slate-400 hover:text-rose-600" onClick={() => send(items.filter((_, j) => j !== i))}><TrashIcon className="h-4 w-4" /></button>}
         </div>
       ))}
-      {canChange && lines && lines.length < 50 && (
-        <button type="button" className="h-8 rounded-lg border border-gray-300 px-3 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200"
-          onClick={() => setLines([...lines, ""])} data-template-add>{t("Add a line")}</button>
+      {canEdit && (
+        <div className="flex gap-2">
+          <input className={INPUT} maxLength={200} value={adding} placeholder={t("Another item, e.g. Chamber of commerce certificate")} onChange={(e) => setAdding(e.target.value)} data-tender-new-check />
+          <button type="button" className={SMALL} disabled={busy || !adding.trim()} onClick={() => { send([...items, { name: adding.trim(), done: false }]); setAdding(""); }}>{t("Add")}</button>
+        </div>
       )}
-      {!canChange && <p className="text-xs text-slate-500">{t("Only CRM admins can change this list.")}</p>}
+    </div>
+  );
+}
+
+function CompetitorsTab({ detail, canEdit, onSaved }: { detail: Detail; canEdit: boolean; onSaved: (d: Detail) => void }) {
+  const [rows, setRows] = useState<Competitor[]>(detail.competitors);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setRows(detail.competitors); setDirty(false); }, [detail]);
+  const setRow = (i: number, p: Partial<Competitor>) => { setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r))); setDirty(true); };
+  const save = async () => {
+    try {
+      setBusy(true);
+      const body = rows.map((r) => ({ name: r.name, bidAmount: r.bidAmount === "" || r.bidAmount == null ? null : Number(r.bidAmount), note: r.note || null }));
+      const res = await axios.put<Detail>(`${API}/${detail.tender.id}/competitors`, body, QUIET);
+      ToasterService.success(t("Competitors saved"));
+      onSaved(res.data);
+    } catch (err) {
+      const message = apiError(err, "The competitors could not be saved");
+      ToasterService.error(t(Object.values(fieldErrorOf(message))[0] || message));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-2" data-tender-competitors>
+      <p className="text-xs text-slate-500">{t("Who else is bidding, and their price once the bids are opened.")}</p>
+      {detail.tender.bidTotal != null && <p className="text-sm font-semibold text-gray-900 dark:text-white" data-tender-our-bid>{t("Our bid")}: {money(detail.tender.bidTotal)} {detail.tender.currencyCode ?? ""}</p>}
+      {rows.length === 0 && !canEdit && <p className="text-sm text-slate-500">{t("None yet.")}</p>}
+      {rows.map((r, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-2" data-tender-competitor>
+          <input aria-label={t("Competitor")} placeholder={t("Competitor")} disabled={!canEdit} className={`${INPUT} sm:w-64`} maxLength={200} value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} />
+          <input aria-label={t("Their bid")} placeholder={t("Their bid")} disabled={!canEdit} type="number" min={0} step="0.01" className={`${INPUT} sm:w-40`} value={r.bidAmount ?? ""} onChange={(e) => setRow(i, { bidAmount: e.target.value })} />
+          <input aria-label={t("Note")} placeholder={t("Note")} disabled={!canEdit} className={`${INPUT} sm:flex-1`} maxLength={500} value={r.note ?? ""} onChange={(e) => setRow(i, { note: e.target.value })} />
+          {canEdit && <button type="button" aria-label={t("Remove")} className="rounded p-1 text-slate-400 hover:text-rose-600" onClick={() => { setRows(rows.filter((_, j) => j !== i)); setDirty(true); }}><TrashIcon className="h-4 w-4" /></button>}
+        </div>
+      ))}
+      {canEdit && (
+        <div className="flex justify-between gap-2">
+          <button type="button" className={SMALL} onClick={() => { setRows([...rows, { name: "", bidAmount: "", note: "" }]); setDirty(true); }} data-tender-add-competitor>{t("Add a competitor")}</button>
+          {dirty && <button type="button" className={PRIMARY} disabled={busy} onClick={save} data-tender-save-competitors>{t("Save")}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetailView({ detail, canUpdate, products, onClose, onEdit, onChanged }: {
+  detail: Detail; canUpdate: boolean; products: Product[]; onClose: () => void; onEdit: () => void; onChanged: (d: Detail) => void;
+}) {
+  const navigate = useNavigate();
+  const [tab, setTab] = useState("details");
+  const unsaved = useRef(false);
+  const onDirty = useCallback((dirty: boolean) => { unsaved.current = dirty; }, []);
+  const leaving = (go: () => void) => { if (!unsaved.current || window.confirm(t("Leave without saving your changes?"))) go(); };
+  const baseUnits = useMemo(() => new Map(products.filter((p) => p.uom).map((p) => [p.id, p.uom as string])), [products]);
+  const [busy, setBusy] = useState(false);
+  const x = detail.tender;
+  const preparing = x.status === "PREPARING";
+  const open = !CLOSED.includes(x.status);
+  const act = async (path: string, ok: string, failed: string, ask: string, needsReason: boolean) => {
+    let body: object | undefined;
+    if (needsReason) {
+      const reason = window.prompt(t(ask));
+      if (reason == null) return;
+      body = { reason };
+    } else if (!window.confirm(t(ask))) return;
+    try {
+      setBusy(true);
+      const res = await axios.post<Detail>(`${API}/${x.id}/${path}`, body, QUIET);
+      ToasterService.success(t(ok));
+      onChanged(res.data);
+    } catch (err) {
+      ToasterService.error(say(err, failed));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Submitting fixes the prices: say so when some lines have none
+  const submit = async () => {
+    let ask = "Mark the tender as submitted to the client? The BOQ is then fixed.";
+    try {
+      const unpriced = (await axios.get<Pricing>(`${API}/${x.id}/pricing`, QUIET)).data.unpriced;
+      if (unpriced > 0) ask = t("{count} BOQ lines have no price, and prices can't change once submitted. Mark it submitted anyway?", { count: String(unpriced) });
+    } catch { /* the server still checks what it needs */ }
+    act("submit", "Tender submitted", "The tender could not be submitted", ask, false);
+  };
+  const priced = async () => {
+    try {
+      onChanged((await axios.get<Detail>(`${API}/${x.id}`)).data);
+    } catch { /* saved; the list shows the new bid when it loads again */ }
+  };
+  const row = (name: string, value?: React.ReactNode) => (
+    <div><dt className="text-xs text-slate-500">{t(name)}</dt><dd className="text-sm text-gray-800 dark:text-gray-100">{value || "—"}</dd></div>
+  );
+  const tabs: [string, string][] = [["details", "Details"], ["boq", `${t("BOQ")} (${detail.lines.length})`], ["pricing", "Pricing"], ["checks", `${t("Checklist")} (${x.checksDone}/${x.checkCount})`], ["competitors", `${t("Competitors")} (${detail.competitors.length})`]];
+  return (
+    <Modal wide title={`${x.tenderNumber} · ${x.title}`} onClose={() => leaving(onClose)}
+      footer={<>
+        {canUpdate && open && <button type="button" className={BUTTON} disabled={busy} onClick={() => act("cancel", "Tender cancelled", "The tender could not be cancelled", "The client cancelled the tender? Say why.", true)}>{t("Client cancelled")}</button>}
+        {canUpdate && preparing && <button type="button" className={BUTTON} disabled={busy} data-tender-no-bid onClick={() => act("no-bid", "Marked no bid", "The tender could not be marked no bid", "Not bidding? Say why (it helps choose tenders later).", true)}>{t("No bid")}</button>}
+        {canUpdate && open && <button type="button" className={BUTTON} onClick={() => leaving(onEdit)} data-tender-edit>{t("Edit")}</button>}
+        {canUpdate && preparing && <button type="button" className={PRIMARY} disabled={busy} data-tender-submit onClick={() => leaving(submit)}>{t("Mark submitted")}</button>}
+      </>}>
+      <div className="flex flex-wrap items-center gap-3">
+        <StatePill state={x.status} />
+        <span className="text-sm text-slate-600">{x.clientName}</span>
+        {x.reference && <span className="text-xs text-slate-500">{t("Client's no.")} {x.reference}</span>}
+      </div>
+      <div className="flex flex-wrap gap-1 border-b border-gray-100 dark:border-gray-800" role="tablist">
+        {tabs.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { if (k !== tab) leaving(() => setTab(k)); }} data-tender-tab={k}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === k ? "border-cyan-600 font-semibold text-cyan-700" : "border-transparent text-slate-600 hover:text-gray-900"}`}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      {tab === "details" && (<>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {row("Submission deadline", <Due tender={x} />)}
+          {row("Questions by", x.questionsBy ? formatDateTime(x.questionsBy) : null)}
+          {row("Site visit", x.siteVisitAt ? formatDateTime(x.siteVisitAt) : null)}
+          {row("Issued on", x.issuedOn ? formatDate(x.issuedOn) : null)}
+          {row("Issued by", x.issuedBy)}
+          {row("Looked after by", x.ownerName || x.owner)}
+          {row("Estimated value", x.estimatedValue != null ? `${money(x.estimatedValue)} ${x.currencyCode ?? ""}` : null)}
+          {row("Our bid", x.bidTotal != null ? `${money(x.bidTotal)} ${x.currencyCode ?? ""}` : null)}
+          {row("Bid bond", x.bondAmount != null ? `${money(x.bondAmount)} ${x.currencyCode ?? ""}` : null)}
+          {row("Bid valid for (days)", x.validityDays != null ? String(x.validityDays) : null)}
+          {row("Deal", x.dealId ? <button type="button" className="text-cyan-700 hover:underline" onClick={() => navigate(`/opportunities?editId=${x.dealId}`)} data-tender-deal>{x.dealName || `#${x.dealId}`}</button> : null)}
+          {x.submittedAt && row("Submitted", formatDateTime(x.submittedAt))}
+          {x.closedReason && row("Reason", x.closedReason)}
+        </dl>
+        <BondPanel tender={x} canUpdate={canUpdate} />
+        {x.note && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{x.note}</p>}
+      </>)}
+      {tab === "boq" && <BoqTab detail={detail} canEdit={canUpdate && preparing} products={products} onSaved={onChanged} onDirty={onDirty} />}
+      {tab === "pricing" && <PricingTab tender={x} lines={detail.lines} canUpdate={canUpdate} baseUnits={baseUnits} onSaved={priced} onDirty={onDirty} />}
+      {tab === "checks" && <ChecklistTab detail={detail} canEdit={canUpdate && preparing} onSaved={onChanged} />}
+      {tab === "competitors" && <CompetitorsTab detail={detail} canEdit={canUpdate && open} onSaved={onChanged} />}
     </Modal>
   );
 }
 
 export default function Tenders() {
-  const navigate = useNavigate();
-  const me = useMyUsername();
-  const [tenders, setTenders] = useState<TenderView[]>([]);
-  const [canCreate, setCanCreate] = useState(false);
+  const { canCreate, canUpdate } = usePermissions();
+  const [params, setParams] = useSearchParams();
+  const [tenders, setTenders] = useState<Tender[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<Filter>("WORKING");
-  const [draft, setDraft] = useState<TenderDraft | null>(null);
+  const [customers, setCustomers] = useState<Party[]>([]);
+  const [leads, setLeads] = useState<Party[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [open, setOpen] = useState<Detail | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<{ field: string; text: string } | null>(null);
-  const [template, setTemplate] = useState(false);
+  const [filter, setFilter] = useState("OPEN");
+  const me = useMyUsername();
 
   const load = useCallback(async () => {
     try {
-      const res = await axios.get<{ tenders: TenderView[]; canCreate: boolean }>(TENDERS_API);
-      setTenders(res.data.tenders ?? []);
-      setCanCreate(!!res.data.canCreate);
+      const res = await axios.get<Tender[]>(API);
+      setTenders(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       ToasterService.error(t(apiError(err, "The tenders could not be loaded")));
     } finally {
@@ -102,74 +544,98 @@ export default function Tenders() {
   }, []);
   useEffect(() => {
     load();
+    axios.get(CUSTOMERS_API).then((r) => setCustomers((Array.isArray(r.data) ? r.data : []).map((c: { id: number; customerName?: string }) => ({ id: c.id, name: c.customerName ?? `#${c.id}` })))).catch(() => undefined);
+    axios.get(LEADS_API).then((r) => setLeads((Array.isArray(r.data) ? r.data : []).filter((l: { status?: string }) => l.status !== "CONVERTED")
+      .map((l: { id: number; name?: string; companyName?: string }) => ({ id: l.id, name: l.companyName ? `${l.companyName} (${l.name ?? ""})` : l.name ?? `#${l.id}` })))).catch(() => undefined);
+    axios.get<Product[]>(PRODUCTS_API).then((r) => setProducts((Array.isArray(r.data) ? r.data : []).filter((p) => p.active !== false))).catch(() => undefined);
   }, [load]);
+
+  const openTender = useCallback(async (id: number) => {
+    try {
+      setOpen((await axios.get<Detail>(`${API}/${id}`)).data);
+    } catch (err) {
+      ToasterService.error(t(apiError(err, "The tender could not be opened")));
+    }
+  }, []);
+  // ?open=<id> from the deadline reminder
+  useEffect(() => {
+    const id = Number(params.get("open"));
+    if (id) {
+      openTender(id);
+      params.delete("open");
+      setParams(params, { replace: true });
+    }
+  }, [params, setParams, openTender]);
 
   const save = async () => {
     if (!draft) return;
+    const body = {
+      title: draft.title, reference: draft.reference, issuedBy: draft.issuedBy,
+      customerId: draft.clientKind === "customer" && draft.customerId ? Number(draft.customerId) : null,
+      leadId: draft.clientKind === "lead" && draft.leadId ? Number(draft.leadId) : null,
+      clientName: draft.clientKind === "typed" ? draft.clientName : null, makeDeal: draft.makeDeal,
+      currencyCode: draft.currencyCode, issuedOn: draft.issuedOn || null, siteVisitAt: draft.siteVisitAt || null, questionsBy: draft.questionsBy || null,
+      submissionAt: draft.submissionAt || null, validityDays: num(draft.validityDays), estimatedValue: num(draft.estimatedValue), bondAmount: num(draft.bondAmount),
+      owner: draft.owner, note: draft.note,
+    };
     try {
       setSaving(true);
-      setError(null);
-      const res = await axios.post<TenderDetail>(TENDERS_API, bodyOfTender(draft));
-      ToasterService.success(t("Tender added"));
+      const res = draft.id ? await axios.put<Detail>(`${API}/${draft.id}`, body, QUIET) : await axios.post<Detail>(API, body, QUIET);
+      ToasterService.success(t(draft.id ? "Tender saved" : "Tender made"));
       setDraft(null);
-      navigate(`/tenders/${res.data.tender.id}`);
+      setOpen(res.data);
+      load();
     } catch (err) {
-      const e = errorOf(apiError(err, "The tender could not be saved"));
-      setError(e);
-      ToasterService.error(t(e.text));
+      const message = apiError(err, "The tender could not be saved");
+      ToasterService.error(t(Object.values(fieldErrorOf(message))[0] || message));
     } finally {
       setSaving(false);
     }
   };
 
-  const shown = useMemo(() => tenders.filter((x) => inFilter(filter, x.status)), [tenders, filter]);
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map(([f]) => [f, tenders.filter((x) => inFilter(f, x.status)).length])), [tenders]);
-  const soon = tenders.filter((x) => x.daysLeft != null && x.daysLeft <= 7).length;
+  const shown = useMemo(() => tenders.filter((x) => filter === "ALL" || (filter === "OPEN" ? !CLOSED.includes(x.status) : filter === "CLOSED" ? CLOSED.includes(x.status) : x.status === filter)), [tenders, filter]);
+  const dueSoon = tenders.filter((x) => x.hoursLeft != null && x.hoursLeft >= 0 && x.hoursLeft < 72).length;
 
-  const columns: ColumnDef<TenderView>[] = [
-    { key: "tenderNumber", label: t("Tender"), sortable: true, render: (r) => <span className="text-sm"><span className="font-semibold text-slate-900 dark:text-white">{r.tenderNumber}</span>{r.clientReference && <span className="block text-xs text-slate-500">{r.clientReference}</span>}</span> },
-    { key: "title", label: t("Title"), sortable: true, render: (r) => <span className="text-sm text-slate-800 dark:text-gray-100">{r.title}</span> },
-    { key: "client", label: t("Client"), sortable: true },
-    { key: "submissionDue", label: t("Deadline"), sortable: true, render: (r) => <span className="inline-flex flex-col gap-0.5 text-sm">{formatDateTime(r.submissionDue)}<DaysLeft days={r.daysLeft} /></span> },
-    { key: "status", label: t("Status"), sortable: true, render: (r) => <StatusPill status={r.status} /> },
-    { key: "checklistOpen", label: t("Checklist"), sortable: true, render: (r) => (r.checklistTotal === 0 ? "—"
-      : <span className={`text-sm ${r.checklistOpen > 0 && r.daysLeft != null ? "text-amber-700" : "text-slate-600 dark:text-gray-300"}`}>{t("{done} of {all} done", { done: String(r.checklistTotal - r.checklistOpen), all: String(r.checklistTotal) })}</span>) },
-    { key: "bidAmount", label: t("Our price"), sortable: true, sortValueGetter: (r) => Number(r.bidAmount ?? r.estimatedValue ?? 0),
-      render: (r) => (r.bidAmount != null ? amount(r.bidAmount, r.currencyCode) : r.estimatedValue != null ? <span className="text-xs text-slate-500">{t("Estimate")} {amount(r.estimatedValue, r.currencyCode)}</span> : "—") },
-    { key: "ownerName", label: t("Owner"), sortable: true, render: (r) => r.ownerName || r.owner || "—" },
+  const columns: ColumnDef<Tender>[] = [
+    { key: "tenderNumber", label: t("Tender"), sortable: true },
+    { key: "title", label: t("Title"), sortable: true },
+    { key: "clientName", label: t("Client"), sortable: true },
+    { key: "submissionAt", label: t("Deadline"), sortable: true, render: (r) => <Due tender={r} /> },
+    { key: "status", label: t("Status"), sortable: true, render: (r) => <StatePill state={r.status} /> },
+    { key: "lineCount", label: t("BOQ lines"), sortable: true },
+    { key: "checksDone", label: t("Checklist"), sortable: true, render: (r) => `${r.checksDone}/${r.checkCount}` },
+    { key: "estimatedValue", label: t("Estimated value"), sortable: true, render: (r) => (r.estimatedValue == null ? "—" : `${money(r.estimatedValue)} ${r.currencyCode ?? ""}`) },
+    { key: "bidTotal", label: t("Our bid"), sortable: true, render: (r) => (r.bidTotal == null ? "—" : `${money(r.bidTotal)} ${r.currencyCode ?? ""}`) },
   ];
 
   return (
     <>
-      <PageMeta title={t("Tenders")} description="Tenders the company bids for, with deadlines, checklists and competitors" />
+      <PageMeta title={t("Tenders")} description="Tender register, BOQ and submission checklist" />
       <PageBreadcrumb pageTitle="Tenders" />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1" role="tablist">
-            {FILTERS.map(([f, label]) => (
-              <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} data-tender-filter={f}
+          <div className="flex flex-wrap gap-1">
+            {["OPEN", "PREPARING", "SUBMITTED", "CLOSED", "ALL"].map((f) => (
+              <button key={f} type="button" onClick={() => setFilter(f)} data-tender-filter={f}
                 className={`h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
-                {t(label)} ({counts[f] ?? 0})
+                {f === "OPEN" ? t("Open") : f === "CLOSED" ? t("Closed") : f === "ALL" ? t("All") : t(STATES[f].label)}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {soon > 0 && <span className="text-xs font-semibold text-amber-700" data-tender-soon>{t(soon === 1 ? "1 deadline within 7 days" : "{count} deadlines within 7 days", { count: String(soon) })}</span>}
-            <button type="button" className="h-9 rounded-lg px-3 text-sm font-medium text-cyan-700 hover:bg-cyan-50 dark:text-cyan-300 dark:hover:bg-gray-800" onClick={() => setTemplate(true)} data-tender-template>
-              {t("Checklist for new tenders")}
-            </button>
-            {canCreate && <AddButton label={t("New tender")} onClick={() => { setError(null); setDraft(blankTender(me)); }} />}
+          <div className="flex items-center gap-3">
+            {dueSoon > 0 && <span className="text-xs font-semibold text-amber-700" data-tender-due-soon>{t("{count} due within 3 days", { count: String(dueSoon) })}</span>}
+            {canCreate && <AddButton label={t("New tender")} onClick={() => setDraft(blankDraft(me))} />}
           </div>
         </div>
-        <ReusableTable data={shown} columns={columns} pageSize={15} defaultSortKey="submissionDue" defaultSortOrder={filter === "WORKING" ? "asc" : "desc"} loading={loading}
-          searchFields={["tenderNumber", "title", "client", "clientReference", "issuedBy"]} onRowClick={(r) => navigate(`/tenders/${r.id}`)}
-          emptyState={<div className="py-12 text-center text-sm text-slate-500">{t(filter === "WORKING" ? "No tenders being worked on. Add one when you hear of a tender." : "No tenders here.")}</div>} />
-        <p className="text-xs text-slate-500">
-          {t("Each tender sits on a deal, which follows it: found is prospecting, preparing is qualified, submitted is negotiation, then won or lost. The deal's owner is reminded of the deadline 7 and 2 days before and on the day.")}
-        </p>
+        <ReusableTable data={shown} columns={columns} pageSize={10} defaultSortKey="submissionAt" defaultSortOrder="asc" loading={loading}
+          searchFields={["tenderNumber", "title", "clientName", "reference"]} onRowClick={(r) => openTender(r.id)}
+          emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No tenders here.")}</div>} />
       </div>
-      {draft && <TenderEditor draft={draft} saving={saving} error={error} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}
-      {template && <TemplateEditor onClose={() => setTemplate(false)} />}
+      {open && !draft && (
+        <DetailView detail={open} canUpdate={canUpdate} products={products} onClose={() => setOpen(null)} onEdit={() => setDraft(draftOf(open.tender))}
+          onChanged={(d) => { setOpen(d); load(); }} />
+      )}
+      {draft && <Editor draft={draft} customers={customers} leads={leads} saving={saving} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}
     </>
   );
 }

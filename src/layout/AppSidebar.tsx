@@ -225,6 +225,7 @@ export const navItems: NavItem[] = [
     subItems: [
       { name: "Leads", path: "/leads", icon: Target, section: "Pipeline" },
       { name: "Deals", path: "/opportunities", icon: Handshake, section: "Pipeline" },
+      { name: "Tenders", path: "/tenders", icon: FileSpreadsheet, section: "Pipeline" },
       { name: "Tasks", path: "/activities", icon: ListTodo, section: "Follow-up" },
       { name: "Interactions", path: "/communication-history", icon: MessagesSquare, section: "Follow-up" },
       { name: "Service tickets", path: "/tickets", icon: LifeBuoy, section: "Follow-up" },
@@ -301,6 +302,8 @@ export const navItems: NavItem[] = [
       { name: "Stock Levels & Reorder", path: "/stock-level", icon: Gauge, section: "Stock" },
       { name: "Reservations", path: "/inventory-reservation", icon: BookmarkCheck, section: "Stock" },
       { name: "Demand Forecast", path: "/demand-forecast", icon: TrendingUp, section: "Stock" },
+      { name: "Stock-out Forecast", path: "/stock-out-forecast", icon: CalendarX, section: "Stock" },
+      { name: "Price Suggestions", path: "/price-suggestions", permission: "INVENTORY:APPROVE", icon: Tags, section: "Stock" },
       { name: "Stock Movements", path: "/stock-movement", icon: ArrowLeftRight, section: "Movements" },
       { name: "Stock Adjustments", path: "/stock-adjustment", icon: SlidersHorizontal, section: "Movements" },
       { name: "Stock Count", path: "/stock-count", icon: ClipboardCheck, section: "Movements" },
