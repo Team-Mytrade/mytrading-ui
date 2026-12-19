@@ -353,7 +353,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     who: [
       { role: "Administrator", can: "Set up vans: the till, the warehouse they load from, the sales person and the vehicle." },
       { role: "Store keeper", can: "Make load sheets and load the van (needs rights to move stock in Inventory)." },
-      { role: "Sales person", can: "See the van's load sheets and what is in the van." },
+      { role: "Sales person", can: "See the van's load sheets and what is in the van, sell on account, collect payments on the road and settle the van at the end of the day." },
     ],
     tasks: [
       {
@@ -373,6 +373,34 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "See what is in a van", steps: ["On the Vans tab, click the van: In the van now lists its stock."] },
+      {
+        title: "Sell on account from the van",
+        steps: [
+          "On the van's till (Point of Sale), choose the customer.",
+          "Enter how much stays owing in On account (or click All on account), and take the rest in cash or by card.",
+          "Complete the sale: the invoice stays open for what is on account.",
+        ],
+      },
+      {
+        title: "Collect a payment on the road",
+        steps: [
+          "On the van's till click Collect a payment, or open the Collections tab here and choose the van.",
+          "Choose the customer: their open invoices and the total owed show.",
+          "Enter the amount and the method (cash, cheque or card); for a cheque add its number, date and bank.",
+          "Click Collect: finance makes the receipt and puts it on the oldest invoice first, or on the one you chose in Pay first.",
+        ],
+      },
+      {
+        title: "Settle the van at the end of the day",
+        steps: [
+          "On the van's till click End of day, or open the End of day tab here and choose the van.",
+          "Click Count the van: the products that should be in it show. Enter how many of each you counted (0 when none is left); add anything found that isn't on the list.",
+          "Enter the cash handed in: all the cash in the van, the float included.",
+          "Tick Keep the stock in the van for tomorrow if nothing goes home, then click Settle.",
+          "Shortages post as stock adjustments, what was counted goes home on an unload sheet and the van's shift closes with the cash difference.",
+        ],
+      },
+      { title: "See the day's route summary", steps: ["On the End of day tab choose the van and the day: sales, collections, stock loaded, sold and sent home, shortages and cash show together."] },
     ],
     rules: [
       "The van sells through its till like any counter, from the van's own stock.",
@@ -380,9 +408,64 @@ export const SALES_TOPICS: HelpTopic[] = [
       "A draft can be changed or cancelled until any line has moved. A loaded sheet can't be changed.",
       "The same product twice on a sheet becomes one line.",
       "Goods move at their cost, so the van's stock is valued like the warehouse's.",
+      "Only a van's till sells on account, only to a named customer, and only with a connection. What they already owe on open invoices plus this sale must fit within their credit limit; a customer with no limit isn't checked.",
+      "Collections need the van's shift to be open. Cash collected counts in the cash expected when the shift closes; cheques and card don't.",
+      "You can't collect more than the customer owes on open invoices in the van's currency.",
+      "If finance can't be reached the payment is kept as Not in finance yet: click Send again later. It is never recorded twice.",
+      "If the van sells after it was counted, settling stops: click Take the figures again and check the count.",
+      "Settling goes step by step: differences, unload, shift. If a step stops, the reason shows and Settle carries on from there; nothing is posted twice.",
+      "More found than expected of a product kept by batch or serial number can't be posted from the count: add it on Stock Adjustments with its batch or number, then take the figures again.",
+      "Serial-numbered goods don't go home on the unload sheet: move them on Stock Movements with their numbers.",
+      "A count can be cancelled only while nothing from it is posted.",
     ],
     related: [
       { route: "/sales-pos", label: "Point of Sale", why: "The van's till." },
+      { route: "/stock-adjustment", label: "Stock Adjustments", why: "The van's count differences post here." },
+    ],
+  },
+  {
+    id: "van-collect",
+    route: "/van-collect",
+    module: "Sales",
+    title: "Van Collect",
+    summary: "Collect payments from customers on the road on the phone, with or without a connection. Sell from the van's till, which works offline too.",
+    who: [{ role: "Sales person", can: "Collect from the van's customers; needs rights to create in Sales." }],
+    tasks: [
+      {
+        title: "Get ready before the route",
+        steps: [
+          "While connected, open Sales → Van Collect on the phone and choose your van.",
+          "Tap Get ready for offline: the van's customers and what each owes on open invoices are kept on the phone for 3 days.",
+          "Open the van's shift on its till before leaving, and get the till ready for offline too, to sell without a connection.",
+        ],
+      },
+      {
+        title: "Collect a payment",
+        steps: [
+          "Search the customer by name, code or phone: what they owe and their open invoices show.",
+          "Choose an invoice to pay first, or leave Oldest first. Enter the amount and the method (cash, cheque or card); for a cheque add its number, date and bank.",
+          "Tap Collect: it is kept on the phone and sent as soon as there is a connection. What the customer owes on the phone goes down at once.",
+        ],
+      },
+      {
+        title: "When something is refused",
+        steps: [
+          "A collection the server refuses shows the reason under Not sent yet, and on Company → Sync.",
+          "Put right what was in the way (for example, the van's shift was never opened), then Send again. Discard it only if the money was given back.",
+        ],
+      },
+    ],
+    rules: [
+      "Each collection is taken once, however often the phone sends it (no answer, a retry).",
+      "It is recorded at the time the money was taken, not when it arrived (unless the phone's clock was ahead, or it is more than 7 days old: then it says so in the note).",
+      "Once the server has it, it is the office's: it shows on Van Sales → Collections. If finance refuses it (more than the customer owes, say), it is still kept there with the reason, because the money is in the van.",
+      "A collection that arrives after the van's shift closed joins the van's last shift, with a note; cash counts in that shift.",
+      "The phone has the van's sales person's customers; when none are theirs, every active customer (up to 500).",
+      "Data older than 3 days must be downloaded again before collecting.",
+    ],
+    related: [
+      { route: "/van-sales", label: "Van Sales", why: "Vans, load sheets, collections and the end of day" },
+      { route: "/sync", label: "Sync", why: "Everything this phone still has to send" },
     ],
   },
   {

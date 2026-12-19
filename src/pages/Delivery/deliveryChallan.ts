@@ -1,7 +1,7 @@
 // Delivery challan (delivery note print): what the driver hands over and the customer signs for.
 // Same look as the quotation PDF: company band, seller and consignee boxes, lines, then signature boxes.
 import { jsPDF } from "jspdf";
-import { createPdf } from "../../utils/pdfDocument";
+import { openDocumentPdf } from "../../documents/documentPdf";
 import autoTable from "jspdf-autotable";
 import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company/companyApi";
 import { formatAmount, formatDateHijri, formatDateTime, formatNumber, pdfText } from "../../company/format";
@@ -245,7 +245,7 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
   if (y > height - 62) {
     doc.addPage();
     header();
-    y = 40;
+    y = frame.top + 3;
   }
   doc.setFontSize(8);
   doc.setTextColor(...MUTED);
@@ -281,7 +281,7 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
     if (y > height - 60) {
       doc.addPage();
       header();
-      y = 40;
+      y = frame.top + 3;
     }
     const place = proof.latitude != null && proof.longitude != null
       ? `${proof.latitude.toFixed(6)}, ${proof.longitude.toFixed(6)} (${proof.positionSource === "TRIP" ? "trip's last position" : "phone GPS"})`
@@ -298,7 +298,7 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
       if (y > height - 60) {
         doc.addPage();
         header();
-        y = 40;
+        y = frame.top + 3;
       }
       proof.photos.forEach((photo, i) => {
         try {
@@ -315,11 +315,11 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
   for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
     doc.setPage(page);
     doc.setDrawColor(...LINE);
-    doc.line(margin, height - 13, width - margin, height - 13);
+    doc.line(margin, frame.footerRuleY, width - margin, frame.footerRuleY);
     doc.setTextColor(...MUTED);
     doc.setFontSize(7.5);
-    doc.text(t(`${sellerName} · Delivery challan ${data.deliveryNo}`), margin, height - 8);
-    doc.text(`Page ${page} of ${doc.getNumberOfPages()}`, width - margin, height - 8, { align: "right" });
+    doc.text(t(`${sellerName} · Delivery challan ${data.deliveryNo}`), margin, frame.footerTextY);
+    doc.text(`Page ${page} of ${doc.getNumberOfPages()}`, width - margin, frame.footerTextY, { align: "right" });
   }
 
   const url = URL.createObjectURL(doc.output("blob"));

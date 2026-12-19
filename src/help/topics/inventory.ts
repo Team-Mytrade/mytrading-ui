@@ -101,6 +101,54 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "site-moves",
+    route: "/site-moves",
+    module: "Inventory",
+    title: "Site Store",
+    summary: "On the phone, with or without a connection: issue stock to a project's cost code, take it back from site, or move it to another store.",
+    who: INVENTORY_WHO,
+    tasks: [
+      {
+        title: "Issue to a project",
+        steps: [
+          "Choose the Store you work from (kept for next time).",
+          "Tap Issue to project and choose the project's cost code. A project's own site store shows only that project.",
+          "Scan each item, or type its name, code or barcode and tap it. Change the quantity if needed.",
+          "Tap Save. It is kept on the phone and sent as soon as there is a connection.",
+        ],
+      },
+      {
+        title: "Return from site, or transfer to another store",
+        steps: [
+          "Return from site: tap it, choose the cost code the goods were issued to, add the items, Save.",
+          "Transfer: tap it, choose the store the goods go to, add the items, Save.",
+        ],
+      },
+      {
+        title: "Work without a connection",
+        steps: [
+          "While connected, choose the store and tap Get ready for offline, just before you go out of reach.",
+          "Issue, return and transfer as usual. On hand counts down as you go.",
+          "Back in reach, what you saved is sent by itself. A move the server refused can be sent again or discarded.",
+        ],
+      },
+    ],
+    rules: [
+      "Each move is taken once, even when it is sent again after an answer was lost.",
+      "A move is never refused for stock: the goods have already gone. A line whose stock isn't there when it arrives is kept and marked to check; the rest moves.",
+      "Lines to check are sent again once the stock is put right, or a supervisor (Inventory approve right) puts them aside with a note, both on Company → Sync.",
+      "Issues and returns go on the project's cost code, so their cost shows in the project's costing.",
+      "A transfer moves the stock out of one store and into the other at once.",
+      "What Get ready for offline downloads (products, stores, the store's stock, projects and their cost codes; no costs or budgets) is deleted when you sign out. Older than 3 days, download it again before moving stock.",
+      "Items tracked by batch or serial number aren't here: move them on Stock Movements with their numbers.",
+      "Moving stock needs the right to add Inventory records.",
+    ],
+    related: [
+      { route: "/stock-movement", label: "Stock Movements" },
+      { route: "/projects", label: "Projects" },
+    ],
+  },
+  {
     id: "inventory-reservations",
     route: "/inventory-reservation",
     module: "Inventory",

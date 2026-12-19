@@ -261,12 +261,79 @@ export async function renderLetterheadPage(inputs: LetterheadInputs): Promise<Bl
   drawLetterhead(ctx, inputs, false);
   const toBlob = (quality: number) =>
     new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The page could not be made"))), "image/jpeg", quality));
+  // The page goes into every document the company prints or sends: keep it under about 900 KB
   let blob = await toBlob(0.92);
-  for (const quality of [0.85, 0.75]) {
-    if (blob.size <= 1_500_000) break;
+  for (const quality of [0.85, 0.75, 0.65]) {
+    if (blob.size <= 900_000) break;
     blob = await toBlob(quality);
   }
   return blob;
+}
+
+/** Pictures user-service keeps for a template: PNG, JPEG or WebP, up to 2 MB. */
+export const STORED_PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+export const MAX_STORED_PICTURE_BYTES = 2 * 1024 * 1024;
+/** A4 at 300 DPI on its long side: more never shows, at the page's 200 DPI. */
+const MAX_PICTURE_SIDE = 3508;
+
+/**
+ * A picture ready to upload: as it is when user-service can keep it, else redrawn smaller (a scanned letterhead, a
+ * phone photo) or in a kept format (GIF, BMP). Transparent pictures stay PNG or WebP; others become JPEG.
+ * Null when the browser can't read it.
+ */
+export async function fitPicture(file: File): Promise<{ file: File; changed: boolean } | null> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return null;
+  }
+  const longSide = Math.max(bitmap.width, bitmap.height);
+  if (STORED_PICTURE_TYPES.includes(file.type) && file.size <= MAX_STORED_PICTURE_BYTES && longSide <= MAX_PICTURE_SIDE) {
+    bitmap.close();
+    return { file, changed: false };
+  }
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  const draw = (scale: number) => {
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  };
+  let scale = Math.min(1, MAX_PICTURE_SIDE / longSide);
+  draw(scale);
+  // Any see-through pixel (a logo or signature on transparent ground) keeps transparency
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let transparent = false;
+  for (let i = 3; i < pixels.length; i += 16) {
+    if (pixels[i] < 250) {
+      transparent = true;
+      break;
+    }
+  }
+  const encode = (type: string, quality?: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob((blob) => resolve(blob), type, quality));
+  const tries: [string, number | undefined][] = transparent
+    ? [["image/png", undefined], ["image/webp", 0.92], ["image/webp", 0.82]]
+    : [["image/jpeg", 0.92], ["image/jpeg", 0.85], ["image/jpeg", 0.75]];
+  for (let round = 0; round < 4; round += 1) {
+    for (const [type, quality] of tries) {
+      const blob = await encode(type, quality);
+      // A browser that can't write WebP gives PNG instead: only a kept type counts
+      if (blob && STORED_PICTURE_TYPES.includes(blob.type) && blob.size <= MAX_STORED_PICTURE_BYTES) {
+        bitmap.close();
+        const extension = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+        const name = `${file.name.replace(/\.[^.]+$/, "") || "picture"}.${extension}`;
+        return { file: new File([blob], name, { type: blob.type }), changed: true };
+      }
+    }
+    scale *= 0.75;
+    draw(scale);
+  }
+  bitmap.close();
+  return null;
 }
 
 /** The same page as a data: URL, for a sample document printed on the draft before it is finalized. */

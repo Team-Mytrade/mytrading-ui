@@ -1,10 +1,10 @@
 import { useCurrentEmployee } from "../../access/useCurrentEmployee";
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useContext, useRef } from 'react';
 import axios from 'axios';
 import { 
   LogIn, LogOut, 
   Clock, ChevronDown, Layers, CheckCircle, 
-  RefreshCw, Loader2
+  RefreshCw, Loader2, Camera, WifiOff, X
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { TOOL_BUTTON } from '../Payroll/hrmsUi';
@@ -12,7 +12,16 @@ import PageMeta from '../../components/common/PageMeta';
 import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import TableToolbar from '../../components/common/TableToolbar';
 import { ToasterService } from '../../Services/ToasterService';
-import { formatTime, dateLocale } from "../../company/format";
+import { formatTime, formatDateTime, dateLocale } from "../../company/format";
+import { AuthContext } from "../../context/AuthContext";
+import { getSelectedTenant } from "../../access/access";
+import { noAnswer, offlineOwner } from "../../offline/store";
+import { newReference } from "../../offline/sendOnce";
+import { deviceId as syncDeviceId } from "../../offline/sync";
+import {
+  discardPunch, fetchMyOfflinePunches, queuePunch, retryPunch, sendQueuedPunches, SentPunch, shrinkPhoto, useQueuedPunches,
+} from "../../offline/punchQueue";
+import { usePwa } from "../../pwa/pwa";
 
 import { t } from "../../i18n/i18n";
 const CHECK_IN_URL = '/v1/api/attendance/records/check-in';
@@ -32,12 +41,12 @@ const getBrowserDeviceId = (): string => {
   }
 };
 
-// Current GPS position, or null when unavailable or denied (the server decides if it is required)
-const getBrowserPosition = (): Promise<{ latitude: number; longitude: number } | null> =>
+// Current GPS position, or null when unavailable or denied (the server decides if it is required); GPS works without signal
+const getBrowserPosition = (): Promise<{ latitude: number; longitude: number; accuracy: number | null } | null> =>
   new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+      (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: Number.isFinite(p.coords.accuracy) ? Math.round(p.coords.accuracy) : null }),
       () => resolve(null),
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
     );
@@ -124,6 +133,17 @@ const AttendancePunchPage: React.FC = () => {
 
   const [punchLogs, setPunchLogs] = useState<PunchLogEntry[]>([]);
 
+  // LEAD-14: without signal the punch is kept on this phone with the time taken, where and a photo, and sent later
+  const { access, user } = useContext(AuthContext);
+  const tenant = (access.superAdmin ? getSelectedTenant() : access.tenantId) ?? "";
+  const owner = offlineOwner(tenant, String(user?.userId || user?.id || ""));
+  const { offline } = usePwa();
+  // own punches only: a supervisor's crew punches are on Offline Punches
+  const queuedPunches = useQueuedPunches(tenant ? owner : null).filter((q) => !q.crew);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [recentOffline, setRecentOffline] = useState<SentPunch[]>([]);
+  const photoInput = useRef<HTMLInputElement>(null);
+
   // Punches are always the signed-in employee's own (the server takes the employee from the token),
   // so no employee directory is loaded; plain employees may not read it anyway
 
@@ -186,6 +206,59 @@ const AttendancePunchPage: React.FC = () => {
     fetchTodayPunchLogs();
   }, [fetchTodayPunchLogs]);
 
+  const loadRecentOffline = useCallback(() => {
+    fetchMyOfflinePunches().then(setRecentOffline).catch(() => {});
+  }, []);
+
+  // Send what this phone kept as soon as there is a connection, then show how it went
+  const sendKept = useCallback(async () => {
+    if (!tenant) return;
+    const sent = await sendQueuedPunches(owner).catch(() => []);
+    if (sent.length) {
+      const toCheck = sent.filter((s) => s.status === 'TO_CHECK').length;
+      if (toCheck) ToasterService.error(t("{n} punch(es) sent and kept for your manager to check", { n: toCheck }));
+      if (sent.length > toCheck) ToasterService.success(t("{n} punch(es) taken offline were recorded", { n: sent.length - toCheck }));
+      fetchTodayPunchLogs();
+    }
+    loadRecentOffline();
+  }, [tenant, owner, fetchTodayPunchLogs, loadRecentOffline]);
+
+  useEffect(() => {
+    if (offline) return;
+    void sendKept();
+    const timer = window.setInterval(() => void sendKept(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [offline, sendKept]);
+
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setPhoto(await shrinkPhoto(file));
+    } catch (e) {
+      ToasterService.error(e instanceof Error ? e.message : t("The photo could not be read"));
+    }
+  };
+
+  /** Kept on this phone: the time it was taken counts, not when it reaches the server. */
+  const punchOffline = async (type: 'CHECK_IN' | 'CHECK_OUT', position: { latitude: number; longitude: number; accuracy: number | null } | null) => {
+    try {
+      await queuePunch({
+        reference: newReference(), owner, at: Date.now(),
+        body: {
+          punchType: type === 'CHECK_IN' ? 'IN' : 'OUT', attendanceMode: formData.attendanceMode, takenAt: new Date().toISOString(),
+          latitude: position?.latitude ?? null, longitude: position?.longitude ?? null, accuracyMeters: position?.accuracy ?? null,
+          photo, deviceId: syncDeviceId(),
+        },
+      });
+      setPhoto(null);
+      ToasterService.success(type === 'CHECK_IN'
+        ? t("No connection: your check-in is kept on this phone with its time, and sent when there's a connection.")
+        : t("No connection: your check-out is kept on this phone with its time, and sent when there's a connection."));
+    } catch {
+      ToasterService.error(t("This phone couldn't keep the punch. Free some space or try again."));
+    }
+  };
+
   const handleInputChange = (field: keyof AttendancePayload, value: any) => {
     setFormData((prev) => ({
       ...prev,
@@ -199,11 +272,18 @@ const AttendancePunchPage: React.FC = () => {
       return;
     }
 
+    let position: Awaited<ReturnType<typeof getBrowserPosition>> = null;
     try {
       setIsSubmitting(true);
       const endpoint = type === 'CHECK_IN' ? CHECK_IN_URL : CHECK_OUT_URL;
-      
-      const position = await getBrowserPosition();
+
+      position = await getBrowserPosition();
+      // No signal, or punches from earlier still waiting (they go first, in the order taken)
+      if (offline || queuedPunches.some((q) => !q.refused)) {
+        await punchOffline(type, position);
+        if (!offline) void sendKept();
+        return;
+      }
       const payload: AttendancePayload = {
         attendanceSource: formData.attendanceSource,
         attendanceMode: formData.attendanceMode,
@@ -256,6 +336,12 @@ const AttendancePunchPage: React.FC = () => {
           : `Check-Out successfully recorded for ${empName}!`
       );
     } catch (err: any) {
+      // No answer: kept on the phone, never lost. If the server did save it, the kept one arrives as a second
+      // check-in in a row and waits for the manager instead of counting twice.
+      if (noAnswer(err)) {
+        await punchOffline(type, position);
+        return;
+      }
       console.error(err);
       let rawMsg = err.response?.data?.error || err.response?.data?.message || err.response?.data?.detail || err.message || 'Failed to record attendance.';
       
@@ -389,10 +475,10 @@ const AttendancePunchPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-gray-300" title={`Location: ${formData.location}`}>
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${offline ? 'bg-amber-400' : 'bg-emerald-400'}`}></span>
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${offline ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
               </span>
-              {t("Online ·")} <span className="font-mono max-w-[120px] truncate" title={`Device #${formData.deviceId} (${formData.deviceName})`}>{t("Device #")}{formData.deviceId}</span>
+              {offline ? t("Offline ·") : t("Online ·")} <span className="font-mono max-w-[120px] truncate" title={`Device #${formData.deviceId} (${formData.deviceName})`}>{t("Device #")}{formData.deviceId}</span>
             </span>
             <span className={TOOL_BUTTON}>
               <Clock className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
@@ -518,8 +604,69 @@ const AttendancePunchPage: React.FC = () => {
             </button>
           </div>
 
-
+          {/* LEAD-14: a photo goes with a punch kept offline, for the manager to look at if it needs checking */}
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-gray-400">
+            {offline && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                <WifiOff className="h-3 w-3" /> {t("No connection: punches are kept on this phone")}
+              </span>
+            )}
+            <input ref={photoInput} type="file" accept="image/*" capture="user" className="hidden"
+              onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+            {photo ? (
+              <span className="inline-flex items-center gap-1.5">
+                <img src={photo} alt={t("Punch photo")} className="h-9 w-9 rounded-lg object-cover" />
+                {t("Photo ready")}
+                <button type="button" className="rounded p-0.5 hover:bg-slate-100 dark:hover:bg-white/10" aria-label={t("Remove the photo")} onClick={() => setPhoto(null)}>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            ) : (
+              <button type="button" className={TOOL_BUTTON} onClick={() => photoInput.current?.click()}>
+                <Camera className="h-3.5 w-3.5" /> {t("Take a photo")}
+              </button>
+            )}
+            <span>{t("Without a connection your punch is kept with its time, location and photo, and sent later.")}</span>
+          </div>
         </div>
+
+        {(queuedPunches.length > 0 || recentOffline.length > 0) && (
+          <div className="bg-white dark:bg-[#191919] rounded-2xl shadow-2xs border border-slate-200/80 dark:border-[#303030] p-4 space-y-2">
+            <h3 className="text-xs font-bold uppercase text-slate-800 dark:text-white tracking-wider">{t("Punches taken offline")}</h3>
+            <ul className="divide-y divide-slate-100 dark:divide-[#303030] text-xs">
+              {queuedPunches.map((q) => (
+                <li key={q.reference} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-slate-700 dark:text-gray-200">
+                    <b>{q.body.punchType === 'IN' ? t("Check-in") : t("Check-out")}</b> · {formatDateTime(q.body.takenAt)}
+                    {q.body.photo ? ` · ${t("with photo")}` : ''}
+                  </span>
+                  {q.refused ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-rose-700 dark:text-rose-400">{t("Not taken:")} {q.refused}</span>
+                      <button type="button" className={TOOL_BUTTON} onClick={() => void retryPunch(q).then(sendKept)}>{t("Send again")}</button>
+                      <button type="button" className={TOOL_BUTTON} onClick={() => void discardPunch(q)}>{t("Discard")}</button>
+                    </span>
+                  ) : (
+                    <span className="text-amber-700 dark:text-amber-300">{q.tries > 0 ? t("Waiting for a connection (tried {n} times)", { n: q.tries }) : t("Waiting to send")}</span>
+                  )}
+                </li>
+              ))}
+              {recentOffline.slice(0, 10).map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-slate-700 dark:text-gray-200">
+                    <b>{p.punchType === 'IN' ? t("Check-in") : t("Check-out")}</b> · {formatDateTime(p.takenAt)}
+                    <span className="ms-1 text-slate-400 dark:text-gray-500">{t("sent {time}", { time: formatDateTime(p.receivedAt) })}</span>
+                  </span>
+                  <span className={p.status === 'APPLIED' || p.status === 'ACCEPTED' ? 'text-emerald-700 dark:text-emerald-400'
+                    : p.status === 'TO_CHECK' ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-400'}>
+                    {p.status === 'APPLIED' ? t("Recorded") : p.status === 'ACCEPTED' ? t("Accepted after a check")
+                      : p.status === 'TO_CHECK' ? `${t("Waiting for your manager:")} ${p.reasons.join('; ')}` : t("Refused")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* ── 3. TERMINAL & GEOLOCATION PARAMETERS (COLLAPSIBLE DRAWER) ───── */}
         <div className="bg-white dark:bg-[#191919] rounded-2xl shadow-2xs border border-slate-200/80 dark:border-[#303030] p-4 space-y-2">

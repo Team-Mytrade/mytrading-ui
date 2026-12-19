@@ -22,6 +22,7 @@ const FOUND_SIZE = 8;
 
 // This page's own Arabic (the shared dictionary holds only the menu name)
 const MOVE_AR: Record<string, string> = {
+  "It couldn't be loaded.": "تعذّر التحميل.",
   "Site Store": "مخزن الموقع",
   "Store": "المخزن",
   "Choose the store you work from": "اختر المخزن الذي تعمل منه",
@@ -106,7 +107,7 @@ export default function SiteMoves() {
       if (saved) setPackAt((await saveSitePack(owner, fresh).catch(() => saved)).at);
     } catch (error) {
       if (!noAnswer(error)) {
-        setProblem(apiError(error, t("It couldn't be loaded.")));
+        setProblem(apiError(error, mt("It couldn't be loaded.")));
       } else if (saved) {
         setPack(saved.data);
         setFrom(saved.at);

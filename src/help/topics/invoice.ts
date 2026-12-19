@@ -1217,6 +1217,68 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "credit-score",
+    route: "/creditScore",
+    module: "Invoice",
+    title: "Customer Credit",
+    summary: "How well each customer has paid over the last two years, as a score and a grade from A to E with the reasons, and the credit limit that fits what they buy, their payment terms and the grade.",
+    who: [
+      { role: "Finance Manager", can: "See every customer's score and suggested limit (approver right)." },
+      { role: "Finance Executive", can: "Not this page." },
+    ],
+    tasks: [
+      {
+        title: "Review credit limits",
+        steps: [
+          "Open Receivables → Customer Credit. The riskiest customers come first.",
+          "Filter by grade, or search for a customer. Why says what pulled the score down.",
+          "Compare Credit limit with Suggested limit: Lower it means the limit is more than the customer's paying earns; Can raise means they could have more.",
+          "Where you agree, click Apply under the suggested limit and then Yes: the customer's credit limit is set to it (kept in the audit log).",
+        ],
+      },
+      {
+        title: "Act on a grade alert",
+        steps: [
+          "When a customer drops to grade C, D or E, the bell shows an alert with the reasons.",
+          "Click it: Customer Credit opens on that customer. Was shows the grade before.",
+          "Lower the limit (Apply), ask for an advance, or talk to the customer. Show all customers goes back to the list.",
+          "The alert closes by itself when the customer's grade gets better again.",
+        ],
+      },
+      {
+        title: "See who to act on first",
+        steps: [
+          "The three boxes at the top put paying next to buying: Good payer, buying less; Risky payer, still buying; Risky payer, leaving.",
+          "Click a box to list only those customers; click it again (or Show all) for everyone.",
+          "Buying shows Steady, Slipping, Stopped buying or New, the change against the 90 days before and the last purchase.",
+          "Ask MyTrade can answer the same, e.g. 'which good customers are buying less?'.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Grade", meaning: "A 85–100, B 70–84, C 55–69, D 40–54, E below 40. The number beside it is the score." },
+      { name: "Why", meaning: "Pays late on average (more than 7 days after the due date), share of payments late, money overdue now, bounced cheques, invoices that needed two or more reminders, little history." },
+      { name: "Buys a month", meaning: "Invoiced in the last 12 months ÷ 12 (or ÷ the months since the first invoice, at least 3), in the company's currency." },
+      { name: "Suggested limit", meaning: "Buys a month × (payment terms in months + 1) × 1.5 for A, 1.2 for B, 1 for C, 0.5 for D, 0 for E; rounded up to the next 1,000. Cash terms suggest no credit." },
+    ],
+    rules: [
+      "The score starts at 100. It loses up to 30 for paying late on average, up to 20 for how much came late, up to 35 for money overdue now, 10 per bounced cheque (up to 30) and 2 per invoice that needed reminders (up to 10).",
+      "A cheque counts as paid when it cleared, not when it was received.",
+      "Customers with fewer than 3 paid invoices score at most 70 (grade B).",
+      "Only customers with invoices in the last two years are listed; inactive customers are left out.",
+      "Buying is worked out as on Customer Health in the CRM: Slipping when the last 90 days are under half the 90 before or the next order is half a usual gap late; Stopped buying after three usual gaps (at least 90 days), or 180 days without a usual gap.",
+      "Good payer is grade A or B; risky payer is grade D or E. Grade C customers are in no box.",
+      "On Mondays the morning summary says who fell to grade C or worse last week, how many got better and how many good payers are buying less.",
+      "The grades are worked out again every morning. The first time only records them; after that a drop to C, D or E raises one alert for whoever approves invoices.",
+      "On a quotation or sales order, a customer at grade C, D or E shows a warning with the reasons (no amounts). It never stops the order; credit hold still does that.",
+      "Zero as the limit means cash or advance only, not no limit.",
+    ],
+    related: [
+      { route: "/accountsReceivable", label: "Accounts Receivable" },
+      { route: "/collections", label: "Collections", why: "Chase what is overdue." },
+    ],
+  },
+  {
     id: "projects",
     route: "/projects",
     module: "Invoice",

@@ -13,6 +13,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { t, useLanguage } from "../../i18n/i18n";
 import { todayIso } from "../../utils/localDate";
 import { DELIVERY_API, apiError, useDeliveryLookups } from "./deliveryShared";
+import RunPerformance from "./RunPerformance";
 
 /**
  * Delivery runs (LEAD-12 step 1): a vehicle's delivery orders for a day, put in order with a planned arrival at each.
@@ -45,6 +46,9 @@ interface RunView {
 interface SettingsView {
   averageSpeedKmh: number; stopMinutes: number; startLatitude: number | null; startLongitude: number | null; startName: string | null; fromDefaults: boolean;
   textCustomers: boolean; country: string | null;
+  // step 3: learnt each night from finished runs; used* is what runs plan with
+  useLearnt: boolean; learntSpeedKmh: number | null; learntStopMinutes: number | null; learntLegs: number | null; learntAt: string | null;
+  usedSpeedKmh: number; usedStopMinutes: number;
 }
 
 const STATE_STYLE: Record<string, string> = {
@@ -85,7 +89,7 @@ export default function DeliveryRuns() {
   const [candidates, setCandidates] = useState<OrderView[]>([]);
   const [settings, setSettings] = useState<SettingsView | null>(null);
   const [form, setForm] = useState<{ id: number | null; vehicleId: string; startTime: string; orderIds: number[] } | null>(null);
-  const [settingsForm, setSettingsForm] = useState<{ speed: string; minutes: string; name: string; texts: boolean } | null>(null);
+  const [settingsForm, setSettingsForm] = useState<{ speed: string; minutes: string; name: string; texts: boolean; learnt: boolean } | null>(null);
   const [windowFor, setWindowFor] = useState<{ orderId: number; from: string; to: string } | null>(null);
   const [pinMode, setPinMode] = useState<PinMode>(null);
   const [busy, setBusy] = useState(false);
@@ -255,7 +259,7 @@ export default function DeliveryRuns() {
     if (!settingsForm) return;
     const body = { averageSpeedKmh: settingsForm.speed ? Number(settingsForm.speed) : null, stopMinutes: settingsForm.minutes ? Number(settingsForm.minutes) : null,
       startLatitude: settings?.startLatitude ?? null, startLongitude: settings?.startLongitude ?? null, startName: settingsForm.name || null,
-      textCustomers: settingsForm.texts, country: currentCompanyCountry() };
+      textCustomers: settingsForm.texts, country: currentCompanyCountry(), useLearnt: settingsForm.learnt };
     axios.put<SettingsView>(`${RUNS}/settings`, body).then((r) => { setSettings(r.data); setSettingsForm(null); })
       .catch((e) => ToasterService.error(apiError(e, t("Could not save the settings"))));
   };
@@ -374,14 +378,15 @@ export default function DeliveryRuns() {
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">{t("How runs are planned")}</h3>
                 {canUpdate && settingsForm == null && (
                   <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Change")}
-                    onClick={() => setSettingsForm({ speed: String(settings.averageSpeedKmh), minutes: String(settings.stopMinutes), name: settings.startName ?? "", texts: settings.textCustomers })}>
+                    onClick={() => setSettingsForm({ speed: String(settings.averageSpeedKmh), minutes: String(settings.stopMinutes), name: settings.startName ?? "", texts: settings.textCustomers, learnt: settings.useLearnt })}>
                     <Settings size={14} />
                   </button>
                 )}
               </div>
               {settingsForm == null ? (
                 <p className="mt-1 text-slate-700 dark:text-gray-200">
-                  {t("{speed} km/h on average, {minutes} minutes a stop.", { speed: settings.averageSpeedKmh, minutes: settings.stopMinutes })}{" "}
+                  {t("{speed} km/h on average, {minutes} minutes a stop.", { speed: settings.usedSpeedKmh, minutes: settings.usedStopMinutes })}{" "}
+                  {settings.useLearnt && settings.learntSpeedKmh != null ? t("Learnt from {n} deliveries in the last 30 days.", { n: settings.learntLegs ?? 0 }) + " " : ""}
                   {settings.startLatitude != null ? t("Runs start at {name}.", { name: settings.startName || t("the start pin") }) : t("No start point yet: runs start at their first stop.")}{" "}
                   {settings.textCustomers ? t("Customers get a text when the van is on the way.") : t("Customers are not texted.")}
                 </p>
@@ -405,6 +410,17 @@ export default function DeliveryRuns() {
                   <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-gray-200">
                     <input type="checkbox" className="mt-1" checked={settingsForm.texts} onChange={(e) => setSettingsForm({ ...settingsForm, texts: e.target.checked })} />
                     <span>{t("Text customers when the van is on the way, when they are next, and if it runs 30 minutes late (by the company's SMS / WhatsApp channels)")}</span>
+                  </label>
+                  <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-gray-200">
+                    <input type="checkbox" className="mt-1" checked={settingsForm.learnt} onChange={(e) => setSettingsForm({ ...settingsForm, learnt: e.target.checked })} />
+                    <span>
+                      {t("Use the speed and minutes a stop learnt from finished runs")}
+                      <span className="block text-xs text-slate-500 dark:text-gray-400">
+                        {settings.learntSpeedKmh != null
+                          ? t("Learnt: {speed} km/h, {minutes} minutes a stop, from {n} deliveries.", { speed: settings.learntSpeedKmh, minutes: settings.learntStopMinutes ?? 0, n: settings.learntLegs ?? 0 })
+                          : t("Nothing learnt yet: it takes at least 10 deliveries one after another on finished runs.")}
+                      </span>
+                    </span>
                   </label>
                   <div className="flex gap-2">
                     <button type="button" className={PRIMARY_BUTTON} onClick={saveSettings}><Save size={14} /> {t("Save")}</button>
@@ -572,6 +588,7 @@ export default function DeliveryRuns() {
           )}
         </div>
       </div>
+      <RunPerformance onOpen={(runDate, runId) => { setDate(runDate); setSelectedId(runId); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Navigate } from "react-router";
 import axios from "axios";
-import { CreditCard, Download, LogOut, ShieldCheck } from "lucide-react";
+import { BellRing, CreditCard, Download, LogOut, ShieldCheck } from "lucide-react";
 import { ProofOfDelivery, tp } from "../Delivery/proofOfDelivery";
 import { AuthContext } from "../../context/AuthContext";
 import SignIn from "../AuthPages/SignIn";
@@ -10,7 +10,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { useCompany } from "../../company/companyApi";
 import { useRegionalVersion } from "../../company/companyApi";
-import { formatDate, formatMoney, todayIso } from "../../company/format";
+import { formatDate, formatMoney, formatMonth, todayIso } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
@@ -66,6 +66,8 @@ export default function CustomerPortal() {
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   // Sales to shops (step 3): the tab shows once the company has opened it
   const [secondary, setSecondary] = useState<DealerView | null>(null);
+  // Last month's sales to shops not sent yet (the company reminds dealers by email too): a notice and a dot on My sales
+  const [owed, setOwed] = useState<string | null>(null);
 
   const payNow = async (invoiceId: number) => {
     setPaying(invoiceId);
@@ -85,7 +87,12 @@ export default function CustomerPortal() {
     axios.get<ReceiptRow[]>(`${PORTAL}/receipts`).then((r) => setReceipts(r.data)).catch(() => setReceipts([]));
     axios.get<CreditRow[]>(`${PORTAL}/credit-notes`).then((r) => setCredits(r.data)).catch(() => setCredits([]));
     axios.get<Catalogue>(`${PORTAL_SALES}/catalogue`, { quiet: true } as object).then((r) => setCatalogue(r.data?.enabled ? r.data : null)).catch(() => setCatalogue(null));
-    axios.get<DealerView>(SECONDARY_API, { quiet: true } as object).then((r) => setSecondary(r.data?.enabled ? r.data : null)).catch(() => setSecondary(null));
+    axios.get<DealerView>(SECONDARY_API, { quiet: true } as object).then((r) => {
+      const view = r.data?.enabled ? r.data : null;
+      setSecondary(view);
+      // The first month shown is last month; a dealer with nothing bought has nothing to report
+      setOwed(view && view.period && view.status !== "SUBMITTED" && view.products.length > 0 ? view.period : null);
+    }).catch(() => setSecondary(null));
     axios.get<{ enabled: boolean }>(`${PORTAL}/online-payments`).then((r) => setCanPay(!!r.data?.enabled)).catch(() => setCanPay(false));
   }, []);
 
@@ -156,9 +163,20 @@ export default function CustomerPortal() {
 
         <div className="flex flex-wrap gap-2">
           {([...(catalogue ? [["ORDER", "Order"], ["ORDERS", "My orders"]] : []), ...(secondary ? [["SALES", "My sales"]] : []), ["INVOICES", "Invoices"], ["PAYMENTS", "Payments"], ["CREDITS", "Credit notes"], ["STATEMENT", "Statement"], ["SUPPORT", "Support"], ["ACCOUNT", "My account"]] as [Tab, string][]).map(([id, label]) => (
-            <button key={id} type="button" className={tab === id ? PRIMARY_BUTTON : SECONDARY_BUTTON} onClick={() => setTab(id)}>{tv(label)}</button>
+            <button key={id} type="button" className={`${tab === id ? PRIMARY_BUTTON : SECONDARY_BUTTON} relative`} onClick={() => setTab(id)}>
+              {tv(label)}
+              {id === "SALES" && owed && <span data-owed className="absolute -end-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-[#1f1f1f]" aria-label={t("Not sent yet")} />}
+            </button>
           ))}
         </div>
+
+        {owed && tab !== "SALES" && (
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200">
+            <BellRing className="h-4 w-4 shrink-0" />
+            <span className="me-auto">{t("Your sales to shops for {month} aren't sent yet.", { month: formatMonth(owed) })}</span>
+            <button type="button" className={SECONDARY_BUTTON} onClick={() => setTab("SALES")}>{t("Open My sales")}</button>
+          </div>
+        )}
 
         {tab === "ACCOUNT" && <PortalAccountSettings />}
         {/* Kept while other tabs show, so the order being put together isn't lost */}
@@ -167,7 +185,11 @@ export default function CustomerPortal() {
             <PortalOrdering initial={catalogue} prefill={prefill} onPlaced={(order) => { setPlaced(order); setTab("ORDERS"); }} />
           </div>
         )}
-        {tab === "SALES" && secondary && <PortalSecondarySales initial={secondary} />}
+        {tab === "SALES" && secondary && <PortalSecondarySales initial={secondary} onChange={(view) => {
+          // Back on the tab later, the month last shown opens as it is now
+          setSecondary(view);
+          if (view.period === owed && view.status === "SUBMITTED") setOwed(null);
+        }} />}
         {tab === "ORDERS" && <PortalMyOrders placed={placed} onReorder={catalogue ? (again) => { setPrefill(again); setTab("ORDER"); } : undefined} />}
         {/* Service requests (8.5.7): the invoice is offered by number only */}
         {tab === "SUPPORT" && <PortalSupport invoices={(invoices ?? []).map((i) => i.invoiceNumber)} />}

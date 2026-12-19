@@ -98,9 +98,22 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "Punch", steps: ["Choose the Attendance Mode: Office, Work from home, Hybrid or On duty.", "Click CHECK-IN when you start and CHECK-OUT when you finish."] },
       { title: "See your punches", steps: ["Attendance History lists them; filter All, Check-Ins or Check-Outs."] },
+      {
+        title: "Punch without a connection",
+        steps: [
+          "On site with no signal, click Take a photo and take one of yourself.",
+          "Click CHECK-IN or CHECK-OUT as usual: the punch is kept on the phone with the time, your location and the photo.",
+          "When the phone has a connection again, open MyTrade: kept punches are sent by themselves. Punches taken offline shows how each went.",
+        ],
+      },
     ],
     rules: [
       "Your location is read from this device when you punch; the server records the IP address and device.",
+      "A punch taken without a connection counts from the time it was taken, not when it reaches the server. It is never lost.",
+      "It is kept for your manager to check, instead of counting at once, when: the phone's clock was ahead, it was sent more than 3 days later, the day was already closed or locked, you were outside the office area or had no location where the office needs one, you were on leave, or it doesn't fit your other punches (two check-ins in a row).",
+      "Kept punches are sent in the order they were taken; while one waits, a new punch waits behind it. The Sync page lists them with the other things this phone keeps.",
+      "Your manager decides a punch kept to check on Offline Punches; a refusal shows here with its note.",
+      "Photos are kept 90 days.",
       "Punching needs an attendance policy (yours, or the company default).",
       "On a night shift, the check-out after midnight closes the day before.",
       "You can't check in on a day of approved full-day leave; a half-day leave is fine.",
@@ -338,6 +351,42 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     related: [
       { route: "/att_leaveYear", label: "Leave Year & Comp Off" },
       { route: "/att_leaveManagerDashboard", label: "Manager Leave Dashboard" },
+    ],
+  },
+  {
+    id: "offline-punches",
+    route: "/att_offlinePunches",
+    module: "Attendance",
+    title: "Offline Punches",
+    summary: "Punch your crew in and out on site, with or without a connection, and decide offline punches kept to check.",
+    who: APPROVER_WHO,
+    tasks: [
+      {
+        title: "Punch for the crew on site",
+        steps: [
+          "Before going to site, open Punch for my crew and click Download the crew while there is a connection.",
+          "Pick a person, click Take their photo, then Check in or Check out.",
+          "Without a connection the punch waits on this phone and is sent by itself later; Waiting on this phone lists what hasn't gone yet.",
+        ],
+      },
+      {
+        title: "Decide a punch kept to check",
+        steps: [
+          "Open Punches to check: each punch shows the person, the time taken, the photo and why it was kept.",
+          "Click Accept to count it, or write a note and click Refuse.",
+        ],
+      },
+    ],
+    rules: [
+      "You can punch for the people who report to you; an attendance admin for everyone. Not for yourself: use Attendance Punch.",
+      "A crew punch needs the person's photo, and is checked like any offline punch: one that looks wrong is kept to check instead of counting.",
+      "Accepting counts the punch at the time it was taken. If the day was closed with an automatic check-out, that check-out gives way to the punch.",
+      "A punch that doesn't fit the day's other punches, or falls in a locked month or a day gone to payroll, can't be accepted: refuse it, or correct the day with a regularization.",
+      "Refusing needs a note; the employee sees it on their punch page. Nobody decides their own punch.",
+    ],
+    related: [
+      { route: "/att_punch", label: "Attendance Punch" },
+      { route: "/att_regularizationApproval", label: "Regularization Approvals" },
     ],
   },
 

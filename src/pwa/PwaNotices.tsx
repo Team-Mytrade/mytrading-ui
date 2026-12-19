@@ -5,11 +5,17 @@ import { AuthContext } from "../context/AuthContext";
 import { getSelectedTenant } from "../access/access";
 import { useQueuedReceipts } from "../offline/outbox";
 import { useQueuedSales } from "../offline/posQueue";
+import { useQueuedMoves } from "../offline/siteMoves";
+import { useQueuedCollections } from "../offline/vanCollect";
+import { useQueuedPunches } from "../offline/punchQueue";
 import { offlineOwner } from "../offline/store";
 import { applyUpdate, usePwa } from "./pwa";
 
 const RECEIVE = "/purchase-service/receive";
 const TILL = "/sales-pos";
+const SITE = "/site-moves";
+const SYNC = "/sync";
+const PUNCH = "/att_punch";
 
 /**
  * At the foot of the screen: the device is offline, a new version is ready (backlog 9.1.3 step 2), or goods receipts
@@ -21,12 +27,18 @@ const PwaNotices: React.FC = () => {
   const tenant = access.superAdmin ? getSelectedTenant() : access.tenantId;
   const queued = useQueuedReceipts(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
   const sales = useQueuedSales(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
+  const moves = useQueuedMoves(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
+  const collections = useQueuedCollections(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
+  const punches = useQueuedPunches(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
   const [later, setLater] = useState(false);
   const [hidden, setHidden] = useState(0);
   // Receive Goods says itself that it's offline and what waits
   const path = useLocation().pathname;
-  const receiving = path === RECEIVE || path === TILL;
-  const unsent = sales.length > 0 ? sales.length : queued.length;
+  const receiving = path === RECEIVE || path === TILL || path === SITE || path === SYNC || path === PUNCH || path === "/van-collect";
+  // LEAD-13: more than one kind waits, or site moves / punches (LEAD-14): the Sync page shows them all
+  const kinds = [queued.length, sales.length, moves.length, punches.length, collections.length].filter((n) => n > 0).length;
+  const unsent = queued.length + sales.length + moves.length + punches.length + collections.length;
+  const openAt = kinds > 1 || moves.length > 0 || punches.length > 0 || collections.length > 0 ? SYNC : sales.length > 0 ? TILL : RECEIVE;
   const showOffline = offline && !receiving;
   const showUpdate = updateReady && !later && !offline;
   const showQueued = unsent > hidden && !offline && !showUpdate && !receiving;
@@ -40,12 +52,13 @@ const PwaNotices: React.FC = () => {
             ? t("You're offline, or MyTrade can't be reached. Only what was made ready for offline works until it's back.")
             : showUpdate
               ? t("A new version is ready. Reload when you've saved what you're doing.")
+              : kinds > 1 || moves.length > 0 || punches.length > 0 || collections.length > 0 ? t("{count} item(s) on this device haven't been sent.", { count: unsent })
               : sales.length > 0 ? t("{count} counter sale(s) on this device haven't been sent.", { count: sales.length })
               : t("{count} goods receipt(s) on this device haven't been sent.", { count: queued.length })}
         </span>
         {showQueued && (
           <span className="flex gap-2">
-            <Link to={sales.length > 0 ? TILL : RECEIVE} className="rounded-md bg-cyan-500 px-3 py-1 font-medium text-white hover:bg-cyan-400">{t("Open")}</Link>
+            <Link to={openAt} className="rounded-md bg-cyan-500 px-3 py-1 font-medium text-white hover:bg-cyan-400">{t("Open")}</Link>
             <button type="button" onClick={() => setHidden(unsent)} className="rounded-md px-2 py-1 font-medium text-slate-200 hover:text-white">{t("Later")}</button>
           </span>
         )}

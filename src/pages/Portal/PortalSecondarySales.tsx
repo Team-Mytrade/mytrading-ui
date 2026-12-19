@@ -72,7 +72,7 @@ const parsePasted = (text: string, products: ProductChoice[]) => {
 };
 
 /** My sales: the dealer's monthly report of what it sold on to shops. */
-export function PortalSecondarySales({ initial }: { initial: DealerView }) {
+export function PortalSecondarySales({ initial, onChange }: { initial: DealerView; onChange?: (view: DealerView) => void }) {
   const [view, setView] = useState<DealerView>(initial);
   const [lines, setLines] = useState<Line[]>(() => toLines(initial));
   const [notes, setNotes] = useState(initial.notes ?? "");
@@ -89,6 +89,7 @@ export function PortalSecondarySales({ initial }: { initial: DealerView }) {
 
   const show = (next: DealerView) => {
     setView(next);
+    onChange?.(next);
     setLines(toLines(next));
     setNotes(next.notes ?? "");
     setDirty(false);

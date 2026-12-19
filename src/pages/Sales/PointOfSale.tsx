@@ -27,6 +27,8 @@ import { tu } from "../product-catalogue/productUnits";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { apiError } from "../../utils/apiError";
+import { vanMessage } from "../../sales/vanText";
 
 const POS = "/v1/api/sales/pos";
 const INPUT =
@@ -577,7 +579,8 @@ export default function PointOfSale() {
         else if (await keepSale(body)) await goOffline();
         return;
       }
-      ToasterService.error("The sale could not be completed", errorText(err, "Please try again."));
+      // Without the field name, so the reason can be shown in the reader's language
+      ToasterService.error("The sale could not be completed", vanMessage(apiError(err, "Please try again.")));
     } finally {
       setBusy(false);
     }
@@ -1024,6 +1027,7 @@ export default function PointOfSale() {
               {Number(shift.returnsAwaitingApproval) > 0 && <span className="font-semibold text-amber-700 dark:text-amber-300">{t("Awaiting a supervisor")}: {shift.returnsAwaitingApproval}</span>}
               {canCreate && offlineFrom == null && !returning && <button type="button" className={SECONDARY_BUTTON} onClick={() => setReturning(blankReturn())}><Undo2 className="h-4 w-4" /> {t("Return")}</button>}
               {van && offlineFrom == null && <Link className={SECONDARY_BUTTON} to={`/van-sales?tab=collections&van=${van.id}`}>{t("Collect a payment")}</Link>}
+              {van && offlineFrom == null && <Link className={SECONDARY_BUTTON} to={`/van-sales?tab=settle&van=${van.id}`} data-van-settle-link>{t("End of day")}</Link>}
         {canCreate && offlineFrom == null && !closing && <button type="button" className={SECONDARY_BUTTON} onClick={() => setClosing({ counted: "", notes: "" })}>{t("Close shift")}</button>}
             </div>
           )}
