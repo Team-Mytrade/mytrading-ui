@@ -26,7 +26,7 @@ import {
   FloatingTextarea,
 } from "../../components/inputfeild/FloatingInput";
 import { ToasterService } from "../../Services/ToasterService";
-import { toLocalIsoDate, todayIso } from "../../utils/localDate";
+import { toLocalIsoDate } from "../../utils/localDate";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
@@ -89,6 +89,8 @@ type TargetForm = {
 const API_URL = "/v1/api/sales/sales-targets";
 const SALES_PERSONS_API_URL = "/v1/api/sales/sales-persons";
 const PAGE_SIZE = 10;
+const MIN_YEAR = 2000;
+const MAX_YEAR = 2100;
 
 const statusOptions: TargetStatus[] = [
   "NOT_STARTED",
@@ -112,7 +114,7 @@ const emptyForm: TargetForm = {
   achievedAmount: "0",
   targetYear: String(new Date().getFullYear()),
   targetMonth: String(new Date().getMonth() + 1),
-  startDate: todayIso(),
+  startDate: toLocalIsoDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
   // Local dates: toISOString() is UTC and would land on the previous day east of UTC (e.g. India)
   endDate: toLocalIsoDate(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)),
   remarks: "",
@@ -207,6 +209,8 @@ const SalesTargets: React.FC = () => {
   const [targets, setTargets] = useState<SalesTarget[]>([]);
   const [form, setForm] = useState<TargetForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
+  // The sales person the edited target already had: still listed when they have since been made inactive
+  const [editingSalesPersonId, setEditingSalesPersonId] = useState("");
   const [showFormModal, setShowFormModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -268,6 +272,10 @@ const SalesTargets: React.FC = () => {
     if ((name === "targetAmount" || name === "achievedAmount") && Number(value) < 0) {
       return;
     }
+    // A year is four digits
+    if (name === "targetYear" && !/^\d{0,4}$/.test(value)) {
+      return;
+    }
 
     setForm((current) => {
       const next = { ...current, [name]: value };
@@ -281,7 +289,7 @@ const SalesTargets: React.FC = () => {
       if (name === "targetYear" || name === "targetMonth") {
         const year = Number(name === "targetYear" ? value : next.targetYear);
         const month = Number(name === "targetMonth" ? value : next.targetMonth);
-        if (year && month >= 1 && month <= 12) {
+        if (year >= MIN_YEAR && year <= MAX_YEAR && month >= 1 && month <= 12) {
           next.startDate = toLocalIsoDate(new Date(year, month - 1, 1));
           next.endDate = toLocalIsoDate(new Date(year, month, 0));
         }
@@ -331,6 +339,24 @@ const SalesTargets: React.FC = () => {
         "Required fields missing",
         "Sales person, target amount, year, and month are required."
       );
+      return;
+    }
+
+    const yearNum = Number(form.targetYear);
+    const monthNum = Number(form.targetMonth);
+    if (!Number.isInteger(yearNum) || yearNum < MIN_YEAR || yearNum > MAX_YEAR) {
+      ToasterService.error("Invalid target year", `Enter a year between ${MIN_YEAR} and ${MAX_YEAR}.`);
+      return;
+    }
+    if (!Number.isInteger(monthNum) || monthNum < 1 || monthNum > 12) {
+      ToasterService.error("Invalid target month", "Choose a month from January to December.");
+      return;
+    }
+
+    const selectedPerson = salesPersons.find((item) => String(item.id) === form.salesPersonId);
+    const unchangedPerson = editingId !== null && editingSalesPersonId === form.salesPersonId;
+    if (selectedPerson && selectedPerson.active === false && !unchangedPerson) {
+      ToasterService.error("Inactive sales person", "Targets can only be set for active sales persons.");
       return;
     }
 
@@ -439,12 +465,14 @@ const SalesTargets: React.FC = () => {
 
   const openCreate = () => {
     setEditingId(null);
+    setEditingSalesPersonId("");
     setForm(emptyForm);
     setShowFormModal(true);
   };
 
   const openEdit = (target: SalesTarget) => {
     setEditingId(target.id);
+    setEditingSalesPersonId(String(target.salesPersonId || ""));
     setForm({
       salesPersonId: String(target.salesPersonId || ""),
       salesPersonName:
@@ -469,6 +497,7 @@ const SalesTargets: React.FC = () => {
 
   const closeForm = () => {
     setEditingId(null);
+    setEditingSalesPersonId("");
     setForm(emptyForm);
     setShowFormModal(false);
   };
@@ -688,13 +717,20 @@ const SalesTargets: React.FC = () => {
   const selectedYear = Number(form.targetYear);
   const selectedMonth = Number(form.targetMonth);
   const rangeMinDate =
-    selectedYear && selectedMonth >= 1 && selectedMonth <= 12
+    selectedYear >= MIN_YEAR && selectedYear <= MAX_YEAR && selectedMonth >= 1 && selectedMonth <= 12
       ? new Date(selectedYear, selectedMonth - 1, 1)
       : undefined;
   const rangeMaxDate =
-    selectedYear && selectedMonth >= 1 && selectedMonth <= 12
+    selectedYear >= MIN_YEAR && selectedYear <= MAX_YEAR && selectedMonth >= 1 && selectedMonth <= 12
       ? new Date(selectedYear, selectedMonth, 0)
       : undefined;
+  // Only active sales persons can be given a target (an edited target keeps the one it has)
+  const salesPersonOptions = salesPersons
+    .filter((person) => person.active !== false || String(person.id) === editingSalesPersonId)
+    .map((person) => ({
+      id: String(person.id),
+      name: person.active === false ? `${person.name || `Person #${person.id}`} (${t("Inactive")})` : person.name || `Person #${person.id}`,
+    }));
   const selectedStartDate = toDateValue(form.startDate);
   const selectedEndDate = toDateValue(form.endDate);
 
@@ -776,10 +812,7 @@ const SalesTargets: React.FC = () => {
                   name="salesPersonId"
                   value={form.salesPersonId}
                   onChange={handleChange}
-                  options={salesPersons.map((person) => ({
-                    id: String(person.id),
-                    name: person.name || `Person #${person.id}`,
-                  }))}
+                  options={salesPersonOptions}
                   required
                 />
                 {salesPersonsError && (
@@ -822,42 +855,43 @@ const SalesTargets: React.FC = () => {
                 value={form.achievedAmount}
                 onChange={handleChange}
               />,
-              <div key="period" className="md:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-4">
-                <FloatingInput
-                  label={t("Target Year")}
-                  name="targetYear"
-                  type="number"
-                  value={form.targetYear}
-                  onChange={handleChange}
-                  required
-                />
-                <FloatingInput
-                  label={t("Target Month")}
-                  name="targetMonth"
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={form.targetMonth}
-                  onChange={handleChange}
-                  required
-                />
-                <div className="sm:col-span-2">
-                  <FloatingDateRangePicker
-                    label={t("Target Date Range")}
-                    startDate={selectedStartDate}
-                    endDate={selectedEndDate}
-                    onChange={([start, end]) => {
-                      setForm((current) => ({
-                        ...current,
-                        startDate: toInputDateValue(start),
-                        endDate: toInputDateValue(end),
-                      }));
-                    }}
-                    minDate={rangeMinDate}
-                    maxDate={rangeMaxDate}
-                  />
-                </div>
-              </div>,
+              <FloatingInput
+                key="targetYear"
+                label={t("Target Year")}
+                name="targetYear"
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                example={String(new Date().getFullYear())}
+                value={form.targetYear}
+                onChange={handleChange}
+                required
+              />,
+              <FloatingSelect
+                key="targetMonth"
+                label={t("Target Month")}
+                name="targetMonth"
+                value={form.targetMonth}
+                onChange={handleChange}
+                options={monthNames.map((monthName, index) => ({ id: String(index + 1), name: monthName }))}
+                includeEmptyOption={false}
+                required
+              />,
+              <FloatingDateRangePicker
+                key="targetDateRange"
+                label={t("Target Date Range")}
+                startDate={selectedStartDate}
+                endDate={selectedEndDate}
+                onChange={([start, end]) => {
+                  setForm((current) => ({
+                    ...current,
+                    startDate: toInputDateValue(start),
+                    endDate: toInputDateValue(end),
+                  }));
+                }}
+                minDate={rangeMinDate}
+                maxDate={rangeMaxDate}
+              />,
             ],
           },
           {

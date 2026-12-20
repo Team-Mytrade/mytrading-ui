@@ -45,6 +45,7 @@ import { t } from "../../i18n/i18n";
 import { ShieldCheckIcon as ProofIcon } from "lucide-react";
 import { ProofOfDelivery, tp } from "../Delivery/proofOfDelivery";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
+import ConfirmWarehousePicker from "./ConfirmWarehousePicker";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
 type Address = {
@@ -99,6 +100,8 @@ type WarehouseOption = {
   name?: string;
   code?: string;
   active?: boolean;
+  // CUSTOMER_SITE / VENDOR_OWNED: consignment stock, not ours to sell from
+  consignmentType?: string | null;
 };
 
 type SalesOrder = {
@@ -711,6 +714,8 @@ const SalesOrders: React.FC = () => {
   const [customerOrders, setCustomerOrders] = useState<SalesOrder[]>([]);
   const [confirmOrder, setConfirmOrder] = useState<SalesOrder | null>(null);
   const [confirmWarehouseId, setConfirmWarehouseId] = useState("");
+  // The chosen warehouse holds all of the order (or stock couldn't be checked and one is chosen)
+  const [confirmReady, setConfirmReady] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [dispatchOrder, setDispatchOrder] = useState<SalesOrder | null>(null);
   // Cancelling an order, or closing it short, with a reason
@@ -1304,6 +1309,7 @@ const SalesOrders: React.FC = () => {
   const openConfirm = async (order: SalesOrder) => {
     setConfirmOrder(order);
     setConfirmWarehouseId("");
+    setConfirmReady(false);
     if (!needsWarehouse(order)) return;
     try {
       const response = await axios.get<WarehouseOption[]>(WAREHOUSE_API_URL, { headers });
@@ -2760,25 +2766,24 @@ const SalesOrders: React.FC = () => {
         onSubmit={confirmSalesOrder}
         submitLabel={t("Confirm Order")}
         submitting={confirming}
-        maxWidthClassName="max-w-md"
+        canSubmit={!needsWarehouse(confirmOrder) || confirmReady}
+        maxWidthClassName="max-w-lg"
         fields={!needsWarehouse(confirmOrder) ? [
           <p key="no-warehouse" className="text-sm text-gray-600 dark:text-gray-300">
             {t("This order has only services, so no stock is reserved and no warehouse is needed.")}
           </p>,
         ] : [
-          <FloatingSelect
-            key="warehouseId"
-            label={t("Warehouse")}
-            name="warehouseId"
-            value={confirmWarehouseId}
-            onChange={(event) => setConfirmWarehouseId(event.target.value)}
-            emptyOptionLabel={t("Select warehouse")}
-            options={warehouses.filter((warehouse) => warehouse.active === true).map((warehouse) => ({
-              id: String(warehouse.id),
-              name: warehouse.name || warehouse.code || `Warehouse #${warehouse.id}`,
-            }))}
-            required
-          />,
+          // col-span-full: a global popup rule narrows md:col-span-2 wrappers holding one input
+          <div key="warehouseId" className="col-span-full">
+            <ConfirmWarehousePicker
+              orderId={confirmOrder!.id}
+              headers={headers}
+              warehouses={warehouses.filter((warehouse) => warehouse.active === true)}
+              value={confirmWarehouseId}
+              onChange={setConfirmWarehouseId}
+              onReadyChange={setConfirmReady}
+            />
+          </div>,
         ]}
       />
 

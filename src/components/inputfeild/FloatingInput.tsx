@@ -1,4 +1,5 @@
 import { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import DatePicker from 'react-datepicker';
 import { shift } from '@floating-ui/react';
 import { format } from 'date-fns';
@@ -737,31 +738,53 @@ export const FloatingDateRangePicker: React.FC<FloatingDateRangePickerProps> = (
   closeOnSelect = !showTimeSelect,
 }) => {
   const [open, setOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
+  // Where the calendar sits on screen. It is drawn on the page body (fixed), not inside the field, so a popup's
+  // scrolling body or header can't cut it off.
+  const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties>({});
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return undefined;
 
+    const inside = (target: EventTarget | null) =>
+      !!wrapperRef.current?.contains(target as Node) || !!popoverRef.current?.contains(target as Node);
     const handleClickOutside = (event: MouseEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      if (!inside(event.target)) setOpen(false);
     };
+    // The calendar stays put on screen: close it when what's under it scrolls or the window resizes
+    const handleScroll = (event: Event) => {
+      if (!popoverRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const handleResize = () => setOpen(false);
 
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleResize);
+    };
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!open || !wrapperRef.current) return;
+    if (!open || !triggerRef.current) return;
 
-    const rect = wrapperRef.current.getBoundingClientRect();
-    const estimatedPopoverHeight = helperText ? 340 : 300;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const height = popoverRef.current?.offsetHeight || (helperText ? 340 : 300);
+    const width = popoverRef.current?.offsetWidth || 300;
+    const margin = 8;
+    const spaceBelow = window.innerHeight - rect.bottom - margin;
+    const spaceAbove = rect.top - margin;
+    const left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin));
 
-    setOpenUpward(spaceBelow < estimatedPopoverHeight && spaceAbove > spaceBelow);
+    if (spaceBelow >= height || spaceBelow >= spaceAbove) {
+      setPopoverStyle({ position: "fixed", top: rect.bottom + 8, bottom: "auto", left, zIndex: 100000 });
+    } else {
+      setPopoverStyle({ position: "fixed", top: "auto", bottom: window.innerHeight - rect.top + 8, left, zIndex: 100000 });
+    }
   }, [open, helperText]);
 
   const displayValue =
@@ -816,7 +839,7 @@ export const FloatingDateRangePicker: React.FC<FloatingDateRangePickerProps> = (
     >
       <style>{floatingStyles}</style>
       <FieldLabel label={label} required={required} error={error} />
-      <div style={{ position: "relative" }}>
+      <div ref={triggerRef} style={{ position: "relative" }}>
       <button
         type="button"
         disabled={disabled}
@@ -849,8 +872,8 @@ export const FloatingDateRangePicker: React.FC<FloatingDateRangePickerProps> = (
       </svg>
       </div>
 
-      {open && !disabled && (
-        <div className={`floating-range-popover ${openUpward ? "upward" : ""}`}>
+      {open && !disabled && createPortal(
+        <div ref={popoverRef} className="floating-range-popover" style={popoverStyle}>
           {singleSelection ? (
             <DatePicker
               inline
@@ -897,7 +920,8 @@ export const FloatingDateRangePicker: React.FC<FloatingDateRangePickerProps> = (
             />
           )}
           {helperText && <div className="floating-range-helper">{helperText}</div>}
-        </div>
+        </div>,
+        document.body
       )}
       {error && <span className="error-text">{error}</span>}
     </div>
