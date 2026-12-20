@@ -23,6 +23,7 @@ import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
 import { tr } from "../reports/center/deliveryReports";
+import { FUEL_TYPES, FuelType, fuelTypeLabel, tf, unitLabel, unitOf } from "./fuelShared";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 // Matches the confirmed API schema exactly:
@@ -39,6 +40,10 @@ interface Vehicle {
   active?: boolean; // returned by GET, never sent on POST/PUT
   // Finance cost centre its running costs are charged to (Delivery Cost report)
   costCentreId?: number | null;
+  // LEAD-17: what it runs on; tank and expected use in that fuel's unit (litres, kg, kWh)
+  fuelType?: FuelType | null;
+  tankSize?: number | string | null;
+  expectedPer100Km?: number | string | null;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -153,6 +158,9 @@ const VehiclePage: React.FC = () => {
       owner:        form.owner,
       status:       form.status,
       costCentreId: form.costCentreId ?? null,
+      fuelType: form.fuelType || null,
+      tankSize: Number(form.tankSize) || null,
+      expectedPer100Km: Number(form.expectedPer100Km) || null,
     };
 
     try {
@@ -528,7 +536,41 @@ const VehiclePage: React.FC = () => {
                           .map(c => ({ id: String(c.id), name: c.code ? `${c.code} · ${c.name}` : c.name }))}
                       />
                     )}
+
+                    <FloatingSelect
+                      label={tf("Fuel type")}
+                      name="fuelType"
+                      value={form.fuelType ?? ""}
+                      onChange={(e) => setForm(prev => ({ ...prev, fuelType: (e.target.value || null) as FuelType | null }))}
+                      options={FUEL_TYPES.map(f => ({ id: f, name: fuelTypeLabel(f) }))}
+                    />
+
+                    {form.fuelType && (
+                      <>
+                        <FloatingInput
+                          label={tf(form.fuelType === "ELECTRIC" ? "Battery size ({unit})" : "Tank size ({unit})", { unit: unitLabel(unitOf(form.fuelType)) })}
+                          name="tankSize"
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={form.tankSize ?? ""}
+                          onChange={(e) => handleChange("tankSize", e.target.value)}
+                        />
+                        <FloatingInput
+                          label={tf("Expected use ({unit} per 100 km)", { unit: unitLabel(unitOf(form.fuelType)) })}
+                          name="expectedPer100Km"
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={form.expectedPer100Km ?? ""}
+                          onChange={(e) => handleChange("expectedPer100Km", e.target.value)}
+                        />
+                      </>
+                    )}
                   </div>
+                  {form.fuelType && (
+                    <p className="mt-2 text-xs text-gray-500">{tf("The expected use stands in until three full tanks are measured.")}</p>
+                  )}
                   {costCentres.length > 0 && (
                     <p className="mt-2 text-xs text-gray-500">
                       {tr("Charge this vehicle's fuel, repairs and driver costs to its cost centre: the Delivery Cost report shows them per delivery and per km.")}

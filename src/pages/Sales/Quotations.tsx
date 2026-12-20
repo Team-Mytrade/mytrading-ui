@@ -1171,9 +1171,9 @@ const Quotations: React.FC = () => {
         const line: QuotationLine = { ...blankLine("PRODUCT"), ...productLinePatch(product), quantity, remarks: item.remarks || "" };
         if (item.unitCode) line.uom = item.unitCode;
         // The price the books gave, still following the customer, currency and quantity
-        return item.unitPrice != null ? { ...line, unitPrice: Number(item.unitPrice), priceAuto: true } : line;
+        return item.unitPrice != null ? { ...line, unitPrice: Number(item.unitPrice), priceAuto: !item.fixedPrice } : line;
       }
-      return { ...blankLine("SERVICE"), productName: item.name || "", quantity, remarks: item.remarks || "" };
+      return { ...blankLine("SERVICE"), productName: (item.name || "").slice(0, 250), quantity, unitPrice: item.fixedPrice ? Number(item.unitPrice) || 0 : 0, remarks: item.remarks || "" };
     });
     openCreate();
     if (draft.customerId && customers.some((customer) => Number(customer.id) === Number(draft.customerId))) {
@@ -1184,6 +1184,8 @@ const Quotations: React.FC = () => {
       customerReference: draft.customerReference || current.customerReference,
       customerReferenceDate: draft.customerReferenceDate || current.customerReferenceDate,
       internalNotes: draft.notes || current.internalNotes,
+      subject: draft.subject || current.subject,
+      currencyCode: draft.currencyCode || current.currencyCode,
       quotationType: requestLines.length > 0 && requestLines.every((line) => line.itemType === "SERVICE") ? "SERVICE" : "PRODUCT",
     }));
     if (requestLines.length > 0) setLines(requestLines);
@@ -1823,7 +1825,7 @@ const Quotations: React.FC = () => {
           <h3 className={sectionTitle}>{t("Quotation Details")}</h3>
           {form.dealId && (
             <p className="col-span-full -mt-1 mb-2 text-xs text-cyan-700 dark:text-cyan-300">
-              {t("Made from CRM deal #")}{form.dealId}: accepting this quotation marks the deal as Won.
+              {t("Made from CRM deal #")}{form.dealId}: {t("accepting this quotation marks the deal as Won.")}
             </p>
           )}
           {form.dealId && <DealCreditNote dealId={form.dealId} customerId={form.customerId} />}

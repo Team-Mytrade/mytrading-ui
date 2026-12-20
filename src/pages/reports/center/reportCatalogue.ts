@@ -152,6 +152,13 @@ export const REPORTS: ReportEntry[] = [
     center: true,
   },
   {
+    path: "/reports/tender-results",
+    title: "Tender Results",
+    description: "Tenders won and lost in the period, by competitor and price difference, and why they were lost.",
+    module: "sales",
+    center: true,
+  },
+  {
     path: "/reports/crm-activity",
     title: "Activity by Sales Person",
     description: "Calls, meetings, emails and tasks each sales person did, day by day or week by week, against weekly targets.",

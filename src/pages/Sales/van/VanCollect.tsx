@@ -16,6 +16,8 @@ import {
 import { apiError } from "../../../utils/apiError";
 import { language, t } from "../../../i18n/i18n";
 import { usePwa } from "../../../pwa/pwa";
+import DictateButton from "../../../voice/DictateButton";
+import SayValueButton from "../../../voice/SayValueButton";
 
 const SEND_EVERY_MS = 30 * 1000;
 const FOUND_SIZE = 8;
@@ -329,7 +331,10 @@ export default function VanCollect() {
                           )}
                           <div>
                             <label className={PHONE_LABEL} htmlFor="collect-amount">{ct("Amount")} ({pack.currencyCode})</label>
-                            <input id="collect-amount" type="number" inputMode="decimal" min={0} step="0.001" value={amount} onChange={(e) => setAmount(e.target.value)} className={PHONE_INPUT} />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input id="collect-amount" type="number" inputMode="decimal" min={0} step="0.001" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${PHONE_INPUT} !w-auto min-w-0 flex-1`} />
+                              <SayValueButton kind="number" label={ct("Amount")} value={amount} onValue={setAmount} />
+                            </div>
                             {Number(amount) > left + 0.0005 && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{ct("More than the phone shows owed. It is kept; finance checks it when it arrives and the office sees it if it doesn't fit.")}</p>}
                           </div>
                           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("Payment method")}>
@@ -341,11 +346,15 @@ export default function VanCollect() {
                           {method === "CHEQUE" && (
                             <div className="grid grid-cols-2 gap-2">
                               <input value={cheque.number} onChange={(e) => setCheque((c) => ({ ...c, number: e.target.value }))} placeholder={ct("Cheque number")} aria-label={ct("Cheque number")} className={`${PHONE_INPUT} col-span-2`} maxLength={60} />
-                              <input type="date" value={cheque.date} onChange={(e) => setCheque((c) => ({ ...c, date: e.target.value }))} aria-label={ct("Cheque date")} className={PHONE_INPUT} />
-                              <input value={cheque.bank} onChange={(e) => setCheque((c) => ({ ...c, bank: e.target.value }))} placeholder={ct("Bank")} aria-label={ct("Bank")} className={PHONE_INPUT} maxLength={100} />
+                              <div className="col-span-2 flex flex-wrap items-center gap-2">
+                                <input type="date" value={cheque.date} onChange={(e) => setCheque((c) => ({ ...c, date: e.target.value }))} aria-label={ct("Cheque date")} className={`${PHONE_INPUT} !w-auto min-w-0 flex-1`} />
+                                <SayValueButton kind="date" label={ct("Cheque date")} value={cheque.date} onValue={(date) => setCheque((c) => ({ ...c, date }))} />
+                              </div>
+                              <input value={cheque.bank} onChange={(e) => setCheque((c) => ({ ...c, bank: e.target.value }))} placeholder={ct("Bank")} aria-label={ct("Bank")} className={`${PHONE_INPUT} col-span-2`} maxLength={100} />
                             </div>
                           )}
                           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={ct("Note (optional)")} aria-label={ct("Note (optional)")} className={PHONE_INPUT} maxLength={400} />
+                          <DictateButton value={note} maxLength={400} onChange={setNote} />
                           {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
                           <button type="button" className={PHONE_PRIMARY} onClick={() => void save()} disabled={tooOld}>{ct("Collect")}</button>
                         </div>

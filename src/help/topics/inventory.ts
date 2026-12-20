@@ -142,6 +142,7 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       "What Get ready for offline downloads (products, stores, the store's stock, projects and their cost codes; no costs or budgets) is deleted when you sign out. Older than 3 days, download it again before moving stock.",
       "Items tracked by batch or serial number aren't here: move them on Stock Movements with their numbers.",
       "Moving stock needs the right to add Inventory records.",
+      "Or say it: tap the microphone beside a quantity, such as \"two fifty\" for 250, and Dictate for the note. The phone shows what it heard and the value it made of it: check that before you go on. One value at a time; anything unclear changes nothing. Choose English or Arabic beside Dictate. Speaking needs a connection and a secure (https) address.",
     ],
     related: [
       { route: "/stock-movement", label: "Stock Movements" },
@@ -469,12 +470,15 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     title: "Price Suggestions",
     summary: "Suggested price rises for products that run out before their next delivery, and discounts for stock that won't sell. Off until you turn it on; no price changes by itself.",
     who: [
-      { role: "Inventory approve right", can: "See the suggestions, with costs and margins." },
+      { role: "Inventory approve right", can: "See the suggestions, with costs and margins, and dismiss them." },
+      { role: "Also the Sales create right", can: "Accept suggestions into a draft price list." },
       { role: "Inventory admin right", can: "Also turn them on and set how far prices may go." },
     ],
     tasks: [
       { title: "Turn it on", steps: ["Click Set it up and tick Suggest prices.", "Check how far each price may go, and the lowest margin.", "Click Save."] },
-      { title: "Go through the suggestions", steps: ["Under Suggestion, pick one kind or leave All suggestions.", "Compare the suggested price, the margin it leaves and what it is about.", "If you agree, change the price yourself in Price Lists or in the product catalogue."] },
+      { title: "Go through the suggestions", steps: ["Under Suggestion, pick one kind or leave All suggestions.", "Compare the suggested price, the margin it leaves and what it is about.", "Click the eye icon to dismiss one: it isn't suggested again for 30 days."] },
+      { title: "Use the suggested prices", steps: ["Tick the products and click Accept.", "Change a price if you like, then click Make the draft.", "Open Price Lists, check the draft, tick Active and save. From then on the prices apply until the end date."] },
+      { title: "See what it did", steps: ["Open the Decisions tab.", "Compare what sold since with what the forecast expected at the old price."] },
     ],
     fields: [
       { name: "Why", meaning: "The kind of suggestion and what is behind it. A product gets one at most: expiring first, then a rise, then slow stock, then too much stock." },
@@ -488,7 +492,12 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       "Expiring: what the forecast won't sell before the batch's expiry date, with up to 13 weeks left.",
       "Slow stock and too much stock are counted as in Stock Aging, and only when 13 weeks of forecast sales won't use them up.",
       "A discount is left out when it would give away more than the stock it is for is worth, or when the cost isn't known.",
-      "Customer prices and price lists aren't looked at: the comparison is with the catalogue price.",
+      "Suggestions compare with the catalogue price only; customer prices and price lists aren't looked at.",
+      "Accepted prices are temporary: they stand in for the catalogue price until their end date. Customers with an agreed price, or a price list that has the product, keep theirs.",
+      "Prices that end on different days go into separate price lists.",
+      "Ask MyTrade answers what will run out (view right) and which prices are suggested (approve right). On Mondays the morning summary has a line on both.",
+      "Your own price must stay above the lowest price for a discount, and within your largest percent for a rise.",
+      "An accepted product isn't suggested again until its price ends. To take an acceptance back, delete its price list and click Suggest again under Decisions.",
       "0 percent switches one kind off. Changes to the settings are in the audit log.",
     ],
     related: [

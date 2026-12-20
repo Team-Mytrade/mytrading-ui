@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { RefreshCw, SlidersHorizontal, Tags } from "lucide-react";
+import { Link } from "react-router";
+import { EyeOff, RefreshCw, SlidersHorizontal, Tags } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
@@ -9,16 +10,18 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { apiError } from "../../utils/apiError";
 import { formatDate, formatMoney, formatNumber } from "../../company/format";
-import { PAGE_BODY, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
+import { PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { ExportButtons, ReportColumn, ReportWarnings, TotalCard } from "../reports/center/reportKit";
 import { t, useLanguage } from "../../i18n/i18n";
 import PriceSuggestionSettingsDialog, { PRICE_SUGGESTIONS_API, PriceSuggestionSettings } from "./PriceSuggestionSettingsDialog";
-import { tx } from "./priceSuggestionText";
+import PriceAcceptDialog, { ListMade } from "./PriceAcceptDialog";
+import PriceDecisionLog from "./PriceDecisionLog";
+import { KINDS, kindLabel as label, tx } from "./priceSuggestionText";
 
 /**
  * Price Suggestions (LEAD-27 step 2, backlog 10.24): a higher price for what runs out before its next delivery, a
  * discount for what expires unsold, is slow or is too much, never below cost plus the company's lowest margin. Off until
- * the company turns it on; nothing here changes a price.
+ * the company turns it on. Accepted prices go into a draft price list in sales (step 3); nothing here changes a price.
  */
 type Kind = "RAISE" | "EXPIRING" | "SLOW" | "EXCESS";
 interface Suggestion {
@@ -33,13 +36,6 @@ interface Suggestions {
 type Row = Suggestion & { id: string; name: string };
 
 const MODULES = ["INVENTORY"];
-const KINDS: { kind: Kind; label: string }[] = [
-  { kind: "RAISE", label: "Raise: runs out" },
-  { kind: "EXPIRING", label: "Discount: expires unsold" },
-  { kind: "SLOW", label: "Discount: slow stock" },
-  { kind: "EXCESS", label: "Discount: too much stock" },
-];
-const label = (kind: Kind) => tx(KINDS.find((k) => k.kind === kind)?.label ?? kind);
 
 const why = (r: Suggestion) => {
   const n = formatNumber(r.units, 0);
@@ -59,6 +55,11 @@ export default function PriceSuggestions() {
   useLanguage();
   const { access } = useContext(AuthContext);
   const canSet = hasPermission(access, "INVENTORY:ADMIN");
+  const canAccept = hasPermission(access, "SALES:CREATE");
+  const [tab, setTab] = useState<"suggestions" | "decisions">("suggestions");
+  const [chosen, setChosen] = useState<Set<number | string>>(new Set());
+  const [accepting, setAccepting] = useState<Row[]>([]);
+  const [made, setMade] = useState<ListMade[]>([]);
   const [report, setReport] = useState<Suggestions | null>(null);
   const [settings, setSettings] = useState<PriceSuggestionSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,6 +81,22 @@ export default function PriceSuggestions() {
     ...p, id: String(p.productId), name: p.productName ?? p.productCode ?? t("Product #{id}", { id: p.productId }),
   })), [report]);
   const rows = useMemo(() => (kind ? all.filter((r) => r.kind === kind) : all), [all, kind]);
+
+  const accepted = (lists: ListMade[]) => {
+    setAccepting([]);
+    setChosen(new Set());
+    setMade(lists);
+    load();
+  };
+  const dismiss = async (r: Row) => {
+    try {
+      await axios.post(`${PRICE_SUGGESTIONS_API}/dismiss`, { productId: r.productId, kind: r.kind }, { quiet: true } as object);
+      ToasterService.success(tx("{name} won't be suggested for 30 days", { name: r.name }));
+      load();
+    } catch (e) {
+      ToasterService.error(apiError(e, tx("The suggestion could not be dismissed")));
+    }
+  };
 
   const raises = rows.filter((r) => r.kind === "RAISE");
   const discounts = rows.filter((r) => r.kind !== "RAISE");
@@ -106,7 +123,7 @@ export default function PriceSuggestions() {
       ),
     },
     {
-      key: "kind", label: tx("Why"), minWidth: 260, sortable: true, sortValueGetter: (r) => r.kind,
+      key: "kind", label: tx("Why"), minWidth: 230, sortable: true, sortValueGetter: (r) => r.kind,
       render: (r) => (
         <span className="text-sm">
           <span className={`font-medium ${r.kind === "RAISE" ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-500"}`}>{label(r.kind)}</span>
@@ -114,9 +131,9 @@ export default function PriceSuggestions() {
         </span>
       ),
     },
-    { key: "price", label: tx("Price now"), ...right, sortValueGetter: (r) => r.price, render: (r) => <span className="text-sm">{formatMoney(r.price)}</span> },
+    { key: "price", label: tx("Price now"), ...right, minWidth: 100, sortValueGetter: (r) => r.price, render: (r) => <span className="text-sm">{formatMoney(r.price)}</span> },
     {
-      key: "suggested", label: tx("Suggested price"), ...right, sortValueGetter: (r) => r.percent,
+      key: "suggested", label: tx("Suggested price"), ...right, minWidth: 115, sortValueGetter: (r) => r.percent,
       render: (r) => (
         <span className="text-sm font-semibold">
           {formatMoney(r.suggested)}
@@ -125,9 +142,9 @@ export default function PriceSuggestions() {
         </span>
       ),
     },
-    { key: "validUntil", label: tx("Until"), sortable: true, sortValueGetter: (r) => r.validUntil, render: (r) => <span className="text-sm">{formatDate(r.validUntil)}</span> },
+    { key: "validUntil", label: tx("Until"), sortable: true, minWidth: 95, sortValueGetter: (r) => r.validUntil, render: (r) => <span className="text-sm">{formatDate(r.validUntil)}</span> },
     {
-      key: "marginAfter", label: tx("Margin"), ...right, sortValueGetter: (r) => r.marginAfter ?? -999,
+      key: "marginAfter", label: tx("Margin"), ...right, minWidth: 90, sortValueGetter: (r) => r.marginAfter ?? -999,
       render: (r) => (
         <span className="text-sm">
           {r.marginAfter == null ? "—" : `${formatNumber(r.marginAfter, 1)}%`}
@@ -136,7 +153,7 @@ export default function PriceSuggestions() {
       ),
     },
     {
-      key: "stockValue", label: tx("What it is about"), ...right, sortValueGetter: (r) => r.extra ?? (r.stockValue ?? 0) - (r.givenAway ?? 0),
+      key: "stockValue", label: tx("What it is about"), ...right, minWidth: 130, sortValueGetter: (r) => r.extra ?? (r.stockValue ?? 0) - (r.givenAway ?? 0),
       render: (r) => (
         <span className="text-sm">
           {r.kind === "RAISE" ? tx("{amount} more", { amount: formatMoney(r.extra) }) : tx("{amount} of stock", { amount: formatMoney(r.stockValue) })}
@@ -144,6 +161,14 @@ export default function PriceSuggestions() {
             {r.kind === "RAISE" ? tx("on the {n} units left", { n: formatNumber(r.units, 0) }) : tx("gives away {amount}", { amount: formatMoney(r.givenAway) })}
           </span>
         </span>
+      ),
+    },
+    {
+      key: "actions", label: t("Actions"), minWidth: 80,
+      render: (r) => (
+        <button type="button" className={ROW_ICON_BUTTON} title={tx("Dismiss for 30 days")} aria-label={tx("Dismiss for 30 days")} onClick={() => dismiss(r)}>
+          <EyeOff size={16} />
+        </button>
       ),
     },
   ];
@@ -172,7 +197,16 @@ export default function PriceSuggestions() {
       <PageMeta title={tx("Price Suggestions")} description="Suggested price rises for scarce stock and discounts for stock that won't sell" />
       <PageBreadcrumb pageTitle={tx("Price Suggestions")} />
 
-      {off ? (
+      <div className="mb-4 flex gap-2" role="tablist">
+        {(["suggestions", "decisions"] as const).map((key) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${tab === key ? "bg-cyan-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-white/5"}`}>
+            {tx(key === "suggestions" ? "Suggestions" : "Decisions")}
+          </button>
+        ))}
+      </div>
+
+      {tab === "decisions" ? <PriceDecisionLog /> : off ? (
         <div className="rounded-xl border border-slate-200 bg-white dark:border-gray-700 dark:bg-[#272727]">
           <div className="flex flex-col items-center px-6 py-12 text-center">
           <Tags className="mb-3 h-12 w-12 text-gray-400" />
@@ -217,6 +251,13 @@ export default function PriceSuggestions() {
 
           <ReportWarnings warnings={warnings} />
 
+          {made.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span>{tx("Draft made: {names}", { names: made.map((l) => l.name).join(", ") })}</span>
+              <Link to="/sales-price-lists" className={SECONDARY_BUTTON}>{tx("Switch it on in Price Lists")}</Link>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <TotalCard label={tx("Raise the price")} tone="green" value={formatNumber(raises.length, 0)} hint={tx("products")} />
             <TotalCard label={tx("More from the stock left")} tone="green" value={formatMoney(sum(raises, (r) => r.extra))} hint={tx("if it sells the same")} />
@@ -227,6 +268,7 @@ export default function PriceSuggestions() {
           <p className="text-xs text-slate-500 dark:text-gray-400">
             {tx("Measured against each product's catalogue selling price; customer prices and price lists may differ. No price changes here. Given away: the discount on the units that would sell anyway.")}
             {left.length > 0 && ` ${left.join(" ")}`}
+            {!canAccept && ` ${tx("Accepting makes a price list, which needs the Sales create right.")}`}
           </p>
 
           <ReusableTable
@@ -237,6 +279,16 @@ export default function PriceSuggestions() {
             searchable
             searchFields={["name", "productCode"]}
             searchPlaceholder={tx("Search products")}
+            selection={canAccept ? {
+              ids: chosen, onChange: setChosen, max: 200,
+              bar: (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-gray-200">
+                  <span>{tx("{n} chosen", { n: chosen.size })}</span>
+                  <button type="button" className={PRIMARY_BUTTON} disabled={chosen.size === 0} onClick={() => setAccepting(all.filter((r) => chosen.has(r.id)))}>{tx("Accept")}</button>
+                  <button type="button" className={SECONDARY_BUTTON} disabled={chosen.size === 0} onClick={() => setChosen(new Set())}>{tx("Clear")}</button>
+                </div>
+              ),
+            } : undefined}
             emptyState={
               <div className="flex flex-col items-center justify-center py-8">
                 <Tags className="mb-3 h-12 w-12 text-gray-400" />
@@ -247,6 +299,7 @@ export default function PriceSuggestions() {
         </div>
       )}
 
+      <PriceAcceptDialog rows={accepting} onClose={() => setAccepting([])} onAccepted={accepted} />
       <PriceSuggestionSettingsDialog isOpen={editing} settings={settings} onClose={() => setEditing(false)} onSaved={load} />
     </div>
   );

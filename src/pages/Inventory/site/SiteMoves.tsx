@@ -16,6 +16,8 @@ import { matchScan, useBarcodeScanner } from "../../../scan/scan";
 import { apiError } from "../../../utils/apiError";
 import { language, t } from "../../../i18n/i18n";
 import { usePwa } from "../../../pwa/pwa";
+import DictateButton from "../../../voice/DictateButton";
+import SayValueButton from "../../../voice/SayValueButton";
 
 const SEND_EVERY_MS = 30 * 1000;
 const FOUND_SIZE = 8;
@@ -335,14 +337,16 @@ export default function SiteMoves() {
                               const over = kind !== "RETURN" && have != null && Number(l.quantity) > have;
                               return (
                                 <li key={l.productId} className="rounded-xl border border-slate-200 p-3 dark:border-gray-700" data-line={product?.productCode}>
-                                  <div className="flex items-center gap-2">
-                                    <span className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="min-w-0 basis-full sm:flex-1 sm:basis-32">
                                       <span className="block truncate text-sm font-medium">{product?.productName ?? `#${l.productId}`}</span>
                                       <span className="block text-xs text-slate-500">{product?.productCode} · {mt("On hand {qty}", { qty: have ?? "?" })}</span>
                                     </span>
                                     <input type="number" inputMode="numeric" min={1} step={1} value={l.quantity} aria-label={t("Quantity")}
                                       onChange={(e) => setLines((all) => all.map((x) => (x.productId === l.productId ? { ...x, quantity: e.target.value } : x)))}
-                                      className={`${PHONE_INPUT} !w-24 text-end`} />
+                                      className={`${PHONE_INPUT} !w-20 text-end`} />
+                                    <SayValueButton kind="number" whole label={`${t("Quantity")}, ${product?.productName ?? ""}`} value={l.quantity}
+                                      onValue={(quantity) => setLines((all) => all.map((x) => (x.productId === l.productId ? { ...x, quantity } : x)))} />
                                     <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-gray-800" aria-label={t("Remove")}
                                       onClick={() => setLines((all) => all.filter((x) => x.productId !== l.productId))}><TrashIcon className="h-5 w-5" /></button>
                                   </div>
@@ -353,6 +357,7 @@ export default function SiteMoves() {
                           </ul>
                         )}
                         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={mt("Note (optional)")} aria-label={mt("Note (optional)")} className={PHONE_INPUT} maxLength={500} />
+                        <DictateButton value={note} maxLength={500} onChange={setNote} />
                         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
                         <button type="button" className={PHONE_PRIMARY} onClick={() => void save()} disabled={tooOld}>{mt("Save")}</button>
                         {tooOld && <Notice tone="red">{mt("The data on this phone was downloaded {when}, more than 3 days ago. Connect and download it again before moving stock.", { when: formatDateTime(new Date(from!)) })}</Notice>}

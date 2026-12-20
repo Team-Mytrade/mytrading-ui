@@ -313,6 +313,14 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
           "Tap Confirm. The receiver, signature, photos, time and place are saved and the office sees them on the delivery order, delivery note, sales order and invoice; the customer sees them in the customer portal.",
         ],
       },
+      {
+        title: "Add fuel",
+        steps: [
+          "Tap Add fuel (choose the vehicle first if no trip is running).",
+          "Enter how much, the amount and the odometer; untick Filled to the top if the tank was not filled up.",
+          "Take a photo of the receipt and tap Send. With no connection it is not sent: tap Send again later, it is never saved twice.",
+        ],
+      },
       { title: "End the trip", steps: ["Tap End Trip and confirm. Your location stops being shared."] },
     ],
     rules: [
@@ -477,7 +485,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
     tasks: [
       {
         title: "Add a vehicle",
-        steps: ["Click Add Vehicle.", "Enter the License Plate, Model, Vehicle Type, Capacity (Kg) and Owner; Status Active.", "Save."],
+        steps: ["Click Add Vehicle.", "Enter the License Plate, Model, Vehicle Type, Capacity (Kg) and Owner; Status Active.", "Choose the Fuel type and enter the tank size and the expected use per 100 km.", "Save."],
       },
       { title: "Take it off the road", steps: ["Edit it and set the Status to Maintenance or Inactive."] },
     ],
@@ -490,6 +498,53 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
     related: [
       { route: "/transporter", label: "Transporters" },
       { route: "/vehicle-tracking", label: "Live Tracking" },
+      { route: "/fuel", label: "Fuel" },
+    ],
+  },
+  {
+    id: "delivery-fuel",
+    route: "/fuel",
+    module: "Delivery",
+    title: "Fuel",
+    summary: "What each vehicle was filled with, what it really uses per 100 km, and the entries that look wrong.",
+    who: [
+      { role: "Delivery Manager / Executive", can: "See, add, change and check fuel entries; deleting needs the delete right." },
+      { role: "Driver", can: "Adds fuel in Driver Mode, at the pump." },
+    ],
+    tasks: [
+      {
+        title: "Add fuel",
+        steps: [
+          "Click Add fuel and choose the vehicle.",
+          "Enter when it was filled, how much, the amount paid and the odometer.",
+          "Leave Filled to the top ticked only if the tank was filled up.",
+          "Add the receipt number and a photo of the receipt if you have them, and Save.",
+        ],
+      },
+      {
+        title: "Read the real use",
+        steps: [
+          "What each vehicle uses shows the fuel per 100 km from one full tank to the next, beside the expected use set on the vehicle.",
+          "It needs three full tanks with an odometer reading before it can be relied on.",
+        ],
+      },
+      {
+        title: "Check the doubtful entries",
+        steps: [
+          "Click the To check card to see only those; each says what looks wrong.",
+          "Correct the entry with Edit, or click It is right and say why.",
+        ],
+      },
+    ],
+    rules: [
+      "A doubtful entry is always saved: the odometer is lower than before or jumped too far, more than the tank holds, the same receipt twice, or far from the GPS kilometres. It is left out of the real use until it is corrected or marked right.",
+      "Fuel added between two full tanks counts in the next full tank.",
+      "Litres for diesel, petrol and hybrid, kg for CNG, kWh for electric.",
+      "Amounts are for information and are not posted to finance: book the fuel bill there as usual.",
+    ],
+    related: [
+      { route: "/vehicle", label: "Vehicles" },
+      { route: "/driver", label: "Driver Mode" },
     ],
   },
   {

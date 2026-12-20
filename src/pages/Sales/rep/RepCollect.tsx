@@ -8,6 +8,8 @@ import { addressesOf, useBlocked } from "../../../consent/consentApi";
 import { customerCurrency, customerName, phoneDigits, QUIET, repApi, RepCustomer, RepInvoice, repKey, SavedReceipt } from "./repApi";
 import { useSendOnce } from "../../../offline/sendOnce";
 import Unsure from "../../../offline/Unsure";
+import DictateButton from "../../../voice/DictateButton";
+import SayValueButton from "../../../voice/SayValueButton";
 
 interface ReceiptBody {
   customerId: number; paymentDate: string; totalAmountReceived: number; paymentMethod: string; currency: string; referenceNumber: string | null;
@@ -158,7 +160,10 @@ export default function RepCollect({ customer, tenant, userId, onClose }: { cust
                 <label className={PHONE_LABEL} htmlFor="rep-amount">{t("Amount received")} ({currency}) *</label>
                 {due > 0 && <button type="button" className="mb-1 text-xs font-semibold text-cyan-700 dark:text-cyan-400" onClick={() => setAmount(String(due))}>{t("All due: {amount}", { amount: formatMoney(due, { currency }) })}</button>}
               </div>
-              <input id="rep-amount" type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${PHONE_INPUT} text-xl font-semibold`} />
+              <div className="flex flex-wrap items-center gap-2">
+                <input id="rep-amount" type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${PHONE_INPUT} !w-auto min-w-0 flex-1 text-xl font-semibold`} />
+                <SayValueButton kind="number" label={t("Amount received")} value={amount} onValue={setAmount} />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("Payment method")}>
               {METHODS.map((m) => (
@@ -175,10 +180,13 @@ export default function RepCollect({ customer, tenant, userId, onClose }: { cust
               </div>
             )}
             {method === "CHEQUE" && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2 sm:grid-cols-2">
                 <div>
                   <label className={PHONE_LABEL} htmlFor="rep-cheque-date">{t("Cheque date")}</label>
-                  <input id="rep-cheque-date" type="date" value={chequeDate} onChange={(e) => setChequeDate(e.target.value)} className={PHONE_INPUT} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input id="rep-cheque-date" type="date" value={chequeDate} onChange={(e) => setChequeDate(e.target.value)} className={`${PHONE_INPUT} !w-auto min-w-0 flex-1`} />
+                    <SayValueButton kind="date" label={t("Cheque date")} value={chequeDate} onValue={setChequeDate} />
+                  </div>
                 </div>
                 <div>
                   <label className={PHONE_LABEL} htmlFor="rep-cheque-bank">{t("Customer's bank")}</label>
@@ -189,6 +197,7 @@ export default function RepCollect({ customer, tenant, userId, onClose }: { cust
             <div>
               <label className={PHONE_LABEL} htmlFor="rep-notes">{t("Note (optional)")}</label>
               <input id="rep-notes" value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} className={PHONE_INPUT} />
+              <DictateButton className="mt-2" value={notes} maxLength={300} onChange={setNotes} />
             </div>
           </div>
 

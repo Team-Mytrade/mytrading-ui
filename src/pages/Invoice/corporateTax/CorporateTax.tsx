@@ -53,6 +53,8 @@ export default function CorporateTax() {
   const seesGroup = access.superAdmin || hasPermission(access, "INVOICE:APPROVE");
   const [group, setGroup] = useState<TaxGroupSetup | null>(null);
   const tabs = TABS.filter((x) => x.id !== "group" || group?.role === "PARENT");
+  // The tax group the company is in: the parent files for it then
+  const [inGroup, setInGroup] = useState<{ parentName: string; parent: boolean; from: string; until: string | null } | null>(null);
   const [params, setParams] = useSearchParams();
   const tab: Tab = tabs.find((x) => x.id === params.get("tab"))?.id ?? "returns";
   const openId = Number(params.get("return")) || null;
@@ -78,6 +80,9 @@ export default function CorporateTax() {
   useEffect(() => {
     if (seesGroup) axios.get<TaxGroupSetup>(`${CT_API}/group`).then(({ data }) => setGroup(data)).catch(() => setGroup(null));
   }, [seesGroup]);
+  useEffect(() => {
+    axios.get(`${CT_API}/in-group`, QUIET).then(({ data }) => setInGroup(data?.from ? data : null)).catch(() => setInGroup(null));
+  }, [group]);
 
   const go = (next: Record<string, string>) => setParams(next, { replace: false });
 
@@ -127,6 +132,15 @@ export default function CorporateTax() {
               </button>
             ))}
           </div>
+        )}
+
+        {inGroup && (openId || tab === "returns") && (
+          <p className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm text-cyan-900">
+            {inGroup.until
+              ? t("This company was in the tax group of {parent} from {from} until {until}.", { parent: inGroup.parentName, from: formatDate(inGroup.from), until: formatDate(addDays(inGroup.until, -1)) })
+              : t("This company is in the tax group of {parent} from {from}.", { parent: inGroup.parentName, from: formatDate(inGroup.from) })}{" "}
+            {t("For those periods the parent files one return for all. A return here isn't filed then: its adjustments and credits go into the group's return.")}
+          </p>
         )}
 
         {openId ? (
