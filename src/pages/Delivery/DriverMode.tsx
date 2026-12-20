@@ -5,6 +5,7 @@ import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
+  FuelIcon,
   LogOutIcon,
   MapPinIcon,
   NavigationIcon,
@@ -22,6 +23,8 @@ import { DeliveryOrder, DeliveryStatus, StatusBadge, apiError, formatDateTime } 
 import { DRIVER_API, DriverVehicle, LocationPoint, Trip, directionsUrl, timeAgo } from "./trackingApi";
 import { formatTime, formatDateTime as companyFormatDateTime } from "../../company/format";
 import { currentCompanyCountry } from "../../company/companyApi";
+import DriverFuelSheet from "./DriverFuelSheet";
+import { tf } from "./fuelShared";
 import { PhotoPicker, ProofBadge, SignaturePad, SignaturePadHandle, shrinkPhoto, tp } from "./proofOfDelivery";
 
 import { t } from "../../i18n/i18n";
@@ -98,6 +101,8 @@ const DriverMode: React.FC = () => {
   const [sendFailing, setSendFailing] = useState(false);
   const [wasHidden, setWasHidden] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  // LEAD-17: what was filled at the pump, for the trip's vehicle or the one chosen
+  const [addingFuel, setAddingFuel] = useState(false);
   const [action, setAction] = useState<StatusAction | null>(null);
   const [remarks, setRemarks] = useState("");
   const [reason, setReason] = useState("");
@@ -620,6 +625,13 @@ const DriverMode: React.FC = () => {
           </section>
         )}
 
+        {!loading && (trip || vehicleId) && (
+          <button type="button" onClick={() => setAddingFuel(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-base font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:bg-gray-900 dark:text-gray-100">
+            <FuelIcon className="h-5 w-5 text-cyan-600" /> {tf("Add fuel")}
+          </button>
+        )}
+
         {/* ===== Deliveries ===== */}
         {(trip || vehicleId) && (
           <section>
@@ -648,6 +660,15 @@ const DriverMode: React.FC = () => {
           </section>
         )}
       </main>
+
+      {addingFuel && (trip || vehicleId) && (
+        <DriverFuelSheet
+          vehicleId={trip ? trip.vehicleId : Number(vehicleId)}
+          beforeSend={flush}
+          onClose={() => setAddingFuel(false)}
+          onSaved={(message) => { setAddingFuel(false); setNotice(message); }}
+        />
+      )}
 
       {/* End trip confirmation */}
       {confirmEnd && trip && (

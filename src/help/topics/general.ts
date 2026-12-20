@@ -105,7 +105,7 @@ export const HOME_TOPICS: HelpTopic[] = [
         steps: [
           "On any page, click the microphone at the top (or press Ctrl+Shift+V, ⌘+Shift+V on a Mac) and speak, in English or Arabic: \"Remind Ravi to call Al Noor tomorrow at 10\", \"I visited Bright Mart this morning\", \"Quote Al Noor for 50 cartons of water\". You can type it instead.",
           "Click Stop, check the words and click Make a draft.",
-          "Check who it is for and which customer or lead it is about. When two names fit, choose one.",
+          "Check who it is for and which customer or lead it is about. When two names fit, choose one. Tick Read the draft aloud to hear it, in the language you spoke.",
           "Click the button to open it: a task or activity opens filled in, a quotation in Quote from a request, a question here. Check it and save it there.",
         ],
       },
@@ -116,7 +116,7 @@ export const HOME_TOPICS: HelpTopic[] = [
       "Ask why the profit went up or down and it explains from the Profit Bridge, with the same causes and figures, and links to it for those dates. Without dates, last month is compared with the month before; costs booked once a month count by day unless whole months are compared. It explains figures, not why people acted.",
       "With CRM access you can ask about sales work too: deals by stage or closing soon, deals won and lost and why, leads by source, overdue or today's tasks, customers buying less or due to reorder, and what is happening with one customer, deal or lead by name. Only the leads, deals and customers you can see in the CRM are used; phone numbers and email addresses are not sent.",
       "Answers can be wrong: check the figures in the report.",
-      "Dictation works in Chrome, Edge and Safari, on a secure (https) address. MyTrade keeps no sound and gets only the words; your browser may send the sound to its maker to turn it into words. The same Dictate button is on CRM notes, task descriptions, visit outcomes and service tickets; nothing is saved or sent until you click the button for it.",
+      "Dictation works in Chrome, Edge and Safari, on a secure (https) address. MyTrade keeps no sound and gets only the words; your browser may send the sound to its maker to turn it into words. The same Dictate button is on CRM notes, task descriptions, visit outcomes, service tickets, Rep Mode, Site Store and Van Collect; nothing is saved or sent until you click the button for it.",
       "Answers are read with your device's own voices; an Arabic answer needs an Arabic voice on the device.",
       "The microphone at the top only makes drafts: nothing is saved, sent, approved or paid by voice, and you need the same rights as on the page it opens. Only your words go to Anthropic; names are looked up in the customers, leads and people you can already see. Each draft counts as one AI use.",
       "One draft at a time: anything else you asked for is listed on the draft, so you can say it next. While you are typing in a box, Ctrl+Shift+V stays the browser's paste without formatting.",
@@ -212,6 +212,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { route: "/reports/sales-team", label: "Sales Team Performance" },
       { route: "/reports/lead-sources", label: "Lead Sources" },
       { route: "/reports/win-loss", label: "Win / Loss Reasons" },
+      { route: "/reports/tender-results", label: "Tender Results" },
       { route: "/reports/day-book", label: "Day Book" },
       { route: "/reports/cash-bank-book", label: "Cash & Bank Book" },
       { route: "/reports/receipts-payments", label: "Receipts & Payments" },
@@ -967,6 +968,36 @@ export const REPORT_TOPICS: HelpTopic[] = [
     related: [
       { route: "/leads", label: "Leads" },
       { route: "/crm-settings", label: "CRM Settings" },
+    ],
+  },
+  {
+    id: "tender-results",
+    route: "/reports/tender-results",
+    module: "Reports",
+    title: "Tender Results",
+    summary: "How you do in tenders: won and lost in a period, against which competitors, how their prices compared with yours, and why tenders were lost.",
+    who: crmReader,
+    tasks: [
+      {
+        title: "See who you lose to",
+        steps: [
+          "Choose the Period (it opens on this year). Tenders count on the day of their result.",
+          "The cards show the Win rate, the value Won and Lost, and what still waits for a result.",
+          "By competitor shows how often you met each one, who won, and their price against yours.",
+          "Why lost adds up the reasons; Tenders lists each result. Click a tender number to open it.",
+        ],
+      },
+      { title: "Export or print", steps: ["Choose a view, then click Excel, PDF or Print."] },
+    ],
+    rules: [
+      "Win rate counts won and lost tenders only; no bid and cancelled ones are counted below the chart.",
+      "A competitor shows only when written down on the tender, with its price when you know it.",
+      "Their price against ours is the average difference over the tenders where both prices are known: −8% means they were 8% cheaper.",
+      "Totals are in the company's currency; a tender in a currency without an exchange rate is left out of them, and a note says so.",
+    ],
+    related: [
+      { route: "/tenders", label: "Tenders", why: "Where results and competitors are written down." },
+      { route: "/reports/win-loss", label: "Win / Loss Reasons" },
     ],
   },
   {

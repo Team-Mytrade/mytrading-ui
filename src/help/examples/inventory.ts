@@ -168,7 +168,7 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
       { label: "Suggested price", value: "90 (10% off) for 30 days" },
       { label: "Gives away", value: "300 on the 30 that would sell anyway" },
     ],
-    result: "Priya agrees and puts 90 in a price list that ends in 30 days.",
+    result: "Priya accepts 90 and switches the draft price list on; the chairs cost 90 until it ends in 30 days.",
   },
   warehouses: {
     story: "The company runs one main store and a showroom.",

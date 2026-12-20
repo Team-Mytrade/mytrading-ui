@@ -11,6 +11,9 @@ import { QUOTE_START_PATH, quoteStartState } from "../sales/quoteRequestDraft";
 import { ACTIVITIES_PATH, activityStartState, CommandDraft, draftWhen } from "./commandDraft";
 import { ct } from "./commandWords";
 import DictateButton from "./DictateButton";
+import { vt } from "./dictation";
+import { canReadAloud, useReadAloud } from "./readAloud";
+import { confirmationOf } from "./spokenConfirm";
 import { matchNames, NameMatch, sureMatch } from "./spokenNames";
 
 const API = "/v1/api/invoice/ask/command";
@@ -50,6 +53,7 @@ export default function VoiceCommandBox({ onClose }: { onClose: () => void }) {
   const [record, setRecord] = useState("");
   // null: as found in the directory; set once the person picks
   const [pickedPerson, setPickedPerson] = useState<string | null>(null);
+  const { auto, setAuto, problem: voiceProblem, read: readAloud, quiet } = useReadAloud();
   const open = useRef(true);
   const box = useRef<HTMLDivElement | null>(null);
 
@@ -101,9 +105,12 @@ export default function VoiceCommandBox({ onClose }: { onClose: () => void }) {
     return { matches: ofType.length ? ofType : found, failed: asked.some((a) => a.status === "rejected") };
   };
 
+  const peopleFor = (d: CommandDraft): NameMatch<DirectoryUser>[] => (d.forMe ? [] : matchNames(d.personNames, users, (u) => [u.fullName, u.username]));
+
   const read = async () => {
     const words = text.trim();
     if (!words || busy || listening) return;
+    quiet();
     setBusy(true);
     setError("");
     setDraft(null);
@@ -115,8 +122,17 @@ export default function VoiceCommandBox({ onClose }: { onClose: () => void }) {
       if (!open.current) return;
       setRecords(found.matches);
       setListFailed(found.failed);
-      setRecord(sureMatch(found.matches)?.key ?? "");
+      const record = sureMatch(found.matches);
+      setRecord(record?.key ?? "");
       setDraft(data);
+      if (auto && (useful || data.kind === "QUESTION" || data.kind === "UNCLEAR")) {
+        const person = sureMatch(peopleFor(data));
+        void readAloud(1, confirmationOf(data, {
+          person: data.forMe || (person && person.username === me) ? "ME" : person ? person.fullName || person.username : null,
+          record: record?.name ?? null,
+          when: draftWhen(data, nowDateTimeInput()),
+        }));
+      }
     } catch (err) {
       if (open.current) setError(apiError(err, ct("The draft couldn't be made. Try again.")));
     } finally {
@@ -124,7 +140,7 @@ export default function VoiceCommandBox({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const people: NameMatch<DirectoryUser>[] = draft && !draft.forMe ? matchNames(draft.personNames, users, (u) => [u.fullName, u.username]) : [];
+  const people = draft ? peopleFor(draft) : [];
   const person = pickedPerson ?? (draft?.forMe ? me : sureMatch(people)?.username ?? "");
   const chosen = records.find((m) => m.item.key === record)?.item ?? null;
   const when = draft ? draftWhen(draft, nowDateTimeInput()) : null;
@@ -200,6 +216,12 @@ export default function VoiceCommandBox({ onClose }: { onClose: () => void }) {
               <Sparkles className="h-4 w-4" /> {busy ? ct("Reading…") : ct("Make a draft")}
             </button>
           </div>
+        )}
+        {canReadAloud() && (
+          <label className="mt-3 flex items-center gap-2 text-xs text-slate-600 dark:text-gray-300">
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> {vt("Read the draft aloud")}
+            {voiceProblem && <span className="text-amber-700 dark:text-amber-400">{vt(voiceProblem)}</span>}
+          </label>
         )}
         {error && <p role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-300">{ct(error)}</p>}
 

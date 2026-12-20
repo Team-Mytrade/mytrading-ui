@@ -211,6 +211,15 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Marketing books GITEX again and reviews what the website form asks.",
   },
+  "tender-results": {
+    story: "The tenders decided this year.",
+    data: [
+      { label: "Win rate", value: "40% · 4 won, 6 lost" },
+      { label: "Alpha Electric", value: "Met 5 times · they won 4 · −8% against our price" },
+      { label: "Why lost", value: "Price 5, delivery time 1" },
+    ],
+    result: "Alpha is 8% cheaper on average, so the estimator asks the cable vendors for tender prices before the next bid.",
+  },
   "win-loss": {
     story: "Why deals were lost this quarter.",
     data: [

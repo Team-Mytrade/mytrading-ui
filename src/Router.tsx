@@ -129,6 +129,7 @@ const Leads = lazy(() => import("./pages/CRM/Leads"));
 const Campaigns = lazy(() => import("./pages/CRM/Campaigns"));
 // 8.6.4 step 3: annual maintenance contracts
 const AmcContracts = lazy(() => import("./pages/CRM/AmcContracts"));
+const OperationsOpportunities = lazy(() => import("./pages/CRM/OperationsOpportunities"));
 const Tenders = lazy(() => import("./pages/CRM/Tenders"));
 const CampaignReports = lazy(() => import("./pages/Marketing/CampaignReports"));
 const EmailMarketingPage = lazy(() => import("./pages/Marketing/EmailMarketingPage"));
@@ -241,6 +242,7 @@ const Schedule = lazy(() => import("./pages/Delivery/Schedule"));
 const LiveTracking = lazy(() => import("./pages/Delivery/LiveTracking"));
 const DriverMode = lazy(() => import("./pages/Delivery/DriverMode"));
 const DeliveryRuns = lazy(() => import("./pages/Delivery/DeliveryRuns"));
+const FuelPage = lazy(() => import("./pages/Delivery/FuelPage"));
 const TaxTypesInvoice = lazy(() => import("./pages/common/TaxTypes"));
 const TaxDetailsInvoice = lazy(() => import("./pages/common/TaxDetails"));
 const PurchaseInvoices = lazy(() => import("./pages/Invoice/PurchaseInvoices"));
@@ -327,6 +329,7 @@ const AbcAnalysisReport = lazy(() => import("./pages/reports/center/AbcAnalysis"
 const CrmForecastReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmForecast })));
 const CrmByOwnerReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByOwner })));
 const CrmBySourceReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmBySource })));
+const TenderResultsReport = lazy(() => import("./pages/reports/center/TenderResults"));
 const CrmWinLossReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmWinLoss })));
 const CrmActivityReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmActivity })));
 const CrmExpiringDocuments = lazy(() => import("./pages/reports/center/CrmDocumentsReport"));
@@ -593,6 +596,7 @@ export default function AppRouter() {
           <Route path="/reports/sales-team" element={<CrmByOwnerReport />} />
           <Route path="/reports/lead-sources" element={<CrmBySourceReport />} />
           <Route path="/reports/win-loss" element={<CrmWinLossReport />} />
+          <Route path="/reports/tender-results" element={<TenderResultsReport />} />
           <Route path="/reports/crm-activity" element={<CrmActivityReport />} />
           <Route path="/reports/crm-documents" element={<CrmExpiringDocuments />} />
           <Route path="/reports/tickets" element={<TicketReport />} />
@@ -635,6 +639,7 @@ export default function AppRouter() {
           <Route path="/goodsIssue" element={<GoodsIssuePage />} />
           <Route path="/vehicle-tracking" element={<LiveTracking />} />
           <Route path="/delivery-runs" element={<DeliveryRuns />} />
+          <Route path="/fuel" element={<FuelPage />} />
 
 
           <Route path="/employeeRecords" element={<EmployeeRecordsPage />} />
@@ -745,6 +750,7 @@ export default function AppRouter() {
 
           <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/amc-contracts" element={<AmcContracts />} />
+            <Route path="/operations-opportunities" element={<OperationsOpportunities />} />
             <Route path="/tenders" element={<Tenders />} />
           <Route path="/crm-visits" element={<VisitsPage />} />
           <Route path="/crm-customer-health" element={<CustomerHealthPage />} />

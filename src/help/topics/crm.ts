@@ -675,6 +675,47 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "operations-opportunities",
+    route: "/operations-opportunities",
+    module: "CRM",
+    title: "Opportunities from operations",
+    summary: "Customers worth contacting because of something the system already knows: a maintenance contract or a warranty that is about to end. You decide what to do with each one.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Turn it on",
+        steps: [
+          "A CRM admin clicks Turn on (later: Settings).",
+          "Set how many days before the end to look (60 by default, 7 to 180).",
+          "For each reason choose Off, Suggest, or Make a task by itself, and click Save. The first look runs at once.",
+        ],
+      },
+      {
+        title: "Work through the list",
+        steps: [
+          "Read why the customer is listed, what it is about and who looks after them.",
+          "Click Make a deal to start a deal with the same products, or Make a task for a follow-up task.",
+          "Click Dismiss if it is no opportunity, and say why.",
+        ],
+      },
+      { title: "See what was decided", steps: ["Under Show, choose Decided in the last 90 days.", "Put back returns a dismissed one to the list."] },
+    ],
+    rules: [
+      "It looks every morning. Look now does it at once.",
+      "Maintenance contract ending: not cancelled, not renewed, and no later contract covers the same thing. One that ended up to 30 days ago is still listed.",
+      "Warranty ending: units sold with serial numbers that no maintenance contract covers, one line per invoice. The date is the unit's own warranty date, else the invoice date plus the warranty term in CRM Settings. Units returned or sold on are left out.",
+      "Each contract or invoice is suggested once, and not while the customer has an open deal for one of the same products. One that no longer applies leaves the list by itself.",
+      "A deal or a task you make is yours. A task made by itself goes to whoever looks after the customer: the contract's owner, else the owner of their latest deal.",
+      "Nothing is sent to the customer, and a deal is never made by itself.",
+      "The value shows only to people who may see customers' money figures.",
+    ],
+    related: [
+      { route: "/amc-contracts", label: "Maintenance contracts", why: "Renew the contract itself." },
+      { route: "/crm-settings", label: "CRM Settings", why: "Warranty terms." },
+      { route: "/opportunities", label: "Deals", why: "Where the deals you make are worked on." },
+    ],
+  },
+  {
     id: "tenders",
     route: "/tenders",
     module: "CRM",
@@ -722,6 +763,22 @@ export const CRM_TOPICS: HelpTopic[] = [
         title: "Submit it",
         steps: ["Tick each checklist item as it is done; add or remove items to suit the tender.", "When everything is ticked, click Mark submitted."],
       },
+      {
+        title: "Record the result",
+        steps: [
+          "Won: click We won, check the awarded value (change it when the price was negotiated), and give the letter of award's number and date.",
+          "Lost: click We lost, choose why, and write who won and at what price when you know. The winner is added to the competitors.",
+          "A mistake can be put right with Change the award or Take the result back, until the tender's project is made.",
+        ],
+      },
+      {
+        title: "Turn a won tender into work",
+        steps: [
+          "Make a quotation fills a new quotation with the awarded BOQ and prices. Save it, let the customer accept it, and make the sales order from it as usual.",
+          "Make a project opens a project in finance with the awarded value, the BOQ to claim from and the bid's costs as its budget. Only a finance admin can make it.",
+          "If the client wasn't a customer yet, choose the customer under Change the award first (or convert the lead).",
+        ],
+      },
     ],
     rules: [
       "Mark submitted needs a BOQ, every checklist item ticked, and the deadline not yet passed. If the client extends the deadline, change it with Edit first.",
@@ -730,10 +787,15 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Importing the BOQ again keeps the prices of lines with the same item number, description and unit.",
       "Once submitted, the BOQ, prices and checklist are fixed; competitors and their prices can still be written down.",
       "Three days and one day before the deadline, the person who looks after it (or the CRM admins) gets a bell alert while it is being prepared.",
+      "The deal follows the tender: submitted moves it to Negotiation with the bid as its value, won and lost close it. If the deal can't move (customer credit, a field its stage needs), the result is saved all the same and a message says why.",
+      "When the awarded value isn't the bid, every price changes by the same share in the quotation or project.",
+      "A deal with its own priced products keeps its value.",
       "Tenders are never deleted: mark No bid when you decide not to bid, or Client cancelled; both need a reason.",
     ],
     related: [
-      { route: "/opportunities", label: "Deals", why: "The deal made for each tender; move its stage there." },
+      { route: "/opportunities", label: "Deals", why: "The deal made for each tender; it follows the tender's result." },
+      { route: "/reports/tender-results", label: "Tender Results", why: "Who you win and lose against, and why." },
+      { route: "/projects", label: "Projects", why: "Where a won tender's project is run and billed." },
       { route: "/bank-guarantees", label: "Bank guarantees", why: "Where finance issues the bid bond." },
     ],
   },

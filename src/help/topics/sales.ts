@@ -462,6 +462,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "A collection that arrives after the van's shift closed joins the van's last shift, with a note; cash counts in that shift.",
       "The phone has the van's sales person's customers; when none are theirs, every active customer (up to 500).",
       "Data older than 3 days must be downloaded again before collecting.",
+      "Or say it: tap the microphone beside the amount or the cheque date, such as \"two fifty\" for 250 or \"next Sunday\", and Dictate for the note. The phone shows what it heard and the value it made of it: check that before you go on. One value at a time; anything unclear changes nothing. Choose English or Arabic beside Dictate. Speaking needs a connection and a secure (https) address.",
     ],
     related: [
       { route: "/van-sales", label: "Van Sales", why: "Vans, load sheets, collections and the end of day" },
@@ -540,6 +541,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "The order is yours (your sales person record), else the customer's sales person's. Money goes to the company's default cash box or bank account for the method.",
       "Blocked and inactive customers get no new orders; payments can still be taken.",
       "Reading customers, prices and invoices needs a connection.",
+      "Or say it: tap the microphone beside a quantity, an amount or a cheque date, such as \"two fifty\" for 250 or \"next Sunday\", and Dictate for the note. The phone shows what it heard and the value it made of it: check that before you go on. One value at a time; anything unclear changes nothing. Choose English or Arabic beside Dictate. Speaking needs a connection and a secure (https) address.",
     ],
     related: [
       { route: "/sales-orders", label: "Sales Orders", why: "Where the office confirms them." },
@@ -562,6 +564,14 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Tick Default for this currency to use it for every customer without a list of their own.",
           "Add lines: product, from quantity and price. Add the same product again with a higher from-quantity for a quantity break (e.g. 1 → 40, 100 → 35).",
           "Save, then give the list to customers on the customer record.",
+        ],
+      },
+      {
+        title: "Give everyone a price for a while",
+        steps: [
+          "Add a price list and tick Temporary prices, or open a draft made under Price Suggestions.",
+          "Enter Valid to (needed) and check the prices.",
+          "Tick Active and save. Until that date these prices replace the catalogue price; a customer's own price, their list and the default list still come first.",
         ],
       },
       { title: "Give one customer a price", steps: ["Under customer prices, search the customer, choose the product and enter the price.", "Save."] },

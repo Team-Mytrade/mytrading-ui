@@ -117,6 +117,15 @@ export const DELIVERY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The van can be assigned to delivery runs and tracked live.",
   },
+  "delivery-fuel": {
+    story: "Van D-51907 fills up and the office looks at what it really uses.",
+    data: [
+      { label: "Filled", value: "62.4 L · AED 187.20 · full tank" },
+      { label: "Odometer", value: "80,725 km · 600 km since the last full tank" },
+      { label: "Real use", value: "10.4 L / 100 km · expected 9 L" },
+    ],
+    result: "The van uses about 16% more than expected, so it is booked for a check.",
+  },
   "delivery-transporters": {
     story: "Logistics records the courier used for out-of-town parcels.",
     data: [

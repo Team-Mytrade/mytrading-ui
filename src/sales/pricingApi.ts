@@ -23,6 +23,8 @@ export interface PriceList {
   validTo: string | null;
   active: boolean;
   defaultList: boolean;
+  /** LEAD-27: prices for everyone in place of the catalogue's until validTo. */
+  temporary?: boolean;
   notes: string | null;
   items: PriceListItem[];
   customerIds: number[];

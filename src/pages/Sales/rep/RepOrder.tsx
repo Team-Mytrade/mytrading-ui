@@ -11,6 +11,8 @@ import { t } from "../../../i18n/i18n";
 import { customerCurrency, customerName, QUIET, RepCustomer, repApi, repKey, RepProduct, SavedOrder } from "./repApi";
 import { readStored, useSendOnce, writeStored } from "../../../offline/sendOnce";
 import Unsure from "../../../offline/Unsure";
+import DictateButton from "../../../voice/DictateButton";
+import SayValueButton from "../../../voice/SayValueButton";
 
 interface Line { productId: number; unitCode: string | null; quantity: string }
 interface Draft { lines: Line[]; remarks: string }
@@ -312,6 +314,7 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
                   {unitsOf(product).map((u) => <option key={u.unitCode} value={u.unitCode}>{u.unitCode} ({formatNumber(u.factor, 4)})</option>)}
                 </select>
               ) : <span className="text-sm text-slate-500">{product.uom}</span>}
+              <SayValueButton kind="number" label={`${t("Quantity")}, ${product.productName}`} value={l.quantity} onValue={(quantity) => setLine(lineKey(l), { quantity })} />
               <span className="ms-auto text-end text-sm">
                 <span className="block text-slate-500">{a.price == null ? "—" : formatMoney(a.price, { currency })}</span>
                 <span className="block font-semibold">{priced && a.price != null ? formatMoney(a.total, { currency }) : "…"}</span>
@@ -345,6 +348,7 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
         <div className={PHONE_CARD}>
           <label className={PHONE_LABEL} htmlFor="rep-remarks">{t("Customer's order number or a note (optional)")}</label>
           <textarea id="rep-remarks" rows={2} maxLength={250} value={draft.remarks} onChange={(e) => setDraft((d) => ({ ...d, remarks: e.target.value }))} className={PHONE_INPUT} />
+          <DictateButton className="mt-2" value={draft.remarks} maxLength={250} onChange={(remarks) => setDraft((d) => ({ ...d, remarks }))} />
         </div>
       )}
 

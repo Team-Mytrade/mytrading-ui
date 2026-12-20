@@ -16,10 +16,12 @@ import { t } from "../../i18n/i18n";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
 import { BondPanel, Pricing, PricingTab } from "./TenderPricing";
+import { LostForm, ResultPanel, WonForm, tellDealNote } from "./TenderAward";
 
 // CRM → Tenders (backlog 8.7.3 step 1): the tender register. Each tender has its client, deadline and deal (in a
 // Tenders pipeline when the company has one), its bill of quantities (BOQ) imported from Excel, a submission checklist
-// and the competitors. Step 2 (TenderPricing.tsx): costs, markup and the bid, and the bid bond from finance. The owner is reminded 3 days and 1 day before the deadline. Never deleted: no bid or cancelled.
+// and the competitors. Step 2 (TenderPricing.tsx): costs, markup and the bid, and the bid bond from finance.
+// Step 3 (TenderAward.tsx): won or lost, and the quotation or project of a won one. The owner is reminded 3 days and 1 day before the deadline. Never deleted: no bid or cancelled.
 
 const API = "/v1/api/crm/tenders";
 const CUSTOMERS_API = "/v1/api/common/customers";
@@ -51,11 +53,13 @@ interface Tender {
   siteVisitAt?: string | null; questionsBy?: string | null; submissionAt: string; hoursLeft?: number | null; validityDays?: number | null;
   estimatedValue?: number | null; bondAmount?: number | null; bidTotal?: number | null; owner?: string | null; ownerName?: string | null; note?: string | null;
   submittedAt?: string | null; submittedBy?: string | null; closedReason?: string | null; lineCount: number; checksDone: number; checkCount: number;
+  awardValue?: number | null; awardReference?: string | null; decidedOn?: string | null; lostReason?: string | null; projectId?: number | null; projectCode?: string | null;
+  dealStage?: string | null; quotationId?: number | null; quotationNumber?: string | null;
 }
 interface Line { id?: number; section?: string | null; itemCode?: string | null; description: string; unit?: string | null; quantity: number | string; productId?: number | null; productName?: string | null; note?: string | null }
 interface Check { id?: number; name: string; done: boolean; doneByName?: string | null; doneAt?: string | null }
 interface Competitor { id?: number; name: string; bidAmount?: number | string | null; note?: string | null; winner?: boolean }
-interface Detail { tender: Tender; lines: Line[]; checks: Check[]; competitors: Competitor[] }
+interface Detail { tender: Tender; lines: Line[]; checks: Check[]; competitors: Competitor[]; dealNote?: string | null }
 interface Party { id: number; name: string }
 interface Product { id: number; productName: string; active?: boolean; uom?: string | null }
 interface Draft {
@@ -405,6 +409,7 @@ function CompetitorsTab({ detail, canEdit, onSaved }: { detail: Detail; canEdit:
       {rows.length === 0 && !canEdit && <p className="text-sm text-slate-500">{t("None yet.")}</p>}
       {rows.map((r, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2" data-tender-competitor>
+          {r.winner && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700" data-tender-competitor-won>{t("Won it")}</span>}
           <input aria-label={t("Competitor")} placeholder={t("Competitor")} disabled={!canEdit} className={`${INPUT} sm:w-64`} maxLength={200} value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} />
           <input aria-label={t("Their bid")} placeholder={t("Their bid")} disabled={!canEdit} type="number" min={0} step="0.01" className={`${INPUT} sm:w-40`} value={r.bidAmount ?? ""} onChange={(e) => setRow(i, { bidAmount: e.target.value })} />
           <input aria-label={t("Note")} placeholder={t("Note")} disabled={!canEdit} className={`${INPUT} sm:flex-1`} maxLength={500} value={r.note ?? ""} onChange={(e) => setRow(i, { note: e.target.value })} />
@@ -421,11 +426,12 @@ function CompetitorsTab({ detail, canEdit, onSaved }: { detail: Detail; canEdit:
   );
 }
 
-function DetailView({ detail, canUpdate, products, onClose, onEdit, onChanged }: {
-  detail: Detail; canUpdate: boolean; products: Product[]; onClose: () => void; onEdit: () => void; onChanged: (d: Detail) => void;
+function DetailView({ detail, canUpdate, products, customers, onClose, onEdit, onChanged }: {
+  detail: Detail; canUpdate: boolean; products: Product[]; customers: Party[]; onClose: () => void; onEdit: () => void; onChanged: (d: Detail) => void;
 }) {
   const navigate = useNavigate();
   const [tab, setTab] = useState("details");
+  const [result, setResult] = useState<"won" | "lost" | null>(null);
   const unsaved = useRef(false);
   const onDirty = useCallback((dirty: boolean) => { unsaved.current = dirty; }, []);
   const leaving = (go: () => void) => { if (!unsaved.current || window.confirm(t("Leave without saving your changes?"))) go(); };
@@ -445,6 +451,7 @@ function DetailView({ detail, canUpdate, products, onClose, onEdit, onChanged }:
       setBusy(true);
       const res = await axios.post<Detail>(`${API}/${x.id}/${path}`, body, QUIET);
       ToasterService.success(t(ok));
+      tellDealNote(res.data.dealNote);
       onChanged(res.data);
     } catch (err) {
       ToasterService.error(say(err, failed));
@@ -477,6 +484,10 @@ function DetailView({ detail, canUpdate, products, onClose, onEdit, onChanged }:
         {canUpdate && preparing && <button type="button" className={BUTTON} disabled={busy} data-tender-no-bid onClick={() => act("no-bid", "Marked no bid", "The tender could not be marked no bid", "Not bidding? Say why (it helps choose tenders later).", true)}>{t("No bid")}</button>}
         {canUpdate && open && <button type="button" className={BUTTON} onClick={() => leaving(onEdit)} data-tender-edit>{t("Edit")}</button>}
         {canUpdate && preparing && <button type="button" className={PRIMARY} disabled={busy} data-tender-submit onClick={() => leaving(submit)}>{t("Mark submitted")}</button>}
+        {canUpdate && x.status === "SUBMITTED" && !result && (<>
+          <button type="button" className={BUTTON} disabled={busy} data-tender-lost onClick={() => leaving(() => { setTab("details"); setResult("lost"); })}>{t("We lost")}</button>
+          <button type="button" className={PRIMARY} disabled={busy} data-tender-won onClick={() => leaving(() => { setTab("details"); setResult("won"); })}>{t("We won")}</button>
+        </>)}
       </>}>
       <div className="flex flex-wrap items-center gap-3">
         <StatePill state={x.status} />
@@ -492,6 +503,9 @@ function DetailView({ detail, canUpdate, products, onClose, onEdit, onChanged }:
         ))}
       </div>
       {tab === "details" && (<>
+        {result === "won" && <WonForm<Detail> tender={x} customers={customers} onChanged={onChanged} onClose={() => setResult(null)} />}
+        {result === "lost" && <LostForm<Detail> tender={x} competitors={detail.competitors} onChanged={onChanged} onClose={() => setResult(null)} />}
+        {(x.status === "WON" || x.status === "LOST") && !result && <ResultPanel<Detail> tender={x} competitors={detail.competitors} canUpdate={canUpdate} onChanged={onChanged} onChange={() => setResult("won")} />}
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {row("Submission deadline", <Due tender={x} />)}
           {row("Questions by", x.questionsBy ? formatDateTime(x.questionsBy) : null)}
@@ -505,7 +519,7 @@ function DetailView({ detail, canUpdate, products, onClose, onEdit, onChanged }:
           {row("Bid valid for (days)", x.validityDays != null ? String(x.validityDays) : null)}
           {row("Deal", x.dealId ? <button type="button" className="text-cyan-700 hover:underline" onClick={() => navigate(`/opportunities?editId=${x.dealId}`)} data-tender-deal>{x.dealName || `#${x.dealId}`}</button> : null)}
           {x.submittedAt && row("Submitted", formatDateTime(x.submittedAt))}
-          {x.closedReason && row("Reason", x.closedReason)}
+          {x.closedReason && x.status !== "LOST" && row("Reason", x.closedReason)}
         </dl>
         <BondPanel tender={x} canUpdate={canUpdate} />
         {x.note && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{x.note}</p>}
@@ -606,6 +620,7 @@ export default function Tenders() {
     { key: "checksDone", label: t("Checklist"), sortable: true, render: (r) => `${r.checksDone}/${r.checkCount}` },
     { key: "estimatedValue", label: t("Estimated value"), sortable: true, render: (r) => (r.estimatedValue == null ? "—" : `${money(r.estimatedValue)} ${r.currencyCode ?? ""}`) },
     { key: "bidTotal", label: t("Our bid"), sortable: true, render: (r) => (r.bidTotal == null ? "—" : `${money(r.bidTotal)} ${r.currencyCode ?? ""}`) },
+    { key: "awardValue", label: t("Awarded"), sortable: true, render: (r) => (r.awardValue == null ? "—" : `${money(r.awardValue)} ${r.currencyCode ?? ""}`) },
   ];
 
   return (
@@ -632,7 +647,7 @@ export default function Tenders() {
           emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No tenders here.")}</div>} />
       </div>
       {open && !draft && (
-        <DetailView detail={open} canUpdate={canUpdate} products={products} onClose={() => setOpen(null)} onEdit={() => setDraft(draftOf(open.tender))}
+        <DetailView detail={open} canUpdate={canUpdate} products={products} customers={customers} onClose={() => setOpen(null)} onEdit={() => setDraft(draftOf(open.tender))}
           onChanged={(d) => { setOpen(d); load(); }} />
       )}
       {draft && <Editor draft={draft} customers={customers} leads={leads} saving={saving} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}

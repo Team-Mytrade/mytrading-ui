@@ -86,6 +86,16 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "On Thursday 51 emails go out in a few minutes, each logged on the customer; 3 people click the opt-out link and won't get the next one.",
   },
+  "operations-opportunities": {
+    story: "Hive Coworking Spaces' maintenance contract ends in three weeks and nobody has renewed it.",
+    data: [
+      { label: "Why", value: "Maintenance contract ending · AMC-2026-00014, 11 Jan 2027" },
+      { label: "Products", value: "Split AC 2 ton × 3" },
+      { label: "Value", value: "12,000" },
+      { label: "Looked after by", value: "Ravi Kumar" },
+    ],
+    result: "Ravi clicks Make a deal: a renewal deal of 12,000 with the three AC units, to close by 11 January. The line moves to Decided.",
+  },
   "amc-contracts": {
     story: "Hive Coworking Spaces signs a year's maintenance for the AC units at its main floor.",
     data: [
@@ -106,8 +116,9 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
       { label: "BOQ", value: "Imported: 2 sections, 46 lines" },
       { label: "Pricing", value: "Cost 1,000, overheads 10%, markup 20% → 1,320 a light" },
       { label: "Bid bond", value: "25,000 AED" },
+      { label: "Result", value: "Won at 1,672,000 after a 5% discount, letter DM-LOA-88" },
     ],
-    result: "A deal opens in the Tenders pipeline; Ravi is reminded on 26 and 28 December; when all 8 checklist items are ticked he marks it submitted.",
+    result: "The deal closes as won at 1,672,000; every BOQ price goes down 5%, and the finance admin makes project T26-9 with the BOQ to claim from.",
   },
   "service-tickets": {
     story: "Hive Coworking Spaces calls: an AC unit sold last month stopped cooling.",

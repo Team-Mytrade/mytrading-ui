@@ -10,6 +10,8 @@ export interface QuoteRequestDraftLine {
   unitCode: string | null;
   /** The price the books give (customer price, price list, catalogue); null = the form works it out */
   unitPrice: number | null;
+  /** The price is agreed (a won tender, 8.7.3): it doesn't follow the customer, quantity or price lists */
+  fixedPrice?: boolean;
   remarks: string;
 }
 
@@ -20,6 +22,9 @@ export interface QuoteRequestDraft {
   customerReference: string;
   customerReferenceDate: string;
   notes: string;
+  /** What it is for, and the currency of its prices; left out: the deal's name and the customer's currency */
+  subject?: string;
+  currencyCode?: string | null;
   lines: QuoteRequestDraftLine[];
 }
 

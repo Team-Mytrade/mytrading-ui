@@ -165,6 +165,8 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/tickets", "CRM"],
   // Maintenance contracts (8.6.4 step 3)
   ["/amc-contracts", "CRM"],
+  // Opportunities from operations (8.7.4)
+  ["/operations-opportunities", "CRM"],
   ["/tenders", "CRM"],
   ["/task", "CRM"],
   ["/taskPage", "CRM"],
@@ -284,6 +286,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/delivery-note", "DELIVERY"],
   ["/route", "DELIVERY"],
   ["/delivery-runs", "DELIVERY"],
+  ["/fuel", "DELIVERY"],
   ["/productDelivery", "DELIVERY"],
   ["/deliveryAddress", "DELIVERY"],
   ["/deliveryStatus", "DELIVERY"],
@@ -406,6 +409,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/sales-team", "CRM:VIEW"],
   ["/reports/lead-sources", "CRM:VIEW"],
   ["/reports/win-loss", "CRM:VIEW"],
+  ["/reports/tender-results", "CRM:VIEW"],
   ["/reports/crm-activity", "CRM:VIEW"],
   ["/reports/crm-documents", "CRM:VIEW"],
   ["/reports/tickets", "CRM:VIEW"],

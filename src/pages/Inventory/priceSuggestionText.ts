@@ -54,6 +54,52 @@ const AR: Record<string, string> = {
     "مقارنةً بسعر البيع في الكتالوج لكل منتج؛ وقد تختلف أسعار العملاء وقوائم الأسعار. لا يتغيّر أي سعر هنا. المتنازل عنه: الخصم على الوحدات التي كانت ستُباع على أي حال.",
   "Search products": "ابحث في المنتجات",
   "No price change to suggest.": "لا يوجد تغيير سعر لاقتراحه.",
+  // Deciding
+  "Suggestions": "الاقتراحات",
+  "Decisions": "القرارات",
+  "Accept": "قبول",
+  "Dismiss for 30 days": "تجاهل لمدة 30 يومًا",
+  "{n} chosen": "تم اختيار {n}",
+  "Clear": "مسح",
+  "Accept prices": "قبول الأسعار",
+  "They go into a draft price list. Nothing changes until someone switches it on in Price Lists.": "تُضاف إلى قائمة أسعار مسودة. ولا يتغيّر شيء حتى يشغّلها أحدهم في قوائم الأسعار.",
+  "now {price}, until {date}": "الآن {price}، حتى {date}",
+  "New price": "السعر الجديد",
+  "Enter a price above zero for each product": "أدخل سعرًا أكبر من صفر لكل منتج",
+  "The suggestions could not be accepted": "تعذّر قبول الاقتراحات",
+  "The prices end on {n} different days, so this makes {n} price lists.": "تنتهي الأسعار في {n} أيام مختلفة، لذا تُنشأ {n} قوائم أسعار.",
+  "Customers with an agreed price or a price list that has the product keep theirs.": "يحتفظ العملاء الذين لديهم سعر متفق عليه أو قائمة أسعار فيها المنتج بأسعارهم.",
+  "Make the draft": "إنشاء المسودة",
+  "Draft made: {names}": "أُنشئت المسودة: {names}",
+  "Switch it on in Price Lists": "شغّلها في قوائم الأسعار",
+  "{name} won't be suggested for 30 days": "لن يُقترح {name} لمدة 30 يومًا",
+  "The suggestion could not be dismissed": "تعذّر تجاهل الاقتراح",
+  "Accepting makes a price list, which needs the Sales create right.": "القبول ينشئ قائمة أسعار، وهذا يحتاج إلى صلاحية الإنشاء في المبيعات.",
+  "Could not load the decisions": "تعذّر تحميل القرارات",
+  "{name} can be suggested again": "يمكن اقتراح {name} مجددًا",
+  "The decision could not be taken back": "تعذّر التراجع عن القرار",
+  "Price": "السعر",
+  "was {price}": "كان {price}",
+  "suggested {price}": "المقترح {price}",
+  "Draft: not switched on": "مسودة: غير مشغّلة",
+  "Switched on": "مشغّلة",
+  "Ended": "انتهت",
+  "Price list deleted": "حُذفت قائمة الأسعار",
+  "Price list not readable": "تعذّرت قراءة قائمة الأسعار",
+  "Dismissed": "تم التجاهل",
+  "Decided": "تاريخ القرار",
+  "until {date}": "حتى {date}",
+  "Sold since": "المباع منذ ذلك",
+  "{n} expected in {d} days": "المتوقع {n} خلال {d} يومًا",
+  "Suggest again": "اقترحه مجددًا",
+  "Price before": "السعر السابق",
+  "Accepted price": "السعر المقبول",
+  "Days": "الأيام",
+  "Expected": "المتوقع",
+  "Price decisions": "قرارات الأسعار",
+  "Sold since: units sold less returns after the day it was accepted, at any price. Expected: the forecast at the old price. A difference can have other causes too, and a draft that isn't switched on changes nothing. The last 200 decisions.":
+    "المباع منذ ذلك: الوحدات المباعة ناقص المرتجعات بعد يوم القبول، بأي سعر. المتوقع: التوقع بالسعر القديم. وقد تكون للفرق أسباب أخرى، والمسودة غير المشغّلة لا تغيّر شيئًا. آخر 200 قرار.",
+  "Nothing accepted or dismissed yet.": "لم يُقبل أو يُتجاهل شيء بعد.",
   // Settings
   "Price suggestion settings": "إعدادات اقتراحات الأسعار",
   "How far the suggested prices go. 0 = don't suggest it.": "إلى أي مدى تصل الأسعار المقترحة. 0 = لا تقترحه.",
@@ -77,6 +123,14 @@ const AR: Record<string, string> = {
   "Price suggestion settings saved": "حُفظت إعدادات اقتراحات الأسعار",
   "The settings could not be saved": "تعذّر حفظ الإعدادات",
 };
+
+export const KINDS = [
+  { kind: "RAISE", label: "Raise: runs out" },
+  { kind: "EXPIRING", label: "Discount: expires unsold" },
+  { kind: "SLOW", label: "Discount: slow stock" },
+  { kind: "EXCESS", label: "Discount: too much stock" },
+] as const;
+export const kindLabel = (kind: string) => tx(KINDS.find((k) => k.kind === kind)?.label ?? kind);
 
 /** The text in the page's language: its own Arabic first, then the shared dictionary. */
 export const tx = (text: string, vars?: Record<string, string | number>): string => {

@@ -27,8 +27,9 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
       { label: "Question", value: "Who owes us the most this month?" },
       { label: "Answer", value: "Emirates IT Mart: AED 38,839.50, 12 days overdue" },
       { label: "Link", value: "Accounts Receivable → Emirates IT Mart" },
+      { label: "Then said", value: "Remind me to call Emirates IT Mart tomorrow at 10" },
     ],
-    result: "She opens the link to send a statement; nothing in the books was changed by asking.",
+    result: "She opens the link to send a statement, and the task she said opens filled in for her to save; nothing in the books was changed by asking.",
   },
   "my-profile": {
     story: "Priya Menon, a finance executive, sets up her profile on her first day.",

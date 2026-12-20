@@ -32,7 +32,7 @@ interface Customer { id: number; customerCode?: string; customerName?: string }
 type ItemRow = { key: string; productId: string; minQuantity: string; unitPrice: string; unitCode: string };
 type ListForm = {
   id: number | null; name: string; currencyCode: string; validFrom: string; validTo: string; active: boolean;
-  defaultList: boolean; notes: string; items: ItemRow[]; customerIds: number[];
+  defaultList: boolean; temporary: boolean; notes: string; items: ItemRow[]; customerIds: number[];
 };
 
 let rowSeq = 0;
@@ -45,7 +45,7 @@ const cataloguePrice = (product: Product | undefined, unitCode: string): number 
   return product.sellingPrice != null ? Number(product.sellingPrice) * (unit ? Number(unit.factor) : 1) : null;
 };
 const emptyList = (): ListForm => ({
-  id: null, name: "", currencyCode: companyCurrency(), validFrom: "", validTo: "", active: true, defaultList: false,
+  id: null, name: "", currencyCode: companyCurrency(), validFrom: "", validTo: "", active: true, defaultList: false, temporary: false,
   notes: "", items: [row()], customerIds: [],
 });
 
@@ -95,7 +95,7 @@ export default function PriceListsPage() {
 
   const edit = (list: PriceList) => setForm({
     id: list.id, name: list.name, currencyCode: list.currencyCode, validFrom: list.validFrom ?? "", validTo: list.validTo ?? "",
-    active: list.active, defaultList: list.defaultList, notes: list.notes ?? "",
+    active: list.active, defaultList: list.defaultList, temporary: !!list.temporary, notes: list.notes ?? "",
     items: list.items.length ? list.items.map((i) => row(String(i.productId), String(i.minQuantity), String(i.unitPrice), i.unitCode ?? "")) : [row()],
     customerIds: [...list.customerIds],
   });
@@ -109,6 +109,10 @@ export default function PriceListsPage() {
       ToasterService.error("Enter the price list name.");
       return;
     }
+    if (form.temporary && !form.validTo) {
+      ToasterService.error(t("Temporary prices need an end date."));
+      return;
+    }
     const items = form.items.filter((i) => i.productId);
     if (items.some((i) => i.unitPrice === "" || Number(i.unitPrice) < 0 || Number(i.minQuantity) <= 0)) {
       ToasterService.error("Each line needs a price (zero or more) and a from-quantity above zero.");
@@ -118,7 +122,8 @@ export default function PriceListsPage() {
     try {
       await pricingApi.saveList(form.id, {
         name: form.name.trim(), currencyCode: form.currencyCode, validFrom: form.validFrom || null, validTo: form.validTo || null,
-        active: form.active, defaultList: form.defaultList, notes: form.notes || null, customerIds: form.customerIds,
+        active: form.active, defaultList: form.defaultList && !form.temporary, temporary: form.temporary, notes: form.notes || null,
+        customerIds: form.temporary ? [] : form.customerIds,
         items: items.map((i) => ({ productId: Number(i.productId), minQuantity: Number(i.minQuantity || 1), unitPrice: Number(i.unitPrice), unitCode: i.unitCode || null })),
       });
       ToasterService.success(form.id ? "Price list saved." : "Price list added.");
@@ -246,11 +251,16 @@ export default function PriceListsPage() {
                             {t("Default")}
                           </span>
                         )}
+                        {list.temporary && (
+                          <span className="ms-2 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                            {t("Temporary")}
+                          </span>
+                        )}
                       </td>
                       <td className={TD}>{list.currencyCode}</td>
                       <td className={`${TD} whitespace-nowrap`}>{validity(list.validFrom, list.validTo)}</td>
                       <td className={TD}>{list.items.length}</td>
-                      <td className={TD}>{list.defaultList && list.customerIds.length === 0 ? t("Everyone else") : list.customerIds.length}</td>
+                      <td className={TD}>{(list.defaultList && list.customerIds.length === 0) || list.temporary ? t("Everyone else") : list.customerIds.length}</td>
                       <td className={TD}>{t(list.active ? "Active" : "Inactive")}</td>
                       <td className={`${TD} whitespace-nowrap text-end`}>
                         {canUpdate && (
@@ -292,7 +302,10 @@ export default function PriceListsPage() {
                   <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> {t("Active")}
                 </label>
                 <label className="inline-flex items-center gap-2" title={t("Used for customers without a list of their own")}>
-                  <input type="checkbox" checked={form.defaultList} onChange={(e) => setForm({ ...form, defaultList: e.target.checked })} /> {t("Default for this currency")}
+                  <input type="checkbox" checked={form.defaultList && !form.temporary} disabled={form.temporary} onChange={(e) => setForm({ ...form, defaultList: e.target.checked })} /> {t("Default for this currency")}
+                </label>
+                <label className="inline-flex items-center gap-2" title={t("For everyone, in place of the catalogue price until the end date. Customers' own prices and lists come first.")}>
+                  <input type="checkbox" checked={form.temporary} onChange={(e) => setForm({ ...form, temporary: e.target.checked })} /> {t("Temporary prices")}
                 </label>
               </div>
               <div>
@@ -385,7 +398,7 @@ export default function PriceListsPage() {
               </div>
             </div>
 
-            <div>
+            <div className={form.temporary ? "hidden" : ""}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className={CARD_TITLE}>{t("Customers on this list")} ({form.customerIds.length})</span>
                 <input className={`${INPUT} max-w-xs`} placeholder={t("Search customers")} value={customerSearch}
