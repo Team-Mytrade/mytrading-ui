@@ -2,21 +2,18 @@ import React, { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useSt
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  CheckCircleIcon,
   PencilSquareIcon,
   UserGroupIcon,
   UserIcon,
-  XCircleIcon,
 } from "@heroicons/react/24/outline";
 import { AddButton } from "../../components/common/AddButton";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import PaginatedPopup from "../../components/common/unpopup";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
-import StatsCard from "../../components/common/Statscard";
 import { FloatingSelect1 as FloatingSelect } from "../../components/inputfeild/FloatingInput";
 import { ToasterService } from "../../Services/ToasterService";
-import { useStatsCardFilter } from "../../components/common/StatsCardFilter";
+import StatsCardFilter, { activeStatusCards, useStatsCardFilter } from "../../components/common/StatsCardFilter";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
@@ -397,14 +394,9 @@ const SalesPersons: React.FC = () => {
     [salesPersons, isSalesPersonScoped, scopedSalesPersonId]
   );
 
-  const stats = useMemo(
-    () => ({
-      total: displayedSalesPersons.length,
-      active: displayedSalesPersons.filter((person) => person.active).length,
-      inactive: displayedSalesPersons.filter((person) => !person.active).length,
-    }),
-    [displayedSalesPersons]
-  );
+  // Total / Active / Inactive cards: clicking one filters the table to those rows
+  const statusCards = useMemo(() => activeStatusCards<SalesPerson>("Sales Persons"), []);
+  const { filteredRows: cardRows, cardFilterProps } = useStatsCardFilter(displayedSalesPersons, statusCards);
 
   const columns: ColumnDef<SalesPerson>[] = [
     {
@@ -506,28 +498,10 @@ const SalesPersons: React.FC = () => {
             </button>
           </div>
         )}
-        <div className="mb-[17px] grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatsCard label={t("Sales Persons")} value={stats.total} icon={<UserGroupIcon />} />
-          <StatsCard
-            label={t("Active")}
-            value={stats.active}
-            gradient="from-green-50 to-emerald-50"
-            borderColor="border-green-100"
-            labelColor="text-green-600"
-            icon={<CheckCircleIcon />}
-          />
-          <StatsCard
-            label={t("Inactive")}
-            value={stats.inactive}
-            gradient="from-red-50 to-rose-50"
-            borderColor="border-red-100"
-            labelColor="text-red-600"
-            icon={<XCircleIcon />}
-          />
-        </div>
+        <StatsCardFilter {...cardFilterProps} />
 
         <ReusableTable
-          data={displayedSalesPersons}
+          data={cardRows}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

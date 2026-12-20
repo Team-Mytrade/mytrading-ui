@@ -32,6 +32,9 @@ const itemsOf = (select: HTMLSelectElement): Item[] =>
     disabled: option.disabled || (option.parentElement instanceof HTMLOptGroupElement && option.parentElement.disabled),
   }));
 
+/** How many options are real choices, leaving out the empty "Select" placeholder. */
+const choiceCount = (items: Item[]) => items.filter((item) => item.value !== "").length;
+
 /** Best matches first: the label starts with it, then a word does, then it appears anywhere. */
 const rank = (label: string, term: string) => {
   const text = label.toLowerCase();
@@ -197,8 +200,9 @@ export default function SelectSearch() {
           aria-label={t("Filter options")}
           className="w-full border-0 bg-transparent p-0 text-sm text-slate-800 shadow-none outline-none ring-0 placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 dark:text-gray-100"
         />
-        {open.items.length > 0 && (
-          <span className="shrink-0 text-[11px] text-slate-400">{filtered.length}/{open.items.length}</span>
+        {/* Counts the real choices only: the empty "Select" placeholder is not one */}
+        {choiceCount(open.items) > 0 && (
+          <span className="shrink-0 text-[11px] text-slate-400">{choiceCount(filtered)}/{choiceCount(open.items)}</span>
         )}
       </div>
       <ul ref={listRef} role="listbox" className="overflow-y-auto py-1" style={{ maxHeight: LIST_HEIGHT }}>
