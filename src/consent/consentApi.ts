@@ -126,7 +126,7 @@ const AT_ONCE = 400;
 export const lookupConsent = async (addresses: ConsentAddress[]): Promise<ConsentState[]> => {
   const parts: ConsentAddress[][] = [];
   for (let i = 0; i < addresses.length; i += AT_ONCE) parts.push(addresses.slice(i, i + AT_ONCE));
-  const answers = await Promise.all(parts.map((part) => axios.post<ConsentState[]>(`${CONSENTS_API}/lookup`, { addresses: part })));
+  const answers = await Promise.all(parts.map((part) => axios.post<ConsentState[]>(`${CONSENTS_API}/lookup`, { addresses: part }, { quiet: true } as object)));
   return answers.flatMap((a) => a.data ?? []);
 };
 

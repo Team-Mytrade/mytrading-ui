@@ -254,6 +254,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Once the three steps are fixed on their pages, Check again shows them done and Lock up to 30 Nov 2026 locks November.",
   },
+  "government-filings": {
+    story: "On 21 January Gulf Electronics in Dubai opens Government filings.",
+    data: [
+      { label: "Salaries through WPS", value: "December 2026 · due 15 Jan · Late, 6 days" },
+      { label: "VAT return (VAT 201)", value: "Oct–Dec 2026 · due 28 Jan · Due soon" },
+      { label: "Figures for the return", value: "Output VAT AED 48,200 · input VAT AED 21,650 · net VAT to pay AED 26,550" },
+      { label: "Mark filed", value: "Filed on 24 Jan · reference 230012345678 · paid AED 26,550" },
+    ],
+    result: "HR sends the SIF to the bank and marks WPS filed; finance files VAT 201 on EmaraTax, and both reminders go away.",
+  },
   "audit-pack": {
     story: "The FTA asks Gulf Electronics for its books from January to June 2026.",
     data: [

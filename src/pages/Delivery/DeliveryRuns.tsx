@@ -14,6 +14,7 @@ import { t, useLanguage } from "../../i18n/i18n";
 import { todayIso } from "../../utils/localDate";
 import { DELIVERY_API, apiError, useDeliveryLookups } from "./deliveryShared";
 import RunPerformance from "./RunPerformance";
+import RunCo2 from "./RunCo2";
 
 /**
  * Delivery runs (LEAD-12 step 1): a vehicle's delivery orders for a day, put in order with a planned arrival at each.
@@ -584,6 +585,7 @@ export default function DeliveryRuns() {
               <p className="mt-3 text-xs text-slate-500 dark:text-gray-400">
                 {t("Distances are straight lines plus 30% for roads, so arrival times are a guide; traffic is not known.")}
               </p>
+              <RunCo2 runId={selected.id} status={selected.status} />
             </div>
           )}
         </div>

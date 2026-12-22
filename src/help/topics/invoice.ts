@@ -395,6 +395,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "If the list shows Not divided or it is wrong, edit the bill and choose CGST + SGST or IGST under GST on the bill.",
         ],
       },
+      {
+        title: "Make a self-invoice (India)",
+        steps: [
+          "Tick Reverse charge on the bill and enter the GST you account for. When the vendor has no GSTIN, or for a service from abroad, Self-invoice opens once the bill is added; later, click Self-invoice in the list.",
+          "Check the supplier's address and PIN code. Under What was bought enter the description, HSN or SAC, amount and GST rate. The lines must add up to the bill.",
+          "Click Make self-invoice. It gets its own number (SI-…) and, when the company is connected to the portal, its IRN. Click PDF to print it.",
+          "Rejected by the portal: click Correct, put it right and click Save and send again. To take one back, click Cancel self-invoice and say why; then you can make a new one.",
+        ],
+      },
       { title: "Let AI read the bill", steps: ["Use Read a Vendor Bill to fill a bill in from its PDF or photo."] },
       { title: "Mark a bill one-off", steps: ["Tick One-off item on the bill, or click the flag in the list (also for a bill in a closed month): a large repair or a settlement then shows apart on the profit and loss."] },
     ],
@@ -409,6 +418,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A bill with payments against it can't be deleted: delete its vendor payments first.",
       "Each accepted goods receipt is billed once.",
       "Only a bill for services or expenses can be one-off: a bill for goods, landed costs or from before go-live isn't in the profit and loss. Its debit notes are one-off with it.",
+      "India: while a bill has a self-invoice, its vendor, amounts and GST can't change and it can't be deleted. Cancel the self-invoice first; once its IRN is older than 24 hours, use a debit note instead.",
     ],
     related: [
       { route: "/purchase-service/goods-receipt-notes", label: "Goods Receipt Notes" },
@@ -1182,6 +1192,72 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     flows: ["month-end"],
   },
   {
+    id: "government-filings",
+    route: "/government-filings",
+    module: "Invoice",
+    title: "Government filings",
+    summary: "Every return and payroll filing the company's country asks for, with its period, due day, what to file and on which portal, and the figures or file to use. File it on the portal, then mark it filed here with the portal's reference and what was paid. The connections (e-invoicing, and salary files to the WPS agent) and what is waiting there show too.",
+    who: [
+      { role: "Finance Manager / Executive", can: "See the tax filings (view right) and mark them filed (approver right)." },
+      { role: "HR Manager", can: "See and mark the payroll filings: WPS, GOSI, Mudad, PF, ESI and 24Q (HR approver right)." },
+      { role: "Finance or HR administrator", can: "Choose the filings the company makes and the monthly ones' due day, each for their own area." },
+    ],
+    tasks: [
+      {
+        title: "File a return",
+        steps: [
+          "Open Government filings. To file lists what is late, due soon and still to file; Filed and All show the rest. The last 12 months and the next 2 are shown.",
+          "Click a filing. It says what to file, and opens the portal and the page with the figures or file (VAT Return, GST Returns, Gulf Pay Files…).",
+          "For a VAT return the boxes are worked out from the books; the copy button next to each amount copies it to paste into the portal.",
+          "File it on the portal and pay. Then enter the day it was filed and the portal's reference, if you like what was paid and the payment reference, and click Mark filed.",
+          "Marked by mistake? Open it again, and say why.",
+        ],
+      },
+      {
+        title: "Choose the filings",
+        who: "Finance or HR administrator",
+        steps: [
+          "Click Choose filings. The filings of the company's country are ticked to start with.",
+          "Tick or untick filings. A branch in another country can add that country's filings.",
+          "For monthly filings like WPS or Mudad, set the due day to your pay day if it is earlier.",
+          "Untick the reminders to stop them, and click Save.",
+        ],
+      },
+      {
+        title: "The reminders",
+        steps: [
+          "Whoever marks the filing (finance approvers for tax, HR approvers for payroll) gets a reminder in the bell 7 and 2 days before the due day, on the day and once it is late. It opens the filing and goes away once it is marked filed.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Due", meaning: "The last day to file (and pay) as the rules were understood in December 2026; check them with your tax adviser." },
+      { name: "Portal reference", meaning: "The acknowledgement, ARN or receipt number the portal gives." },
+      { name: "Amount paid", meaning: "What was paid with it; for a VAT return the net VAT is filled in to start with." },
+      { name: "Connections", meaning: "ZATCA, UAE e-invoicing, India IRN and e-way bills for finance, WPS salary files for HR approvers: connected or not, what is waiting, and what was refused." },
+    ],
+    statuses: [
+      { name: "Late", meaning: "The due day has passed and it isn't marked filed." },
+      { name: "Due soon", meaning: "Due within 7 days." },
+      { name: "To file", meaning: "The period is over; it is due later." },
+      { name: "Period running", meaning: "The period hasn't ended yet." },
+      { name: "Filed", meaning: "Marked filed here, or on its own page (Corporate Tax, TDS and TCS returns)." },
+    ],
+    rules: [
+      "Nothing is sent to a government portal from this page: you file there and keep the record here.",
+      "Salaries through WPS is marked filed by itself once the WPS agent has accepted every payroll run sent to it from Gulf Pay Files. What a person marked is never changed.",
+      "Corporate Tax and the TDS / TCS returns are marked filed on their own pages; they show as filed here.",
+      "The day it was filed can't be in the future, or before its period starts.",
+    ],
+    related: [
+      { route: "/vatReturn", label: "VAT Return", why: "The VAT boxes and their documents." },
+      { route: "/gulfPayFiles", label: "Gulf Pay Files", why: "WPS SIF, Mudad workbook, GOSI contributions." },
+      { route: "/reports/gst-returns", label: "GST Returns", why: "GSTR-1 JSON and GSTR-3B figures." },
+      { route: "/monthClose", label: "Month Close" },
+    ],
+    flows: ["month-end"],
+  },
+  {
     id: "audit-pack",
     route: "/auditPack",
     module: "Invoice",
@@ -1810,11 +1886,30 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "Connect", who: "Finance Manager", steps: ["Enter the GSTIN, address and PIN code in Company Settings.", "Choose E-invoices from (the first invoice date) and click Connect."] },
       {
+        title: "Connect to the government's portals",
+        who: "Finance Manager",
+        steps: [
+          "This is there when the provider is the government's portals (NIC). On the e-invoice portal make an API user for the company's GSTIN.",
+          "Enter its user name and password; also the client ID and secret, if they are asked for.",
+          "Leave Use the same login for e-way bills ticked, or untick it and enter the e-way bill portal's own API user.",
+          "Click Connect. The login is tried out first; a login the portal refuses is not saved.",
+          "Click Test connection any time to try both portals again.",
+        ],
+      },
+      {
         title: "Finish an e-invoice with missing details",
         steps: [
           "Under Not finished, click Open invoice.",
           "Fill in what is missing (the buyer's address or PIN code, an HSN / SAC code) and click Fill in and check again. It is sent once nothing is missing.",
           "For an invoice issued before you connected, click Make e-invoice on it.",
+        ],
+      },
+      {
+        title: "Register purchases under reverse charge",
+        steps: [
+          "Bills that need a self-invoice lists vendor bills under reverse charge from suppliers without a GSTIN, and services from abroad, with their last day.",
+          "Click Make self-invoice, enter what was bought and click Make self-invoice again. It is sent to the portal like your invoices.",
+          "One that isn't finished is under Not finished: click Open self-invoice to correct or send it.",
         ],
       },
     ],
@@ -1823,9 +1918,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Sales to consumers get no e-invoice. Invoice numbers have at most 16 characters, as India requires.",
       "Cancelling an invoice within 24 hours of its IRN cancels the IRN too. Later, or once it has a credit note, it can't be cancelled; issue a credit note. Its number can't be used again. Make the PDF again after the IRN arrives.",
       "While the provider is Mock, nothing is sent to the government and the IRN is not real.",
+      "The portal's password is stored encrypted and never shown. When it changes at the portal, enter it here too: a refused login is not tried again until you change or test it, so the portal doesn't lock the user.",
+      "Invoices issued while the portal can't be reached wait, and are sent again automatically.",
+      "Self-invoices: the portal takes those dated 15 December 2026 or later, and they must be registered from 1 January 2027. A supplier with a GSTIN registers its own invoice, and goods from abroad go through customs. The last day is 30 days after the bill's date; the bell reminds you 5 days before.",
     ],
     related: [
       { route: "/invoices", label: "Invoices" },
+      { route: "/purchaseInvoices", label: "Purchase Invoices" },
       { route: "/company-settings", label: "Company Settings" },
     ],
   },

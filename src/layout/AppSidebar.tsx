@@ -224,6 +224,7 @@ export const navItems: NavItem[] = [
     icon: <Users className="w-5 h-5" />,
     name: "CRM",
     subItems: [
+      { name: "My day", path: "/crm-phone", icon: Smartphone, section: "Pipeline" },
       { name: "Leads", path: "/leads", icon: Target, section: "Pipeline" },
       { name: "Deals", path: "/opportunities", icon: Handshake, section: "Pipeline" },
       { name: "Tenders", path: "/tenders", icon: FileSpreadsheet, section: "Pipeline" },
@@ -371,6 +372,7 @@ export const navItems: NavItem[] = [
       { name: "General Ledger", path: "/generalLedger", icon: BookMarked, section: "Accounting" },
       { name: "Financial Statements", path: "/financialStatements", icon: FileSpreadsheet, section: "Accounting" },
       { name: "Month Close", path: "/monthClose", permission: "INVOICE:APPROVE", icon: CalendarCheck, section: "Accounting" },
+      { name: "Government filings", path: "/government-filings", permission: "INVOICE:VIEW|HRM:APPROVE", icon: Landmark, section: "Accounting" },
       { name: "Audit Pack", path: "/auditPack", permission: "INVOICE:APPROVE", icon: FileSpreadsheet, section: "Accounting" },
       { name: "Consolidation", path: "/consolidation", permission: "INVOICE:APPROVE", icon: Network, section: "Accounting" },
       { name: "Fixed Assets", path: "/fixedAssets", icon: Building2, section: "Accounting" },

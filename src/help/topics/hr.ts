@@ -386,7 +386,7 @@ export const HR_TOPICS: HelpTopic[] = [
     route: "/gulfPayFiles",
     module: "HRMS",
     title: "Gulf Pay Files",
-    summary: "UAE and Saudi payroll files: the WPS salary file (SIF), the Mudad file, and the month's pension and social insurance contributions.",
+    summary: "UAE and Saudi payroll files: the WPS salary file (SIF), sent to the WPS agent from here if you like, with its answer; the Mudad file; and the month's pension and social insurance contributions.",
     who: HR_ONLY,
     tasks: [
       { title: "Choose the company", steps: ["Gulf pay files belong to one company: choose it in Working in at the top."] },
@@ -402,9 +402,38 @@ export const HR_TOPICS: HelpTopic[] = [
           "Under Pension and social insurance, check each employee's contribution (Saudi Arabia: GOSI; UAE: GPSSA / ADPF) and Export Excel.",
         ],
       },
+      {
+        title: "Connect the WPS agent's server",
+        who: "HR administrator",
+        steps: [
+          "Ask your WPS agent (the bank or exchange house) for SFTP, also called host-to-host: the server, a user name, a password or room for your key, the two folders, and the fingerprint of the server's key.",
+          "Under UAE: WPS agent's server, click Connect and enter them. To sign in with a key, click Make a key and give the agent the public key shown.",
+          "Click Read the server's key and pick the one that matches the agent's fingerprint. If none matches, stop and ask the agent.",
+          "Click Test and save. It is saved only if signing in works and both folders open.",
+        ],
+      },
+      {
+        title: "Send the salaries to the agent",
+        steps: [
+          "In the run under Salary files by payroll run, click Send to the agent. Check how many salaries, the total and the agent, then click Send.",
+          "The agent's answer is looked for every 10 minutes: Accepted, or Refused with what is wrong and for whom. Correct it and click Send again.",
+          "Salaries that come back later (a wrong or closed account, say) are listed on the run, with why. Pay those again outside the file.",
+          "An answer that came by email or phone: click Record the answer. A file that can't be read waits under Files from the agent that need you: open it, act on it, then click Dealt with.",
+        ],
+      },
+    ],
+    statuses: [
+      { name: "Sent, waiting for the answer", meaning: "The agent has the file. The run can't be reopened, rolled back or sent again." },
+      { name: "Ask the agent", meaning: "The connection broke while the file was going out. Ask whether it arrived, then record the answer; the run isn't sent again before that." },
+      { name: "Accepted by the agent", meaning: "The agent took the file. It pays once your account with it holds the total; record the salary payment then." },
+      { name: "Refused by the agent", meaning: "Nothing in it is paid. The reasons are listed; correct them and send the run again." },
+      { name: "Not sent", meaning: "The file never reached the agent; send it again." },
+      { name: "Cancelled at the agent", meaning: "The agent cancelled it at your request." },
     ],
     rules: [
       "Run the month's payroll first: files are made per payroll run.",
+      "Send a run from here or upload its file on the agent's website, never both: the salaries could be paid twice.",
+      "Once the agent has accepted every run of the month, Government filings shows Salaries through WPS as filed.",
       "The Mudad workbook follows the usual payroll upload columns; check them against your Mudad template.",
       "Downloads need the export right.",
     ],

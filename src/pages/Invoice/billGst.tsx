@@ -15,6 +15,8 @@ const AR: Record<string, string> = {
   "The vendor's state isn't known: add it to the vendor, or choose CGST + SGST or IGST with Edit": "ولاية المورد غير معروفة: أضفها إلى المورد، أو اختر CGST + SGST أو IGST من «تعديل»",
   "GST": "GST",
   "GST on the bill (input tax)": "GST على الفاتورة (ضريبة المدخلات)",
+  "Reverse charge (the supplier has no GSTIN, or it is a service from abroad: you account for the GST)":
+    "احتساب عكسي (المورد بلا رقم GSTIN، أو خدمة من الخارج: تحتسب أنت ضريبة GST)",
   "GST you account for (reverse charge)": "GST تحتسبها بنفسك (احتساب عكسي)",
 };
 export const billTg = (text: string) => (language() === "ar" && AR[text]) || t(text);

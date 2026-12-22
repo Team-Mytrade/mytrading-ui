@@ -86,6 +86,64 @@ self.addEventListener("message", (event) => {
   }
 });
 
+/*
+ * Phone notifications (backlog 8.6.3 step 2): the server sends { title, body, path, tag, priority, company } to the
+ * devices where a person turned them on (src/pwa/push.ts). If the browser changes its address for them, the app tells the
+ * server when it is next opened: only the page knows who is signed in.
+ */
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = (event.data && event.data.json()) || {};
+  } catch {
+    // Not one of ours; browsers want something shown for every message all the same
+  }
+  event.waitUntil((async () => {
+    await self.registration.showNotification(String(message.title || "MyTrade"), {
+      body: message.body ? String(message.body) : undefined,
+      // The same alert again (a reminder, a change) takes the place of the one before, and sounds again
+      ...(message.tag ? { tag: String(message.tag), renotify: true } : {}),
+      icon: BASE + "images/icons/icon-192.png",
+      badge: BASE + "images/icons/badge-96.png",
+      requireInteraction: message.priority === "HIGH",
+      data: { path: typeof message.path === "string" ? message.path : "/" },
+    });
+    // The bell in open windows
+    const windows = await self.clients.matchAll({ type: "window" });
+    windows.forEach((window) => window.postMessage({ type: "PUSHED" }));
+  })());
+});
+
+// Whether the page opens the path itself; a page from before this question, or one asleep, doesn't answer
+const opens = (window, path) =>
+  new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (event) => resolve(event.data === true);
+    setTimeout(() => resolve(false), 1000);
+    window.postMessage({ type: "OPEN_PATH", path }, [channel.port2]);
+  });
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  let path = String((event.notification.data || {}).path || "/").replace(/^\/+/, "");
+  let url = new URL(BASE + path, self.location.origin);
+  // Pages of the app only
+  if (!inApp(url)) {
+    path = "";
+    url = new URL(BASE, self.location.origin);
+  }
+  event.waitUntil((async () => {
+    const windows = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).filter((window) => inApp(new URL(window.url)));
+    const there = windows.find((window) => window.url === url.href);
+    if (there) return there.focus();
+    // The installed app goes to the page; a browser tab may hold something half typed, so it gets a new tab instead
+    for (const window of windows.slice(0, 3)) {
+      if (await opens(window, "/" + path)) return window.focus();
+    }
+    return self.clients.openWindow(url.href);
+  })());
+});
+
 const inApp = (url) => url.origin === self.location.origin && url.pathname.startsWith(BASE) && !url.pathname.includes("/v1/api/");
 const isAsset = (url) => inApp(url) && url.pathname.startsWith(BASE + "assets/");
 const isPicture = (url) => inApp(url) && /^(images|fonts)\//.test(url.pathname.slice(BASE.length));

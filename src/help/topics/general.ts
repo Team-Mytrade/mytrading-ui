@@ -115,6 +115,7 @@ export const HOME_TOPICS: HelpTopic[] = [
       "The figures a question needs are sent with it to Anthropic.",
       "Ask why the profit went up or down and it explains from the Profit Bridge, with the same causes and figures, and links to it for those dates. Without dates, last month is compared with the month before; costs booked once a month count by day unless whole months are compared. It explains figures, not why people acted.",
       "With CRM access you can ask about sales work too: deals by stage or closing soon, deals won and lost and why, leads by source, overdue or today's tasks, customers buying less or due to reorder, and what is happening with one customer, deal or lead by name. Only the leads, deals and customers you can see in the CRM are used; phone numbers and email addresses are not sent.",
+      "With Delivery access you can ask about fuel and CO2: which vehicle uses more than its usual, or the CO2 by vehicle, driver, route, customer or month. The CO2 is an estimate, and the answer says what it leaves out.",
       "Answers can be wrong: check the figures in the report.",
       "Dictation works in Chrome, Edge and Safari, on a secure (https) address. MyTrade keeps no sound and gets only the words; your browser may send the sound to its maker to turn it into words. The same Dictate button is on CRM notes, task descriptions, visit outcomes, service tickets, Rep Mode, Site Store and Van Collect; nothing is saved or sent until you click the button for it.",
       "Answers are read with your device's own voices; an Arabic answer needs an Arabic voice on the device.",
@@ -1387,6 +1388,96 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "fuel-co2",
+    route: "/reports/fuel-co2",
+    module: "Reports",
+    title: "Fuel and CO2",
+    summary: "An estimate of the fuel burnt on the trips driven with Driver Mode and the CO2 it gave in a period, by vehicle, driver, route, customer and month, from the GPS kilometres of each trip.",
+    who: [{ role: "Delivery staff (Delivery view right)", can: "The whole report. Changing the CO2 factors on the Fuel page needs the Delivery change right." }],
+    tasks: [
+      {
+        title: "Get the figures right first",
+        steps: [
+          "On Vehicles, set each vehicle's Fuel type and its Expected use per 100 km.",
+          "Have drivers use Driver Mode on every trip, so the kilometres are recorded by GPS.",
+          "Enter fuel on the Fuel page and tick Filled to the top on full tanks: after three full tanks the vehicle's real use replaces the expected one.",
+          "For electric vehicles, enter your grid's CO2 factor on the Fuel page (CO2 factors).",
+        ],
+      },
+      {
+        title: "Read the report",
+        steps: [
+          "Choose the Period.",
+          "Pick By vehicle, By driver, By route, By customer or By month. By vehicle also says each vehicle's use per 100 km and how it was found.",
+          "The cards show the CO2, the kilometres, the fuel used and the CO2 per delivery.",
+          "The yellow box lists the trips left out and why, with the vehicles to fix.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+    ],
+    fields: [
+      { name: "Fuel used", meaning: "GPS km × the vehicle's use per 100 km, in litres, kg (CNG) or kWh (electric)." },
+      { name: "CO2", meaning: "The fuel used × the CO2 factor of its fuel: burning the fuel only, not making or carrying it." },
+      { name: "Use / 100 km", meaning: "The real use from full tanks once three are measured; until then the expected use set on the vehicle, and the report says so." },
+      { name: "kg CO2 / delivery", meaning: "The CO2 of the trips that could be worked out, over their deliveries." },
+    ],
+    rules: [
+      "A trip's total is shared over its run's deliveries by the km to each stop; without a run or without map pins, equally over the deliveries made while it was on the road.",
+      "A trip counts in the period it started in.",
+      "Trips without GPS km, vehicles without a fuel type or any known use, and fuels without a CO2 factor are left out, counted and named, never guessed.",
+      "Deliveries by transporters, or without a recorded trip, have no CO2 here: they are counted in the grey box, by transporter.",
+      "Figures are for information and are not posted to finance.",
+    ],
+    related: [
+      { route: "/reports/co2-statement", label: "CO2 Statement" },
+      { route: "/fuel", label: "Fuel" },
+      { route: "/reports/delivery-cost", label: "Delivery Cost" },
+      { route: "/delivery-runs", label: "Delivery Runs" },
+    ],
+  },
+  {
+    id: "co2-statement",
+    route: "/reports/co2-statement",
+    module: "Reports",
+    title: "CO2 Statement",
+    summary: "One page for a year: the CO2 of your deliveries, for the whole company or one customer, beside the year before, with the method and the factors.",
+    who: [{ role: "Delivery staff (Delivery view right)", can: "Read the statement. Excel, PDF and Print need the Delivery export right." }],
+    tasks: [
+      {
+        title: "Make the company's statement",
+        steps: [
+          "Choose the Year: financial years first, and calendar years too when yours doesn't start in January.",
+          "Read Key figures: the CO2, distance, fuel and deliveries of the year, the year before, and the change.",
+          "Read What the figures cover before you send it: what is left out, and how much comes from the vehicles' real use.",
+          "Click PDF for one page to send, or Excel for the figures.",
+        ],
+      },
+      {
+        title: "Answer a customer who asks for their CO2",
+        steps: [
+          "Choose the Customer: the list has those delivered to on a trip in the year.",
+          "The page then shows only their part of each trip. Click PDF and send it to them.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Change", meaning: "This year against the year before, in %. For CO2 and fuel, less is green." },
+      { name: "kg CO2 / delivery", meaning: "The fairest figure to compare when you delivered more or less than last year." },
+      { name: "Factor", meaning: "The kg of CO2 one litre, kg or kWh gives, with where the figure comes from. Set on the Fuel page." },
+    ],
+    rules: [
+      "A year that isn't over ends today and is compared with the same days a year earlier.",
+      "When the year before has trips only from its second month or later, the totals are not compared; the figures per delivery and per km still are.",
+      "Both years use today's CO2 factors, so a change comes from the driving and the vehicles.",
+      "A trip's CO2 is shared over its deliveries as in the Fuel and CO2 report, so the customers' statements never add up to more than the company's.",
+      "Deliveries by transporters, or without a recorded trip, have no CO2 here: they are counted and named.",
+      "It is an estimate for information, not a certified or audited carbon footprint: the statement says so.",
+    ],
+    related: [
+      { route: "/reports/fuel-co2", label: "Fuel and CO2" },
+      { route: "/fuel", label: "Fuel" },
+    ],
+  },  {
     id: "headcount",
     route: "/reports/headcount",
     module: "Reports",
@@ -1862,6 +1953,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Get your alerts on your phone",
+        steps: [
+          "On the phone, open My preferences (or CRM → My day). Under Phone notifications tap Turn on for this device and allow notifications.",
+          "On an iPhone or iPad, install MyTrade as an app first and open it from its icon.",
+          "Send a test shows that it works. Turn off stops them on that device; signing out does too.",
+        ],
+      },
+      {
         title: "Install MyTrade as an app",
         steps: [
           "On a computer or an Android phone (Chrome or Edge): click your name at the top right and choose Install the app. If it isn't there, use Install in the browser's own menu.",
@@ -2213,6 +2312,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       },
       { title: "Switch a channel off", steps: ["Turn its switch off and click Save. Its settings stay for when you switch it back on."] },
       {
+        title: "Phone notifications",
+        steps: [
+          "On the Phone notifications channel choose which alerts it carries (approvals, reminders and deliveries to begin with) and click Save.",
+          "Ask your people to turn them on themselves on each phone or computer: CRM → My day, or My preferences → Phone notifications.",
+        ],
+      },
+      {
         title: "Staff WhatsApp",
         steps: [
           "On the WhatsApp channel set Staff WhatsApp to ON and click Save.",
@@ -2242,6 +2348,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "A send that fails because the provider is down or busy is tried again after 1, 5, 15, 60 and 240 minutes (Retrying in Recent deliveries); a wrong key or number is not retried. Each person can turn SMS and WhatsApp off for themselves on My preferences.",
       "Keys and passwords are stored encrypted and never shown again; leave a saved one empty to keep it. A channel that fails never stops the others; Recent deliveries shows what went out and why something failed.",
       "Slack, Teams and the webhook must be https:// addresses on the internet; addresses inside your network are refused.",
+      "Phone notifications go through the phone's or browser's own push service (Google, Apple, Mozilla or Microsoft), encrypted so that only the person's device can read them. They need MyTrade on https and push keys on the server, which whoever runs the server sets once. Each person has up to 10 devices.",
       "Reminder stages (optional, up to four) replace the repeating overdue reminder: each goes once, from its number of days after the due date, in its tone (Friendly, Firm or Final notice, each with its own template). A missed stage jumps to the one reached. A promise to pay logged on a CRM conversation holds automatic reminders to that customer until the promised day and three days after; sending by hand still works.",
       "Monthly statements: on the chosen day (1 to 28) each month, from 9:00 company time, every customer who owes you gets a statement of account by email: their open invoices oldest due first, what is overdue and the total (per currency). Send statements now sends one to everyone who owes today. Customers without an email are skipped and listed under Recent runs.",
       "Late payment fees: once a month on the chosen day, each issued invoice overdue by more than the grace days is charged once: a percent a month of what is still owed, or a fixed amount (fees below the smallest fee are left out). One customer's fees in one currency become one fee invoice, due on receipt, without tax, posted to Other income (4900) and never charged a fee itself. They are drafts to check and issue unless Issue fee invoices automatically is ticked; delete a draft or cancel an issued one to waive it. Preview this month shows what would be charged.",

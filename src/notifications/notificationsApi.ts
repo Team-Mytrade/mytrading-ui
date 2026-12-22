@@ -8,6 +8,12 @@ const QUIET = { quiet: true } as AxiosRequestConfig;
 
 export type NotificationCategory = "APPROVAL" | "STOCK" | "INVOICE" | "PAYMENT" | "SYSTEM" | "REMINDER" | "DELIVERY";
 
+/** The kinds of alert, as people read them. */
+export const CATEGORY_LABELS: Record<string, string> = {
+  APPROVAL: "Approvals", STOCK: "Stock", INVOICE: "Invoices", PAYMENT: "Payments", SYSTEM: "System",
+  REMINDER: "Reminders", DELIVERY: "Deliveries",
+};
+
 // ── Alert channels (Notification Settings → Channels; Tenant Administrators only) ──
 
 export interface ChannelField {

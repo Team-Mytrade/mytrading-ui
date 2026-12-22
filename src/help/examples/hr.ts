@@ -114,7 +114,7 @@ export const HR_EXAMPLES: Record<string, HelpExample> = {
       { label: "Employees", value: "54" },
       { label: "Total", value: "AED 482,550" },
     ],
-    result: "The bank uploads the SIF file and salaries reach everyone's accounts under WPS.",
+    result: "HR sends the file to the bank from the page. The bank accepts it and pays, and Government filings shows WPS as filed.",
   },
   "payroll-summary": {
     story: "Management reviews November payroll at a glance.",

@@ -391,6 +391,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/site-moves", "INVENTORY:CREATE"],
   // My earnings (8.6.7): a sales person's own commission; for sales and CRM people as well as finance (invoice checks it is theirs)
   ["/my-earnings", "CRM:VIEW|SALES:VIEW|INVOICE:VIEW"],
+  // Government filings (LEAD-20): tax filings for finance, payroll filings for HR approvers (invoice shows each its own)
+  ["/government-filings", "INVOICE:VIEW|HRM:APPROVE"],
   // Shows what goods cost: finance only
   ["/reports/gross-margin", "INVOICE:VIEW"],
   // Why the profit changed (9.1.20)
@@ -443,6 +445,9 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   // Delivery cost and failed deliveries (DEL-4); vehicle costs show only with INVOICE:VIEW
   ["/reports/delivery-cost", "DELIVERY:VIEW"],
   ["/reports/failed-deliveries", "DELIVERY:VIEW"],
+  // Fuel and CO2 (LEAD-17 step 2) and the yearly statement (step 3)
+  ["/reports/fuel-co2", "DELIVERY:VIEW"],
+  ["/reports/co2-statement", "DELIVERY:VIEW"],
   ["/reports/customer-ledger", "INVOICE:VIEW"],
   ["/reports/vendor-ledger", "INVOICE:VIEW"],
   // HR & stock (8.2.1.6): everyone's HR and pay records are for HR / approvers; stock for inventory

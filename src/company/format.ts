@@ -153,9 +153,9 @@ export const formatAmountsInText = (text: string): string => {
     known.has(code) ? `${code} ${formatAmount(amount, code)}` : match);
 };
 
-/** A quantity or count in the company's number style; up to `maxDecimals` decimals (default 2). */
-export const formatNumber = (value: unknown, maxDecimals = 2): string =>
-  numberFormat(`n|${maxDecimals}`, { maximumFractionDigits: maxDecimals }).format(toNumber(value));
+/** A quantity or count in the company's number style; up to `maxDecimals` decimals (default 2), at least `minDecimals` (for columns). */
+export const formatNumber = (value: unknown, maxDecimals = 2, minDecimals = 0): string =>
+  numberFormat(`n|${maxDecimals}|${minDecimals}`, { maximumFractionDigits: maxDecimals, minimumFractionDigits: minDecimals }).format(toNumber(value));
 
 /** Rounds an amount to the currency's decimals (for totals computed in the browser). */
 export const roundMoney = (value: unknown, currency?: string | null): number => {

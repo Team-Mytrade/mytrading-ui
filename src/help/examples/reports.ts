@@ -330,7 +330,26 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
       { label: "Sent again", value: "9 of 11; re-delivery cost about AED 790" },
     ],
     result: "Call ahead before deliveries to shops that close at noon on Friday.",
-  },  headcount: {
+  },
+  "fuel-co2": {
+    story: "November's fuel and CO2, by vehicle.",
+    data: [
+      { label: "DXB-3-24680 (Isuzu NPR, diesel)", value: "1,240 km × 14.2 L / 100 km = 176 L → 474.9 kg CO2, 4.24 kg a delivery" },
+      { label: "DXB-7-11223 (Hino van, diesel)", value: "610 km × 9.5 L / 100 km = 58 L → 156.3 kg CO2, 1.63 kg a delivery" },
+      { label: "Not counted", value: "3 trips without GPS km" },
+    ],
+    result: "The truck gives 2.6 times the CO2 per delivery: put the small drops on the van, and have its driver keep Driver Mode on.",
+  },
+  "co2-statement": {
+    story: "Gulf Mart asks for the CO2 of its deliveries in 2026, for its own report.",
+    data: [
+      { label: "2026", value: "1,180 kg CO2 · 312 deliveries · 3.78 kg a delivery" },
+      { label: "2025", value: "1,240 kg CO2 · 296 deliveries · 4.19 kg a delivery" },
+      { label: "Not included", value: "18 deliveries by Express Logistics" },
+    ],
+    result: "Each delivery gave 9.8% less CO2 than in 2025. The one-page PDF goes to Gulf Mart with the method and the factors on it.",
+  },
+  headcount: {
     story: "How many people work where.",
     data: [
       { label: "Total", value: "54" },
