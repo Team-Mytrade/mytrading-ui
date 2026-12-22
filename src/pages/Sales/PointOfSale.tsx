@@ -1292,7 +1292,7 @@ export default function PointOfSale() {
         )}
 
         {shift && (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="sales-checkout grid gap-3 lg:grid-cols-3">
             <div className={`${CARD} space-y-3 p-4 lg:col-span-2`}>
               <div className="relative">
                 <input ref={searchRef} autoFocus className={INPUT} placeholder={t("Scan a barcode, or search by code or name")} aria-label={t("Find a product")}
@@ -1382,7 +1382,7 @@ export default function PointOfSale() {
               <dl className="space-y-1 border-y border-slate-100 py-3 text-sm text-slate-700 dark:border-gray-800 dark:text-gray-200">
                 <div className="flex justify-between"><dt>{t("Subtotal")}</dt><dd>{money(totals.subTotal)}</dd></div>
                 <div className="flex justify-between"><dt>{t("Tax")}</dt><dd>{money(totals.tax)}</dd></div>
-                <div className="flex justify-between text-xl font-bold text-slate-900 dark:text-white"><dt>{t("Total")}</dt><dd>{money(totals.total)}</dd></div>
+                <div className="sales-total flex flex-wrap justify-between gap-2 text-xl font-bold tabular-nums"><dt>{t("Total")}</dt><dd>{money(totals.total)}</dd></div>
                 {exchange && (
                   <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-300">
                     <dt>{t("Exchange credit")} {exchange.returnNumber}

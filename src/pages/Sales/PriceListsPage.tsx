@@ -199,7 +199,7 @@ export default function PriceListsPage() {
         </div>
         <PricingRulesCard />
 
-        <div className="flex gap-2" role="tablist">
+        <div className="sales-tabs flex flex-wrap gap-1" role="tablist">
           {(["lists", "customer", "schemes"] as const).map((key) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={tab === key ? PRIMARY_BUTTON : SECONDARY_BUTTON}>

@@ -242,7 +242,7 @@ export default function VanCollect() {
   const van = vans?.find((v) => v.id === vanId) ?? null;
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 dark:bg-gray-950 dark:text-gray-100">
+    <div className="sales-phone min-h-screen bg-slate-100 text-slate-800 dark:bg-gray-950 dark:text-gray-100">
       <PageMeta title={ct("Van Collect")} description="Collect payments from customers on the road, with or without a connection" />
       <header className="sticky top-0 z-30 flex items-center gap-2 bg-slate-900 px-4 py-3 text-white shadow">
         <Link to="/" className="rounded-lg p-1 hover:bg-white/10" title={t("Back to myTrading")} aria-label={t("Back to myTrading")}><ChevronLeftIcon className="h-5 w-5 rtl:rotate-180" /></Link>

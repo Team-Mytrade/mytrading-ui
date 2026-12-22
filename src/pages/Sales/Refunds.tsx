@@ -389,11 +389,12 @@ const Refunds: React.FC = () => {
       label: "Status",
       sortable: true,
       render: (refund) => !canUpdate ? (
-        <span className="inline-flex h-9 w-[112px] items-center rounded-xl border border-cyan-200 bg-cyan-50 px-3 text-sm font-medium text-cyan-700">
+        <span data-sales-status={refund.status} className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold">
           {refund.status || "--"}
         </span>
       ) : (
         <select
+          data-sales-status={refund.status}
           value={refund.status || ""}
           onChange={(e) => {
             e.stopPropagation();

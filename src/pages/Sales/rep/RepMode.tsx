@@ -77,7 +77,7 @@ export default function RepMode() {
   const title = ordering ? t("New order") : collecting ? t("Collect payment") : t("Rep Mode");
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 dark:bg-gray-950 dark:text-gray-100">
+    <div className="sales-phone min-h-screen bg-slate-100 text-slate-800 dark:bg-gray-950 dark:text-gray-100">
       <PageMeta title={t("Rep Mode")} description="Orders and collections at the customer's" />
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-slate-900 px-4 py-3 text-white shadow">
         <div className="flex min-w-0 items-center gap-2">

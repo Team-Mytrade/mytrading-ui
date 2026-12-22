@@ -595,7 +595,7 @@ const ServiceSchedules: React.FC = () => {
       label: "Status",
       sortable: true,
       render: (schedule) => (
-        <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+        <span data-sales-status={schedule.status} className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
           {schedule.status || "N/A"}
         </span>
       ),

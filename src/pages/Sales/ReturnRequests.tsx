@@ -711,11 +711,12 @@ const ReturnRequests: React.FC = () => {
       label: "Status",
       sortable: true,
       render: (item) => !canUpdate || statusChoices(item.status).length <= 1 ? (
-        <span className="inline-flex h-9 w-[112px] items-center rounded-xl border border-cyan-200 bg-cyan-50 px-3 text-sm font-medium text-cyan-700">
+        <span data-sales-status={item.status} className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold">
           {toFriendlyLabel(item.status || "")}
         </span>
       ) : (
         <select
+          data-sales-status={item.status}
           value={item.status || ""}
           onChange={(e) => {
             e.stopPropagation();

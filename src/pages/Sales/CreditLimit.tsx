@@ -863,7 +863,7 @@ const CreditLimit: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+            <div className="sales-credit-summary mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
               <div className="rounded-lg border border-white/70 bg-white/90 p-1.5 shadow-sm dark:border-gray-700 dark:bg-gray-800/90">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Customer")}</div>
                 <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-900 dark:text-white">

@@ -1606,8 +1606,8 @@ const Quotations: React.FC = () => {
         ) : null;
         if (approval) {
           return (
-            <span className="inline-flex items-center">
-              <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+            <span className="inline-flex flex-wrap items-center gap-y-1">
+              <span data-sales-status={currentStatus} className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
                 {currentStatus}
               </span>
               {approval}
@@ -1616,13 +1616,14 @@ const Quotations: React.FC = () => {
         }
         if (choices.length <= 1) {
           return (
-            <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+            <span data-sales-status={currentStatus} className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               {currentStatus}
             </span>
           );
         }
         return (
           <select
+            data-sales-status={apiError ? undefined : currentStatus}
             value={getQuotationStatus(quotation.status) || "DRAFT"}
             onChange={(event) => updateQuotationStatus(quotation, event.target.value)}
             onClick={(event) => event.stopPropagation()}
@@ -1771,15 +1772,14 @@ const Quotations: React.FC = () => {
     <>
       <PageMeta title={t("Quotations")} description="Manage sales quotations" />
       <PageBreadcrumb
-        className="mr-4"
         pageTitle="Quotations"
         actions={
-          canCreate ? <AddButton className="-mr-5" onClick={openCreate} label={t("Add Quotation")} /> : undefined
+          canCreate ? <AddButton onClick={openCreate} label={t("Add Quotation")} /> : undefined
         }
       />
 
       <div className="w-full max-w-none px-0 py-8">
-        <div className="px-3 py-5">
+        <div className="pb-5">
           {/* Click a card to show only its quotations; click it again to show all. */}
           <StatsCardFilter {...cardFilterProps} />
           <ReusableTable

@@ -375,10 +375,10 @@ export default function OnlineStores() {
           <div className={`${CARD} p-6 text-sm text-slate-500`}>{t("No store connected yet.")}</div>
         ) : stores.map((s) => (
           <section key={s.id} className={`${CARD} space-y-3 p-4`}>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="h-5 w-5 text-[rgb(var(--brand-600,0_151_167))]" />
-                <div>
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
+              <div className="flex min-w-0 items-center gap-3">
+                <ShoppingBag className="h-10 w-10 shrink-0 rounded-xl bg-cyan-100 p-2 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200" />
+                <div className="min-w-0 break-words">
                   <h2 className={CARD_TITLE}>{s.shopName ?? s.shopDomain} <span className="font-mono text-xs font-normal text-slate-400" dir="ltr">{s.shopDomain}</span></h2>
                   <p className="text-xs text-slate-500">
                     {PLATFORM_NAME[s.platform] ?? s.platform} · {s.shopCurrency ?? "—"} · {t(s.taxesIncluded ? "prices include tax" : "prices before tax")} · {t("location")} {s.locationName ?? (s.locationId ? s.locationId : t("whole store"))} ·{t("warehouse")} {warehouseName(s.warehouseId)} · {t("{n} products linked", { n: s.linkedProducts })}
@@ -409,7 +409,7 @@ export default function OnlineStores() {
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 rounded-xl bg-slate-50 p-2 dark:bg-slate-800">
               {canSync && <>
                 <button type="button" className={SECONDARY_BUTTON} disabled={busy !== null} onClick={() => sync(s, "products")}><Link2 className="h-4 w-4" /> {t("Link products by SKU")}</button>
                 <button type="button" className={SECONDARY_BUTTON} disabled={busy !== null} onClick={() => sync(s, "stock")}><Upload className="h-4 w-4" /> {t("Send stock now")}</button>

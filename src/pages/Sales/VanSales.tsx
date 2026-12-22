@@ -335,7 +335,7 @@ export default function VanSales() {
       <PageBreadcrumb pageTitle="Van Sales" />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1">
+          <div className="sales-tabs flex flex-wrap gap-1">
             {(["loads", "vans", "collections", "settle"] as const).map((k) => (
               <button key={k} type="button" onClick={() => setTab(k)} data-van-tab={k}
                 className={`h-8 rounded-lg px-3 text-xs font-medium ${tab === k ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>

@@ -1721,7 +1721,7 @@ const SalesOrders: React.FC = () => {
       sortable: true,
       render: (order) => (
         <div className="flex flex-col items-start gap-1">
-          <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+          <span data-sales-status={order.status} className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
             {order.status || "N/A"}
           </span>
           {order.closedAt && order.status !== "CANCELLED" && (

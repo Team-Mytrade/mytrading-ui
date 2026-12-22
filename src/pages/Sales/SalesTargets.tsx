@@ -631,8 +631,14 @@ const SalesTargets: React.FC = () => {
       key: "achievedAmount",
       label: "Achieved",
       sortable: true,
-      // Added dark: classes
-      render: (target) => <span className="font-semibold text-green-700 dark:text-green-400">{toCurrency(target.achievedAmount)}</span>,
+      render: (target) => (
+        <span className="inline-grid max-w-full gap-1 font-semibold text-green-700 dark:text-green-400">
+          {toCurrency(target.achievedAmount)}
+          {target.targetAmount > 0 && (
+            <progress aria-hidden="true" className="h-1.5 w-24 max-w-full overflow-hidden rounded-full accent-emerald-600" value={target.achievedAmount} max={target.targetAmount} />
+          )}
+        </span>
+      ),
     },
     {
       key: "targetMonth",
