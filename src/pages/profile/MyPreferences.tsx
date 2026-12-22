@@ -11,6 +11,7 @@ import { DEVICE_TIME_ZONE, deviceTimeZone, loadPreferences, NO_PREFERENCES, save
 import { t } from "../../i18n/i18n";
 import TwoStepSignInCard from "./TwoStepSignInCard";
 import StaffWhatsAppCard from "./StaffWhatsAppCard";
+import PhoneNotifications, { usePush } from "../../pwa/PhoneNotifications";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -31,6 +32,16 @@ const sectionTitle = (Icon: React.ComponentType<{ className?: string }>, text: s
  * Each one left on "Company default" follows Company Settings; business dates (due dates, "today") always keep
  * the company's time zone.
  */
+function PhoneNotificationsCard() {
+  const push = usePush();
+  if (!push.status) return null;
+  return (
+    <div className="mt-4">
+      <PhoneNotifications push={push} className={`${CARD} p-4`} titleClass={CARD_TITLE} buttonClass={`${TOOL_BUTTON} ${ADD_BUTTON_COLORS}`} />
+    </div>
+  );
+}
+
 export default function MyPreferences() {
   const [saved, setSaved] = useState<UserPreferences | null>(null);
   const [form, setForm] = useState<UserPreferences>(NO_PREFERENCES);
@@ -184,6 +195,7 @@ export default function MyPreferences() {
             </div>
           </form>
         )}
+        {!loading && <PhoneNotificationsCard />}
         {!loading && <div className="mt-4"><StaffWhatsAppCard /></div>}
         {!loading && <div className="mt-4"><TwoStepSignInCard /></div>}
       </div>

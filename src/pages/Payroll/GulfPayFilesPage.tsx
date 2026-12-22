@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { AlertTriangle, Download, FileText, Save } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -13,6 +14,7 @@ import { formatMoney, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON } from "./hrmsUi";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
+import { WpsAgentCard, WpsOverview, WpsRunFiles } from "./WpsAgent";
 
 const API = "/v1/api/payroll/gulf";
 
@@ -86,11 +88,17 @@ const save = (data: BlobPart, name: string, type: string) => {
 
 /** UAE WPS salary files and Saudi Mudad files per payroll run, the month's GOSI / GPSSA contributions, and the company's registrations. */
 export default function GulfPayFilesPage() {
-  const { canUpdate, canExport } = usePermissions();
+  const { canUpdate, canExport, canApprove } = usePermissions();
   const { access } = useContext(AuthContext);
   // A Super Admin working across all tenants has no company here: registrations and pay files belong to one
   const platformWide = access.superAdmin && !getSelectedTenant();
-  const [month, setMonth] = useState(todayIso().slice(0, 7));
+  // ?month=2026-11 from an alert or the filings desk
+  const [params] = useSearchParams();
+  const [month, setMonth] = useState(() => {
+    const asked = params.get("month") ?? "";
+    const now = todayIso().slice(0, 7);
+    return /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && asked <= now ? asked : now;
+  });
   const [settings, setSettings] = useState<Settings>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -98,6 +106,7 @@ export default function GulfPayFilesPage() {
   const [country, setCountry] = useState<"SA" | "AE">("SA");
   const [report, setReport] = useState<ContributionReport | null>(null);
   const [busy, setBusy] = useState("");
+  const [wps, setWps] = useState<WpsOverview | null>(null);
 
   useEffect(() => {
     if (platformWide) return;
@@ -110,6 +119,13 @@ export default function GulfPayFilesPage() {
       .then((r) => setRuns(r.data), (e) => ToasterService.error(apiError(e, "The payroll runs could not be loaded")));
   }, [month, platformWide]);
   useEffect(loadRuns, [loadRuns]);
+
+  const loadWps = useCallback(() => {
+    if (platformWide) return;
+    // Without it the page still makes the files
+    axios.get<WpsOverview>(`${API}/wps-agent`, { params: { month } }).then((r) => setWps(r.data), () => setWps(null));
+  }, [month, platformWide]);
+  useEffect(loadWps, [loadWps]);
 
   useEffect(() => {
     if (platformWide) return;
@@ -144,6 +160,15 @@ export default function GulfPayFilesPage() {
       ToasterService.error(await downloadError(error, "The file could not be made"));
     } finally {
       setBusy("");
+    }
+  };
+
+  const downloadWps = async (path: string, name: string) => {
+    try {
+      const response = await axios.get(`${API}${path}`, { responseType: "blob" });
+      save(response.data, name, "application/octet-stream");
+    } catch (error) {
+      ToasterService.error(await downloadError(error, "The file could not be downloaded"));
     }
   };
 
@@ -241,6 +266,10 @@ export default function GulfPayFilesPage() {
                       )}
                     </div>
                     {problems(run.wpsProblems)}
+                    {wps && run.uaeEmployees > 0 && (
+                      <WpsRunFiles run={run} files={wps.files.filter((f) => f.batchReference === run.batchReference)} connection={wps.connection}
+                        canSend={canApprove} canExport={canExport} onDownload={downloadWps} onChanged={() => { loadRuns(); loadWps(); }} />
+                    )}
                   </div>
                   <div className="text-xs">
                     <div className="flex items-center justify-between gap-2">
@@ -262,6 +291,8 @@ export default function GulfPayFilesPage() {
             </div>
           )}
         </section>
+
+        {wps && <WpsAgentCard overview={wps} canExport={canExport} onDownload={downloadWps} onChanged={loadWps} />}
 
         <section className={`${CARD} p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">

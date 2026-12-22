@@ -330,6 +330,49 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "crm-phone",
+    route: "/crm-phone",
+    module: "CRM",
+    title: "My day",
+    summary: "Your own day on one phone screen: new alerts, today's visits, tasks due or late, new leads and deals about to close.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Go through your day",
+        steps: [
+          "Open CRM → My day on your phone. On the phone's Home Screen it is one tap away: install MyTrade as an app first (My Profile help).",
+          "Tap a visit to open it on Visits, where you check in and out.",
+          "Tap a task, lead or deal to open its record; the phone button calls.",
+          "Tap the circle beside a task when it is done. Undo takes it back.",
+          "The round arrow at the top reads everything again; coming back to the page after a minute does too.",
+        ],
+      },
+      {
+        title: "Get alerts on this phone",
+        steps: [
+          "Under Phone notifications, tap Turn on for this device and allow notifications when the phone asks.",
+          "On an iPhone or iPad, first add MyTrade to the Home Screen (Share, then Add to Home Screen) and open it from its icon.",
+          "Tap Send a test: it appears in a moment, also with MyTrade closed. Tapping an alert opens its record.",
+          "Turn off stops them on this device; Remove takes another of your devices off, such as a phone you lost.",
+        ],
+      },
+    ],
+    rules: [
+      "The page shows only what is yours, also for a manager who sees the team's records elsewhere.",
+      "Tasks are those assigned to you (or added by you for nobody) that are still open and due today or earlier. Deals are your open ones expected to close within 7 days, or whose day has passed.",
+      "A visit you forgot to check out of on an earlier day stays on the list until you check out.",
+      "When someone else plans, moves, hands over or cancels a visit of yours, you get an alert.",
+      "Which alerts come to phones is your company's choice (Notification Settings → Alert channels → Phone notifications): approvals, reminders and deliveries unless changed. They go only to the person each alert is for.",
+      "Signing out stops notifications on that device; signing in there again turns them back on, unless someone else signed in there in between. Nobody else ever gets yours.",
+      "Notifications need MyTrade opened over https, and push keys on the server. Without them the page says so, and the bell works as before.",
+    ],
+    related: [
+      { route: "/crm-visits", label: "Visits", why: "Plan visits, check in and out." },
+      { route: "/activities", label: "Tasks" },
+      { route: "/sales-rep", label: "Rep Mode", why: "Orders and payments at the customer's." },
+    ],
+  },
+  {
     id: "crm-visits",
     route: "/crm-visits",
     module: "CRM",
@@ -372,8 +415,10 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Checking out needs the outcome. A photo is a JPG, PNG or WEBP picture up to 10 MB, and counts towards the company's storage.",
       "A planned visit whose day has passed shows as Missed: cancel it or plan it again.",
       "Location needs the site to be opened over https on the phone.",
+      "Whoever makes the visit gets an alert when someone else plans it for them, moves it, hands it over or cancels it.",
     ],
     related: [
+      { route: "/crm-phone", label: "My day", why: "Today's visits, tasks and leads on one screen." },
       { route: "/activities", label: "Tasks" },
       { route: "/communication-history", label: "Interactions", why: "Calls and messages with the customer." },
     ],

@@ -239,6 +239,20 @@ export const REPORTS: ReportEntry[] = [
     module: "delivery",
     center: true,
   },
+  {
+    path: "/reports/fuel-co2",
+    title: "Fuel and CO2",
+    description: "Fuel and CO2 per vehicle, driver, route, customer and month, from the GPS km of each trip.",
+    module: "delivery",
+    center: true,
+  },
+  {
+    path: "/reports/co2-statement",
+    title: "CO2 Statement",
+    description: "One page for a year: the deliveries' CO2 for the company or one customer, against the year before, with the method and factors.",
+    module: "delivery",
+    center: true,
+  },
   { path: "/deliveryStatus", title: "Delivery Status", description: "Every delivery's latest status, who updated it and why it failed.", module: "delivery" },
 
   // Finance

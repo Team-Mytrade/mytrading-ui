@@ -31,6 +31,7 @@ import PaginatedPopup from "../../components/common/unpopup";
 import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../components/inputfeild/FloatingInput";
 
 import { t } from "../../i18n/i18n";
+import { WpsStateChip } from "./WpsStateChip";
 export interface UploadedFile {
     fileName: string;
     type: string;
@@ -911,6 +912,8 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                     {row.ledgerError && (
                                                         <span className="text-xs text-red-600 dark:text-red-400 line-clamp-2" title={row.ledgerError}>{row.ledgerError}</span>
                                                     )}
+                                                    {/* UAE: how its salary file stands at the WPS agent (Gulf Pay Files) */}
+                                                    {row.wpsState && <WpsStateChip state={row.wpsState} />}
                                                 </div>
                                             )
                                         },

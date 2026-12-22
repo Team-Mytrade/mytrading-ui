@@ -32,15 +32,21 @@ const loadFonts = (): Promise<string[] | null> => {
 };
 
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
-const MIRRORED: Record<string, string> = { "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<" };
+const MIRRORED: Record<string, string> = { "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<", "«": "»", "»": "«" };
 const CLOSER: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
+/**
+ * Put before a line to say it belongs to a right-to-left paragraph, whatever its first word is: the second line of a wrapped
+ * Arabic sentence can start with "EPA 2025". Never printed.
+ */
+export const RTL_LINE = "\u200f";
 
 /**
  * A line in display order: the Unicode bidi rules, without embedding marks. Numbers stay whole, with
  * their separators and signs (2026-11-01, 1,250.50, +971 50 123 4567, 15%). jsPDF's own engine swaps these.
  */
 export const toDisplayOrder = (line: string): string => {
-  const chars = Array.from(line);
+  const marked = line.startsWith(RTL_LINE);
+  const chars = Array.from(line.split(RTL_LINE).join(""));
   const isDigit = (c?: string) => c !== undefined && /\p{Nd}/u.test(c);
   const types = chars.map((c, i) => {
     const before = chars[i - 1];
@@ -53,7 +59,7 @@ export const toDisplayOrder = (line: string): string => {
     if (isDigit(before) && /[%$€£¥₹]/.test(c)) return "N";
     return "O";
   });
-  const baseRtl = types.find((type) => type === "R" || type === "L") === "R";
+  const baseRtl = marked || types.find((type) => type === "R" || type === "L") === "R";
   const base = baseRtl ? "R" : "L";
 
   // Which way each character runs: numbers go with the letters before them
@@ -115,7 +121,8 @@ export const toDisplayOrder = (line: string): string => {
   return ordered.join("");
 };
 
-const hasRtl = (text: unknown): boolean => (Array.isArray(text) ? text.some(hasRtl) : typeof text === "string" && RTL.test(text));
+const isRtl = (text: string) => RTL.test(text) || text.includes(RTL_LINE);
+const hasRtl = (text: unknown): boolean => (Array.isArray(text) ? text.some(hasRtl) : typeof text === "string" && isRtl(text));
 
 type PdfEvents = {
   getTopics(): Record<string, Record<string, [unknown, boolean]>>;
@@ -136,7 +143,7 @@ const orderArabicText = (doc: jsPDF): void => {
   });
   const order = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(order);
-    if (typeof value !== "string" || !RTL.test(value)) return value;
+    if (typeof value !== "string" || !isRtl(value)) return value;
     return value.split("\n").map((line) => toDisplayOrder(api.processArabic(line.replace(/\s+$/u, "")))).join("\n");
   };
   const text = doc.text.bind(doc) as (...args: unknown[]) => jsPDF;

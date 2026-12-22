@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { CameraIcon, ChevronLeftIcon, ChevronRightIcon, MapPinIcon, PlusIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
@@ -72,7 +73,12 @@ const whereAmI = () =>
   });
 
 export default function Visits() {
-  const [day, setDay] = useState(todayIso());
+  // ?day= from an alert or My day; another alert opened while the page shows changes it again
+  const [params] = useSearchParams();
+  const asked = params.get("day");
+  const openAt = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(asked)) ? asked : null;
+  const [day, setDay] = useState(openAt ?? todayIso());
+  useEffect(() => { if (openAt) setDay(openAt); }, [openAt]);
   const [rows, setRows] = useState<View[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [consent, setConsent] = useState<Consent | null>(null);

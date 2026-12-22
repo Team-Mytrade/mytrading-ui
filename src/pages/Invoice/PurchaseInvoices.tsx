@@ -5,6 +5,7 @@ import axios from "axios";
 import {
   PencilSquareIcon,
   TrashIcon,
+  DocumentPlusIcon,
   DocumentTextIcon,
   ReceiptRefundIcon,
   TruckIcon } from "@heroicons/react/24/outline";
@@ -26,6 +27,8 @@ import { markOneOff } from "./oneOff";
 import { companyCurrency } from "../../company/format";
 import { useCompany } from "../../company/companyApi";
 import { BillGst, BillGstField, BillGstLine, billTg } from "./billGst";
+import SelfInvoiceDialog from "./SelfInvoiceDialog";
+import { ti } from "./indiaEInvoice";
 
 import { t } from "../../i18n/i18n";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
@@ -59,10 +62,17 @@ interface PurchaseInvoice {
   // TAX-3: India's tax by kind; gstTreatment is the person's choice (INTRA, INTER), none = the vendor's state
   gst?: BillGst | null;
   gstTreatment?: string | null;
+  // LEAD-20: the supplier's GSTIN and state (96: abroad) when the bill was saved
+  vendorGstin?: string | null;
+  supplierState?: string | null;
 }
 
 // A bill for goods, landed costs or from before go-live isn't in the profit and loss, so it can't be one-off
 const hasExpense = (bill: Partial<PurchaseInvoice>) => !bill.grnId && !bill.landedCostReference && !bill.consignmentReference && !bill.opening;
+
+// India: under reverse charge the company makes the invoice when the supplier has no GSTIN, and for a service from abroad
+const needsSelfInvoice = (bill: Partial<PurchaseInvoice>) =>
+  Boolean(bill.reverseCharge) && !bill.vendorGstin && !bill.opening && bill.purchaseInvoiceStatus !== "CANCELLED" && !(bill.supplierState === "96" && bill.grnId);
 
 /**
  * Fields accepted when creating or updating a purchase invoice. The payment status follows
@@ -138,6 +148,7 @@ const PurchaseInvoices: React.FC = () => {
   const [debitFor, setDebitFor] = useState<PurchaseInvoice | null>(null);
   const [debitForm, setDebitForm] = useState({ amount: "", noteDate: todayInput(), reason: "" });
   const [debitBusy, setDebitBusy] = useState(false);
+  const [selfInvoiceFor, setSelfInvoiceFor] = useState<PurchaseInvoice | null>(null);
 
   const openDebitNote = (invoice: PurchaseInvoice) => {
     setDebitForm({ amount: "", noteDate: todayInput(), reason: "" });
@@ -252,6 +263,8 @@ const PurchaseInvoices: React.FC = () => {
         setShowFormModal(false);
         setForm({});
         setEditingId(null);
+        // The next step for such a bill, while it is at hand
+        if (gstCompany && editingId === null && canCreate && needsSelfInvoice(res.data)) setSelfInvoiceFor(res.data);
         await fetchPurchaseInvoices();
       }
     } catch (err) {
@@ -445,6 +458,17 @@ const PurchaseInvoices: React.FC = () => {
       render: (invoice) => (
         <div className="flex items-center justify-end gap-0.5">
           {canUpdate && (hasExpense(invoice) || invoice.oneOff) && <OneOffButton marked={Boolean(invoice.oneOff)} onClick={() => void toggleOneOff(invoice)} />}
+          {gstCompany && needsSelfInvoice(invoice) && (
+            <button
+              type="button"
+              onClick={() => setSelfInvoiceFor(invoice)}
+              className="rounded-lg p-1.5 text-slate-400 transition-all hover:bg-cyan-50 hover:text-cyan-600"
+              title={ti("Self-invoice")}
+              aria-label={ti("Self-invoice")}
+            >
+              <DocumentPlusIcon className="h-4 w-4" />
+            </button>
+          )}
           {canCreate && ["OPEN", "PARTIALLY_PAID", "OVERDUE"].includes(invoice.purchaseInvoiceStatus ?? "") && (
             <button
               type="button"
@@ -647,7 +671,9 @@ const PurchaseInvoices: React.FC = () => {
                     disabled={Boolean(form.grnId)}
                     onChange={(e) => setForm({ ...form, reverseCharge: e.target.checked })}
                   />
-                  Reverse charge (imported service: the vendor charged no VAT; you account for it)
+                  {gstCompany
+                    ? billTg("Reverse charge (the supplier has no GSTIN, or it is a service from abroad: you account for the GST)")
+                    : "Reverse charge (imported service: the vendor charged no VAT; you account for it)"}
                 </label>,
                 ...(gstCompany && !form.opening
                   ? [<BillGstField key="gstTreatment" value={form.gstTreatment} onChange={(gstTreatment) => setForm({ ...form, gstTreatment })} />]
@@ -694,6 +720,11 @@ const PurchaseInvoices: React.FC = () => {
           isOpen={billingFromGrn}
           onClose={() => setBillingFromGrn(false)}
           onCreated={fetchPurchaseInvoices}
+        />
+
+        <SelfInvoiceDialog
+          bill={selfInvoiceFor && { id: selfInvoiceFor.id, number: selfInvoiceFor.invoiceNumber, vendor: selfInvoiceFor.vendor?.name }}
+          onClose={() => setSelfInvoiceFor(null)}
         />
 
         <PaginatedPopup

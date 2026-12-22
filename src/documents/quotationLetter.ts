@@ -247,14 +247,15 @@ export function drawQuotationLetter(frame: DocumentFrame, quotation: LetterQuota
   const signature = frame.template?.signature;
   const signatureHeight = signature ? settings.signature.height : 8;
   const signer = fillLetterText(settings.signer, values);
-  ensure(lineHeight * (2 + signer.length) + signatureHeight + 2);
+  ensure(lineHeight * (2.6 + signer.length) + signatureHeight + 3);
   y += 2;
   if (settings.closing.trim()) paragraph(settings.closing.trim(), LEFT, "bold");
   if (signature) {
     const width = Math.min(70, (signature.width / signature.height) * signatureHeight);
     doc.addImage(signature.dataUrl, "PNG", LEFT, y - 1, width, (width * signature.height) / signature.width, "quotation-signature", "FAST");
   }
-  y += signatureHeight + 1;
+  // The next line's letters rise above its baseline: leave room so they clear the signature's foot
+  y += signatureHeight + lineHeight * 0.6 + 1;
   signer.forEach((line) => paragraph(line, LEFT));
 
   // Page numbers when it runs onto more pages
