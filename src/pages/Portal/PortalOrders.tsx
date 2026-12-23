@@ -118,7 +118,7 @@ function Thumb({ product }: { product: CatalogueProduct }) {
 }
 
 /** Order: the customer's catalogue and its order being put together. */
-export function PortalOrdering({ initial, onPlaced, prefill }: { initial: Catalogue; onPlaced: (order: OrderView) => void; prefill?: Prefill | null }) {
+export function PortalOrdering({ initial, onPlaced, prefill, onWaiting }: { initial: Catalogue; onPlaced: (order: OrderView) => void; prefill?: Prefill | null; onWaiting?: (waiting: boolean) => void }) {
   const [catalogue, setCatalogue] = useState<Catalogue>(initial);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -149,6 +149,9 @@ export function PortalOrdering({ initial, onPlaced, prefill }: { initial: Catalo
     const timer = setTimeout(() => { shown.current = key; load(search, category, page); }, search ? 300 : 0);
     return () => clearTimeout(timer);
   }, [search, category, page, load]);
+
+  // Not sent yet: asked about before the contact goes on as another customer (7.1.1)
+  useEffect(() => { onWaiting?.(cart.length > 0); }, [cart.length, onWaiting]);
 
   const changeCart = (next: CartLine[]) => {
     setCart(next);
