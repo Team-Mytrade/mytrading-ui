@@ -2846,6 +2846,23 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     tasks: [
       { title: "Invite a contact", steps: ["Click Invite a contact: the Customer, First name, Last name and Email, then Send invitation."] },
+      {
+        title: "Invite several contacts at once",
+        steps: [
+          "Click Invite several. It lists the contacts and emails already saved for your customers; Only customers nobody has access for is ticked at first.",
+          "Fill in a missing name or email in the row. A row can be ticked once it says Ready.",
+          "Tick who to invite, or tick everyone shown at the top of the list, then click Invite.",
+          "Each row shows its result. One that is refused says why and doesn't stop the others; correct it and invite it again.",
+        ],
+      },
+      {
+        title: "Let one contact open several customers",
+        steps: [
+          "Click Choose customers on the contact's row, tick every customer they may open, then Save.",
+          "Or invite them again with the other customer: the customer is added to the account they have, and no new invitation goes out.",
+          "In the portal they choose the customer they are working for at the top of the page. Invoices, orders, statements and requests are always for that one customer.",
+        ],
+      },
       { title: "Manage access", steps: ["Send the invitation again, Stop access, or Restore access on the row."] },
       {
         title: "Let customers order in the portal",
@@ -2899,6 +2916,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     rules: [
       "When the company takes payments online, open invoices show Pay now: the customer pays by card and the payment shows on the invoice.",
       "In the portal, My account lets the contact change their password and turn on two-step sign-in with an authenticator app.",
+      "One contact can open up to 50 customers. A customer you take away closes in their portal within 15 minutes. Stop access ends the account for all of them.",
+      "Changing the customer applies to that browser only, not to the contact's phone. When another tab still shows the earlier customer, it asks which one to go on with before anything can be sent.",
+      "An email belongs to one person: a staff login, or a contact of another company using MyTrade, can't be invited.",
       "Ordering is off until a sales administrator turns it on. Customers never see stock quantities, costs, other customers' prices or offers, or your internal notes on a scheme.",
       "Products without a price for the customer, service items and inactive products can't be ordered in the portal.",
       "A customer on credit hold can still order: the order waits as a draft over its credit limit until it is released. A Blocked or Inactive customer sees the products but can't order.",

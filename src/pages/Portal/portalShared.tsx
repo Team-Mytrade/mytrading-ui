@@ -5,6 +5,7 @@ import { KeyRound } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
+import { decodeAccess } from "../../access/access";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON } from "../Payroll/hrmsUi";
 import TwoStepSignInCard from "../profile/TwoStepSignInCard";
 import { language, t } from "../../i18n/i18n";
@@ -103,6 +104,52 @@ const AR: Record<string, string> = {
   "Accepted by the vendor": "قبله المورد",
   "Declined by the vendor": "رفضه المورد",
   "All lines by {date}": "كل الأسطر بحلول {date}",
+  // One contact for several customers, and many invited at once (7.1.1)
+  "Customer": "العميل",
+  "Customer you are working for": "العميل الذي تعمل باسمه",
+  "The customer could not be changed": "تعذّر تغيير العميل",
+  "The order you are putting together isn't sent yet and will be lost. Go on as {customer}?": "الطلب الذي تعدّه لم يُرسل بعد وسيُفقد. هل تتابع باسم {customer}؟",
+  "You are now working for {customer}": "أنت تعمل الآن باسم {customer}",
+  "This page is still for {customer}. The customer was changed in another tab or by a new sign-in.": "هذه الصفحة ما زالت لـ {customer}. تغيّر العميل في تبويب آخر أو بتسجيل دخول جديد.",
+  "Go back to {customer}": "العودة إلى {customer}",
+  "Go on as {customer}": "المتابعة باسم {customer}",
+  "Customers of {contact}": "عملاء {contact}",
+  "Tick every customer this contact may open in the portal. They work for one at a time and change it at the top of the page.": "حدّد كل عميل يمكن لجهة الاتصال هذه فتحه في البوابة. تعمل باسم عميل واحد في كل مرة وتغيّره من أعلى الصفحة.",
+  "Search customers": "ابحث عن العملاء",
+  "{count} chosen": "تم اختيار {count}",
+  "Opens first": "يُفتح أولًا",
+  "No customers match.": "لا يوجد عملاء مطابقون.",
+  "Choose at least one customer. To end the contact's access, stop the account instead.": "اختر عميلًا واحدًا على الأقل. لإنهاء وصول جهة الاتصال أوقف الحساب بدلًا من ذلك.",
+  "One contact can open at most {count} customers.": "يمكن لجهة الاتصال الواحدة فتح {count} عميلًا على الأكثر.",
+  "Customers changed": "تم تغيير العملاء",
+  "A customer taken away closes in the contact's portal within 15 minutes.": "العميل الذي أُزيل يُغلق في بوابة جهة الاتصال خلال 15 دقيقة.",
+  "The customers could not be changed": "تعذّر تغيير العملاء",
+  "Save": "حفظ",
+  "Cancel": "إلغاء",
+  "Choose customers": "اختيار العملاء",
+  "and {count} more": "و{count} آخرون",
+  "{email} already had an account and can now open {customer} too.": "لدى {email} حساب بالفعل ويمكنه الآن فتح {customer} أيضًا.",
+  "This contact already has an account: the customer is added to it and no new invitation goes out.": "لجهة الاتصال هذه حساب بالفعل: يُضاف العميل إليه ولا تُرسل دعوة جديدة.",
+  "Invite several": "دعوة عدة جهات",
+  "Invite several contacts": "دعوة عدة جهات اتصال",
+  "The contacts and emails already saved for your customers. Fill in what is missing, tick who to invite and send. Each gets an email to set their own password.": "جهات الاتصال وعناوين البريد المحفوظة لعملائك. أكمل الناقص وحدّد من تريد دعوتهم ثم أرسل. يتلقى كل منهم رسالة ليضع كلمة مروره.",
+  "Only customers nobody has access for": "العملاء الذين ليس لأحد وصول إليهم فقط",
+  "Tick everyone shown who is ready": "تحديد كل الجاهزين المعروضين",
+  "Invite {name}": "دعوة {name}",
+  "Result": "النتيجة",
+  "Name or email missing": "الاسم أو البريد ناقص",
+  "Has an account: this customer is added": "لديه حساب: يُضاف هذا العميل",
+  "Ready": "جاهز",
+  "Invitation sent": "أُرسلت الدعوة",
+  "Account ready, email not sent": "الحساب جاهز، ولم يُرسل البريد",
+  "Customer added to their account": "أُضيف العميل إلى حسابه",
+  "Not invited": "لم تتم الدعوة",
+  "Showing the first {shown} of {total}. Search to find the others.": "يُعرض أول {shown} من {total}. ابحث للعثور على الباقي.",
+  "Everyone with a saved email already has access.": "كل من له بريد محفوظ لديه وصول بالفعل.",
+  "Invite {count}": "دعوة {count}",
+  "Sending {done} of {total}…": "جارٍ الإرسال {done} من {total}…",
+  "{sent} invited, {added} added to an account, {failed} not done": "دُعي {sent}، وأُضيف {added} إلى حساب، وتعذّر {failed}",
+  "The rest were not sent. Check your connection and try them again.": "لم يُرسل الباقي. تحقق من اتصالك ثم أعد المحاولة.",
 };
 
 /** This feature's words in the person's language (the shared dictionary is edited by other work at the same time). */
@@ -112,6 +159,13 @@ export const tv = (text: string, vars?: Record<string, string | number>): string
   return vars ? own.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : own;
 };
 
+/** Goes on as another of the contact's customers, in this browser's session only: a new token for it. */
+export async function switchPortalCustomer(customerId: number): Promise<void> {
+  const { data } = await axios.post<{ token: string; user?: unknown }>("/v1/api/auth/portal/customer", { customerId });
+  localStorage.setItem("accessToken", data.token);
+  axios.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
+  window.dispatchEvent(new CustomEvent("app-token-refreshed", { detail: { user: data.user } }));
+}
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -119,7 +173,7 @@ const STRONG = (p: string) => p.length >= 8 && /[A-Z]/.test(p) && /[0-9]/.test(p
 
 /** A portal person's own password: the current one, then the new one twice. Other devices are signed out. */
 function ChangePasswordCard() {
-  const { reauthenticate } = useContext(AuthContext);
+  const { reauthenticate, access } = useContext(AuthContext);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -133,7 +187,12 @@ function ChangePasswordCard() {
     try {
       await axios.post("/v1/api/user/access/change-password", { currentPassword: current, newPassword: next });
       try {
+        const customer = access.portalCustomerId;
         await reauthenticate(next);
+        // The new sign-in opens a contact's first customer: stay with the one they were working for (7.1.1)
+        if (customer != null && decodeAccess(localStorage.getItem("accessToken")).portalCustomerId !== customer) {
+          await switchPortalCustomer(customer).catch(() => undefined);
+        }
         ToasterService.success(tv("Password changed"), tv("You've been signed out on your other devices."));
       } catch {
         ToasterService.success(tv("Password changed"), tv("Please sign in again with your new password."));

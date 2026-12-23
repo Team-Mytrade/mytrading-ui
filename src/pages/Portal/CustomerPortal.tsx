@@ -15,6 +15,7 @@ import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } f
 
 import { t } from "../../i18n/i18n";
 import { PortalAccountSettings, tv } from "./portalShared";
+import { CustomerMoved, CustomerSwitcher, usePortalCustomer } from "./portalCustomers";
 import PortalSupport from "./PortalSupport";
 import { PORTAL_SALES, PortalMyOrders, PortalOrdering, type Catalogue, type OrderView, type Prefill } from "./PortalOrders";
 import { PortalSecondarySales, SECONDARY_API, type DealerView } from "./PortalSecondarySales";
@@ -59,6 +60,9 @@ export default function CustomerPortal() {
   // Proof of delivery of an invoice's goods (DEL-1)
   const [proofInvoice, setProofInvoice] = useState<InvoiceRow | null>(null);
   const portalUser = access.portalCustomerId != null;
+  // A contact of several customers works for one at a time (7.1.1); before the loading below, so its calls say which one
+  const { shownId, movedTo, customers, goTo, goBack } = usePortalCustomer(isLoggedIn && portalUser, access.portalCustomerId);
+  const [orderWaiting, setOrderWaiting] = useState(false);
   // Ordering (8.7.1): the tabs show once the company has opened it
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [placed, setPlaced] = useState<OrderView | null>(null);
@@ -140,8 +144,12 @@ export default function CustomerPortal() {
           <div className="text-base font-semibold text-slate-900 dark:text-white">{company?.legalName || company?.companyName}</div>
           <div className="text-xs text-slate-500">{t("Customer portal")}{summary?.customerName ? ` · ${summary.customerName}` : ""}</div>
         </div>
-        <button type="button" className={SECONDARY_BUTTON} onClick={() => logout()}><LogOut className="h-4 w-4" /> {t("Sign out")}</button>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+          <CustomerSwitcher customers={customers} value={shownId} orderWaiting={orderWaiting} onChange={goTo} />
+          <button type="button" className={SECONDARY_BUTTON} onClick={() => logout()}><LogOut className="h-4 w-4" /> {t("Sign out")}</button>
+        </div>
       </header>
+      {movedTo != null && <CustomerMoved customers={customers} from={shownId} to={movedTo} onBack={goBack} />}
 
       <main className="mx-auto max-w-5xl space-y-4 p-4">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -182,7 +190,7 @@ export default function CustomerPortal() {
         {/* Kept while other tabs show, so the order being put together isn't lost */}
         {catalogue && (
           <div className={tab === "ORDER" ? "" : "hidden"}>
-            <PortalOrdering initial={catalogue} prefill={prefill} onPlaced={(order) => { setPlaced(order); setTab("ORDERS"); }} />
+            <PortalOrdering initial={catalogue} prefill={prefill} onWaiting={setOrderWaiting} onPlaced={(order) => { setPlaced(order); setTab("ORDERS"); }} />
           </div>
         )}
         {tab === "SALES" && secondary && <PortalSecondarySales initial={secondary} onChange={(view) => {
