@@ -111,6 +111,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     who: [
       { role: "Anyone who may add quotations (Sales: create)", can: "Read requests and open them as quotations." },
       { role: "Company administrator", can: "Turn AI on in Company Settings; each request read counts as one AI use in the month." },
+      { role: "Anyone who may add sales orders (Sales: create, on the Sales Orders page too)", can: "Make a draft sales order straight from the request." },
     ],
     tasks: [
       {
@@ -173,16 +174,54 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Prices and stock are those of today, not of the earlier quotation.",
         ],
       },
+      {
+        title: "Make a sales order straight from the request",
+        steps: [
+          "When the customer simply orders (\"send 10 bags of cement and 5 cartons of tiles\") and no quotation is needed, check the lines and the customer, then click Make a sales order.",
+          "Every line needs a product: choose one or leave the line out. Service lines go through a quotation.",
+          "The order is shown before it is made: each line's price (the customer's price, a price list or the catalogue; a price the customer wrote is kept), the total with tax, and whether it fits the customer's credit. The credit figures are shown only to finance and sales managers.",
+          "Click Make the sales order. It is made as a Draft on Sales Orders, marked as from a message, with their reference; confirm it there as any order. Over the credit, it is made on credit hold until a manager releases it.",
+          "Clicking twice, or after a lost connection, makes no second order: the one already made is named.",
+        ],
+      },
+      {
+        title: "Make an order from a WhatsApp message or an email",
+        steps: [
+          "In the WhatsApp box of a lead, contact, customer or deal, click Make an order (what they wrote since your last answer, with the last photo or PDF they sent); under one of their emails, click Make an order.",
+          "This page opens with their words, marked as linked to the conversation. Read it, check the lines and the customer, then click Make a sales order: it is the main button here.",
+          "The order remembers the conversation: the WhatsApp or email box then lists Orders from this conversation, with each order's number, status, total and credit hold. On Sales Orders the order is marked WhatsApp or Email.",
+          "Only people who may add sales orders see Make an order; those who may see sales orders see the list.",
+        ],
+      },
+      {
+        title: "Send the confirmation back to the customer",
+        steps: [
+          "In the list of Orders from this conversation, click Write the confirmation beside the order. The answer box fills with it in your screen's language: thank you, the order number and their reference, each line with its quantity, unit and amount, the total, and what happens next (on its way, part delivered, delivered).",
+          "Change it as you like, then click Send. Nothing goes out by itself; credit hold isn't mentioned to the customer.",
+          "Once it is sent, the order shows Confirmation sent with the time; Write the confirmation again sends an update later (for example when it is delivered).",
+          "WhatsApp: only while their number can be answered freely (24 hours after they last wrote); after that, use Send a message with a template. Email: the answer goes in the thread of the mail the order was made from.",
+        ],
+      },
+      {
+        title: "Read without AI",
+        steps: [
+          "Typed or pasted words can be read without AI: click Read without AI. Each line such as \"10 bags opc 53 cement\" or \"tiles 60x60 x 3\" is split into a quantity, a unit and the product's name, which is looked up in your catalogue. Lines that aren't items (greetings, delivery notes) are left out.",
+          "It uses no AI use. When AI is off for the company or this month's uses are used up, Read the request reads typed words this way by itself and says so.",
+          "A PDF or photo always needs AI. Check each line: rules find less than the AI does.",
+        ],
+      },
     ],
     rules: [
       "The AI only reads; prices always come from the books (customer price, price list, catalogue). Nothing is saved until you save the quotation.",
       "Dictation is turned into words by your browser (Chrome, Edge or Safari); MyTrade keeps no sound, but your browser may send it to its maker to do so. The words and any file are sent to Anthropic to be read and aren't kept.",
-      "Needs AI turned on for the company and an AI use left this month; changing a line afterwards uses none.",
+      "Reading a PDF or photo needs AI turned on for the company and an AI use left this month; typed words can be read without AI. Changing a line afterwards uses none.",
+      "A sales order made here is only a draft: stock is reserved when it is confirmed on Sales Orders.",
       "Up to 20,000 characters of text and a file up to 10 MB (PDF, JPG, PNG, WebP).",
     ],
     related: [
       { route: "/quotations", label: "Quotations", why: "Where the request becomes a quotation." },
       { route: "/sales-price-lists", label: "Price Lists", why: "Where the prices come from." },
+      { route: "/sales-orders", label: "Sales Orders", why: "Where an order made from a request is confirmed." },
       { route: "/company-settings", label: "Company Settings", why: "Turn AI on." },
     ],
   },

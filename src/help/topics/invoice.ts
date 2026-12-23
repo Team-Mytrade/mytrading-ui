@@ -190,6 +190,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "See what to collect", steps: ["The cards show Outstanding, Unused credit, Open invoices and Overdue invoices; search by invoice or customer."] },
       { title: "Send a customer statement", steps: ["Click Customer statement on a row.", "Choose From and To and click Show: invoices, payments and credits in the period, with the running balance."] },
+      { title: "Check that the balances are right", steps: ["Click Check balances. Each invoice is compared with its receipts, credit notes and the customer credit used on it.", "An invoice that differs is listed with what it shows and what its documents add up to. Open its Customer statement to see the documents.", "Nothing is changed. Ask support to correct an invoice that is wrong."] },
     ],
     rules: ["Receivables appear when invoices are issued.", "A customer's credit limit is checked against what they owe here."],
     related: [
@@ -1514,7 +1515,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     rules: [
       "Drafts are left out; cancelled documents are listed with their status.",
       "CRM, attendance and HR records aren't in the audit trail: they aren't about the books.",
-      "The FAF's supplier tax numbers come from the vendor list; a vendor without one has a blank SupplierTRN.",
+      "The FAF's supplier tax numbers and countries (the emirate, in the UAE) come from the vendor list; what a vendor lacks stays blank.",
       "Every pack made is recorded with its SHA-256, even if the download is later deleted.",
       "Amounts are in each document's currency; the ledger and trial balance are in the company's currency.",
       "Each download is kept in the audit log.",

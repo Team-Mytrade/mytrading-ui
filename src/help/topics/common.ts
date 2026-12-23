@@ -266,6 +266,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       { name: "Line manager", meaning: "Approves the employee's leave and attendance requests." },
       { name: "Employment type", meaning: "Full time, Part time or Contract." },
       { name: "Role", meaning: "The access role of the employee's login (Settings → Roles & Permissions)." },
+      { name: "Pension fund (EPS) member", meaning: "India: whether part of the employer's PF goes to the pension fund. Normally yes, until 58. Not a member is for someone who earned above the PF wage ceiling when joining and had no pension membership before: the employer's whole 12% then goes to EPF." },
     ],
     rules: [
       "Filter by Department, Location or both. Location is matched ignoring capitals and extra spaces, so “bengaluru ” and “Bengaluru” are one location; different spellings stay apart.",

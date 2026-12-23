@@ -10,7 +10,8 @@ import { apiError } from "../utils/apiError";
 import { crmDateTime } from "../pages/CRM/crmShared";
 import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
 import { QUOTE_START_PATH, quoteStartState } from "../sales/quoteRequestDraft";
-import { MESSAGES_API, MessageRecord, canSendMessages } from "./messagesApi";
+import { MESSAGES_API, MessageRecord, canMakeOrder, canSendMessages, confirmationSentApi } from "./messagesApi";
+import ChatOrders from "./ChatOrders";
 import { INPUT, MAIN, NOTE, QUIET } from "./messageUi";
 
 // The email conversation with a lead, contact, deal or customer (backlog 8.5.5): what they wrote to the company's
@@ -60,6 +61,9 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
   const [answering, setAnswering] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // 8.5.9 step 3: the order whose confirmation is in the answer box, and the orders list read again after it went out
+  const [confirming, setConfirming] = useState<number | null>(null);
+  const [ordersVersion, setOrdersVersion] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const allowed = hasPermission(access, "CRM:VIEW");
@@ -107,9 +111,11 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
 
   // A quotation from what they wrote (10.2 step 3); attachments stay in the mail, so the words only
   const mayQuote = hasPermission(access, "SALES:CREATE");
-  const makeQuote = (m: EmailItem) => navigate(QUOTE_START_PATH, {
+  const mayOrder = canMakeOrder(access);
+  const makeQuote = (m: EmailItem, mode: "QUOTE" | "ORDER" = "QUOTE") => navigate(QUOTE_START_PATH, {
     state: quoteStartState({ text: [m.subject ? `Subject: ${m.subject}` : "", m.body || m.text || ""].filter(Boolean).join("\n").slice(0, 20000),
-      record, id, from: `Email ${m.name || m.address}` }),
+      record, id, from: `Email ${m.name || m.address}`, mode,
+      conversation: mode === "ORDER" ? { channel: "EMAIL", key: m.threadKey || `MAIL-${m.id}`, messageId: m.id } : null }),
   });
 
   const send = async () => {
@@ -121,6 +127,11 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
       setText("");
       setAnswering(null);
       load();
+      if (confirming != null) {
+        await axios.post(confirmationSentApi(confirming), {}, { quiet: true } as object).catch(() => undefined);
+        setConfirming(null);
+        setOrdersVersion((v) => v + 1);
+      }
     } catch (err) {
       ToasterService.error(t(apiError(err, "The answer could not be sent")));
     } finally {
@@ -138,6 +149,17 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
       <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
         <EnvelopeIcon className="h-4 w-4 text-cyan-600" /> {t("Email")}
       </h4>
+      <ChatOrders channel="EMAIL" keys={chat.messages.filter((m) => m.direction === "IN").map((m) => m.threadKey || `MAIL-${m.id}`)} version={ordersVersion}
+        canConfirm={(key) => canAnswer && mayOrder && chat.messages.some((m) => m.direction === "IN" && (m.threadKey || `MAIL-${m.id}`) === key)}
+        onConfirm={(o, written) => {
+          // Answered in its thread: the mail it was made from, else their latest mail in that thread
+          const inThread = chat.messages.filter((m) => m.direction === "IN" && (m.threadKey || `MAIL-${m.id}`) === o.key);
+          const to = inThread.find((m) => m.id === o.messageId) ?? inThread[inThread.length - 1];
+          if (!to) return;
+          setAnswering(to.id);
+          setText(written);
+          setConfirming(o.id);
+        }} />
       <div ref={box} className="max-h-96 space-y-2 overflow-y-auto pe-1" data-emails>
         {chat.messages.map((m) => {
           const mine = m.direction === "OUT";
@@ -172,10 +194,13 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
                     <button type="button" data-whole onClick={() => toggle(m.id)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(whole.has(m.id) ? "Show less" : "Show the whole mail")}</button>
                   )}
                   {canAnswer && (
-                    <button type="button" data-answer-this disabled={busy} onClick={() => setAnswering(m.id)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(mine ? "Write again" : "Answer")}</button>
+                    <button type="button" data-answer-this disabled={busy} onClick={() => { setAnswering(m.id); setConfirming(null); }} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(mine ? "Write again" : "Answer")}</button>
                   )}
                   {!mine && mayQuote && (
                     <button type="button" data-make-quote onClick={() => makeQuote(m)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t("Quote from this")}</button>
+                  )}
+                  {!mine && mayOrder && (
+                    <button type="button" data-make-order onClick={() => makeQuote(m, "ORDER")} className="text-cyan-700 hover:underline dark:text-cyan-300">{t("Make an order")}</button>
                   )}
                   {!mine && mayTicket && m.threadKey && (
                     <button type="button" data-make-ticket onClick={() => makeTicket(m)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t("Make a ticket")}</button>
@@ -193,7 +218,7 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
           </p>
           <textarea className={INPUT} rows={5} dir="auto" maxLength={20000} autoFocus value={text} disabled={busy} placeholder={t("Answer…")} onChange={(e) => setText(e.target.value)} />
           <div className="flex justify-end gap-2">
-            <button type="button" className={QUIET} disabled={busy} onClick={() => setAnswering(null)}>{t("Cancel")}</button>
+            <button type="button" className={QUIET} disabled={busy} onClick={() => { setAnswering(null); setConfirming(null); }}>{t("Cancel")}</button>
             <button type="button" className={MAIN} disabled={busy || !text.trim()} onClick={send}>{t(busy ? "Sending…" : "Send")}</button>
           </div>
         </div>

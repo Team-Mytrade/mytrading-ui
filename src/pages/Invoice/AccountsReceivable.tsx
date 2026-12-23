@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { DocumentChartBarIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
+import { DocumentChartBarIcon, DocumentTextIcon, ScaleIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
@@ -10,6 +10,7 @@ import { FloatingInput } from "../../components/inputfeild/FloatingInput";
 import { ToasterService } from "../../Services/ToasterService";
 import { CUSTOMER_FINANCIAL_API, INVOICE_API, apiError, dateLabel, daysOverdue, labelOf, money } from "./invoiceShared";
 import { ArStatusBadge } from "./invoiceUi";
+import BalanceCheckDialog from "./BalanceCheckDialog";
 
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/accounts-receivable`;
@@ -82,6 +83,7 @@ const AccountsReceivable: React.FC = () => {
   const [range, setRange] = useState(() => ({ fromDate: `${new Date().getFullYear()}-01-01`, toDate: new Date().toISOString().slice(0, 10) }));
   const [summary, setSummary] = useState<Summary | null>(null);
   const [statement, setStatement] = useState<Statement | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -110,7 +112,7 @@ const AccountsReceivable: React.FC = () => {
     }
   }, []);
 
-  const openStatement = (row: Receivable) => {
+  const openStatement = (row: Pick<Receivable, "customerId" | "customerName">) => {
     setSummary(null);
     setStatementFor({ customerId: row.customerId, customerName: row.customerName || `Customer #${row.customerId}` });
     loadStatement(row.customerId, range.fromDate, range.toDate);
@@ -189,7 +191,7 @@ const AccountsReceivable: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {[["OPEN_ONLY", "Open"], ["OVERDUE", "Overdue"], ["PARTIALLY_PAID", "Partly paid"], ["PAID", "Paid"], ["CANCELLED", "Cancelled"], ["ALL", "All"]].map(([value, label]) => (
             <button
               key={value}
@@ -200,6 +202,14 @@ const AccountsReceivable: React.FC = () => {
               {label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setChecking(true)}
+            className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <ScaleIcon className="h-4 w-4" />
+            {t("Check balances")}
+          </button>
         </div>
 
         <ReusableTable
@@ -219,6 +229,17 @@ const AccountsReceivable: React.FC = () => {
           }
         />
       </div>
+
+      {checking && (
+        <BalanceCheckDialog
+          onClose={() => setChecking(false)}
+          onOpenInvoice={(invoiceId) => navigate(`/invoices?invoiceId=${invoiceId}`)}
+          onStatement={(customer) => {
+            setChecking(false);
+            openStatement(customer);
+          }}
+        />
+      )}
 
       <PaginatedPopup
         isOpen={Boolean(statementFor)}

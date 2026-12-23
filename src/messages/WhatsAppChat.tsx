@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ChatBubbleLeftRightIcon, DocumentTextIcon, LifebuoyIcon, PaperClipIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon, DocumentTextIcon, LifebuoyIcon, PaperClipIcon, ShoppingCartIcon } from "@heroicons/react/24/outline";
 import { QUOTE_START_PATH, quotableFile, quoteStartState } from "../sales/quoteRequestDraft";
 import { AuthContext } from "../context/AuthContext";
 import { hasPermission } from "../access/access";
@@ -10,7 +10,8 @@ import { t } from "../i18n/i18n";
 import { apiError } from "../utils/apiError";
 import { crmDateTime } from "../pages/CRM/crmShared";
 import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
-import { MESSAGES_API, MessageRecord, canSendMessages } from "./messagesApi";
+import { MESSAGES_API, MessageRecord, canMakeOrder, canSendMessages, confirmationSentApi } from "./messagesApi";
+import ChatOrders from "./ChatOrders";
 import { INPUT, MAIN, NOTE } from "./messageUi";
 
 // The WhatsApp conversation with a lead, contact, deal or customer (backlog 8.5.4): what they sent to the company's
@@ -64,6 +65,9 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
   const [to, setTo] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // 8.5.9 step 3: the order whose confirmation is in the answer box, and the orders list read again after it went out
+  const [confirming, setConfirming] = useState<number | null>(null);
+  const [ordersVersion, setOrdersVersion] = useState(0);
   const end = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const allowed = hasPermission(access, "CRM:VIEW");
@@ -110,14 +114,16 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
   };
   // A quotation from what they asked since the last answer (10.2 step 3), with the last photo or PDF they sent
   const mayQuote = hasPermission(access, "SALES:CREATE");
-  const makeQuote = () => {
+  const mayOrder = canMakeOrder(access);
+  const makeQuote = (mode: "QUOTE" | "ORDER" = "QUOTE") => {
     if (!lastIn) return;
     const since = ready.messages.slice(ready.messages.map((m) => m.direction).lastIndexOf("OUT") + 1).filter((m) => m.direction === "IN" && m.phone === lastIn.phone);
     const asked = since.length ? since : [lastIn];
     const text = asked.filter((m) => m.kind === "text" || m.body).map((m) => m.body ?? "").filter(Boolean).join("\n").slice(0, 20000);
     const withFile = [...asked].reverse().find((m) => m.media && quotableFile(m.mediaType));
     navigate(QUOTE_START_PATH, { state: quoteStartState({ text, record, id, from: `WhatsApp ${lastIn.name || lastIn.phone}`,
-      file: withFile ? { url: `${api}/media/${withFile.id}`, name: withFile.fileName || "whatsapp-file", type: withFile.mediaType } : null }) });
+      file: withFile ? { url: `${api}/media/${withFile.id}`, name: withFile.fileName || "whatsapp-file", type: withFile.mediaType } : null,
+      mode, conversation: mode === "ORDER" ? { channel: "WHATSAPP", key: lastIn.phone, messageId: lastIn.id } : null }) });
   };
 
   const answer = async () => {
@@ -126,6 +132,12 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
       await axios.post(api, { to, text });
       setText("");
       load();
+      if (confirming != null) {
+        // The message went out; a failure here only leaves the order unmarked
+        await axios.post(confirmationSentApi(confirming), {}, { quiet: true } as object).catch(() => undefined);
+        setConfirming(null);
+        setOrdersVersion((v) => v + 1);
+      }
     } catch (err) {
       ToasterService.error(t(apiError(err, "The answer could not be sent")));
     } finally {
@@ -164,11 +176,19 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
           </button>
         )}
         {lastIn && mayQuote && (
-          <button type="button" data-make-quote onClick={makeQuote} className={`${canMakeTicket(record) && hasPermission(access, "CRM:CREATE") ? "" : "ms-auto "}inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300`}>
+          <button type="button" data-make-quote onClick={() => makeQuote()} className={`${canMakeTicket(record) && hasPermission(access, "CRM:CREATE") ? "" : "ms-auto "}inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300`}>
             <DocumentTextIcon className="h-3.5 w-3.5" /> {t("Quote from this")}
           </button>
         )}
+        {lastIn && mayOrder && (
+          <button type="button" data-make-order onClick={() => makeQuote("ORDER")} className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-300">
+            <ShoppingCartIcon className="h-3.5 w-3.5" /> {t("Make an order")}
+          </button>
+        )}
       </h4>
+      <ChatOrders channel="WHATSAPP" keys={ready.messages.filter((m) => m.direction === "IN").map((m) => m.phone)} version={ordersVersion}
+        canConfirm={(key) => canAnswer && mayOrder && open.includes(key)}
+        onConfirm={(o, written) => { if (o.key) setTo(o.key); setText(written); setConfirming(o.id); }} />
       {ready.messages.length === 0 && <p className="text-xs text-slate-500">{t("No WhatsApp messages yet.")}</p>}
       <div className="max-h-80 space-y-2 overflow-y-auto pe-1" data-messages>
         {ready.messages.map((m) => {
@@ -200,7 +220,7 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
               {open.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           )}
-          <textarea className={INPUT} rows={2} dir="auto" maxLength={4096} value={text} disabled={busy} placeholder={t("Answer…")} onChange={(e) => setText(e.target.value)} />
+          <textarea className={INPUT} rows={2} dir="auto" maxLength={4096} value={text} disabled={busy} placeholder={t("Answer…")} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setConfirming(null); }} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-slate-500">{t("They can be answered freely until {time}.", { time: isolated(crmDateTime(ready.open[to] ?? "")) })}</span>
             <button type="button" className={MAIN} disabled={busy || !text.trim()} onClick={answer}>{t(busy ? "Sending…" : "Send")}</button>

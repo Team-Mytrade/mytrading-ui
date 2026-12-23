@@ -8,6 +8,7 @@ import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE } from "./hrmsUi";
 import { money, monthLabel } from "./taxTracker";
 import { PF_COLORS, PfBars } from "./PfStatement";
+import PfReturn from "./PfReturn";
 
 import SubmitButton from "../../components/common/SubmitButton";
 interface CompanyMonth {
@@ -121,6 +122,7 @@ const CompanyPf: React.FC<{ fy: string; department: string; onLoaded?: (d: Compa
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<{ month: string; detail: MonthDetail | null } | null>(null);
   const [form, setForm] = useState<{ trrn: string; amount: string; paidOn: string; ecrUploadedOn: string } | null>(null);
+  const [showReturn, setShowReturn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -144,6 +146,7 @@ const CompanyPf: React.FC<{ fy: string; department: string; onLoaded?: (d: Compa
   const openMonth = async (month: string) => {
     setOpen({ month, detail: null });
     setForm(null);
+    setShowReturn(false);
     try {
       const res = await axios.get<MonthDetail>(`${API}/month`, { params: { month, department: department || undefined } });
       setOpen({ month, detail: res.data });
@@ -258,7 +261,7 @@ const CompanyPf: React.FC<{ fy: string; department: string; onLoaded?: (d: Compa
                       {anyVpf && <th className={th}>{t("Voluntary PF")}</th>}
                       <th className={th}>{t("Employer EPF")}</th>
                       <th className={th}>{t("Pension")}</th>
-                      <th className={th} title={t("EPF administration (0.5% of PF wages, at least ₹500) and EDLI (0.5% of wages up to ₹15,000)")}>{t("Charges")}</th>
+                      <th className={th} title={t("EPF administration (0.5% of PF wages, at least ₹500) and EDLI (0.5% of wages up to ₹25,000, ₹15,000 before 17 September 2026)")}>{t("Charges")}</th>
                       <th className={th}>{t("Due to EPFO")}</th>
                       <th className={th}>{t("Due by")}</th>
                       <th className="px-3 py-2 text-left text-[11px] font-semibold text-slate-500 dark:text-gray-400 whitespace-nowrap">{t("Challan")}</th>
@@ -306,7 +309,7 @@ const CompanyPf: React.FC<{ fy: string; department: string; onLoaded?: (d: Compa
             </>
           )}
           <div className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500 dark:border-gray-800 dark:text-gray-400">
-            {t("Wage months March to February. Due to EPFO is the contributions plus the employer's charges: EPF administration (0.5% of PF wages, at least ₹500 a month) and EDLI insurance (0.5% of each wage up to ₹15,000). Each month's ECR and challan are due by the 15th of the next month; the ECR file is on Statutory Compliances. Open a month to record its challan.")}
+            {t("Wage months March to February. Due to EPFO is the contributions plus the employer's charges: EPF administration (0.5% of PF wages, at least ₹500 a month) and EDLI insurance (0.5% of each wage up to ₹25,000, ₹15,000 before 17 September 2026). Each month's ECR and challan are due by the 15th of the next month; Open a month to get its ECR file and record its challan.")}
           </div>
         </div>
 
@@ -324,6 +327,13 @@ const CompanyPf: React.FC<{ fy: string; department: string; onLoaded?: (d: Compa
               <button type="button" className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-gray-800" onClick={() => setOpen(null)} aria-label={t("Close")}>
                 <XMarkIcon className="h-4 w-4" />
               </button>
+            </div>
+            <div className="border-b border-slate-100 px-4 py-3 dark:border-gray-800">
+              {showReturn ? <PfReturn month={open.month} /> : (
+                <button type="button" className="text-xs font-medium text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => setShowReturn(true)}>
+                  {t("Get the ECR file (whole company)")}
+                </button>
+              )}
             </div>
             {(() => {
               const m = monthOf(open.month);
