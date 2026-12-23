@@ -33,6 +33,8 @@ export const SOURCE_LABELS: Record<string, string> = {
   POS_SHIFT: "Till shift",
   TRADE_REBATE: "Trade scheme rebate",
   BANK_GUARANTEE: "Bank guarantee",
+  INVOICE_FINANCE: "Invoice finance",
+  CARGO_CLAIM: "Cargo claim",
   CORPORATE_TAX: "Corporate Tax",
   PROJECT_CLAIM: "Project claim",
   PROJECT_LABOUR: "Project labour",

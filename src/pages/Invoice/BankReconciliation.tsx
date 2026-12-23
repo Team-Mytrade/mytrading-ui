@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import { AdjustmentsHorizontalIcon, ArrowUpTrayIcon, BanknotesIcon, LinkIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import BankRulesDialog from "./BankRulesDialog";
+import BankFeedPanel from "./BankFeedPanel";
 import BankPayoutsDialog, { payoutDays } from "./BankPayoutsDialog";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -362,6 +363,8 @@ const BankReconciliation: React.FC = () => {
             )}
           </div>
         </div>
+
+        {id && account?.kind === "BANK" && <BankFeedPanel bankAccountId={id} currency={currency} onFetched={load} />}
 
         {data && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

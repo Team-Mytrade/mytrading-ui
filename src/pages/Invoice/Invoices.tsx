@@ -45,6 +45,7 @@ import { ActionButton, DialogFooter, StatusBadge } from "./invoiceUi";
 import { companyCurrency } from "../../company/format";
 import WhatsAppDocumentDialog from "../../components/common/WhatsAppDocumentDialog";
 import PaymentLinkDialog from "./PaymentLinkDialog";
+import FinancedNotice from "./FinancedNotice";
 
 import { t } from "../../i18n/i18n";
 import { GstHsnTable, GstLine, GstNeedsState, GstPlace, GstTotals, PlaceOfSupplyField, type GstSummary } from "./gst";
@@ -712,6 +713,8 @@ const Invoices: React.FC = () => {
           </div>
         </div>
 
+        <FinancedNotice invoiceId={selected.id} />
+
         <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-sm sm:grid-cols-4">
           <div><dt className="text-xs text-slate-500">{t("Sales order")}</dt><dd className="font-medium text-slate-800">{selected.salesOrderNumber || "—"}</dd></div>
           <div><dt className="text-xs text-slate-500">{t("Dispatch")}</dt><dd className="font-medium text-slate-800">{selected.salesDispatchNumber || "—"}</dd></div>
@@ -1188,6 +1191,7 @@ const Invoices: React.FC = () => {
         content={
           <form onSubmit={createCreditNote} className="flex flex-col">
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
+              {selected && <div className="empty:hidden sm:col-span-2"><FinancedNotice invoiceId={selected.id} creditNote /></div>}
               <FloatingInput label={t("Amount")} name="amount" type="number" required value={creditNoteForm.amount}
                 onChange={(event) => setCreditNoteForm((form) => ({ ...form, amount: event.target.value }))} />
               <FloatingSelect1 label={t("Type")} name="creditNoteType" value={creditNoteForm.creditNoteType} options={CREDIT_NOTE_TYPE_OPTIONS}

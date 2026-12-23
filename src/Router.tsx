@@ -78,6 +78,7 @@ const PurchaseReturns = lazy(() => import("./pages/purchase-service/PurchaseRetu
 const LandedCostsPage = lazy(() => import("./pages/purchase-service/LandedCostsPage"));
 const InboundShipmentsPage = lazy(() => import("./pages/purchase-service/InboundShipmentsPage"));
 const CustomsPage = lazy(() => import("./pages/purchase-service/CustomsPage"));
+const CargoInsurancePage = lazy(() => import("./pages/purchase-service/CargoInsurancePage"));
 const ReorderSuggestionsPage = lazy(() => import("./pages/purchase-service/ReorderSuggestionsPage"));
 const RfqPage = lazy(() => import("./pages/purchase-service/RfqPage"));
 const ApprovalLimits = lazy(() => import("./pages/purchase-service/ApprovalLimits"));
@@ -143,6 +144,7 @@ const SLAManagement = lazy(() => import("./pages/Support/SLAManagement"));
 const SupportReports = lazy(() => import("./pages/Support/SupportReports"));
 const TicketsPage = lazy(() => import("./pages/CRM/Tickets"));
 const VisitsPage = lazy(() => import("./pages/CRM/Visits"));
+const VisitMapPage = lazy(() => import("./pages/CRM/fieldVisits/VisitMap"));
 const CustomerHealthPage = lazy(() => import("./pages/CRM/CustomerHealth"));
 const MyEarningsPage = lazy(() => import("./pages/CRM/MyEarnings"));
 const AutomationLogs = lazy(() => import("./pages/Workflow/AutomationLogs"));
@@ -214,6 +216,11 @@ const AdoptionPage = lazy(() => import("./pages/company/AdoptionPage"));
 const RiskFindingsPage = lazy(() => import("./pages/company/RiskFindingsPage"));
 const SyncPage = lazy(() => import("./pages/Sync/SyncPage"));
 const CompanyGroupsPage = lazy(() => import("./pages/Platform/CompanyGroupsPage"));
+const PartnersPage = lazy(() => import("./pages/Platform/PartnersPage"));
+const MyCustomersPage = lazy(() => import("./pages/company/MyCustomersPage"));
+const SupportAccessPage = lazy(() => import("./pages/company/SupportAccessPage"));
+const AddOnsPage = lazy(() => import("./pages/company/AddOnsPage"));
+const MyAddOnsPage = lazy(() => import("./pages/company/MyAddOnsPage"));
 const PlatformAdoptionPage = lazy(() => import("./pages/Platform/PlatformAdoptionPage"));
 const SystemHealthPage = lazy(() => import("./pages/company/SystemHealthPage"));
 const CompanySettingsPage = lazy(() => import("./pages/company/CompanySettingsPage"));
@@ -265,6 +272,8 @@ const BankAccounts = lazy(() => import("./pages/Invoice/BankAccounts"));
 const OnlinePayments = lazy(() => import("./pages/Invoice/OnlinePayments"));
 const Cheques = lazy(() => import("./pages/Invoice/Cheques"));
 const LettersOfCredit = lazy(() => import("./pages/Invoice/LettersOfCredit"));
+const InvoiceFinance = lazy(() => import("./pages/Invoice/InvoiceFinance"));
+const BankApplications = lazy(() => import("./pages/Invoice/BankApplications"));
 const BankGuarantees = lazy(() => import("./pages/Invoice/BankGuarantees"));
 const CorporateTax = lazy(() => import("./pages/Invoice/corporateTax/CorporateTax"));
 const ExportEvidence = lazy(() => import("./pages/Invoice/ExportEvidence"));
@@ -338,6 +347,7 @@ const CrmWinLossReport = lazy(() => import("./pages/reports/center/CrmTeamReport
 const CrmActivityReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmActivity })));
 const CrmExpiringDocuments = lazy(() => import("./pages/reports/center/CrmDocumentsReport"));
 const TicketReport = lazy(() => import("./pages/reports/center/TicketReport"));
+const VisitReport = lazy(() => import("./pages/reports/center/VisitReport"));
 const CrmByTeamReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTeam })));
 const CrmByTerritoryReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByTerritory })));
 const CrmDuplicatesPage = lazy(() => import("./pages/CRM/Duplicates"));
@@ -421,6 +431,11 @@ export default function AppRouter() {
           <Route path="/notification-settings" element={<NotificationSettingsPage />} />
           <Route path="/platform/adoption" element={<PlatformAdoptionPage />} /><Route path="/platform/groups" element={<CompanyGroupsPage />} />
           <Route path="/adoption" element={<AdoptionPage />} />
+          <Route path="/platform/partners" element={<PartnersPage />} />
+          <Route path="/my-customers" element={<MyCustomersPage />} />
+          <Route path="/support-access" element={<SupportAccessPage />} />
+          <Route path="/add-ons" element={<AddOnsPage />} />
+          <Route path="/my-add-ons" element={<MyAddOnsPage />} />
           <Route path="/risk-findings" element={<RiskFindingsPage />} />
           <Route path="/sync" element={<SyncPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
@@ -492,6 +507,7 @@ export default function AppRouter() {
           <Route path="/purchase-service/landed-costs" element={<LandedCostsPage />} />
           <Route path="/purchase-service/shipments" element={<InboundShipmentsPage />} />
           <Route path="/purchase-service/customs" element={<CustomsPage />} />
+          <Route path="/purchase-service/cargo-insurance" element={<CargoInsurancePage />} />
           <Route path="/purchase-service/reorder" element={<ReorderSuggestionsPage />} />
           <Route path="/purchase-service/approval-limits" element={<ApprovalLimits />} />
           <Route path="/purchase-service/rfqs" element={<RfqPage />} />
@@ -543,6 +559,8 @@ export default function AppRouter() {
           <Route path="/cheques" element={<Cheques />} />
           <Route path="/lettersOfCredit" element={<LettersOfCredit />} />
           <Route path="/bank-guarantees" element={<BankGuarantees />} />
+          <Route path="/invoiceFinance" element={<InvoiceFinance />} />
+          <Route path="/bankApplications" element={<BankApplications />} />
           <Route path="/corporateTax" element={<CorporateTax />} />
           <Route path="/exportEvidence" element={<ExportEvidence />} />
           <Route path="/recurringInvoices" element={<RecurringInvoices />} />
@@ -608,6 +626,7 @@ export default function AppRouter() {
           <Route path="/reports/crm-activity" element={<CrmActivityReport />} />
           <Route path="/reports/crm-documents" element={<CrmExpiringDocuments />} />
           <Route path="/reports/tickets" element={<TicketReport />} />
+          <Route path="/reports/visits" element={<VisitReport />} />
           <Route path="/reports/crm-teams" element={<CrmByTeamReport />} />
           <Route path="/reports/crm-territories" element={<CrmByTerritoryReport />} />
           <Route path="/reports/day-book" element={<DayBookReport />} />
@@ -761,6 +780,7 @@ export default function AppRouter() {
             <Route path="/operations-opportunities" element={<OperationsOpportunities />} />
             <Route path="/tenders" element={<Tenders />} />
           <Route path="/crm-visits" element={<VisitsPage />} />
+          <Route path="/crm-visit-map" element={<VisitMapPage />} />
           <Route path="/crm-customer-health" element={<CustomerHealthPage />} />
           <Route path="/my-earnings" element={<MyEarningsPage />} />
           <Route path="/knowledgeBase" element={<Unfinished path="/knowledgeBase" page={<KnowledgeBase />} />} />

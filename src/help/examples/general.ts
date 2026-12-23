@@ -244,6 +244,49 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "They open the ServiceDown runbook, restart eventnotify, then open Company health for Gulf Electronics.",
   },
+  "platform-partners": {
+    story: "Falcon Business Solutions sells MyTrade in Sharjah and asks for a new customer.",
+    data: [
+      { label: "Partner", value: "Falcon Business Solutions" },
+      { label: "New company", value: "Al Noor Building Materials" },
+      { label: "Trial days", value: "14" },
+    ],
+    result: "On approval Al Noor is created on a 14-day trial, its administrator is invited, and it is on Falcon's My customers.",
+  },
+  "my-add-ons": {
+    story: "Falcon Business Solutions offers its shelf screen, which shows prices and stock in a shop.",
+    data: [
+      { label: "Name", value: "Shelf Screen" },
+      { label: "Rights", value: "Products, customers and vendors: see · Inventory: see" },
+      { label: "Events", value: "A product is changed, Stock is adjusted" },
+    ],
+    result: "MyTrade reviews version 1; once approved, every company sees it under Add-ons.",
+  },
+  "add-ons": {
+    story: "Al Noor Building Materials puts Falcon's Shelf Screen in its showroom.",
+    data: [
+      { label: "Add-on", value: "Shelf Screen by Falcon Business Solutions" },
+      { label: "May do", value: "See products and stock" },
+    ],
+    result: "The administrator enters the key in Shelf Screen; it shows prices and stock, and can change nothing.",
+  },
+  "support-access": {
+    story: "Al Noor Building Materials lets Falcon's consultant in to check its first invoices.",
+    data: [
+      { label: "Person", value: "Noor Said" },
+      { label: "Rights", value: "Only see: Sales, Invoice" },
+      { label: "Time", value: "4 hours" },
+    ],
+    result: "Noor opens Al Noor in a tab with a yellow bar, and after 4 hours the company is closed again.",
+  },
+  "my-customers": {
+    story: "Falcon Business Solutions plans its calls for the week.",
+    data: [
+      { label: "Al Noor Building Materials", value: "Trial until 6 Jan 2027" },
+      { label: "Emirates IT Mart", value: "10 / 10 users" },
+    ],
+    result: "Falcon calls Al Noor about its trial and offers Emirates IT Mart a bigger plan.",
+  },
   "platform-groups": {
     story: "Gulf Electronics and its free zone company ask to be read together.",
     data: [

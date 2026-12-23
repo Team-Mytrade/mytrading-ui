@@ -48,7 +48,9 @@ interface VendorPayment {
 
 const awaiting = (payment: VendorPayment) => payment.approvalStatus === "PENDING" || payment.approvalStatus === "REJECTED";
 // A cleared or cancelled cheque's payment stays as it is; one awaiting approval or rejected is withdrawn, not edited
-const locked = (payment: VendorPayment) => payment.chequeStatus === "CLEARED" || payment.chequeStatus === "CANCELLED";
+const locked = (payment: VendorPayment) => payment.chequeStatus === "CLEARED" || payment.chequeStatus === "CANCELLED"
+  // LEAD-15: made by a finance partner, undone on Invoice Finance
+  || payment.paymentMethod === "FINANCE_PARTNER";
 
 interface Vendor {
   id: number;
@@ -66,6 +68,7 @@ interface VendorAdvance {
   appliedAmount: number;
   tdsAmount?: number | null;
   remainingAmount: number;
+  paymentMethod?: string;
   currency?: string;
   applications?: { id: number; invoice?: { id: number; invoiceNumber?: string }; amount: number; appliedOn?: string }[];
 }
@@ -584,7 +587,7 @@ const VendorPayments: React.FC = () => {
             <button type="button" onClick={() => openApply(row)} className="rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50"
               title={t("Use on a bill")}>{t("Use on a bill")}</button>
           )}
-          {canDelete && Number(row.appliedAmount) === 0 && (
+          {canDelete && Number(row.appliedAmount) === 0 && row.paymentMethod !== "FINANCE_PARTNER" && (
             <button type="button" onClick={() => setDeletingAdvance(row)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title={t("Delete advance")}>
               <TrashIcon className="h-4 w-4" />
             </button>

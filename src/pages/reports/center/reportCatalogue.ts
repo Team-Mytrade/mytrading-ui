@@ -179,6 +179,13 @@ export const REPORTS: ReportEntry[] = [
     module: "sales",
     center: true,
   },
+  {
+    path: "/reports/visits",
+    title: "Visit Report",
+    description: "Field sales visits planned, made, missed and cancelled, time on site and check-ins far from the customer, by person, customer and day.",
+    module: "sales",
+    center: true,
+  },
   { path: "/sales-dashboard", title: "Sales Dashboard", description: "Orders, dispatches and the pipeline at a glance.", module: "sales" },
   { path: "/crm-reports", title: "CRM Reports", description: "Leads, opportunities, won and lost deals and activities.", module: "sales" },
   { path: "/salesCommission", title: "Sales Commission", description: "Commission earned by each sales person, month by month.", module: "sales" },

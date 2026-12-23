@@ -1,4 +1,5 @@
 import { appUrl } from '../utils/appPath';
+import { keepSupportUntil, leaveSupport, supportAccessId } from '../support/supportTab';
 import { markAuthBootstrapComplete } from '../utils/authBootstrap';
 import { ToasterService } from '../Services/ToasterService';
 import { createContext, useState, useEffect, ReactNode, useRef, useCallback } from 'react';
@@ -56,14 +57,21 @@ let lastChooseCompanyNotice = 0;
 /** Gets a new access token using the HttpOnly refresh cookie set at login. Concurrent callers share one request. */
 const refreshAccessToken = (): Promise<RefreshResult> => {
   if (!refreshInFlight) {
-    refreshInFlight = nativeFetch('/v1/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+    // A support tab (7.3.1) renews the customer's consent, never the person's own session
+    const support = supportAccessId();
+    refreshInFlight = nativeFetch(support ? `/v1/api/auth/support/${support}` : '/v1/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
       .then(async (res): Promise<RefreshResult> => {
+        if (support && res.status >= 400 && res.status < 500) {
+          leaveSupport(true);
+          return new Promise<RefreshResult>(() => undefined); // the page is going
+        }
         if (!res.ok) {
           return res.status >= 400 && res.status < 500 ? { status: 'rejected' } : { status: 'unavailable' };
         }
         const body = await res.json().catch(() => null);
         const token: string | undefined = body?.token;
         if (!token) return { status: 'unavailable' };
+        if (support) keepSupportUntil(body?.accessUntil);
         localStorage.setItem('accessToken', token);
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         window.dispatchEvent(new CustomEvent('app-token-refreshed', { detail: { user: body?.user } }));
@@ -327,6 +335,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const logout = useCallback((options?: { preserveSessionRecovery?: boolean }) => {
+    // Signing out of a support tab leaves the customer; the person's own session stays
+    if (supportAccessId()) {
+      leaveSupport();
+      return;
+    }
     if (options?.preserveSessionRecovery) {
       clearSessionExpiredFlag();
     } else {
@@ -483,12 +496,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     const initializeAuth = async () => {
-      if (!storedToken) {
+      if (!storedToken && !supportAccessId()) {
         completeAuthBootstrap();
         return;
       }
 
-      let token = storedToken;
+      let token = storedToken ?? '';
       let rawUser: any = null;
       try {
         rawUser = storedUser ? JSON.parse(storedUser) : null;

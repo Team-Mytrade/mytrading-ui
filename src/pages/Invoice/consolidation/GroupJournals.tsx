@@ -233,7 +233,7 @@ const GroupJournals: React.FC<{ editable: boolean; members: Member[] }> = ({ edi
                 <td className={TD}>
                   {j.description}
                   <span className="block text-xs text-slate-500 dark:text-gray-400">
-                    {tj(j.kind === "CHARGE" ? "Charge" : "Settlement")}
+                    {tj(j.kind === "CHARGE" ? "Charge" : j.kind === "TAX_SHARE" ? "Share of Corporate Tax, posted on the group's return" : "Settlement")}
                     {j.status === "CANCELLED" && <> · {tj("Cancelled on {date}", { date: formatDate(j.cancelledOn) })}: {j.cancelReason}</>}
                   </span>
                 </td>
@@ -242,7 +242,7 @@ const GroupJournals: React.FC<{ editable: boolean; members: Member[] }> = ({ edi
                 <td className={`${TD} whitespace-nowrap text-end`}><bdi dir="ltr">{money(j.amount, j.currency)}</bdi></td>
                 <td className={`${TD} whitespace-nowrap text-xs`} dir="ltr">{j.sellerEntry}<span className="block">{j.buyerEntry}</span></td>
                 <td className={`${TD} text-end`}>
-                  {editable && j.status === "POSTED" && (
+                  {editable && j.status === "POSTED" && j.kind !== "TAX_SHARE" && (
                     <button type="button" className={ROW_ICON_BUTTON_DANGER} title={tj("Cancel journal")} aria-label={tj("Cancel journal")}
                       onClick={() => setCancelling({ journal: j, date: todayIso() < j.date ? j.date : todayIso(), reason: "" })}>
                       <Ban className="h-4 w-4" />

@@ -249,7 +249,9 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/onlinePayments", "INVOICE"],
   ["/cheques", "INVOICE"],
   ["/lettersOfCredit", "INVOICE"],
+  ["/bankApplications", "INVOICE"],
   ["/bank-guarantees", "INVOICE"],
+  ["/invoiceFinance", "INVOICE"],
   ["/exportEvidence", "INVOICE"],
   ["/recurringInvoices", "INVOICE"],
   ["/salesCommission", "INVOICE"],
@@ -415,6 +417,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/crm-activity", "CRM:VIEW"],
   ["/reports/crm-documents", "CRM:VIEW"],
   ["/reports/tickets", "CRM:VIEW"],
+  ["/reports/visits", "CRM:VIEW"],
   ["/reports/crm-teams", "CRM:VIEW"],
   ["/reports/crm-territories", "CRM:VIEW"],
   // Who new leads go to (8.4.9): CRM admins, reading too
@@ -431,6 +434,10 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/compliance-updates", "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE"],
   // Adoption score (9.1.23): company administrators
   ["/adoption", "USERS:ADMIN"],
+  // A MyTrade partner's customers (7.3.1): company administrators
+  ["/my-customers", "USERS:ADMIN"],
+  ["/my-add-ons", "USERS:ADMIN"],
+  ["/add-ons", "USERS:ADMIN"],
   // Risk & fraud (LEAD-7): as the audit log
   ["/risk-findings", "USERS:ADMIN"],
   // Custom fields (7.1.8): company administrators design them

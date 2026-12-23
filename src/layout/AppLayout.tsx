@@ -10,6 +10,7 @@ import { canAccessPath, getSelectedTenant, moduleForPath } from "../access/acces
 import ChooseCompany from "../access/ChooseCompany";
 import NoAccess from "../access/NoAccess";
 import TenantBanner from "../access/TenantBanner";
+import SupportBanner from "../support/SupportBanner";
 import { useRegionalVersion } from "../company/companyApi";
 import { useLanguage } from "../i18n/i18n";
 
@@ -83,6 +84,7 @@ const LayoutContent: React.FC = () => {
         <div className="shrink-0">
           <AppHeader />
           <TenantBanner />
+          <SupportBanner />
         </div>
         {/* Every page scrolls vertically when its content is taller than the window (a list of "scrollable
             pages" used to decide this, and pages missing from it were cut off); never sideways */}

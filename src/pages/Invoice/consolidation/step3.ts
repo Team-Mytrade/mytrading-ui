@@ -5,7 +5,7 @@ import { tx } from "./consolidation";
 export interface JournalView {
   id: number;
   date: string;
-  kind: "CHARGE" | "SETTLEMENT";
+  kind: "CHARGE" | "SETTLEMENT" | "TAX_SHARE";
   seller: string;
   sellerName: string | null;
   buyer: string;
@@ -64,6 +64,7 @@ const AR: Record<string, string> = {
   "Kind": "النوع",
   "Charge": "مطالبة",
   "Settlement": "تسوية",
+  "Share of Corporate Tax, posted on the group's return": "حصة من ضريبة الشركات، مرحَّلة من إقرار المجموعة",
   "Charges (management fee, rent, recharged costs)": "مطالبة (أتعاب إدارة، إيجار، تكاليف مُعاد تحميلها)",
   "Pays what it owes": "سداد المستحق",
   "Charged by": "المطالِب",

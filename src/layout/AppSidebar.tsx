@@ -94,6 +94,7 @@ import {
   Truck,
   Undo2,
   UserCheck,
+  Blocks,
   Workflow,
   UserX,
   Settings,
@@ -118,6 +119,7 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import { PayrollRegion, usePayrollRegion } from "../company/payrollRegion";
+import { useIsPartner } from "../platform/partnersApi";
 import { useSidebar } from "../context/SidebarContext";
 import { AuthContext } from "../context/AuthContext";
 import { AccessInfo, canAccessPath, hasPermission } from "../access/access";
@@ -136,6 +138,8 @@ type SubItem = {
   permission?: string;
   // Only for companies on these payroll rules (company country); none = everyone
   regions?: PayrollRegion[];
+  // Only for companies that are MyTrade partners (7.3.1)
+  partnerOnly?: boolean;
   // The item's name for Gulf companies, when it differs
   gulfName?: string;
   // Shown before the item; consecutive items with the same section are grouped under one heading
@@ -154,7 +158,7 @@ type NavItem = {
 };
 
 /** The menu a user may see; the header search uses the same filter so it never offers a hidden page. */
-export const filterNavItems = (items: NavItem[], access: AccessInfo, region: PayrollRegion = "IN"): NavItem[] => {
+export const filterNavItems = (items: NavItem[], access: AccessInfo, region: PayrollRegion = "IN", partner = false): NavItem[] => {
   // "A|B": any one of the permissions; demo-only pages (access/comingSoon.ts) never show
   const visible = (path?: string, permission?: string) =>
     !isComingSoon(path) &&
@@ -166,6 +170,7 @@ export const filterNavItems = (items: NavItem[], access: AccessInfo, region: Pay
 
     const subItems = nav.subItems.flatMap((sub) => {
       if (sub.regions && !sub.regions.includes(region)) return [];
+      if (sub.partnerOnly && !partner) return [];
       if (region === "GCC" && sub.gulfName) sub = { ...sub, name: sub.gulfName };
       if (!sub.subItems) return visible(sub.path, sub.permission) ? [sub] : [];
       const nested = sub.subItems.filter((ss) => visible(ss.path, sub.permission));
@@ -234,6 +239,7 @@ export const navItems: NavItem[] = [
       { name: "Service tickets", path: "/tickets", icon: LifeBuoy, section: "Follow-up" },
       { name: "Maintenance contracts", path: "/amc-contracts", icon: LifeBuoy, section: "Follow-up" },
       { name: "Visits", path: "/crm-visits", icon: MapPin, section: "Follow-up" },
+      { name: "Visit map", path: "/crm-visit-map", icon: Route, section: "Follow-up" },
       { name: "Key Contacts", path: "/contactPerson", icon: Contact, section: "Customers" },
       { name: "Segments", path: "/customer-segment", icon: PieChart, section: "Customers" },
       { name: "Campaigns", path: "/campaigns", icon: Megaphone, section: "Customers" },
@@ -287,6 +293,7 @@ export const navItems: NavItem[] = [
       { name: "Reorder Suggestions", path: "/purchase-service/reorder", icon: PackageSearch, section: "Buying" },
       { name: "Inbound Shipments", path: "/purchase-service/shipments", icon: Container, section: "Receiving" },
       { name: "Customs", path: "/purchase-service/customs", icon: Stamp, section: "Receiving" },
+      { name: "Cargo Insurance", path: "/purchase-service/cargo-insurance", icon: ShieldCheck, section: "Receiving" },
       { name: "Goods Receipts (GRN)", path: "/purchase-service/goods-receipt-notes", icon: PackageCheck, section: "Receiving" },
       { name: "Receive Goods", path: "/purchase-service/receive", permission: "PURCHASE:CREATE", icon: Smartphone, section: "Receiving" },
       { name: "Purchase Returns", path: "/purchase-service/returns", icon: Undo2, section: "Receiving" },
@@ -366,8 +373,10 @@ export const navItems: NavItem[] = [
       { name: "Cheques", path: "/cheques", icon: Coins, section: "Banking" },
       { name: "Online Payments", path: "/onlinePayments", icon: CreditCard, section: "Banking" },
       { name: "Cash Flow Forecast", path: "/cashFlowForecast", icon: TrendingUp, section: "Banking" },
+      { name: "Bank Applications", path: "/bankApplications", icon: Landmark, section: "Banking" },
       { name: "Letters of Credit", path: "/lettersOfCredit", icon: ScrollText, section: "Banking" },
         { name: "Bank Guarantees", path: "/bank-guarantees", icon: ScrollText, section: "Banking" },
+      { name: "Invoice Finance", path: "/invoiceFinance", icon: HandCoins, section: "Banking" },
       { name: "Journal Entries", path: "/journalEntries", icon: BookOpen, section: "Accounting" },
       { name: "General Ledger", path: "/generalLedger", icon: BookMarked, section: "Accounting" },
       { name: "Financial Statements", path: "/financialStatements", icon: FileSpreadsheet, section: "Accounting" },
@@ -499,12 +508,16 @@ export const navItems: NavItem[] = [
       { name: "Notification Settings", path: "/notification-settings", permission: "USERS:ADMIN", icon: BellRing, section: "Company" },
       { name: "Audit Log", path: "/audit-log", permission: "USERS:ADMIN", icon: History, section: "Company" },
       { name: "Adoption", path: "/adoption", permission: "USERS:ADMIN", icon: Gauge, section: "Company" },
+      { name: "My customers", path: "/my-customers", permission: "USERS:ADMIN", icon: Network, section: "Company", partnerOnly: true },
+      { name: "Support access", path: "/support-access", icon: UserCheck, section: "Company", partnerOnly: true },
+      { name: "My add-ons", path: "/my-add-ons", permission: "USERS:ADMIN", icon: Blocks, section: "Company", partnerOnly: true },
   { name: "Risk & fraud", path: "/risk-findings", permission: "USERS:ADMIN", icon: History, section: "Company" },
       { name: "Privacy requests", path: "/privacy-requests", permission: "USERS:ADMIN", icon: UserX, section: "Company" },
       { name: "Compliance updates", path: "/compliance-updates", permission: "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE", icon: ScrollText, section: "Company" },
       { name: "System health", path: "/system-health", permission: "USERS:ADMIN", icon: HeartPulse, section: "Company" },
       { name: "API keys", path: "/api-keys", permission: "USERS:ADMIN", icon: KeyRound, section: "Company" },
       { name: "Webhooks", path: "/webhooks", permission: "USERS:ADMIN", icon: Webhook, section: "Company" },
+      { name: "Add-ons", path: "/add-ons", permission: "USERS:ADMIN", icon: Blocks, section: "Company" },
       { name: "Custom fields", path: "/customFields", permission: "USERS:ADMIN", icon: ListPlus, section: "Company" },
       { name: "Customer Portal", path: "/portal-accounts", permission: "USERS:VIEW", icon: Store, section: "Company" },
       // Moving a company's HR, payroll and leave data in (tenant data migration): HR admins only
@@ -515,6 +528,7 @@ export const navItems: NavItem[] = [
       { name: "Monitoring", path: "/platform/monitoring", icon: Activity, section: "Platform" },
       { name: "Adoption", path: "/platform/adoption", icon: Gauge, section: "Platform" },
       { name: "Company Groups", path: "/platform/groups", icon: Network, section: "Platform" },
+      { name: "Partners", path: "/platform/partners", icon: Network, section: "Platform" },
     ],
   },
 
@@ -584,7 +598,8 @@ const AppSidebar: React.FC = () => {
   const navigate = useNavigate();
   const { user, access, loading: authLoading, profileImage: sharedProfileImage, hasProfileImage } = useContext(AuthContext);
   const payrollRegion = usePayrollRegion();
-  const visibleNavItems = useMemo(() => filterNavItems(navItems, access, payrollRegion), [access, payrollRegion]);
+  const partner = useIsPartner();
+  const visibleNavItems = useMemo(() => filterNavItems(navItems, access, payrollRegion, partner), [access, payrollRegion, partner]);
   // Names are translated as they are drawn; Arabic also puts the sidebar on the right
   useLanguage();
   const rightToLeft = isRightToLeft();

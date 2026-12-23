@@ -7,7 +7,7 @@ import NewTenantWizard from "./NewTenantWizard";
 import DatabaseBadge from "./DatabaseBadge";
 import MoveCompanyDialog from "./MoveCompanyDialog";
 import { CompanyDatabase, companyDatabasesApi } from "../../platform/companyDatabasesApi";
-import { CompanyPlan, Plan, SUBSCRIPTION_TONE, plansApi, subscriptionText } from "../../platform/plansApi";
+import { CompanyPlan, EmployeeUsage, Plan, SUBSCRIPTION_TONE, plansApi, subscriptionText } from "../../platform/plansApi";
 import TenantClosureDialog, { TenantClosure, closing, closureApi } from "./TenantClosureDialog";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -71,6 +71,8 @@ export default function TenantsPage() {
   const [closureFor, setClosureFor] = useState<TenantAccess | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [companyPlans, setCompanyPlans] = useState<Record<string, CompanyPlan>>({});
+  // Active employees against the plan, as counted in the last hour
+  const [employeeUsage, setEmployeeUsage] = useState<Record<string, EmployeeUsage>>({});
   // Companies with a database of their own (OPS-4); every other company is in the shared database
   const [databases, setDatabases] = useState<Record<string, CompanyDatabase>>({});
   const [moveFor, setMoveFor] = useState<TenantAccess | null>(null);
@@ -114,6 +116,7 @@ export default function TenantsPage() {
       closureApi.all().then((list) => setClosures(Object.fromEntries(list.map((c) => [c.tenantId, c])))).catch(() => undefined);
       plansApi.list().then(setPlans).catch(() => undefined);
       plansApi.companies().then((list) => setCompanyPlans(Object.fromEntries(list.map((p) => [p.tenantId, p])))).catch(() => undefined);
+      plansApi.employeeUsage().then((list) => setEmployeeUsage(Object.fromEntries(list.map((u) => [u.tenantId, u])))).catch(() => undefined);
       companyDatabasesApi.all().then((list) => setDatabases(Object.fromEntries(list.map((d) => [d.tenantId, d])))).catch(() => undefined);
     } catch (e) {
       ToasterService.error(message(e, "Could not load tenants."));
@@ -251,12 +254,19 @@ export default function TenantsPage() {
       key: "plan", label: "Plan", sortable: true, sortValueGetter: (t) => companyPlans[t.tenantId]?.planName ?? "",
       render: (t) => {
         const plan = companyPlans[t.tenantId];
+        const staff = employeeUsage[t.tenantId];
         return plan ? (
           <div>
             <span className="block text-xs font-semibold text-slate-800 dark:text-gray-100">{plan.planName}</span>
             {plan.subscription && (
               <span className={`mb-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${SUBSCRIPTION_TONE[plan.subscription.state]}`}>
                 {tr(subscriptionText(plan.subscription, (d) => formatDate(d)))}
+              </span>
+            )}
+            {staff && staff.maxEmployees != null && (
+              <span className={`block text-[11px] ${staff.state === "OVER" ? "font-semibold text-red-600" : staff.state === "NEAR" ? "text-amber-700" : "text-slate-500"}`}
+                title={staff.state === "OVER" ? tr("More employees than the plan includes") : undefined}>
+                {staff.employees} / {staff.maxEmployees} {tr("employees")}
               </span>
             )}
             {plan.overridden.length > 0 && (
