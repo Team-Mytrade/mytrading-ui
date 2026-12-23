@@ -27,6 +27,8 @@ interface Gateway {
   providers: Provider[];
   keysCanBeStored: boolean;
   linksCanBeMade: boolean;
+  payLaterProvider?: string | null;
+  payLaterProviders?: { code: string; name: string; test: boolean }[];
 }
 
 const INPUT =
@@ -44,6 +46,7 @@ export default function OnlinePayments() {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [bankAccountId, setBankAccountId] = useState("");
+  const [payLater, setPayLater] = useState("");
   const [saving, setSaving] = useState(false);
 
   const load = (g: Gateway) => {
@@ -54,6 +57,7 @@ export default function OnlinePayments() {
     setSettings(g.settings ?? {});
     setSecrets({});
     setBankAccountId(g.bankAccountId ? String(g.bankAccountId) : "");
+    setPayLater(g.payLaterProvider ?? "");
   };
 
   useEffect(() => {
@@ -68,7 +72,7 @@ export default function OnlinePayments() {
     setSaving(true);
     try {
       const res = await axios.put<Gateway>(API, {
-        provider, enabled, testMode, settings, secrets, bankAccountId: bankAccountId ? Number(bankAccountId) : null,
+        provider, enabled, testMode, settings, secrets, bankAccountId: bankAccountId ? Number(bankAccountId) : null, payLaterProvider: payLater || null,
       });
       load(res.data);
       ToasterService.success(t(res.data.enabled ? "Online payments saved" : "Online payments switched off"));
@@ -147,6 +151,18 @@ export default function OnlinePayments() {
                   {banks.map((b) => <option key={b.id} value={b.id}>{b.accountName}{b.currency ? ` (${b.currency})` : ""}</option>)}
                 </select>
                 <span className="mt-1 block text-[11px] text-slate-500">{t("The bank account the gateway pays out to: receipts from online payments are recorded there.")}</span>
+              </label>
+            )}
+            {/* LEAD-15: only where a provider is connected on the server */}
+            {chosen && (gateway?.payLaterProviders ?? []).length > 0 && (
+              <label className="block sm:col-span-2">
+                <span className={LABEL}>{t("Pay later")}</span>
+                <select className={INPUT} value={payLater} disabled={!editable} onChange={(e) => setPayLater(e.target.value)}>
+                  <option value="">{t("Not offered")}</option>
+                  {gateway?.payLaterProviders?.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
+                </select>
+                <span className="mt-1 block text-[11px] text-slate-500">{t("The pay link then asks the customer: pay now or pay later. The provider pays you at once, less its fee, and collects from the customer.")}</span>
+                {gateway?.payLaterProviders?.find((p) => p.code === payLater)?.test && <span className="mt-1 block text-xs text-amber-700 dark:!text-amber-300">{t("This provider is made up, for testing: invoices are marked paid but no money comes.")}</span>}
               </label>
             )}
           </div>

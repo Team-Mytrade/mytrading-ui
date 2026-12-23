@@ -127,6 +127,31 @@ export const AR_GENERAL_EXAMPLES: Record<string, ExampleText> = {
     labels: ["الخدمات العاملة", "التنبيهات النشطة", "شركات لديها شيء عالق"],
     result: "يفتح دليل معالجة ServiceDown، ويعيد تشغيل eventnotify، ثم يفتح «صحة الشركة» لـ Gulf Electronics.",
   },
+  "platform-partners": {
+    story: "تبيع Falcon Business Solutions نظام MyTrade في الشارقة وتطلب عميلًا جديدًا.",
+    labels: ["الشريك", "الشركة الجديدة", "أيام الفترة التجريبية"],
+    result: "عند الموافقة تُنشأ شركة Al Noor بفترة تجريبية 14 يومًا ويُدعى مسؤولها وتظهر في «عملائي» لدى Falcon.",
+  },
+  "my-add-ons": {
+    story: "تعرض Falcon Business Solutions شاشة الرف التي تُظهر الأسعار والمخزون في المتجر.",
+    labels: ["الاسم", "الصلاحيات", "الأحداث"],
+    result: "تراجع MyTrade الإصدار 1، وبعد اعتماده تراه كل الشركات ضمن «الإضافات».",
+  },
+  "add-ons": {
+    story: "تضع Al Noor Building Materials شاشة الرف من Falcon في معرضها.",
+    labels: ["الإضافة", "المسموح به"],
+    result: "يُدخل المسؤول المفتاح في Shelf Screen فتعرض الأسعار والمخزون ولا يمكنها تغيير شيء.",
+  },
+  "support-access": {
+    story: "تسمح Al Noor Building Materials لمستشارة Falcon بالدخول لمراجعة أول فواتيرها.",
+    labels: ["الشخص", "الصلاحيات", "المدة"],
+    result: "تفتح Noor شركة Al Noor في تبويب بشريط أصفر، وبعد 4 ساعات تُغلق الشركة من جديد.",
+  },
+  "my-customers": {
+    story: "تخطط Falcon Business Solutions لمكالمات الأسبوع.",
+    labels: ["Al Noor Building Materials", "Emirates IT Mart"],
+    result: "تتصل Falcon بشركة Al Noor بشأن فترتها التجريبية وتعرض على Emirates IT Mart خطة أكبر.",
+  },
   "platform-groups": {
     story: "تطلب Gulf Electronics وشركتها في المنطقة الحرة قراءتهما معًا.",
     labels: ["الشركة الأم", "الشركة"],

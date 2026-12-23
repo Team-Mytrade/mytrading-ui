@@ -1154,6 +1154,50 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "visit-report",
+    route: "/reports/visits",
+    module: "Reports",
+    title: "Visit Report",
+    summary: "The field sales visits planned for a period: how many were made, missed or cancelled, how long people stayed, and how often they checked in far from the customer. By person, by customer or lead, and by day, week or month.",
+    who: [{ role: "Anyone with CRM access", can: "Read the report, for the visits they can see. Excel, PDF and Print need the CRM export right." }],
+    tasks: [
+      {
+        title: "See how the visits went",
+        steps: [
+          "Choose the Period (it opens on this month) and, if you like, Whose visits: a person or a team.",
+          "The cards show the visits planned, the share made, those missed, the time on site, the check-ins far away, and how many customers and leads were visited.",
+          "Pick a view (By person, By customer or lead, or day by day) to see its bars and its table.",
+        ],
+      },
+      {
+        title: "List one person's or customer's visits",
+        steps: [
+          "In the view's table, click a name: the list below shows only those visits, with the times, the distance and the outcome.",
+          "Click the day to open it on Visits, or Map to see that person's round on the Visit map.",
+          "Click the Only: chip above the list (or the name again) to show all of them.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print: you get the visits as listed (only the chosen group's, if you chose one)."] },
+    ],
+    fields: [
+      { name: "Visits made", meaning: "Checked in, whether checked out or not. The share counts those due: made or missed. Cancelled visits and those still to come are left out." },
+      { name: "Missed", meaning: "The day passed without a check-in." },
+      { name: "Time on site", meaning: "From check-in to check-out. The figure is the median: half stayed longer. The average is under it; a check-out forgotten until the next day pulls the average up, not the median." },
+      { name: "Checked in far away", meaning: "More than 300 m from the customer's or lead's usual place, which is learnt at the first check-in there." },
+    ],
+    rules: [
+      "A visit counts on the day it was planned for.",
+      "A period of up to 31 days goes day by day, up to 92 days week by week, a longer one month by month. One year at most.",
+      "Only the visits you can see on the Visits page count. The report says how far from the usual place people checked in, not where.",
+      "The newest 5,000 visits are listed and exported. If there are more, the figures still count them all and the page says how many are not listed.",
+    ],
+    related: [
+      { route: "/crm-visit-map", label: "Visit map", why: "One day on a map." },
+      { route: "/crm-visits", label: "Visits" },
+      { route: "/reports/crm-activity", label: "Activity by Sales Person" },
+    ],
+  },
+  {
     id: "day-book",
     route: "/reports/day-book",
     module: "Reports",
@@ -2204,7 +2248,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "The currency is Locked once the company has quotations, invoices or other transactions.",
       "Invoices, the ledger, stock and payroll records are never deleted automatically (tax law needs them kept).",
       "The export leaves out passwords, keys and other secrets, and pictures and attached files.",
-      "Plan, users and storage limits are shown here; to change the plan, contact your provider.",
+      "Plan, users, employees and storage limits are shown here; to change the plan, contact your provider.",
+      "Your partner is shown when a MyTrade partner looks after your company. It sees your plan, renewal and number of users, and your data only while you let one of its people in.",
+      "Support access: click Answer the request, choose the modules, Only see or See, add and edit, and for how long, then Allow or Refuse. End puts them out within 5 minutes. Their work is in the audit log under their name.",
     ],
     related: [
       { route: "/getting-started", label: "Getting started" },
@@ -2486,6 +2532,89 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     related: [{ route: "/company-settings", label: "Company Settings" }],
   },
   {
+    id: "my-customers",
+    route: "/my-customers",
+    module: "Settings",
+    title: "My customers",
+    summary: "For MyTrade partners: the companies you brought, with their plan, renewal and users, and your requests for new ones.",
+    who: TENANT_ADMIN,
+    tasks: [
+      { title: "See which customers need a call", steps: ["Look at Renewal for trials and plans that end soon, and at Users for companies at their limit (red)."] },
+      {
+        title: "Ask for a new customer",
+        steps: [
+          "Click Ask for a new customer: the Company name, its administrator's name and email, the Plan, and Trial days if you agreed a trial. Send request.",
+          "Follow it under Your requests. A notification tells you the answer; Withdraw takes back one that is still waiting.",
+        ],
+      },
+      {
+        title: "Ask a customer to let someone in",
+        steps: [
+          "Under Support access click Ask to help: the Customer, Who will help, what for, the Modules, what they may do and for how long.",
+          "The customer's administrator decides. Your person is told, and opens the company from Support access. End finishes it early.",
+        ],
+      },
+    ],
+    rules: [
+      "The menu shows this page only to companies that are MyTrade partners.",
+      "Nothing is created before MyTrade approves. The administrator then gets an email to choose a password.",
+      "You see a customer's plan, status, renewal and number of users. You see its data only while it lets one of your people in.",
+      "Under Your commission a month appears once MyTrade has approved it. The percents are of the agreed plan price before tax: one for periods started in the customer's first year, one after it.",
+    ],
+    related: [{ route: "/support-access", label: "Support access" }, { route: "/company-settings", label: "Company Settings" }],
+  },
+  {
+    id: "support-access",
+    route: "/support-access",
+    module: "Settings",
+    title: "Support access",
+    summary: "For a MyTrade partner's people: the customers that let you in to help, each opened in a tab of its own.",
+    who: [{ role: "People of a MyTrade partner", can: "Open the companies whose administrator let them in, for the time and modules agreed." }],
+    tasks: [
+      {
+        title: "Help a customer",
+        steps: [
+          "Click Open beside the company. It opens in a new tab with a yellow bar that says whose company it is, what you may do and until when.",
+          "Click Leave when you are done. Your own company stays open in your other tabs.",
+        ],
+      },
+    ],
+    rules: [
+      "A company is listed only while its administrator lets you in. When they end it, or the time is over, the tab closes the company within 5 minutes.",
+      "Everything you do there is in the customer's audit log under your name and your company's.",
+      "You never reach users and rights or company settings, and you can't approve, delete or export.",
+      "A link opened in another new tab opens your own company, so stay in the tab with the yellow bar.",
+    ],
+    related: [{ route: "/my-customers", label: "My customers" }],
+  },
+  {
+    id: "my-add-ons",
+    route: "/my-add-ons",
+    module: "Settings",
+    title: "My add-ons",
+    summary: "For MyTrade partners: programs of your own that companies can connect to MyTrade, and where each stands with MyTrade's review.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Offer an add-on",
+        steps: [
+          "Click New add-on: the Name, a line on what it does, the Email for help, and After installing (where the key and the signing secret go in your program).",
+          "Tick the Rights it needs, then the Events to tell it about and the https address they go to. Save draft.",
+          "Click Send for review. MyTrade approves it, or refuses it with a reason; you are told in the bell.",
+        ],
+      },
+      { title: "Change it later", steps: ["Click New version, change it and send it for review. Companies that have the add-on keep the old rights until they agree to the new version."] },
+      { title: "Stop offering it", steps: ["Click Stop offering: no new company sees it. Those that have it keep it."] },
+    ],
+    rules: [
+      "An add-on works through the API with a key of each company, and is told about events by signed calls, as described on API keys and Webhooks. Try it first with an API key of your own company. None of your code runs inside MyTrade.",
+      "It can never have rights to users or a module's Admin right. An event can be chosen only with the right to see its module.",
+      "Each call names the company (companyId) and is signed with that company's own secret.",
+      "You see how many companies have it, not which. MyTrade takes no payment for add-ons: what yours costs is between you and the company.",
+    ],
+    related: [{ route: "/my-customers", label: "My customers" }, { route: "/api-keys", label: "API keys" }, { route: "/webhooks", label: "Webhooks" }],
+  },
+  {
     id: "adoption",
     route: "/adoption",
     module: "Settings",
@@ -2644,6 +2773,33 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "CRM events: lead.created (also from the website form and imports), lead.converted, deal.won and deal.lost; crm.workflow when a workflow rule tells the webhooks.",
     ],
     related: [{ route: "/api-keys", label: "API keys" }],
+  },
+  {
+    id: "add-ons",
+    route: "/add-ons",
+    module: "Settings",
+    title: "Add-ons",
+    summary: "Programs of MyTrade's partners that you can connect to your company: read what each may do, install it, remove it.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Install an add-on",
+        steps: [
+          "Click Look and install and read what it may do and when it is told something. Amber words are more than seeing.",
+          "Click Install. The key, and the signing secret if it is told about events, are shown only this once: enter them in the add-on's own settings.",
+        ],
+      },
+      { title: "Agree to a new version", steps: ["Click Look at the new version: what it may do on top is named first. Click Agree. Until then it may do only what you agreed to before."] },
+      { title: "Replace a lost key", steps: ["Click New key and enter it in the add-on. The old one stops."] },
+      { title: "Remove an add-on", steps: ["Click Remove. It is told nothing more and its key gets no more access; access it already has ends within 15 minutes."] },
+    ],
+    rules: [
+      "MyTrade reviews each add-on, but it runs at the partner. What it has read stays there when you remove it, so ask the partner to delete it.",
+      "You can give an add-on only what you may do yourself, and only in modules your company has. It never gets users and rights or a module's Admin right.",
+      "Everything it does is in the audit log. Its webhook can be paused on Webhooks, but its address and events can't be changed there.",
+      "MyTrade can stop an add-on everywhere, for example after a leak: it is then removed from your company and you are told why.",
+    ],
+    related: [{ route: "/api-keys", label: "API keys" }, { route: "/webhooks", label: "Webhooks" }, { route: "/audit-log", label: "Audit Log" }],
   },
   {
     id: "custom-fields",
@@ -2992,13 +3148,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     route: "/platform/plans",
     module: "Settings",
     title: "Plans",
-    summary: "The plans companies subscribe to: modules, limits (users, storage, AI uses) and prices.",
+    summary: "The plans companies subscribe to: modules, limits (users, employees, storage, AI uses) and prices.",
     who: SUPER_ADMIN,
     tasks: [
       {
         title: "Make a plan",
         steps: [
-          "Click New plan: Code, Name, Description, Modules, Most users, Most storage (MB), AI uses a month, Monthly price, Yearly price, Currency.",
+          "Click New plan: Code, Name, Description, Modules, Most users, Most storage (MB), Most active employees, AI uses a month, Monthly price, Yearly price, Currency.",
           "Tick Active (can be given to companies) and save.",
         ],
       },
@@ -3006,6 +3162,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "A company's modules follow its plan; agree different limits or prices for a company on Tenants & Modules.",
+      "Active employees are counted every hour. From 80% of the plan's number the company's administrators get an alert, and again when they go over; nothing is blocked. Tenants & Modules shows the count under the plan, in red when over.",
       "Billing events go to the billing system's webhook; failed ones are retried every 10 minutes, 5 times.",
     ],
     related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
@@ -3052,6 +3209,51 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: ["The score is worked out as on the company's own Adoption page. Suspended and closed companies are left out."],
     related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
+  },
+  {
+    id: "platform-partners",
+    route: "/platform/partners",
+    module: "Settings",
+    title: "Partners",
+    summary: "The companies that sell and support MyTrade: their terms, their customers, and the new customers they ask for.",
+    who: SUPER_ADMIN,
+    tasks: [
+      { title: "Make a company a partner", steps: ["Click New partner: the Company, Contact person, Email, Phone, Partner since and the Terms agreed (the partner can read these). Save."] },
+      { title: "Say whose customer a company is", steps: ["Click Add customer on the partner and choose the company and the first day (empty: today).", "When it leaves the partner, click End and give the last day (empty: today)."] },
+      {
+        title: "Settle a month's commission",
+        steps: [
+          "Enter the two percents with Edit: first year and renewals.",
+          "Click Commission on the partner and choose a month that is over. Untick the periods that weren't paid, then Approve.",
+          "When you have paid, click Note the payment and give the day and reference. Until then you can Take the approval back. The partner sees approved statements.",
+        ],
+      },
+      {
+        title: "Review an add-on",
+        steps: [
+          "Under Add-ons of partners click Review and read what it may do, what it is told and where that is sent. For a new version, what it asks on top is named first.",
+          "Click Approve: companies are offered it, and those that have an earlier version are asked to agree. Or write why and click Refuse.",
+          "To end one everywhere, open it, say why and click Stop everywhere: it is removed from every company at once, and its access ends within 15 minutes. Only a newly approved version brings it back.",
+        ],
+      },
+      {
+        title: "Answer a request for a new customer",
+        steps: [
+          "Click Review. Correct the Company name, Plan and Trial days if needed, and choose the Billing after that.",
+          "Click Approve and create: the company is made, becomes the partner's customer, and its administrator is emailed a link to choose a password. Or write why in Answer to the partner and click Refuse.",
+        ],
+      },
+    ],
+    rules: [
+      "A company has one partner at a time; earlier ones stay on the list with their last day.",
+      "Commission is a percent of the agreed plan price (before tax) of every paid period that starts while the company is the partner's customer: one percent for its first year, another after it. Leave both empty for no commission.",
+      "A period that started isn't proof that it was paid, so look through the lines before you approve. Nothing is posted to finance or paid from here.",
+      "Periods are recorded from this version on; those that started before it are not listed.",
+      "A partner sees its customers' plan, status, renewal and number of users, and their data only while a customer lets one of its people in. Each customer's audit log says when it began and ended.",
+      "A Paused partner sees no customers and can't ask for new ones; its customers no longer see it in Company Settings.",
+      "The new administrator's name, email and phone are deleted from the request once it is answered.",
+    ],
+    related: [{ route: "/platform/tenants", label: "Tenants & Modules" }, { route: "/platform/plans", label: "Plans" }],
   },
   {
     id: "platform-groups",

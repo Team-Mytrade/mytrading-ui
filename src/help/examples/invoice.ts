@@ -173,6 +173,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Enough cash to pay every bill on time; no payment needs delaying.",
   },
+  "bank-applications": {
+    story: "Steel worth USD 40,000 is on the water and the vendor wants to be paid now. The bank is asked for a 90-day loan.",
+    data: [
+      { label: "Application", value: "BA-2026-00004, for shipment SHP-2026-0018" },
+      { label: "Pays", value: "Bill SZC-1187, USD 40,000" },
+      { label: "Bank's terms", value: "8 % a year for 90 days, charges USD 100" },
+      { label: "Paid back", value: "USD 40,900 (interest USD 800)" },
+    ],
+    result: "Taking the terms makes a draft request under Invoice Finance. Once the bank has paid the vendor, the bell reminds you before the USD 40,900 is due.",
+  },
   "letters-of-credit": {
     story: "A large laptop import is paid by letter of credit.",
     data: [
@@ -192,6 +202,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
       { label: "Bank charges", value: "AED 750" },
     ],
     result: "When the project is handed over the bond is returned: Release brings the AED 20,000 margin back to the account.",
+  },
+  "invoice-finance": {
+    story: "Two invoices are due in 60 days, but a vendor must be paid this week. Gulf Factors pays 80 % now.",
+    data: [
+      { label: "Invoices", value: "INV-2026-00318 AED 10,000 · INV-2026-00321 AED 5,000" },
+      { label: "Advance", value: "AED 12,000 (80 %)" },
+      { label: "Fee kept back", value: "AED 240 (2 %)" },
+      { label: "Into the bank", value: "AED 11,760" },
+    ],
+    result: "When the customers pay Gulf Factors AED 15,000, AED 12,000 pays back the advance and AED 3,000 comes to you: the money cost AED 240.",
   },
   "journal-entries": {
     story: "Finance books the office rent accrual for November.",

@@ -21,7 +21,7 @@ const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide t
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
 
 type Kind = "RECEIVABLES" | "CHEQUES_RECEIVED" | "RECURRING" | "PAYABLES" | "CHEQUES_ISSUED" | "PAYROLL" | "CORPORATE_TAX" | "ONE_OFF"
-  | "VAT" | "PURCHASE_ORDERS" | "SALES_ORDERS";
+  | "VAT" | "PURCHASE_ORDERS" | "SALES_ORDERS" | "FINANCE_REPAYMENTS" | "FINANCE_DUE";
 interface Changed { change: number; what: "MOVED" | "AMOUNT" | "ADDED" | "LEFT_OUT"; wasDate: string | null; wasAmount: number | null }
 interface Item {
   kind: Kind; id: number | null; reference: string | null; party: string | null; partyId: number | null; dueDate: string | null; expectedDate: string | null;
@@ -66,6 +66,8 @@ const KIND: Record<Kind, string> = {
   CORPORATE_TAX: "Corporate Tax", ONE_OFF: "One-off amount",
   // LEAD-11 step 2: what the books don't hold yet
   VAT: "VAT / GST due", PURCHASE_ORDERS: "Purchase orders", SALES_ORDERS: "Sales orders",
+  // LEAD-15: finance partners
+  FINANCE_REPAYMENTS: "Repayments to finance partners", FINANCE_DUE: "Due from finance partners",
 };
 // References that carry a period's dates (shown in the company's date format)
 const DATED: Kind[] = ["CORPORATE_TAX", "VAT"];

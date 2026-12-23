@@ -22,6 +22,8 @@ const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
 interface Subscription {
   id: number; url: string; description: string | null; events: string[]; active: boolean; createdBy: string | null;
   createdAt: string; lastDeliveryAt: string | null; lastResult: string | null;
+  // Made by an add-on (7.3.1): it can be paused here, and goes when the add-on is removed
+  addon?: boolean;
 }
 interface Delivery {
   id: number; eventId: string; eventType: string; status: "PENDING" | "DELIVERED" | "FAILED"; attempts: number; responseStatus: number | null;
@@ -240,10 +242,10 @@ export default function WebhooksPage() {
                         onClick={() => run(() => axios.put(`${BASE}/${s.id}`, { url: s.url, description: s.description, events: s.events, active: !s.active }))}>
                         {s.active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                       </button>
-                      <button type="button" className={ROW_ICON_BUTTON} title={t("Edit")} aria-label={t("Edit")}
-                        onClick={() => setForm({ id: s.id, url: s.url, description: s.description ?? "", events: s.events })}><Webhook className="h-4 w-4" /></button>
+                      {!s.addon && <button type="button" className={ROW_ICON_BUTTON} title={t("Edit")} aria-label={t("Edit")}
+                        onClick={() => setForm({ id: s.id, url: s.url, description: s.description ?? "", events: s.events })}><Webhook className="h-4 w-4" /></button>}
                       <button type="button" className={ROW_ICON_BUTTON} title={t("New signing secret")} aria-label={t("New signing secret")} onClick={() => rollSecret(s)}><KeyRound className="h-4 w-4" /></button>
-                      <button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Remove")} aria-label={t("Remove")} onClick={() => remove(s)}><Trash2 className="h-4 w-4" /></button>
+                      {!s.addon && <button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Remove")} aria-label={t("Remove")} onClick={() => remove(s)}><Trash2 className="h-4 w-4" /></button>}
                     </td>
                   </tr>
                 ))}

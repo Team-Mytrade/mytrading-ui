@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CompanyPlan, STORAGE_SOURCES, SUBSCRIPTION_TONE, Usage, bytesText, limitText, planPrice, plansApi, storageText, subscriptionText } from "../../platform/plansApi";
+import { CompanyPlan, STORAGE_SOURCES, SUBSCRIPTION_TONE, Usage, bytesText, employeesText, limitText, planPrice, plansApi, storageText, subscriptionText } from "../../platform/plansApi";
 import { Building2, CreditCard, Download, Globe2, History, Image, ImageUp, KeyRound, Lock, MapPin, Palette, Phone, Save, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import axios from "axios";
 import { brandPalette } from "../../company/brand";
@@ -20,6 +20,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, TOOL_BUTTON } from "../P
 import { formatDate, formatDateTime, formatHijri, liveMonthNames } from "../../company/format";
 import { addressStyle, regionalAddressErrors } from "../../company/regionalAddress";
 import RegionalAddressFields from "../../components/common/RegionalAddressFields";
+import YourPartner from "./YourPartner";
 
 import { t } from "../../i18n/i18n";
 const INPUT =
@@ -590,6 +591,8 @@ export default function CompanySettingsPage() {
 
                 <PlanSection />
 
+                <YourPartner />
+
                 <AiSection editable={editable} />
 
                 {editable && <DataExportSection />}
@@ -978,7 +981,7 @@ function PlanSection() {
       <div>
         <div className="flex justify-between text-[11px] text-slate-600 dark:text-gray-300">
           <span>{t(label)}</span>
-          <span>{text}{max ? ` (${percent}%)` : ""}</span>
+          <span>{text}{max ? ` (${Math.round((used * 100) / max)}%)` : ""}</span>
         </div>
         {max != null && (
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-gray-800" role="progressbar" aria-valuenow={percent}
@@ -1001,6 +1004,10 @@ function PlanSection() {
       <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-xs">
         <dt className="text-slate-500">{t("Users")}</dt>
         <dd className="text-slate-800 dark:text-gray-100">{t(limitText(plan.maxUsers, "users"))}</dd>
+        {plan.maxEmployees != null && <>
+          <dt className="text-slate-500">{t("Employees")}</dt>
+          <dd className="text-slate-800 dark:text-gray-100">{employeesText(plan.maxEmployees)}</dd>
+        </>}
         <dt className="text-slate-500">{t("Storage")}</dt>
         <dd className="text-slate-800 dark:text-gray-100">{t(storageText(plan.maxStorageMb))}</dd>
         {plan.monthlyPrice != null && <>
@@ -1015,14 +1022,23 @@ function PlanSection() {
       {usage && (
         <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-gray-800">
           {bar(usage.users, usage.maxUsers, "Active users", usage.maxUsers ? `${usage.users} / ${usage.maxUsers}` : String(usage.users))}
+          {usage.maxEmployees != null && usage.employees != null
+            && bar(usage.employees, usage.maxEmployees, "Active employees", `${usage.employees} / ${usage.maxEmployees}`)}
           {bar(usage.storageBytes, usage.maxStorageBytes, "Storage used",
             usage.maxStorageBytes ? `${bytesText(usage.storageBytes)} / ${bytesText(usage.maxStorageBytes)}` : bytesText(usage.storageBytes))}
           <p className="text-[10px] text-slate-400">
             {usage.sources.filter((s) => s.bytes > 0).map((s) => `${t(STORAGE_SOURCES[s.source] ?? s.source)} ${bytesText(s.bytes)}`).join(" · ")}
           </p>
-          {usage.warnings.length > 0 && (
+          {usage.warnings.some((w) => w !== "employees") && (
             <p className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-800">
               {t("You are close to your plan's limit. New users or files are refused once it is reached.")}
+            </p>
+          )}
+          {usage.warnings.includes("employees") && (
+            <p className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-800">
+              {t((usage.employees ?? 0) > (usage.maxEmployees ?? 0)
+                ? "You have more active employees than your plan includes. Nothing is blocked; contact your provider about a larger plan."
+                : "You are close to the number of employees your plan includes. You can still add more; contact your provider if you expect to grow.")}
             </p>
           )}
         </div>

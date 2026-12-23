@@ -9,6 +9,7 @@ import { apiError } from "../invoiceShared";
 import { t } from "../../../i18n/i18n";
 import { CT_API, QUIET, percentText, periodText } from "./corporateTaxShared";
 import { INPUT, LABEL, NOTE, TD, TH } from "./corporateTaxUi";
+import { GroupAuditorCard, GroupBooksCards, TopUpCard } from "./CorporateTaxGroupBooks";
 import { GroupAdjustment, GroupAdjustments, GroupChoicesCard, GroupReturnInfo, GroupReturnStatus } from "./CorporateTaxGroupReturn";
 
 /* ================= The tax group (LEAD-30): what the service answers ================= */
@@ -368,6 +369,9 @@ const CorporateTaxGroup: React.FC<{ setup: TaxGroupSetup; canEdit: boolean; onSa
       {!view && !problem && <p className="text-sm text-slate-500">{t("Reading the companies' books…")}</p>}
       {view && <GroupReturnStatus key={view.from} view={view} canEdit={canEdit} onView={changed} onDeleted={() => { setReturns((list) => list.filter((r) => r.from !== view.from)); setStart(view.from); setAgain((n) => n + 1); }} />}
       {view && <PeriodFigures view={view} canEdit={canEdit} onView={changed} />}
+      {view?.groupReturn && <GroupBooksCards key={`books-${view.groupReturn.id}`} view={view} canEdit={canEdit} />}
+      {view && <GroupAuditorCard view={view} />}
+      {view && <TopUpCard key={`top-up-${view.from}`} view={view} canEdit={canEdit} />}
     </>
   );
 };

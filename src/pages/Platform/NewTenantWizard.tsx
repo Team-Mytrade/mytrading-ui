@@ -242,11 +242,12 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
                             ))}
                           </span>
                         )}
-                        {p && (price || p.maxUsers != null) && (
+                        {p && (price || p.maxUsers != null || p.maxEmployees != null) && (
                           <span className="mt-2 block text-[11px] font-medium text-slate-700 dark:text-gray-300">
                             {price && <>{price} / {t(p.monthlyPrice != null ? "month" : "year")}</>}
                             {price && p.maxUsers != null && " · "}
                             {p.maxUsers != null && <>{t("up to")} {p.maxUsers} {t("users")}</>}
+                            {p.maxEmployees != null && <>{(price || p.maxUsers != null) && " · "}{t("up to")} {p.maxEmployees} {t("employees")}</>}
                           </span>
                         )}
                       </button>

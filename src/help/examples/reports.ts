@@ -256,6 +256,16 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Repairs take longest; she moves the installation tickets to Omar so the technicians catch up.",
   },
+  "visit-report": {
+    story: "Huda goes through November's visits before the team meeting.",
+    data: [
+      { label: "Visits planned", value: "164 · 9 cancelled" },
+      { label: "Visits made", value: "91% · 141 of the 155 due" },
+      { label: "Time on site", value: "28 min (average 34 min)" },
+      { label: "Missed, by person", value: "Ravi 9 · Maria 3 · Omar 2" },
+    ],
+    result: "Ravi's round is too long: she gives his six customers in Sharjah to Omar.",
+  },
   "day-book": {
     story: "Everything posted on 14 November.",
     data: [

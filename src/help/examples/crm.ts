@@ -66,6 +66,16 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Her manager sees the visit with times and place; the shelf photo is kept with it.",
   },
+  "crm-visit-map": {
+    story: "At noon on Tuesday Huda, who manages the Dubai team, looks at where her people are.",
+    data: [
+      { label: "At a customer now", value: "2 · Maria at Al Noor Electronics, Deira since 11:40" },
+      { label: "Done", value: "7" },
+      { label: "To come", value: "9" },
+      { label: "Far from the usual place", value: "1 · 1.4 km, visit 3 of Ravi's round" },
+    ],
+    result: "Ravi's customer has moved to a new shop. Huda sends Maria to the one visit in Deira that Ravi won't reach.",
+  },
   "crm-customer-health": {
     story: "Monday morning Maria opens Customer health to plan her calls.",
     data: [
