@@ -98,7 +98,7 @@ const FIELD_STEPS: Record<string, number> = {
   designation: 2, department: 2, joiningDate: 2, employmentType: 2, userType: 2, role: 2,
   aadhaarNumber: 4, panNumber: 4, "salary.ctc": 4, "salary.variablePay": 4,
   nationality: 4, iban: 4, emiratesId: 4, mohrePersonId: 4, bankRoutingCode: 4, pensionFund: 4,
-  nationalId: 4, gosiNumber: 4, pensionRegistrationDate: 4,
+  nationalId: 4, gosiNumber: 4, pensionRegistrationDate: 4, qatarId: 4, qatarVisaId: 4, bankShortName: 4,
 };
 
 // Pay components (Compensation page): basic is a % of CTC, HRA a % of basic

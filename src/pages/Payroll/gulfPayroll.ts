@@ -35,6 +35,9 @@ export interface GulfDetails {
   nationalId: string;
   gosiNumber: string;
   pensionRegistrationDate: string;
+  qatarId: string;
+  qatarVisaId: string;
+  bankShortName: string;
 }
 
 export const EMPTY_GULF: GulfDetails = {
@@ -47,6 +50,31 @@ export const EMPTY_GULF: GulfDetails = {
   nationalId: "",
   gosiNumber: "",
   pensionRegistrationDate: "",
+  qatarId: "",
+  qatarVisaId: "",
+  bankShortName: "",
+};
+
+// The banks' short names in Qatar's wage protection system, as its file specification lists them. Suggestions only:
+// banks merge and are renamed
+export const QATAR_BANKS: Record<string, string> = {
+  ABQ: "Al Ahli Bank",
+  ARB: "Arab Bank",
+  BBQ: "Barwa Bank",
+  BNP: "BNP Paribas",
+  CBQ: "Commercial Bank of Qatar",
+  DBQ: "Doha Bank",
+  HSB: "HSBC Bank Middle East",
+  IBQ: "International Bank of Qatar",
+  IIB: "Qatar International Islamic Bank",
+  KCB: "Al Khaliji Bank",
+  MAR: "Masref Al Rayyan Bank",
+  MSQ: "Mashreq Bank",
+  QDB: "Qatar Development Bank",
+  QIB: "Qatar Islamic Bank",
+  QNB: "Qatar National Bank",
+  SCB: "Standard Chartered Bank",
+  UBL: "United Bank Ltd",
 };
 
 export const GULF_LABELS: Record<string, string> = {
@@ -59,6 +87,9 @@ export const GULF_LABELS: Record<string, string> = {
   nationalId: "Saudi ID / Iqama",
   gosiNumber: "GOSI number",
   pensionRegistrationDate: "First registered with the pension fund",
+  qatarId: "Qatar ID",
+  qatarVisaId: "Visa number",
+  bankShortName: "Bank short name (WPS)",
 };
 
 /** A Gulf field as shown: the nationality by name, the pension fund by its full name, the rest as stored. */
@@ -92,6 +123,12 @@ export const gulfToCountryData = (country: string, gulf: GulfDetails): Record<st
     data.nationalId = gulf.nationalId.replace(/\D/g, "");
     data.gosiNumber = gulf.gosiNumber.replace(/\s/g, "");
   }
+  if (country === "QA") {
+    data.qatarId = gulf.qatarId.replace(/[\s-]/g, "");
+    // The visa number stands in for the Qatar ID only until there is one
+    if (!data.qatarId) data.qatarVisaId = gulf.qatarVisaId.replace(/[\s-]/g, "").toUpperCase();
+    data.bankShortName = gulf.bankShortName.trim().toUpperCase();
+  }
   if (national && (country === "AE" || country === "SA")) data.pensionRegistrationDate = gulf.pensionRegistrationDate;
   return Object.fromEntries(Object.entries(data).filter(([, value]) => value));
 };
@@ -117,6 +154,7 @@ export const gulfErrors = (country: string, gulf: GulfDetails): Record<string, s
   else if (!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(iban)) errors.iban = "Enter the IBAN (2 letters, 2 check digits, then the account)";
   else if (country === "AE" && !/^AE\d{21}$/.test(iban)) errors.iban = "A UAE IBAN is AE followed by 21 digits";
   else if (country === "SA" && !/^SA\d{4}[A-Z0-9]{18}$/.test(iban)) errors.iban = "A Saudi IBAN is SA followed by 22 characters";
+  else if (country === "QA" && !/^QA\d{2}[A-Z]{4}[A-Z0-9]{21}$/.test(iban)) errors.iban = "A Qatar IBAN is QA followed by 27 characters";
   else if (!ibanChecks(iban)) errors.iban = "The IBAN's check digits don't match; check it for a typing mistake";
   if (country === "AE") {
     const emiratesId = gulf.emiratesId.replace(/[\s-]/g, "");
@@ -131,6 +169,15 @@ export const gulfErrors = (country: string, gulf: GulfDetails): Record<string, s
       errors.nationalId = "Saudi citizens have an ID starting with 1, residents an Iqama starting with 2";
     }
     if (gulf.gosiNumber && !/^\d+$/.test(gulf.gosiNumber.trim())) errors.gosiNumber = "The GOSI number is digits only";
+  }
+  if (country === "QA") {
+    if (gulf.qatarId.trim() && !/^\d{11}$/.test(gulf.qatarId.replace(/[\s-]/g, ""))) errors.qatarId = "A Qatar ID has 11 digits";
+    if (gulf.qatarVisaId.trim() && !/^[A-Za-z0-9]{1,12}$/.test(gulf.qatarVisaId.replace(/[\s-]/g, ""))) {
+      errors.qatarVisaId = "The visa number has up to 12 letters and digits";
+    }
+    if (gulf.bankShortName.trim() && !/^[A-Za-z0-9]{2,4}$/.test(gulf.bankShortName.trim())) {
+      errors.bankShortName = "The bank's short name has 2 to 4 letters, e.g. QNB";
+    }
   }
   return errors;
 };
@@ -147,7 +194,10 @@ export const contributionSummary = (country: string, nationality: string, pensio
     return "GOSI: annuities 9% (rising for new entrants) and SANED 0.75% from pay; the company pays the same plus 2% hazards";
   }
   if (country === "SA") return "GOSI: nothing from pay; the company pays 2% occupational hazards";
-  if (isGcc(nationality)) return "GCC national: their home country's pension through the GCC extension (approximate rates)";
+  if (country === "QA" && nationality === "QA") {
+    return "GRSIA pension: 7% from pay, 14% paid by the company, on basic + the earning named Social Allowance + housing (housing up to QAR 6,000, all of it up to QAR 100,000)";
+  }
   if (country === nationality) return "National: social insurance at approximate rates";
-  return country === "AE" ? "No pension; end-of-service gratuity builds up instead" : "No social insurance for expatriates";
+  if (isGcc(nationality)) return "GCC national: their home country's pension through the GCC extension (approximate rates)";
+  return country === "AE" || country === "QA" ? "No pension; end-of-service gratuity builds up instead" : "No social insurance for expatriates";
 };

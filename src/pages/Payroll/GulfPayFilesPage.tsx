@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { Fragment, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -15,6 +15,8 @@ import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON } from "./hrmsUi";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
 import { WpsAgentCard, WpsOverview, WpsRunFiles } from "./WpsAgent";
+import QatarBankInput from "./QatarBankInput";
+import { defaultPayrollCountry } from "./gulfPayroll";
 
 const API = "/v1/api/payroll/gulf";
 
@@ -24,6 +26,11 @@ interface Settings {
   uaeEmployerReference: string | null;
   saEstablishmentNumber: string | null;
   saGosiNumber: string | null;
+  qaEstablishmentId: string | null;
+  qaPayerEstablishmentId: string | null;
+  qaPayerQid: string | null;
+  qaBankShortName: string | null;
+  qaIban: string | null;
 }
 
 interface RunFiles {
@@ -35,7 +42,26 @@ interface RunFiles {
   saudiEmployees: number;
   saudiTotal: number;
   mudadProblems: string[];
+  qatarEmployees: number;
+  qatarTotal: number;
+  qatarProblems: string[];
+  qatarWarnings: string[];
 }
+
+type FileKind = "wps" | "mudad" | "qatar-wps";
+const FILE_TYPES: Record<FileKind, string> = {
+  wps: "text/plain",
+  mudad: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "qatar-wps": "text/csv;charset=utf-8",
+};
+
+// The countries this page pays in, with the scheme and ID their pension and social insurance contributions go by
+const SCHEMES = {
+  SA: { button: "Saudi Arabia (GOSI)", id: "ID / Iqama", file: "GOSI" },
+  AE: { button: "UAE (GPSSA / ADPF)", id: "Emirates ID", file: "GPSSA" },
+  QA: { button: "Qatar (GRSIA)", id: "Qatar ID", file: "GRSIA" },
+} as const;
+type SchemeCountry = keyof typeof SCHEMES;
 
 interface ContributionRow {
   employeeId: number;
@@ -60,7 +86,10 @@ interface ContributionReport {
   totals: Record<string, number>;
 }
 
-const EMPTY: Settings = { uaeEmployerId: "", uaeAgentRoutingCode: "", uaeEmployerReference: "", saEstablishmentNumber: "", saGosiNumber: "" };
+const EMPTY: Settings = {
+  uaeEmployerId: "", uaeAgentRoutingCode: "", uaeEmployerReference: "", saEstablishmentNumber: "", saGosiNumber: "",
+  qaEstablishmentId: "", qaPayerEstablishmentId: "", qaPayerQid: "", qaBankShortName: "", qaIban: "",
+};
 const INPUT = "h-8 w-full rounded-lg border border-gray-300 px-2.5 text-xs dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 
 // Errors of a file download arrive as a Blob; read the server's message out of it
@@ -86,7 +115,7 @@ const save = (data: BlobPart, name: string, type: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
-/** UAE WPS salary files and Saudi Mudad files per payroll run, the month's GOSI / GPSSA contributions, and the company's registrations. */
+/** UAE and Qatar WPS salary files and Saudi Mudad files per payroll run, the month's GOSI / GPSSA / GRSIA contributions, and the company's registrations. */
 export default function GulfPayFilesPage() {
   const { canUpdate, canExport, canApprove } = usePermissions();
   const { access } = useContext(AuthContext);
@@ -103,7 +132,10 @@ export default function GulfPayFilesPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [runs, setRuns] = useState<RunFiles[]>([]);
-  const [country, setCountry] = useState<"SA" | "AE">("SA");
+  // The company's own country, until another is picked; its profile may arrive after the page
+  const own = defaultPayrollCountry();
+  const [picked, setPicked] = useState<SchemeCountry | null>(null);
+  const country = picked ?? (own in SCHEMES ? own as SchemeCountry : "SA");
   const [report, setReport] = useState<ContributionReport | null>(null);
   const [busy, setBusy] = useState("");
   const [wps, setWps] = useState<WpsOverview | null>(null);
@@ -149,13 +181,13 @@ export default function GulfPayFilesPage() {
     }
   };
 
-  const download = async (kind: "wps" | "mudad", run: RunFiles) => {
+  const download = async (kind: FileKind, run: RunFiles) => {
     setBusy(`${kind}-${run.batchReference}`);
     try {
       const response = await axios.get(`${API}/${kind}/${run.batchReference}`, { responseType: "blob" });
       const name = /filename="?([^";]+)"?/.exec(String(response.headers["content-disposition"] ?? ""))?.[1]
-        ?? (kind === "wps" ? `${run.batchReference}.SIF` : `mudad_${run.batchReference}.xlsx`);
-      save(response.data, name, kind === "wps" ? "text/plain" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        ?? { wps: `${run.batchReference}.SIF`, mudad: `mudad_${run.batchReference}.xlsx`, "qatar-wps": `SIF_${run.batchReference}.csv` }[kind];
+      save(response.data, name, FILE_TYPES[kind]);
     } catch (error) {
       ToasterService.error(await downloadError(error, "The file could not be made"));
     } finally {
@@ -181,7 +213,7 @@ export default function GulfPayFilesPage() {
       "Employee code": row.employeeCode,
       Employee: row.employeeName,
       Nationality: row.nationality ?? "",
-      [country === "SA" ? "ID / Iqama" : "Emirates ID"]: row.idNumber ?? "",
+      [SCHEMES[country].id]: row.idNumber ?? "",
       ...(country === "SA" ? { "GOSI number": row.insuranceNumber ?? "" } : {}),
       Scheme: row.scheme,
       "Contribution wage": Number(row.wage),
@@ -191,8 +223,8 @@ export default function GulfPayFilesPage() {
       Currency: row.currency,
     })));
     const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, country === "SA" ? "GOSI" : "GPSSA");
-    XLSX.writeFile(book, `${country === "SA" ? "GOSI" : "GPSSA"}_contributions_${month}.xlsx`);
+    XLSX.utils.book_append_sheet(book, sheet, SCHEMES[country].file);
+    XLSX.writeFile(book, `${SCHEMES[country].file}_contributions_${month}.xlsx`);
   };
 
   const field = (key: keyof Settings, label: string, hint?: string) => (
@@ -212,9 +244,46 @@ export default function GulfPayFilesPage() {
     </ul>
   );
 
+  const registrations: Record<SchemeCountry, ReactNode> = {
+    AE: (
+      <>
+        {field("uaeEmployerId", "UAE: MOHRE establishment ID", "13 digits; names the WPS file")}
+        {field("uaeAgentRoutingCode", "UAE: WPS agent routing code", "The bank or exchange house that pays the salaries, 9 digits")}
+        {field("uaeEmployerReference", "UAE: reference on the file (optional)")}
+      </>
+    ),
+    SA: (
+      <>
+        {field("saEstablishmentNumber", "KSA: labour office establishment number", "e.g. 1-1234567, for Mudad")}
+        {field("saGosiNumber", "KSA: GOSI establishment number")}
+      </>
+    ),
+    QA: (
+      <>
+        {field("qaEstablishmentId", "Qatar: establishment ID", "On the computer card, 7 or 8 digits; names the salary file")}
+        <div>
+          <label htmlFor="company-bank-short-name" className="mb-0.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">{t("Qatar: bank that pays the salaries")}</label>
+          <QatarBankInput id="company-bank-short-name" value={settings.qaBankShortName ?? ""} disabled={!canUpdate}
+            onChange={(value) => setSettings((s) => ({ ...s, qaBankShortName: value }))}
+            className={`${INPUT} ${errors.qaBankShortName ? "border-red-500" : ""}`} />
+          {errors.qaBankShortName ? <p className="mt-0.5 text-[10px] text-red-600">{t(errors.qaBankShortName)}</p>
+            : <p className="mt-0.5 text-[10px] text-gray-500">{t("Its short name in WPS, e.g. QNB")}</p>}
+        </div>
+        {field("qaIban", "Qatar: IBAN the salaries are paid from", "As registered with the bank for WPS")}
+        {field("qaPayerEstablishmentId", "Qatar: payer's establishment ID (optional)", "Only when another company pays the salaries")}
+        {field("qaPayerQid", "Qatar: payer's Qatar ID (optional)", "Only when a person's own account pays them")}
+      </>
+    ),
+  };
+  // The company's own country first
+  const countries = (["AE", "SA", "QA"] as SchemeCountry[]).sort((a, b) => Number(b === own) - Number(a === own));
+  // The UAE agent's server means nothing to a company that pays nobody there
+  const paysInUae = own === "AE" || Boolean(settings.uaeEmployerId) || wps?.connection.connected || (wps?.unread.length ?? 0) > 0
+    || runs.some((run) => run.uaeEmployees > 0);
+
   return (
     <>
-      <PageMeta title={t("Gulf Pay Files")} description="UAE WPS salary files, Saudi Mudad files and GOSI / GPSSA contributions" />
+      <PageMeta title={t("Gulf Pay Files")} description="UAE and Qatar WPS salary files, Saudi Mudad files and GOSI / GPSSA / GRSIA contributions" />
       <PageBreadcrumb
         pageTitle="Gulf Pay Files"
         actions={<MonthSwitcher value={month} onChange={setMonth} max={todayIso().slice(0, 7)} ariaLabel={t("Payroll month")} />}
@@ -231,11 +300,7 @@ export default function GulfPayFilesPage() {
         <section className={`${CARD} p-4`}>
           <h3 className={CARD_TITLE}>{t("Company registrations")}</h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {field("uaeEmployerId", "UAE: MOHRE establishment ID", "13 digits; names the WPS file")}
-            {field("uaeAgentRoutingCode", "UAE: WPS agent routing code", "The bank or exchange house that pays the salaries, 9 digits")}
-            {field("uaeEmployerReference", "UAE: reference on the file (optional)")}
-            {field("saEstablishmentNumber", "KSA: labour office establishment number", "e.g. 1-1234567, for Mudad")}
-            {field("saGosiNumber", "KSA: GOSI establishment number")}
+            {countries.map((code) => <Fragment key={code}>{registrations[code]}</Fragment>)}
           </div>
           {canUpdate && (
             <div className="mt-3 flex justify-end">
@@ -253,12 +318,15 @@ export default function GulfPayFilesPage() {
           ) : (
             <div className="mt-3 space-y-3">
               {runs.map((run) => (
-                <div key={run.batchReference} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 md:grid-cols-[180px_1fr_1fr] dark:border-[#2a2a2a]">
+                <div key={run.batchReference} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 md:grid-cols-[180px_repeat(auto-fit,minmax(260px,1fr))] dark:border-[#2a2a2a]">
                   <div className="text-xs font-semibold text-gray-900 dark:text-white" dir="ltr">{run.batchReference}</div>
-                  <div className="text-xs">
+                  {run.uaeEmployees + run.saudiEmployees + run.qatarEmployees === 0 && (
+                    <div className="text-xs text-gray-500">{t("Nobody in this run is paid in the UAE, Saudi Arabia or Qatar.")}</div>
+                  )}
+                  {run.uaeEmployees > 0 && <div className="text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span>{t("UAE (WPS)")}: {run.uaeEmployees} · <span dir="ltr">{formatMoney(run.uaeTotal, { currency: "AED" })}</span></span>
-                      {run.uaeEmployees > 0 && canExport && (
+                      {canExport && (
                         <button type="button" className={TOOL_BUTTON} disabled={run.wpsProblems.length > 0 || busy !== ""}
                           onClick={() => download("wps", run)}>
                           <FileText className="h-3.5 w-3.5" />{t("WPS file (SIF)")}
@@ -266,15 +334,15 @@ export default function GulfPayFilesPage() {
                       )}
                     </div>
                     {problems(run.wpsProblems)}
-                    {wps && run.uaeEmployees > 0 && (
+                    {wps && (
                       <WpsRunFiles run={run} files={wps.files.filter((f) => f.batchReference === run.batchReference)} connection={wps.connection}
                         canSend={canApprove} canExport={canExport} onDownload={downloadWps} onChanged={() => { loadRuns(); loadWps(); }} />
                     )}
-                  </div>
-                  <div className="text-xs">
+                  </div>}
+                  {run.saudiEmployees > 0 && <div className="text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span>{t("Saudi Arabia (Mudad)")}: {run.saudiEmployees} · <span dir="ltr">{formatMoney(run.saudiTotal, { currency: "SAR" })}</span></span>
-                      {run.saudiEmployees > 0 && canExport && (
+                      {canExport && (
                         <button type="button" className={TOOL_BUTTON} disabled={run.mudadProblems.length > 0 || busy !== ""}
                           onClick={() => download("mudad", run)}>
                           <Download className="h-3.5 w-3.5" />{t("Mudad file")}
@@ -282,26 +350,46 @@ export default function GulfPayFilesPage() {
                       )}
                     </div>
                     {problems(run.mudadProblems)}
-                  </div>
+                  </div>}
+                  {run.qatarEmployees > 0 && <div className="text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{t("Qatar (WPS)")}: {run.qatarEmployees} · <span dir="ltr">{formatMoney(run.qatarTotal, { currency: "QAR" })}</span></span>
+                      {canExport && (
+                        <button type="button" className={TOOL_BUTTON} disabled={run.qatarProblems.length > 0 || busy !== ""}
+                          onClick={() => download("qatar-wps", run)}>
+                          <FileText className="h-3.5 w-3.5" />{t("WPS file (CSV)")}
+                        </button>
+                      )}
+                    </div>
+                    {problems(run.qatarProblems)}
+                    {problems(run.qatarWarnings)}
+                  </div>}
                 </div>
               ))}
-              <p className="text-[10px] text-gray-500">
-                {t("The Mudad workbook follows the usual payroll upload columns; check them against your Mudad template.")}
-              </p>
+              {runs.some((run) => run.saudiEmployees > 0) && (
+                <p className="text-[10px] text-gray-500">
+                  {t("The Mudad workbook follows the usual payroll upload columns; check them against your Mudad template.")}
+                </p>
+              )}
+              {runs.some((run) => run.qatarEmployees > 0) && (
+                <p className="text-[10px] text-gray-500">
+                  {t("Qatar: a month's wages fall due on the 1st of the next month and must be paid through WPS within seven days. Send the file to the bank as it is: saving it in Excel changes the account numbers.")}
+                </p>
+              )}
             </div>
           )}
         </section>
 
-        {wps && <WpsAgentCard overview={wps} canExport={canExport} onDownload={downloadWps} onChanged={loadWps} />}
+        {wps && paysInUae && <WpsAgentCard overview={wps} canExport={canExport} onDownload={downloadWps} onChanged={loadWps} />}
 
         <section className={`${CARD} p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className={CARD_TITLE}>{t("Pension and social insurance")}</h3>
             <div className="flex items-center gap-2">
-              {(["SA", "AE"] as const).map((code) => (
-                <button key={code} type="button" onClick={() => setCountry(code)}
+              {countries.map((code) => (
+                <button key={code} type="button" onClick={() => setPicked(code)}
                   className={country === code ? PRIMARY_BUTTON.replace("px-4 py-2 text-sm", "px-3 py-1 text-xs") : SECONDARY_BUTTON.replace("px-4 py-2 text-sm", "px-3 py-1 text-xs")}>
-                  {t(code === "SA" ? "Saudi Arabia (GOSI)" : "UAE (GPSSA / ADPF)")}
+                  {t(SCHEMES[code].button)}
                 </button>
               ))}
               {canExport && (
@@ -319,7 +407,7 @@ export default function GulfPayFilesPage() {
                 <thead>
                   <tr className="border-b border-gray-200 text-start text-[10px] uppercase tracking-wide text-gray-500 dark:border-[#2a2a2a]">
                     <th className="py-2 text-start">{t("Employee")}</th>
-                    <th className="py-2 text-start">{t(country === "SA" ? "ID / Iqama" : "Emirates ID")}</th>
+                    <th className="py-2 text-start">{t(SCHEMES[country].id)}</th>
                     <th className="py-2 text-end">{t("Contribution wage")}</th>
                     {partNames.map((part) => <th key={part} className="py-2 text-end">{t(part)}</th>)}
                   </tr>

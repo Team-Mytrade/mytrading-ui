@@ -67,7 +67,8 @@ type Address = {
 
 type SalesOrderItem = {
   id: number;
-  quotationItemId: number;
+  // None on an order that came without a quotation
+  quotationItemId?: number;
   itemType: "PRODUCT" | "SERVICE" | string;
   serviceItemId: number;
   productId: number;
@@ -664,7 +665,7 @@ function buildOrderItemPayload(item: OrderItemForm): SalesOrderItem {
   const totals = computeItemTotals(item);
   return {
     id: toNumber(item.id),
-    quotationItemId: toNumber(item.quotationItemId),
+    quotationItemId: toNumber(item.quotationItemId) || undefined,
     itemType: item.itemType,
     serviceItemId: toNumber(item.serviceItemId),
     productId: toNumber(item.productId),
@@ -704,6 +705,9 @@ const SalesOrders: React.FC = () => {
   const [orders, setOrders] = useState<SalesOrder[]>([]);
   const [form, setForm] = useState<OrderForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
+  // An order from the customer portal, the website or a message came without a quotation: it is edited without one
+  const [cameWithoutQuotation, setCameWithoutQuotation] = useState(false);
+  const withoutQuotation = editingId != null && cameWithoutQuotation && !isPositiveNumber(form.quotationId);
   const [showFormModal, setShowFormModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -867,7 +871,8 @@ const SalesOrders: React.FC = () => {
         const res = await axios.post<{ sufficient: boolean; availableCredit: number | null }>(
           "/v1/api/sales/credit/check",
           { tenantId: getStoredTenantId(), customerId, orderAmount },
-          { headers }
+          // A check, nothing saved: no "Saved successfully" (AuthContext)
+          { headers, quiet: true } as object
         );
         setCreditCheck({
           status: res.data.sufficient ? "ok" : "insufficient",
@@ -1102,11 +1107,12 @@ const SalesOrders: React.FC = () => {
     quotationType: form.quotationType,
     orderDate: form.orderDate,
     status: form.status,
-    quotationId: toNumber(form.quotationId),
+    // None is sent as none: 0 would be looked for as a quotation, channel or sales person
+    quotationId: toNumber(form.quotationId) || null,
     quotationNumber: form.quotationNumber,
     quotationVersionNo: toNumber(form.quotationVersionNo),
     customerId: toNumber(form.customerId),
-    salesChannelId: toNumber(form.salesChannelId),
+    salesChannelId: toNumber(form.salesChannelId) || null,
     subTotal: toNumber(form.subTotal),
     discountAmount: toNumber(form.discountAmount),
     additionalDiscount: toNumber(form.additionalDiscount),
@@ -1122,7 +1128,7 @@ const SalesOrders: React.FC = () => {
     supplyType: form.supplyType,
     importEntryNumber: form.supplyType === "RE_EXPORT" ? form.importEntryNumber.trim() || null : null,
     designatedZone: form.supplyType === "DESIGNATED_ZONE" ? form.designatedZone.trim() || null : null,
-    salesPersonId: toNumber(form.salesPersonId),
+    salesPersonId: toNumber(form.salesPersonId) || null,
     subject: form.subject,
     customerReference: form.customerReference.trim() || null,
     termsAndConditions: form.termsAndConditions,
@@ -1149,10 +1155,10 @@ const SalesOrders: React.FC = () => {
     }
 
     const missingReferences = [
-      !isPositiveNumber(form.quotationId) ? "Quotation" : "",
+      !withoutQuotation && !isPositiveNumber(form.quotationId) ? "Quotation" : "",
       !isPositiveNumber(form.customerId) ? "Customer ID" : "",
-      !isPositiveNumber(form.salesChannelId) ? "Sales Channel" : "",
-      !isPositiveNumber(form.salesPersonId) ? "Sales Person" : "",
+      !withoutQuotation && !isPositiveNumber(form.salesChannelId) ? "Sales Channel" : "",
+      !withoutQuotation && !isPositiveNumber(form.salesPersonId) ? "Sales Person" : "",
     ].filter(Boolean);
 
     if (missingReferences.length > 0) {
@@ -1185,7 +1191,7 @@ const SalesOrders: React.FC = () => {
         );
         return;
       }
-      if (!isPositiveNumber(item.quotationItemId)) {
+      if (!withoutQuotation && !isPositiveNumber(item.quotationItemId)) {
         ToasterService.error(
           "Valid item reference required",
           "Every item must be linked to a quotation item."
@@ -1296,6 +1302,7 @@ const SalesOrders: React.FC = () => {
       setLoading(true);
       const response = await axios.get<SalesOrder>(`${API_URL}/${order.id}`, { headers });
       setEditingId(order.id);
+      setCameWithoutQuotation(!response.data.quotationId);
       populateOrderForm(response.data);
       setShowFormModal(true);
     } catch (error) {
@@ -1997,7 +2004,7 @@ const SalesOrders: React.FC = () => {
                     };
                   })
                   .filter((quotation) => Number(quotation.id) > 0)}
-                required
+                required={!withoutQuotation}
               />,
               <FloatingInput
                 key="quotationVersionNo"
@@ -2150,7 +2157,7 @@ const SalesOrders: React.FC = () => {
                     };
                   })
                   .filter((channel) => Number(channel.id) > 0)}
-                required
+                required={!withoutQuotation}
               />,
               <FloatingSelect
                 key="salesPersonId"
@@ -2170,7 +2177,7 @@ const SalesOrders: React.FC = () => {
                     };
                   })
                   .filter((person) => Number(person.id) > 0)}
-                required
+                required={!withoutQuotation}
               />,
               <FloatingInput
                 key="subject"

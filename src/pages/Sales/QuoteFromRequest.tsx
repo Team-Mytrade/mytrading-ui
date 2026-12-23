@@ -105,6 +105,9 @@ const AR: Record<string, string> = {
   "Accept and open as sales order": "قبول وفتح كأمر بيع",
   "The order couldn't be compared with the quotation": "تعذّرت مقارنة الطلب بعرض السعر",
   "Quotation {number} couldn't be accepted": "تعذّر قبول عرض السعر {number}",
+  "AI reading isn't set up on this server yet: an administrator adds an Anthropic API key.": "لم تُعدّ القراءة بالذكاء الاصطناعي على هذا الخادم بعد: يضيف المسؤول مفتاح Anthropic API.",
+  "Your plan doesn't include AI reading.": "لا تشمل خطتك القراءة بالذكاء الاصطناعي.",
+  "This month's AI readings are used.": "استُنفدت قراءات الذكاء الاصطناعي لهذا الشهر.",
   // 8.5.9 step 1: an order straight from the request, and reading typed words without AI
   "Read without AI": "اقرأ بدون ذكاء اصطناعي",
   "Typed words can also be read without AI: each line's quantity, unit and product name are picked out by rules. A PDF or photo needs AI.":
@@ -190,7 +193,9 @@ interface Product { id: number; productName: string; productCode?: string; uom?:
 interface Customer { id: number; customerName: string; customerCode?: string; currencyCode?: string | null }
 /** 8.5.9: the order as it would be made (RequestOrderService.Check) */
 interface MadeCheck {
-  customerName: string | null; currencyCode: string | null; subTotal: number; taxAmount: number; grandTotal: number; problems: string[];
+  customerName: string | null; currencyCode: string | null; subTotal: number; discount?: number; taxAmount: number; grandTotal: number; problems: string[];
+  /** Goods the customer's trade schemes add without charge (as the discount, not sent by an older sales service) */
+  free?: { productName: string | null; quantity: number; unitCode: string | null; schemeCode: string }[];
   lines: { line: number; productName: string | null; quantity: number; unitCode: string | null; unitPrice: number | null; amount: number | null; warning: string | null }[];
   credit: { limitSet: boolean; within: boolean | null; figuresShown: boolean; limit: number | null; available: number | null; over: number | null };
 }
@@ -564,7 +569,7 @@ export default function QuoteFromRequest() {
               ? status.monthlyLimit != null
                 ? qt("{used} of {limit} AI uses this month.", { used: status.usedThisMonth, limit: status.monthlyLimit })
                 : qt("{used} AI uses this month.", { used: status.usedThisMonth })
-              : t(status.message ?? "AI bill reading isn't available.")}
+              : qt(status.message ?? "AI bill reading isn't available.")}
           </div>
         )}
 
@@ -802,11 +807,23 @@ export default function QuoteFromRequest() {
                       <td className={`${TD} text-end`}>{l.amount != null ? formatMoney(l.amount, { currency: madeCheck.currencyCode ?? undefined }) : "—"}</td>
                     </tr>
                   ))}
+                  {madeCheck.free?.map((f, i) => (
+                    <tr key={`free-${i}`} data-free>
+                      <td className={TD}></td>
+                      <td className={TD}><div dir="auto">{f.productName}</div><div className="text-[11px] text-emerald-700 dark:text-emerald-300">{t("Free: scheme {code}", { code: f.schemeCode })}</div></td>
+                      <td className={`${TD} text-end`}>{f.quantity} {f.unitCode ?? ""}</td>
+                      <td className={`${TD} text-end`}>—</td>
+                      <td className={`${TD} text-end`}>—</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
             <dl className="ms-auto grid w-full max-w-xs grid-cols-2 gap-x-3 gap-y-1 text-sm">
               <dt className="text-slate-500">{qt("Subtotal")}</dt><dd className="text-end">{formatMoney(madeCheck.subTotal, { currency: madeCheck.currencyCode ?? undefined })}</dd>
+              {!!madeCheck.discount && madeCheck.discount > 0 && (<>
+                <dt className="text-slate-500">{t("Discount")}</dt><dd data-order-discount className="text-end">− {formatMoney(madeCheck.discount, { currency: madeCheck.currencyCode ?? undefined })}</dd>
+              </>)}
               <dt className="text-slate-500">{qt("Tax")}</dt><dd className="text-end">{formatMoney(madeCheck.taxAmount, { currency: madeCheck.currencyCode ?? undefined })}</dd>
               <dt className="font-semibold">{qt("Total")}</dt><dd data-order-total className="text-end font-semibold">{formatMoney(madeCheck.grandTotal, { currency: madeCheck.currencyCode ?? undefined })}</dd>
             </dl>
