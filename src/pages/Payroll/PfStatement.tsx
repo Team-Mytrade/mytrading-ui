@@ -137,7 +137,7 @@ const PfStatement: React.FC<{ employeeId: string; fy: string }> = ({ employeeId,
         <Metric label={t("Your PF")} value={money(data.employeePf + (data.vpf || 0))} dot={PF_COLORS.employee}
           note={data.vpf > 0 ? `${t("12% of your PF wage")} + ${money(data.vpf)} ${t("voluntary")}` : t("12% of your PF wage")} />
         <Metric label={t("Employer EPF")} value={money(data.employerEpf)} dot={PF_COLORS.epf} />
-        <Metric label={t("Pension (EPS)")} value={money(data.pension)} dot={PF_COLORS.pension} note={t("8.33% of up to ₹15,000")} />
+        <Metric label={t("Pension (EPS)")} value={money(data.pension)} dot={PF_COLORS.pension} note={t("8.33% of up to ₹25,000 (₹15,000 before 17 Sep 2026)")} />
         <Metric label={t("Total this year")} value={money(data.total)} note={`${data.monthsWithPf} ${t(data.monthsWithPf === 1 ? "month" : "months")}`} />
       </div>
 

@@ -29,6 +29,7 @@ import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import PfReturn from "./PfReturn";
 type StatutoryIdentifier = {
   id: number;
   identifierType: string;
@@ -180,25 +181,6 @@ const StatutoryCompliancesPage: React.FC = () => {
     }
   };
 
-  const handleDownloadECR = async () => {
-    try {
-      const res = await axios.get('/v1/api/payroll/statutory/form/pf-ecr', {
-        params: { month: selectedMonth },
-        responseType: 'blob'
-      });
-
-      const blob = new Blob([res.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      });
-      saveAs(blob, `PF_ECR_${selectedMonth}.xlsx`);
-      setShowDownloadModal(false);
-      ToasterService.success("ECR downloaded successfully");
-    } catch (error) {
-      console.error("Error downloading ECR:", error);
-      ToasterService.error("Error downloading ECR");
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -336,8 +318,7 @@ const StatutoryCompliancesPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              {isHR && (
-                canExport && <button
+              {canExport && (<button
                   onClick={() => setShowDownloadModal(true)}
                   className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                 >
@@ -639,27 +620,7 @@ const StatutoryCompliancesPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-sm text-gray-600">
-                    {t("The ECR report will include all statutory compliance data for the selected month.")}
-                  </p>
-                </div>
-
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setShowDownloadModal(false)}
-                    className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    {t("Cancel")}
-                  </button>
-                  <button
-                    onClick={handleDownloadECR}
-                    className="flex-1 px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors inline-flex items-center justify-center gap-2"
-                  >
-                    <Download size={16} />
-                    {t("Download")}
-                  </button>
-                </div>
+                <PfReturn month={selectedMonth} onDownloaded={() => setShowDownloadModal(false)} />
               </div>
             </motion.div>
           </div>

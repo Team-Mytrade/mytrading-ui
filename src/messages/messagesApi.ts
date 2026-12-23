@@ -1,5 +1,6 @@
 import { AccessInfo, hasPermission, pageDenied } from "../access/access";
 import { t } from "../i18n/i18n";
+import { formatMoney } from "../company/format";
 
 // Message templates and messages to one person (backlog 8.5.3). The templates are kept by the notification service; a
 // message is written through the CRM, which knows the record and logs what was sent as an interaction.
@@ -158,4 +159,46 @@ export const variableName = (key: string) => `{{${key.split(":")[1]}}}`;
 export const insertAt = (text: string, start: number, end: number, what: string) => ({ text: text.slice(0, start) + what + text.slice(end), caret: start + what.length });
 
 /** Sending logs an interaction, so it needs that right, on that page too (Roles & Permissions → Page access). */
+/** Order from a message (8.5.9 step 2): may make a sales order (the sales right, not denied on the Sales Orders page). */
+export const canMakeOrder = (access: AccessInfo) =>
+  (hasPermission(access, "SALES:CREATE") || hasPermission(access, "SALES:ADMIN")) && !pageDenied(access, "/sales-orders", "CREATE");
+export const CHAT_ORDERS_API = "/v1/api/sales/sales-orders/from-request/conversation";
+/** Step 3: told to sales after the confirmation went out in the conversation */
+export const confirmationSentApi = (orderId: number) => `/v1/api/sales/sales-orders/from-request/${orderId}/confirmation-sent`;
+
+/** An order made from a conversation (RequestOrderService.FromChat); key: the number or mail thread it was listed under */
+export interface ChatOrder {
+  id: number; orderNumber: string; status: string | null; creditHold: boolean; grandTotal: number | null; currencyCode: string | null;
+  orderDate: string | null; messageId: number | null; confirmedAt: string | null; confirmedBy: string | null; key?: string;
+}
+
+/** What the confirmation needs of the sales order (GET /sales-orders/{id}) */
+export interface OrderForConfirmation {
+  orderNumber: string; status: string | null; currencyCode: string | null; grandTotal: number | null; customerReference?: string | null;
+  items?: { productName: string | null; description?: string | null; quantity: number | null; unitCode: string | null; uom?: string | null; lineTotal: number | null }[];
+}
+
+const plainNumber = (n: number | null) => (n == null ? "" : String(Number(n)));
+// PIECES → "Pieces" (translated where the word is known); unit codes such as CTN stay as they are
+const unitWord = (unit: string | null | undefined) => (!unit ? "" : /^[A-Z_]{4,}$/.test(unit) ? t(unit.charAt(0) + unit.slice(1).toLowerCase().replace(/_/g, " ")) : unit);
+
+/**
+ * The confirmation to the customer, in the screen's language: the order, its lines and total, and what happens next. A
+ * person reads and sends it; credit hold isn't mentioned to the customer.
+ */
+export const confirmationText = (o: OrderForConfirmation) => {
+  const money = (n: number | null) => (n == null ? "" : formatMoney(n, { currency: o.currencyCode ?? undefined }));
+  const lines = (o.items ?? []).map((i) => `• ${plainNumber(i.quantity)} ${unitWord(i.unitCode || i.uom)} ${i.productName || i.description || ""}`.replace(/\s+/g, " ").trim()
+    + (i.lineTotal != null ? ` — ${money(i.lineTotal)}` : ""));
+  const next = o.status === "PARTIALLY_DELIVERED" ? t("Part of it has been delivered; we'll let you know when the rest is on its way.")
+    : o.status === "DELIVERED" || o.status === "INVOICED" ? t("It has been delivered.")
+      : t("We'll let you know when it is on its way.");
+  return [
+    t("Thank you for your order."),
+    t("Our order number: {number}", { number: o.orderNumber }) + (o.customerReference ? ` (${t("your reference {reference}", { reference: o.customerReference })})` : ""),
+    ...lines,
+    t("Total: {total}", { total: money(o.grandTotal) }),
+    next,
+  ].filter(Boolean).join("\n");
+};
 export const canSendMessages = (access: AccessInfo) => hasPermission(access, "CRM:VIEW") && hasPermission(access, "CRM:CREATE") && !pageDenied(access, "/communication-history", "CREATE");

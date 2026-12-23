@@ -155,6 +155,8 @@ type SalesOrder = {
   creditReleaseReason?: string | null;
   // PORTAL: sent by the customer from the customer portal (8.7.1)
   source?: string | null;
+  /** 8.5.9 step 2: the conversation an order from a message came from */
+  messageChannel?: string | null;
   // Its proforma invoice (PF-YYYY-NNNNN), once issued
   proformaNumber?: string | null;
   proformaIssuedAt?: string | null;
@@ -1634,6 +1636,10 @@ const SalesOrders: React.FC = () => {
             {order.source === "PORTAL" && (
               <span className="ms-1.5 inline-flex rounded-full bg-cyan-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300"
                 title={t("Sent by the customer from the customer portal")}>{t("Portal")}</span>
+            )}
+            {order.source === "MESSAGE" && (
+              <span data-from-message className="ms-1.5 inline-flex rounded-full bg-emerald-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                title={t("Made from a WhatsApp message or an email")}>{order.messageChannel === "WHATSAPP" ? t("WhatsApp") : order.messageChannel === "EMAIL" ? t("Email") : t("From a message")}</span>
             )}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">

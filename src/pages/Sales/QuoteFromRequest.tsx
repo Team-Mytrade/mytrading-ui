@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, History, Sparkles, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, History, ShoppingCart, Sparkles, Type, Upload, X } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import SearchableSelect from "../../components/inputfeild/SearchableSelect";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { usePermissions } from "../../access/usePermissions";
+import { hasPermission, pageDenied } from "../../access/access";
+import { AuthContext } from "../../context/AuthContext";
 import { formatDate, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
@@ -103,6 +105,36 @@ const AR: Record<string, string> = {
   "Accept and open as sales order": "قبول وفتح كأمر بيع",
   "The order couldn't be compared with the quotation": "تعذّرت مقارنة الطلب بعرض السعر",
   "Quotation {number} couldn't be accepted": "تعذّر قبول عرض السعر {number}",
+  // 8.5.9 step 1: an order straight from the request, and reading typed words without AI
+  "Read without AI": "اقرأ بدون ذكاء اصطناعي",
+  "Typed words can also be read without AI: each line's quantity, unit and product name are picked out by rules. A PDF or photo needs AI.":
+    "يمكن أيضًا قراءة الكلمات المكتوبة بدون ذكاء اصطناعي: تُستخرج الكمية والوحدة واسم المنتج من كل سطر بقواعد ثابتة. يحتاج ملف PDF أو الصورة إلى الذكاء الاصطناعي.",
+  "Read without AI: check each line.": "قُرئ بدون ذكاء اصطناعي: راجع كل سطر.",
+  "The request was read without AI: check the lines.": "قُرئ الطلب بدون ذكاء اصطناعي: راجع الأسطر.",
+  "AI reading isn't set up here, so the request was read without AI: check the lines.": "قراءة الذكاء الاصطناعي غير مُعدّة هنا، لذا قُرئ الطلب بدونه: راجع الأسطر.",
+  "Make a sales order": "إنشاء أمر بيع",
+  "the order is linked to the conversation": "يُربط الطلب بالمحادثة",
+  "Make the sales order": "أنشئ أمر البيع",
+  "The sales order": "أمر البيع",
+  "Checking the order…": "جارٍ فحص الطلب…",
+  "Making the order…": "جارٍ إنشاء الطلب…",
+  "Back to the lines": "العودة إلى الأسطر",
+  "Subtotal": "المجموع الفرعي",
+  "Tax": "الضريبة",
+  "Total": "الإجمالي",
+  "No credit limit is set for this customer.": "لا يوجد حد ائتمان لهذا العميل.",
+  "Within the customer's credit.": "ضمن ائتمان العميل.",
+  "Over the customer's credit: the order is made on credit hold until a manager releases it.": "يتجاوز ائتمان العميل: يُنشأ الطلب معلّقًا ائتمانيًا حتى يفرج عنه مدير.",
+  "Credit limit {limit}, available {available}, over by {over}.": "حد الائتمان {limit}، المتاح {available}، التجاوز {over}.",
+  "The order is a draft: check it on Sales Orders, then confirm it.": "الطلب مسودة: راجعه في أوامر البيع ثم أكّده.",
+  "Sales order {number} made": "أُنشئ أمر البيع {number}",
+  "Sales order {number} was already made from this request": "أمر البيع {number} أُنشئ من هذا الطلب سابقًا",
+  "It's on credit hold.": "وهو معلّق ائتمانيًا.",
+  "Open it": "افتحه",
+  "The order couldn't be checked": "تعذّر فحص الطلب",
+  "The sales order couldn't be made": "تعذّر إنشاء أمر البيع",
+  "Every line needs a product for a sales order: choose one or leave the line out.": "يحتاج كل سطر في أمر البيع إلى منتج: اختر منتجًا أو استبعد السطر.",
+  "Choose the customer first.": "اختر العميل أولًا.",
   "Choose the customer to find the quotation this order answers.": "اختر العميل للعثور على عرض السعر الذي يردّ عليه هذا الطلب.",
   "This customer has no open quotation: open the lines as a quotation, send it, then make the order from it.":
     "لا يوجد لهذا العميل عرض سعر مفتوح: افتح الأسطر كعرض سعر وأرسله، ثم أنشئ الطلب منه.",
@@ -150,12 +182,22 @@ interface Reading {
   source: string; isRequest: boolean; customerName: string | null; customerEmail: string | null; customerPhone: string | null;
   customerReference: string | null; customerReferenceDate: string | null; wantedBy: string | null; currency: string | null; notes: string | null;
   customer: CustomerChoice | null; customerChoices: CustomerChoice[]; lines: ReadLine[]; unreadable: string[]; warnings: string[];
-  usedThisMonth: number; monthlyLimit: number | null; repeatedFrom: string | null;
+  usedThisMonth: number; monthlyLimit: number | null; repeatedFrom: string | null; model?: string | null;
   documentType: string | null; quotationReference: string | null; order: OrderCheck | null;
 }
 interface Priced { productId: number; unitCode: string | null; unitPrice: number | null; priceSource: string | null; priceListName: string | null; stock: Stock | null; warning: string | null }
 interface Product { id: number; productName: string; productCode?: string; uom?: string; salesUnit?: string | null; units?: { unitCode: string }[] | null; active?: boolean }
 interface Customer { id: number; customerName: string; customerCode?: string; currencyCode?: string | null }
+/** 8.5.9: the order as it would be made (RequestOrderService.Check) */
+interface MadeCheck {
+  customerName: string | null; currencyCode: string | null; subTotal: number; taxAmount: number; grandTotal: number; problems: string[];
+  lines: { line: number; productName: string | null; quantity: number; unitCode: string | null; unitPrice: number | null; amount: number | null; warning: string | null }[];
+  credit: { limitSet: boolean; within: boolean | null; figuresShown: boolean; limit: number | null; available: number | null; over: number | null };
+}
+interface Made { id: number; orderNumber: string; status: string; creditHold: boolean; madeBefore: boolean }
+const PLAIN = "PLAIN";
+const ORDERS = "/v1/api/sales/sales-orders/from-request";
+const newReference = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 /** A line as the person is checking it. choice: a product id, SERVICE, LEAVE_OUT or OTHER (pick from the whole catalogue). */
 interface Row {
@@ -166,6 +208,12 @@ interface Row {
 export default function QuoteFromRequest() {
   const navigate = useNavigate();
   const { canCreate } = usePermissions("SALES");
+  // A sales order needs the right to make one on the Sales Orders page too
+  const { access } = useContext(AuthContext);
+  const canOrder = (hasPermission(access, "SALES:CREATE") || hasPermission(access, "SALES:ADMIN")) && !pageDenied(access, "/sales-orders", "CREATE");
+  const [madeCheck, setMadeCheck] = useState<MadeCheck | null>(null);
+  const [making, setMaking] = useState(false);
+  const orderReference = useRef("");
   const [status, setStatus] = useState<Status | null>(null);
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -186,7 +234,9 @@ export default function QuoteFromRequest() {
   const priceTimer = useRef<number | undefined>(undefined);
   const location = useLocation();
   // Step 3: started from a WhatsApp message, an email or a deal; a deal is linked while its customer is the one quoted
-  const [started, setStarted] = useState<{ from: string; dealId: number | null; dealCustomer: string } | null>(null);
+  // 8.5.9 step 2: started with Make an order from a chat: the order is the way out, linked to that conversation
+  const [started, setStarted] = useState<{ from: string; dealId: number | null; dealCustomer: string; mode?: "QUOTE" | "ORDER";
+    conversation?: QuoteRequestStart["conversation"] } | null>(null);
   const [fetchingFile, setFetchingFile] = useState(false);
 
   useEffect(() => {
@@ -195,7 +245,7 @@ export default function QuoteFromRequest() {
     // Taken once: a reload or Back doesn't start it again
     navigate(location.pathname, { replace: true, state: null });
     setText(start.text ?? "");
-    setStarted({ from: start.from, dealId: null, dealCustomer: "" });
+    setStarted({ from: start.from, dealId: null, dealCustomer: "", mode: start.mode, conversation: start.conversation ?? null });
     if (start.record === "CUSTOMER") setCustomerId(String(start.id));
     // A spoken request with no customer found (LEAD-28): not the one chosen for an earlier request
     if (start.record === "NONE") setCustomerId("");
@@ -204,7 +254,7 @@ export default function QuoteFromRequest() {
         .then((r) => {
           const customer = r.data?.customer?.id ? String(r.data.customer.id) : "";
           if (customer) setCustomerId(customer);
-          setStarted({ from: start.from, dealId: start.id, dealCustomer: customer });
+          setStarted({ from: start.from, dealId: start.id, dealCustomer: customer, mode: start.mode, conversation: start.conversation ?? null });
         })
         .catch(() => undefined);
     }
@@ -234,16 +284,20 @@ export default function QuoteFromRequest() {
     if (f) setFile(f);
   };
 
-  const read = async () => {
+  const read = async (plain = false) => {
     if (!text.trim() && !file) return;
+    if (plain && file) return;
     setBusy(true);
     try {
       const body = new FormData();
       if (file) body.append("file", file);
       if (text.trim()) body.append("text", text.trim());
       if (customerId) body.append("customerId", customerId);
+      if (plain) body.append("plain", "true");
       const { data } = await axios.post<Reading>(`${API}/read`, body, { ...QUIET, headers: { "Content-Type": "multipart/form-data" } });
       setReading(data);
+      setMadeCheck(null);
+      orderReference.current = newReference();
       setOrder(data.order ?? null);
       setQuoteCustomer(data.customer ? String(data.customer.id) : "");
       setReference(data.customerReference ?? "");
@@ -257,7 +311,7 @@ export default function QuoteFromRequest() {
         remarks: l.notes ?? "",
         unitPrice: l.unitPrice, priceSource: l.priceSource, priceListName: l.priceListName, stock: l.stock, warning: l.warning,
       })));
-      setStatus((s) => (s ? { ...s, usedThisMonth: data.usedThisMonth } : s));
+      if (data.model !== PLAIN) setStatus((s) => (s ? { ...s, usedThisMonth: data.usedThisMonth } : s));
     } catch (err) {
       ToasterService.error(qt("The request couldn't be read"), apiError(err, t("Please try again.")));
     } finally {
@@ -267,6 +321,7 @@ export default function QuoteFromRequest() {
 
   const clear = () => {
     setReading(null);
+    setMadeCheck(null);
     setOrder(null);
     setRows([]);
     setText("");
@@ -339,6 +394,7 @@ export default function QuoteFromRequest() {
       return row;
     });
     setRows(next);
+    setMadeCheck(null);
     if (patch.choice !== undefined || patch.quantity !== undefined || patch.unitCode !== undefined) reprice(next, quoteCustomer, wantedBy);
     if (patch.choice !== undefined || patch.unitCode !== undefined) recheck(next, quoteCustomer);
   };
@@ -428,9 +484,62 @@ export default function QuoteFromRequest() {
     navigate("/quotations?fromRequest=1");
   };
 
+  /* ---------------- 8.5.9: a sales order straight from the request ---------------- */
+
+  const orderRequest = () => ({
+    customerId: quoteCustomer ? Number(quoteCustomer) : null,
+    currencyCode: reading?.currency ?? null,
+    customerReference: reference.trim() || null,
+    reference: orderReference.current,
+    source: started?.from ?? null,
+    conversation: started?.conversation ?? null,
+    note: [reading?.notes, wantedBy ? `${qt("Wanted by")}: ${formatDate(wantedBy)}` : null].filter(Boolean).join("\n") || null,
+    lines: included.map((r) => ({
+      productId: productRow(r) ? Number(r.choice) : null,
+      quantity: Number(r.quantity) > 0 ? Number(r.quantity) : null,
+      unitCode: productRow(r) ? r.unitCode || null : null,
+      // Only a price the customer named is kept as typed; otherwise the sales price is worked out again
+      unitPrice: r.read.priceAsked ?? null,
+      asked: r.read.asked,
+    })),
+  });
+
+  const checkOrder = async () => {
+    if (!quoteCustomer) { ToasterService.error(qt("Choose the customer first.")); return; }
+    if (included.some((r) => !productRow(r))) { ToasterService.error(qt("Every line needs a product for a sales order: choose one or leave the line out.")); return; }
+    setMaking(true);
+    try {
+      const { data } = await axios.post<MadeCheck>(`${ORDERS}/check`, orderRequest(), QUIET);
+      setMadeCheck(data);
+    } catch (err) {
+      ToasterService.error(qt("The order couldn't be checked"), apiError(err, t("Please try again.")));
+    } finally {
+      setMaking(false);
+    }
+  };
+
+  const makeOrder = async () => {
+    setMaking(true);
+    try {
+      const { data } = await axios.post<Made>(ORDERS, orderRequest(), QUIET);
+      learnWords();
+      const title = data.madeBefore ? qt("Sales order {number} was already made from this request", { number: data.orderNumber })
+        : qt("Sales order {number} made", { number: data.orderNumber });
+      ToasterService.success(title, data.creditHold ? qt("It's on credit hold.") : qt("The order is a draft: check it on Sales Orders, then confirm it."));
+      clear();
+      navigate("/sales-orders");
+    } catch (err) {
+      ToasterService.error(qt("The sales order couldn't be made"), apiError(err, t("Please try again.")));
+    } finally {
+      setMaking(false);
+    }
+  };
+
   /* ---------------- Page ---------------- */
 
   const ready = status?.configured && status.enabled && !status.message;
+  // Make an order from a chat: the sales order is the main way out (a purchase order against a quotation keeps its own)
+  const orderFirst = started?.mode === "ORDER" && canOrder && !(isOrder && order);
   const currency = customers.find((c) => String(c.id) === quoteCustomer)?.currencyCode ?? reading?.currency ?? undefined;
   const priceNote = (r: Row) => r.priceSource === "CUSTOMER" ? qt("Customer price") : r.priceSource === "PRICE_LIST" ? qt("Price list {name}", { name: r.priceListName ?? "" })
     : r.priceSource === "CATALOGUE" ? qt("Catalogue price") : "";
@@ -465,7 +574,8 @@ export default function QuoteFromRequest() {
             {started && (
               <div data-started className="flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-200">
                 <span dir="auto">{qt("From {name}", { name: started.from })}</span>
-                {started.dealId && <span>· {qt("the quotation is linked to the deal")}</span>}
+                {started.dealId && started.mode !== "ORDER" && <span>· {qt("the quotation is linked to the deal")}</span>}
+                {started.conversation && <span data-linked-conversation>· {qt("the order is linked to the conversation")}</span>}
                 {fetchingFile && <span className="animate-pulse">· {qt("Fetching the file they sent…")}</span>}
               </div>
             )}
@@ -500,7 +610,11 @@ export default function QuoteFromRequest() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-slate-400">{qt("The words and file are sent to Anthropic to be read and aren't kept in MyTrade. Dictation is turned into words by your browser.")}</p>
-              <button type="button" className={PRIMARY_BUTTON} disabled={busy || fetchingFile || !ready || !canCreate || (!text.trim() && !file)} onClick={read}>
+              <button type="button" className={SECONDARY_BUTTON} disabled={busy || fetchingFile || !canCreate || !!file || !text.trim()} onClick={() => read(true)}
+                title={qt("Typed words can also be read without AI: each line's quantity, unit and product name are picked out by rules. A PDF or photo needs AI.")}>
+                <Type className="h-4 w-4" /> {qt("Read without AI")}
+              </button>
+              <button type="button" className={PRIMARY_BUTTON} disabled={busy || fetchingFile || !canCreate || (!text.trim() && !file) || (!ready && !!file)} onClick={() => read()}>
                 <Sparkles className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} /> {busy ? qt("Reading…") : qt("Read the request")}
               </button>
             </div>
@@ -510,6 +624,9 @@ export default function QuoteFromRequest() {
         {reading && (
           <section className={`${CARD} space-y-3 p-4`}>
             <h2 className={CARD_TITLE}>{qt("What was asked")}</h2>
+            {reading.model === PLAIN && (
+              <div data-plain className="flex items-center gap-1.5 text-xs text-slate-500"><Type className="h-3.5 w-3.5" />{qt("Read without AI: check each line.")}</div>
+            )}
             {reading.repeatedFrom && (
               <div className="flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-200">
                 <History className="h-3.5 w-3.5" />{qt("Starts from quotation {number}, with the changes asked.", { number: reading.repeatedFrom })}
@@ -544,7 +661,7 @@ export default function QuoteFromRequest() {
                 <SearchableSelect label={qt("Customer")} value={quoteCustomer} emptyOptionLabel={qt("Choose the customer")}
                   options={[...reading.customerChoices.map((c) => ({ value: String(c.id), label: `★ ${c.name ?? ""}` })),
                     ...customerOptions.filter((o) => !reading.customerChoices.some((c) => String(c.id) === o.value))]}
-                  onChange={(v) => { setQuoteCustomer(v); reprice(rows, v, wantedBy); recheck(rows, v); }} />
+                  onChange={(v) => { setQuoteCustomer(v); setMadeCheck(null); reprice(rows, v, wantedBy); recheck(rows, v); }} />
                 {(reading.customerName || reading.customerEmail || reading.customerPhone) && (
                   <span className="mt-0.5 block text-xs text-slate-400" dir="auto">
                     {qt("On the request")}: {[reading.customerName, reading.customerEmail, reading.customerPhone].filter(Boolean).join(" · ")}
@@ -649,15 +766,74 @@ export default function QuoteFromRequest() {
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-gray-800">
               <span className="me-auto text-xs text-slate-500">
-                {isOrder && order ? qt("{n} lines go to the sales order.", { n: onOrder.length }) : qt("{n} lines go to the quotation.", { n: included.length })}
+                {isOrder && order ? qt("{n} lines go to the sales order.", { n: onOrder.length })
+                  : orderFirst ? qt("{n} lines go to the sales order.", { n: included.length }) : qt("{n} lines go to the quotation.", { n: included.length })}
               </span>
               <button type="button" className={SECONDARY_BUTTON} onClick={clear}>{qt("Start again")}</button>
-              <button type="button" className={isOrder && order ? SECONDARY_BUTTON : PRIMARY_BUTTON} disabled={!canCreate || included.length === 0} onClick={openQuotation}>{qt("Open as quotation")}</button>
+              <button type="button" className={(isOrder && order) || orderFirst ? SECONDARY_BUTTON : PRIMARY_BUTTON} disabled={!canCreate || included.length === 0} onClick={openQuotation}>{qt("Open as quotation")}</button>
+              {!(isOrder && order) && canOrder && !madeCheck && (
+                <button type="button" data-make-order className={orderFirst ? PRIMARY_BUTTON : SECONDARY_BUTTON} disabled={making || included.length === 0} onClick={checkOrder}>
+                  <ShoppingCart className="h-4 w-4" /> {making ? qt("Checking the order…") : qt("Make a sales order")}
+                </button>
+              )}
               {isOrder && order && (
                 <button type="button" className={PRIMARY_BUTTON} disabled={!canCreate || opening || !order.canOrder || onOrder.length === 0} onClick={openOrder}>
                   {order.canOrder && order.needsAccepting ? qt("Accept and open as sales order") : qt("Open as sales order")}
                 </button>
               )}
+            </div>
+          </section>
+        )}
+        {reading && madeCheck && (
+          <section data-order-confirm className={`${CARD} space-y-3 p-4`}>
+            <h2 className={`${CARD_TITLE} flex items-center gap-1.5`}><ShoppingCart className="h-4 w-4 text-slate-400" />{qt("The sales order")}{madeCheck.customerName ? ` · ${madeCheck.customerName}` : ""}</h2>
+            <div className="overflow-x-auto rounded-lg border border-slate-100 dark:border-gray-800">
+              <table className="w-full divide-y divide-slate-100 dark:divide-gray-800">
+                <thead className="bg-slate-50 dark:bg-[#222222]">
+                  <tr><th className={TH}>#</th><th className={TH}>{qt("Product")}</th><th className={`${TH} text-end`}>{qt("Qty")}</th><th className={`${TH} text-end`}>{qt("Price")}</th><th className={`${TH} text-end`}>{t("Amount")}</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+                  {madeCheck.lines.map((l) => (
+                    <tr key={l.line}>
+                      <td className={TD}>{l.line}</td>
+                      <td className={TD}><div dir="auto">{l.productName}</div>{l.warning && <div className="text-[11px] text-amber-700 dark:text-amber-300">{qt(l.warning)}</div>}</td>
+                      <td className={`${TD} text-end`}>{l.quantity} {l.unitCode ?? ""}</td>
+                      <td className={`${TD} text-end`}>{l.unitPrice != null ? formatMoney(l.unitPrice, { currency: madeCheck.currencyCode ?? undefined }) : "—"}</td>
+                      <td className={`${TD} text-end`}>{l.amount != null ? formatMoney(l.amount, { currency: madeCheck.currencyCode ?? undefined }) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <dl className="ms-auto grid w-full max-w-xs grid-cols-2 gap-x-3 gap-y-1 text-sm">
+              <dt className="text-slate-500">{qt("Subtotal")}</dt><dd className="text-end">{formatMoney(madeCheck.subTotal, { currency: madeCheck.currencyCode ?? undefined })}</dd>
+              <dt className="text-slate-500">{qt("Tax")}</dt><dd className="text-end">{formatMoney(madeCheck.taxAmount, { currency: madeCheck.currencyCode ?? undefined })}</dd>
+              <dt className="font-semibold">{qt("Total")}</dt><dd data-order-total className="text-end font-semibold">{formatMoney(madeCheck.grandTotal, { currency: madeCheck.currencyCode ?? undefined })}</dd>
+            </dl>
+            <div data-credit className={`rounded-lg border px-3 py-2 text-xs ${madeCheck.credit.within === false
+              ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+              : "border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-200"}`}>
+              {!madeCheck.credit.limitSet ? qt("No credit limit is set for this customer.")
+                : madeCheck.credit.within ? qt("Within the customer's credit.")
+                : qt("Over the customer's credit: the order is made on credit hold until a manager releases it.")}
+              {madeCheck.credit.figuresShown && madeCheck.credit.limit != null && (
+                <span className="ms-1">{qt("Credit limit {limit}, available {available}, over by {over}.", {
+                  limit: formatMoney(madeCheck.credit.limit, { currency: madeCheck.currencyCode ?? undefined }),
+                  available: formatMoney(madeCheck.credit.available ?? 0, { currency: madeCheck.currencyCode ?? undefined }),
+                  over: formatMoney(madeCheck.credit.over ?? 0, { currency: madeCheck.currencyCode ?? undefined }) })}</span>
+              )}
+            </div>
+            {madeCheck.problems.length > 0 && (
+              <ul className="space-y-1 text-xs text-rose-700 dark:text-rose-300">
+                {madeCheck.problems.map((p) => <li key={p} className="flex gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" />{qt(p)}</li>)}
+              </ul>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-gray-800">
+              <span className="me-auto text-xs text-slate-500">{qt("The order is a draft: check it on Sales Orders, then confirm it.")}</span>
+              <button type="button" className={SECONDARY_BUTTON} disabled={making} onClick={() => setMadeCheck(null)}>{qt("Back to the lines")}</button>
+              <button type="button" data-make-confirm className={PRIMARY_BUTTON} disabled={making || madeCheck.problems.length > 0} onClick={makeOrder}>
+                {making ? qt("Making the order…") : qt("Make the sales order")}
+              </button>
             </div>
           </section>
         )}

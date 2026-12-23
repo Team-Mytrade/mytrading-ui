@@ -79,7 +79,7 @@ const IndiaPfSettingsCard: React.FC<{ canUpdate: boolean }> = ({ canUpdate }) =>
               className="w-28 rounded border border-gray-300 dark:border-gray-700 bg-transparent px-2 py-1 text-sm" />
           </div>
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {t("The limit is also the EPS (pension) ceiling: EPS is 8.33% of the basic up to it.")}
+            {t("The statutory limit is ₹25,000 since 17 September 2026 (₹15,000 before) and changes by itself. A higher limit of your own counts for PF; EPS (pension) and EDLI always stop at the statutory one.")}
           </p>
         </div>
 
