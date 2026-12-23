@@ -1457,7 +1457,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Nothing is sent to a government portal from this page: you file there and keep the record here.",
-      "Salaries through WPS is marked filed by itself once the WPS agent has accepted every payroll run sent to it from Gulf Pay Files. What a person marked is never changed.",
+      "Salaries through WPS is marked filed by itself once the WPS agent has accepted every payroll run sent to it from Gulf Pay Files. What a person marked is never changed. In Qatar, mark it yourself once the bank has paid.",
       "Corporate Tax and the TDS / TCS returns are marked filed on their own pages; they show as filed here.",
       "The day it was filed can't be in the future, or before its period starts.",
     ],

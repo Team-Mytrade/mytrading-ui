@@ -3,9 +3,15 @@ import { COUNTRY_OPTIONS } from "../../shared/utils/country-list";
 import { countryLabel } from "../../company/regional";
 import { t } from "../../i18n/i18n";
 import { GCC_COUNTRIES, GulfDetails, contributionSummary } from "./gulfPayroll";
+import QatarBankInput from "./QatarBankInput";
 
 const INPUT = "w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition";
 const LABEL = "block text-sm font-medium text-gray-700 mb-1.5";
+
+const IBAN_EXAMPLES: Record<string, string> = {
+  SA: "SA03 8000 0000 6080 1016 7519",
+  QA: "QA68 QNBA 0000 0000 0000 0000 0010 1",
+};
 
 const FieldError = ({ message }: { message?: string }) =>
   message ? (
@@ -22,7 +28,7 @@ interface Props {
   onChange: (field: keyof GulfDetails, value: string) => void;
 }
 
-/** Nationality, IDs and IBAN for an employee paid in the Gulf (what WPS, Mudad, GPSSA and GOSI need). */
+/** Nationality, IDs and IBAN for an employee paid in the Gulf (what WPS, Mudad, GPSSA, GOSI and Qatar's WPS need). */
 export default function GulfEmployeeFields({ country, gulf, errors, onChange }: Props) {
   const national = gulf.nationality === country;
   const gulfOptions = COUNTRY_OPTIONS.filter((c) => GCC_COUNTRIES.includes(c.code));
@@ -77,7 +83,7 @@ export default function GulfEmployeeFields({ country, gulf, errors, onChange }: 
           </select>
           <FieldError message={errors.nationality} />
         </div>
-        {field("iban", "IBAN", country === "SA" ? "SA03 8000 0000 6080 1016 7519" : "AE07 0331 2345 6789 0123 456", true,
+        {field("iban", "IBAN", IBAN_EXAMPLES[country] ?? "AE07 0331 2345 6789 0123 456", true,
           "The salary is paid to this account")}
 
         {country === "AE" && (
@@ -93,6 +99,20 @@ export default function GulfEmployeeFields({ country, gulf, errors, onChange }: 
             {field("nationalId", gulf.nationality === "SA" ? "Saudi national ID" : "Iqama number",
               gulf.nationality === "SA" ? "1012345678" : "2412345678")}
             {field("gosiNumber", "GOSI number", "123456789")}
+          </>
+        )}
+
+        {country === "QA" && (
+          <>
+            {field("qatarId", "Qatar ID", "28535612345", false, "11 digits; needed for WPS")}
+            {!gulf.qatarId.trim() && field("qatarVisaId", "Visa number", "222225522612", false, "Only until the Qatar ID is there")}
+            <div>
+              <label className={LABEL} htmlFor="employee-bank-short-name">{t("Bank short name (WPS)")}</label>
+              <QatarBankInput id="employee-bank-short-name" value={gulf.bankShortName} onChange={(value) => onChange("bankShortName", value)}
+                className={`${INPUT} ${errors.bankShortName ? "border-red-500" : "border-gray-300"}`} />
+              <FieldError message={errors.bankShortName} />
+              {!errors.bankShortName && <p className="mt-1 text-xs text-gray-500">{t("The bank the salary is paid to, e.g. QNB")}</p>}
+            </div>
           </>
         )}
 

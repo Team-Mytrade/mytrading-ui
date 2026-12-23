@@ -520,7 +520,7 @@ const ExitApprovalsPage: React.FC = () => {
                                         </select>
                                         <p className="mt-0.5 text-[10px] text-gray-500">
                                             {isGcc(viewing.countryCode)
-                                                ? t("Decides the Saudi end-of-service award (a resignation earns part of it); the UAE gratuity is the same either way.")
+                                                ? t("Decides the end-of-service gratuity: in Saudi Arabia a resignation earns part of it; in Saudi Arabia and Qatar a dismissal for misconduct earns nothing; in the UAE it is the same either way.")
                                                 : t("Decides what is suggested for unserved notice (resignation: recover; ended by the employer: pay in lieu) and when the full and final settlement falls due.")}
                                         </p>
                                     </div>
@@ -541,7 +541,7 @@ const ExitApprovalsPage: React.FC = () => {
                                         </div>
                                         <p className="mt-0.5 text-[10px] text-gray-500">
                                             {isGcc(viewing.countryCode)
-                                                ? t("Paid with the final pay: UAE on basic pay, Saudi Arabia on the actual wage, a day being the monthly wage / 30.")
+                                                ? t("Paid with the final pay: UAE and Qatar on basic pay, Saudi Arabia on the actual wage, a day being the monthly wage / 30.")
                                                 : t("Encashed with the full and final settlement (leave-encashment-basis in the payroll settings, a day being the monthly pay / 30).")}
                                         </p>
                                     </div>

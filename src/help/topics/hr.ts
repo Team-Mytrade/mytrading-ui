@@ -386,20 +386,32 @@ export const HR_TOPICS: HelpTopic[] = [
     route: "/gulfPayFiles",
     module: "HRMS",
     title: "Gulf Pay Files",
-    summary: "UAE and Saudi payroll files: the WPS salary file (SIF), sent to the WPS agent from here if you like, with its answer; the Mudad file; and the month's pension and social insurance contributions.",
+    summary: "UAE, Saudi and Qatar payroll files: the UAE's WPS salary file (SIF), sent to the WPS agent from here if you like, with its answer; the Mudad file; Qatar's WPS salary file; and the month's pension and social insurance contributions.",
     who: HR_ONLY,
     tasks: [
       { title: "Choose the company", steps: ["Gulf pay files belong to one company: choose it in Working in at the top."] },
       {
         title: "Register the company",
-        steps: ["Under Company registrations, enter the UAE MOHRE establishment ID and WPS agent routing code, or the KSA labour office and GOSI establishment numbers, and Save (needs the update right)."],
+        steps: [
+          "Under Company registrations, enter the UAE MOHRE establishment ID and WPS agent routing code, or the KSA labour office and GOSI establishment numbers, and Save (needs the update right).",
+          "For Qatar, enter the establishment ID on the computer card, the bank's short name and the IBAN the salaries are paid from, exactly as registered with the bank for WPS. Fill in a payer only when another company or a person pays the salaries.",
+        ],
       },
       {
         title: "Make the files",
         steps: [
           "Choose the Payroll month.",
-          "Under Salary files by payroll run, download the WPS file (SIF) for the UAE or the Mudad file for Saudi Arabia.",
-          "Under Pension and social insurance, check each employee's contribution (Saudi Arabia: GOSI; UAE: GPSSA / ADPF) and Export Excel.",
+          "Under Salary files by payroll run, download the WPS file (SIF) for the UAE, the Mudad file for Saudi Arabia or the WPS file (CSV) for Qatar.",
+          "Under Pension and social insurance, check each employee's contribution (Saudi Arabia: GOSI; UAE: GPSSA / ADPF; Qatar: GRSIA) and Export Excel.",
+        ],
+      },
+      {
+        title: "Pay salaries in Qatar",
+        steps: [
+          "On each employee, enter the Qatar ID (or the visa number until there is one), the IBAN and the bank's short name, such as QNB.",
+          "On this page, look at the run under Salary files by payroll run. What is still missing is listed; the file can be made once nothing is.",
+          "Click WPS file (CSV) and upload it on your bank's website. If the bank refuses it, correct what it names and download the file again.",
+          "Pay by the 7th: a month's wages fall due on the 1st of the next month, and must be paid through WPS within seven days.",
         ],
       },
       {
@@ -435,6 +447,10 @@ export const HR_TOPICS: HelpTopic[] = [
       "Send a run from here or upload its file on the agent's website, never both: the salaries could be paid twice.",
       "Once the agent has accepted every run of the month, Government filings shows Salaries through WPS as filed.",
       "The Mudad workbook follows the usual payroll upload columns; check them against your Mudad template.",
+      "Don't save Qatar's file in Excel: the account numbers change. Look at it in Notepad.",
+      "Qatar's file explains money held back with a reason code and a note, read from the deductions' names: unpaid days, loans and advances, damage, penalties. Different reasons together go as \"other\", with each of them in the note.",
+      "Qatar's file pays into bank accounts only. Pay staff who have a pay card with your bank's own tool.",
+      "Basic pay under QAR 1,000, Qatar's minimum wage, is pointed out but doesn't stop the file.",
       "Downloads need the export right.",
     ],
     related: [
@@ -527,7 +543,8 @@ export const HR_TOPICS: HelpTopic[] = [
     who: HR_REPORT_WHO,
     tasks: [{ title: "Work it out", steps: ["Choose As of (the date).", "Read each employee's service, wage and gratuity owed. Export Excel for the accounts."] }],
     rules: [
-      "Counted from the first day, with no resignation cut. UAE: on basic pay; Saudi Arabia: on the actual wage.",
+      "Counted from the first day, with no resignation cut. UAE and Qatar: on basic pay; Saudi Arabia: on the actual wage.",
+      "Qatar: three weeks' basic pay for every year of service, part years too. Unpaid leave isn't taken off the service.",
       "National employees in a pension fund are left out.",
       "An amount marked Approximate has a note saying why (point at it).",
     ],
@@ -592,7 +609,7 @@ export const HR_TOPICS: HelpTopic[] = [
       },
     ],
     fields: [
-      { name: "How the employment ended", meaning: "Gulf: decides the Saudi end-of-service award (a resignation earns part of it). Elsewhere: decides what is suggested for unserved notice and when the full and final settlement falls due." },
+      { name: "How the employment ended", meaning: "Gulf: decides the end-of-service gratuity (Saudi Arabia: a resignation earns part of it; Saudi Arabia and Qatar: a dismissal for misconduct earns nothing). Elsewhere: decides what is suggested for unserved notice and when the full and final settlement falls due." },
       { name: "Unused annual leave (days)", meaning: "Gulf: paid with the final pay, a day being the monthly wage / 30. Elsewhere: encashed with the full and final settlement. Use the Attendance balance fills it in." },
     ],
     statuses: [

@@ -13,7 +13,7 @@ const GRATUITY_API = "/v1/api/payroll/gratuity";
 
 export type SeparationType = "RESIGNATION" | "TERMINATION" | "CONTRACT_END" | "DISMISSAL";
 
-// How the employment ended (decides the Saudi award; the UAE gratuity is the same for all)
+// How the employment ended (decides the Saudi award, and whether Qatar owes one; the UAE gratuity is the same for all)
 export const SEPARATION_LABELS: Record<SeparationType, string> = {
   RESIGNATION: "Resignation",
   TERMINATION: "Ended by the employer",

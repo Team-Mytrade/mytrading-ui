@@ -1,9 +1,9 @@
-// Leave policies to start from: the statutory leave of the UAE (Federal Decree-Law 33 of 2021) and Saudi Arabia
-// (Labour Law, as amended in 2025), with the leave types the system has. Sick leave pay tiers and unused-leave pay
+// Leave policies to start from: the statutory leave of the UAE (Federal Decree-Law 33 of 2021), Saudi Arabia
+// (Labour Law, as amended in 2025) and Qatar (Labour Law 14 of 2004), with the leave types the system has. Sick leave pay tiers and unused-leave pay
 // at the exit are applied by payroll.
 import type { LeavePolicyModel, PolicyDetailItem } from "./LeavePolicyPage";
 
-export type LeavePolicyTemplate = "STANDARD" | "UAE" | "SA";
+export type LeavePolicyTemplate = "STANDARD" | "UAE" | "SA" | "QA";
 
 const detail = (leaveType: string, allocatedLeaves: number, extra: Partial<PolicyDetailItem> = {}): PolicyDetailItem => ({
   leaveType,
@@ -20,6 +20,7 @@ export const LEAVE_POLICY_TEMPLATES: { value: LeavePolicyTemplate; label: string
   { value: "STANDARD", label: "Standard (casual, sick, earned)" },
   { value: "UAE", label: "UAE labour law" },
   { value: "SA", label: "Saudi labour law" },
+  { value: "QA", label: "Qatar labour law" },
 ];
 
 /** The form for a new policy from a template, for the calendar year (Gulf) or the April financial year (standard). */
@@ -64,6 +65,25 @@ export const policyFromTemplate = (template: LeavePolicyTemplate, year = new Dat
         detail("PATERNITY", 3),
         detail("BEREAVEMENT", 5),
         detail("MARRIAGE", 5),
+      ],
+    };
+  }
+  if (template === "QA") {
+    return {
+      policyCode: `QATAR_LABOUR_${year}`,
+      policyName: `Qatar labour law leave ${year}`,
+      financialYear: year,
+      effectiveFrom: `${year}-01-01`,
+      effectiveTo: `${year}-12-31`,
+      description: "Qatar Labour Law 14/2004: 21 days' annual leave after a year of service (28 after five years: raise it for those "
+        + "employees), unused leave paid at the exit on basic pay; 84 days' sick leave a year after three months of service "
+        + "(14 full pay, 28 half, 42 unpaid); 50 days' maternity on full pay after a year of service. "
+        + "Hajj leave (up to 20 days, unpaid, once) can be added as a leave type of your own.",
+      active: true,
+      policyDetails: [
+        detail("EARNED", 21, { carryForwardAllowed: true, maxCarryForward: 21, encashmentAllowed: true, minimumServiceMonths: 12 }),
+        detail("SICK", 84, { documentRequired: true, minimumServiceMonths: 3 }),
+        detail("MATERNITY", 50, { documentRequired: true, minimumServiceMonths: 12 }),
       ],
     };
   }

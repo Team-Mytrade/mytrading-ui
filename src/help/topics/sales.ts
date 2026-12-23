@@ -179,7 +179,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         steps: [
           "When the customer simply orders (\"send 10 bags of cement and 5 cartons of tiles\") and no quotation is needed, check the lines and the customer, then click Make a sales order.",
           "Every line needs a product: choose one or leave the line out. Service lines go through a quotation.",
-          "The order is shown before it is made: each line's price (the customer's price, a price list or the catalogue; a price the customer wrote is kept), the total with tax, and whether it fits the customer's credit. The credit figures are shown only to finance and sales managers.",
+          "The order is shown before it is made: each line's price (the customer's price, a price list or the catalogue; a price the customer wrote is kept), any trade scheme's discount and free goods, the total with tax, and whether it fits the customer's credit. The credit figures are shown only to finance and sales managers.",
           "Click Make the sales order. It is made as a Draft on Sales Orders, marked as from a message, with their reference; confirm it there as any order. Over the credit, it is made on credit hold until a manager releases it.",
           "Clicking twice, or after a lost connection, makes no second order: the one already made is named.",
         ],
@@ -285,6 +285,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Only drafts can be edited; only drafts and cancelled orders can be deleted.",
+      "An order the customer sent from the portal, or one made from their message, has no quotation: its draft can be edited without one, and without a sales channel or sales person.",
       "Dispatch goods only from this page. A draft dispatch doesn't count as delivered until it is confirmed.",
       "Services are dispatched too (as delivered), without stock.",
       "Batch-tracked goods leave from the first-expiring batches of the order's warehouse; Dispatch Goods shows which ones (B-1 × 30, expires in 9 days). Expired batches never go out.",
