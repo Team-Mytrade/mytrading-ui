@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Database, Trash2, X } from "lucide-react";
-import { CompanyDatabase, DatabaseServer, companyDatabasesApi } from "../../platform/companyDatabasesApi";
+import { CompanyDatabase, DatabaseServer, canTakeCompany, companyDatabasesApi } from "../../platform/companyDatabasesApi";
 import { formatDate } from "../../company/format";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
@@ -39,9 +39,9 @@ export default function MoveCompanyDialog({ tenantId, tenantName, db, onClose, o
 
   // Where it can go: the main server or another one, but not where it is
   const places = servers.filter((s) => !own || db.filesElsewhere || (s.name ?? MAIN) !== (db.server ?? MAIN));
-  const chosen = target ?? (own ? places.find((s) => s.reachable)?.name ?? MAIN : MAIN);
+  const chosen = target ?? (own ? places.find(canTakeCompany)?.name ?? MAIN : MAIN);
   const place = places.find((s) => (s.name ?? MAIN) === chosen);
-  const canMove = own ? !!place?.reachable : !place || place.reachable;
+  const canMove = place ? canTakeCompany(place) : !own;
   const onlyFiles = own && chosen === (db.server ?? MAIN);
   const oldCopies = own ? db.oldCopies ?? [] : [];
 
@@ -74,8 +74,8 @@ export default function MoveCompanyDialog({ tenantId, tenantName, db, onClose, o
             <label className={LABEL} htmlFor="move-server">{t("Move to")}</label>
             <select id="move-server" className={INPUT} value={chosen} onChange={(e) => setTarget(e.target.value)}>
               {places.map((s) => (
-                <option key={s.name ?? MAIN} value={s.name ?? MAIN} disabled={!s.reachable}>
-                  {placeName(s.name, s.country)}{s.reachable ? "" : ` · ${t("can't be reached now")}`}
+                <option key={s.name ?? MAIN} value={s.name ?? MAIN} disabled={!canTakeCompany(s)}>
+                  {placeName(s.name, s.country)}{canTakeCompany(s) ? "" : ` · ${t("can't be reached now")}`}
                 </option>
               ))}
             </select>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 
 const INPUT =
   "h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
@@ -10,13 +11,13 @@ export function CrmPicker<T extends string | number>({ label, options, picked, o
   label: string; options: { id: T; name: string }[]; picked: T[]; onChange: (ids: T[]) => void;
 }) {
   const [search, setSearch] = useState("");
+  const matches = useTextMatch(search);
   const shown = useMemo(() => {
-    const term = search.trim().toLowerCase();
     return options
-      .filter((o) => !term || o.name.toLowerCase().includes(term))
+      .filter((o) => matches(o.name))
       .sort((a, b) => Number(picked.includes(b.id)) - Number(picked.includes(a.id)))
       .slice(0, 50);
-  }, [options, picked, search]);
+  }, [options, picked, matches]);
   return (
     <div data-picker={label}>
       <span className={LABEL}>{t(label)}{picked.length > 0 ? ` (${picked.length})` : ""}</span>

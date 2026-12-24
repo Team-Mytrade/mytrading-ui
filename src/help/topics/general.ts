@@ -2235,6 +2235,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       { title: "Logo and colour", steps: ["Upload the logo (PNG, JPEG or WebP up to 512 KB): it prints on invoices, quotations, payslips and PDF exports.", "Pick the Company colour and a Browser tab icon."] },
       { title: "Sign-in", steps: ["Choose Two-step sign-in: off, optional, required for administrators or for everyone.", "Set up single sign-on with Microsoft Entra ID or Google: the client secret, Directory (tenant) ID and email domains."] },
       { title: "AI", steps: ["Tick Use AI (Claude, by Anthropic) to let Finance read vendor bills and everyone use Ask MyTrade."] },
+      {
+        title: "Outside services",
+        steps: [
+          "Under Outside services untick a service to stop anything of your company going to it: text messages, WhatsApp, Slack and Teams, phone notifications, webhooks, payment gateways, card terminals, bank feeds, online stores, leads from ads.",
+          "It works within a minute, whatever is set up on the service's own page; whoever tries to use it is told it is switched off. Tick it again to go on with the same set-up.",
+        ],
+      },
       { title: "Your own domain", steps: ["Enter your domain (e.g. erp.yourcompany.com), add the DNS records shown, click Check DNS now, then ask your provider to switch on HTTPS."] },
       {
         title: "Export and retention",
@@ -2248,6 +2255,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "The currency is Locked once the company has quotations, invoices or other transactions.",
       "Invoices, the ledger, stock and payroll records are never deleted automatically (tax law needs them kept).",
       "The export leaves out passwords, keys and other secrets. An export with pictures and documents holds personal papers such as passports: store it safely and delete it here when you no longer need it.",
+      "Email and government tax portals can't be switched off under Outside services, and AI has its own switch. Each change is in the audit log.",
       "Plan, users, employees and storage limits are shown here; to change the plan, contact your provider.",
       "Your partner is shown when a MyTrade partner looks after your company. It sees your plan, renewal and number of users, and your data only while you let one of its people in.",
       "Support access: click Answer the request, choose the modules, Only see or See, add and edit, and for how long, then Allow or Refuse. End puts them out within 5 minutes. Their work is in the audit log under their name.",
@@ -2409,7 +2417,8 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Morning summary: once a day at the chosen hour (5:00 to 11:00, company time), company admins, finance managers and/or sales managers get yesterday's sales invoiced and money received, cash and bank, what customers owe overdue and the bills due within a week, in the company's currency. It is a System alert, so it goes on the alert channels that carry System alerts. Show today's shows it without sending; Send now sends it at once. Profit in it adds the gross profit and margin of yesterday, the last seven days and the month so far against the same days before, and (Gross and net profit) the month's net profit, an estimate with monthly costs spread by day. Until you choose, sales managers are not told the net profit. A text message is cut at 480 letters, so the month's figures come last.",
       "Profit alerts: once a day, from 6:00 company time, each ticked cause is checked against your limit: gross margin, sales returns, till cash differences, stock written off, failed deliveries and fines of the last 7 days; landed cost of 4 weeks against the 12 before; each expense category over the last month against the three before; and overtime of the last approved payroll month. Company admins and/or finance managers are told once, as a System alert; it closes by itself when it is back within the limit, and can come again later. Rises smaller than the amount you set are ignored. Check now shows what is past its limit without alerting anyone. A cause whose figures can't be read waits for the next day. Seeing and setting them needs the finance approval right.",
       "The bell shows each alert to the people who can act on it, and it clears once that's done. Approvals: purchase requests and orders, vendor payments over the limit, leave and attendance requests, exit requests, payroll runs, and sales orders on credit hold (go to whoever can release them). Stock: low and out of stock, and batches with stock left 30 and 7 days before they expire and once expired. Invoices: overdue invoices, e-invoices rejected by ZATCA or the UAE network, and till sales whose invoice couldn't be made. Reminders: CRM calls, meetings and tasks 30 minutes before they're due and again once overdue (to the person assigned), leads and open deals with no follow-up for the days set in CRM Settings and deals past their expected close date (to the owner), post-dated cheques the day before their date, letters of credit before their expiry and latest shipment dates, employee documents before they expire, and compensatory off a week before it lapses (to the employee). Deliveries: returned or failed, and still not delivered after their delivery day. System: online store orders that need attention, store syncs that fail, and API keys 14 and 3 days before they expire.",
-      "WhatsApp: an optional Arabic template goes to people who use MyTrade in Arabic (their own language on My preferences, else the company's). An optional document template (a Document header and two body variables: the customer's name and what is sent) lets invoices, quotations and statements go to customers as PDFs.",
+      "WhatsApp: an optional Arabic template goes to people who use MyTrade in Arabic (their own language on My preferences, else the company's). An optional document template (a Document header and two body variables: the customer's name and what is sent) lets invoices, quotations and statements go to customers as PDFs. Customers whose Message language is Arabic get the Arabic alert template and, when you enter one, the Arabic document template.",
+      "Arabic emails read from right to left. If you wrote the English text itself in Arabic and saved no Arabic one of your own, everyone keeps getting yours.",
       "Staff WhatsApp ON: alerts go on WhatsApp only to people who proved their own number with a code, and only while it is still the mobile on their user; the morning summary comes too, even when System alerts aren't ticked. From 21:00 to 07:00 (their time zone, else the company's) only High alerts go at once; the rest wait until 07:00. Each link is a short address that opens the record only for the person it was sent to, after they sign in, and stops working after 60 days. OFF: WhatsApp alerts go to every mobile on a user, as before.",
       "Approvals on WhatsApp: leave, on-duty / WFH, regularization and comp-off requests and their cancellations, purchase orders and requisitions, vendor payments over the limit, sales orders on credit hold and quotation price approvals come with Approve and Reject buttons. A press counts once, only from the number it was sent to, within 72 hours. It is decided as that person, exactly as on the approval page: their rights, approval limits and \"not your own request\" apply, and it shows in the audit log under their name. Reject (and releasing a credit hold) needs a reason: the next message within 30 minutes is taken as it. Reject on a credit hold leaves the order on hold. Something a button can't do (already decided, over your limit, a second approval) is answered with the reason and a link to open it. An approval held for quiet hours goes at 07:00 without buttons.",
       "Asking on WhatsApp: a message from a staff member's proven number goes to MyTrade, never into the WhatsApp inbox; everyone else's stays with the inbox. A question is answered by Ask MyTrade as that person: only the reports their rights open, read only, counted in the company's AI allowance, at most 20 questions an hour each; the last few questions and answers of the past 15 minutes are kept so a follow-up works. summary (ملخص) sends today's morning summary to people who may see it; approvals (موافقات) sends the newest five things waiting for their decision, with buttons when the approval template is set; stop turns their Staff WhatsApp off (and opts the number out, as STOP always does). Answers can only go within 24 hours of their message, which is always the case for an answer.",
@@ -3154,7 +3163,8 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         title: "Keep a new company's data in another country",
         steps: [
           "In New tenant, on the Company step, choose the server under Where its business data is kept. The choice shows only when other database servers are set up.",
-          "If it says This server is far away, every page of that company will be slow. A server that can't be reached can't be chosen.",
+          "The text below the choice says whether the company's stored files (documents, photos, PDFs, exports) are kept there too. If it says This server is far away, every page of that company will be slow.",
+          "A server that can't be reached can't be chosen, nor one whose folder for stored files can't be used: Monitoring shows what is wrong.",
           "Once the company is made, its badge shows the country: Own database · Saudi Arabia.",
         ],
       },
@@ -3172,8 +3182,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         title: "Move a company to a server in another country",
         steps: [
           "At a quiet hour for the company, click the database icon on its row, choose the server under Move to, then Move now. This shows only when other database servers are set up.",
-          "During the move its people can look at everything but not change anything. Afterwards the badge shows the new country. If it says move stopped, the company works where it did before; the reason is on the badge.",
-          "The old copy stays for 30 days. To delete it sooner, check that the company works well, then click the same icon and Delete the old copy now. This can't be undone.",
+          "During the move its people can look at everything but not change anything. Its stored files are copied along when that server has a folder for them, each compared with the original. Afterwards the badge shows the new country. If it says move stopped, the company works where it did before; the reason is on the badge.",
+          "The old copy, the files included, stays for 30 days. To delete it sooner, check that the company works well, then click the same icon and Delete the old copy now. This can't be undone.",
+          "When a server gets its folder for stored files later, choose the server the company is on again: only its files are moved.",
         ],
       },
       {
@@ -3193,8 +3204,8 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Common Service is products, categories, vendors and customers.",
       "Under Status, each company shows where its data is: Shared (the shared database) or Own database. Database being prepared shows how many parts are done; Database failed · Retry makes only the parts that failed. Until its database is ready, the company's people see \"please try again in a minute\".",
       "Closing a company with its own database removes its stored files and then the whole database after the grace period, once the final export is made.",
-      "Another server holds only the company's business records. Its users, sign-in, company details, custom field values, audit log and stored files stay on the main server, so don't promise that all its data is in that country.",
-      "After a move the old copy of the company's data stays where it was for 30 days, then is deleted. While it is there, not all of the company's data has left that country.",
+      "Another server holds the company's business records and custom field values, and its stored files and exports when it has a folder for them. Its users, sign-in, company details, logo, document templates and audit log stay on the main server, so don't promise that all its data is in that country.",
+      "After a move the old copy of the company's data stays where it was for 30 days, then is deleted. While it is there, not all of the company's data has left that country; the backups made there before keep it until they expire.",
       "A module that can't delete everything is tried again every hour; the closure dialog shows which under Not deleted yet, and how many records and files are deleted so far.",
     ],
     related: [{ route: "/platform/plans", label: "Plans" }],
@@ -3248,6 +3259,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Company administrators never see Grafana: they have Settings → System health, with their own company's figures only.",
       "Company databases (shown once a company has a database of its own) lists those that need a look: could not be made, preparing for over 15 minutes, a part that could not update it after an update of MyTrade, or behind on a part's version. Retry is on Tenants & Modules.",
       "Database servers (shown when companies' data can be kept on other servers) tells for each one its country, how many companies have their own database there, how long one query takes and whether it answers. When one can't be reached, only its companies wait.",
+      "Stored files in that list: Kept there, or On the main server when the server has no folder for them. Can't be used by names the parts of MyTrade that can't open the folder: until it is connected again, its companies' documents and photos can't be opened or added there, and no company can be moved to it.",
     ],
     related: [
       { route: "/platform/tenants", label: "Tenants & Modules" },

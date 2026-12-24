@@ -126,6 +126,16 @@ export const HR_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "₹24,270 is still to be deducted over November to March.",
   },
+  "employee-loans": {
+    story: "Joseph borrows AED 12,000 and pays it back over a year.",
+    data: [
+      { label: "Loan", value: "AED 12,000" },
+      { label: "Instalment each month", value: "AED 1,000" },
+      { label: "First instalment", value: "December salary" },
+      { label: "Still owed after it", value: "AED 11,000" },
+    ],
+    result: "His payslip shows Loan instalment AED 1,000; the twelfth salary closes the loan.",
+  },
   "gulf-pay-files": {
     story: "HR makes the WPS salary file for November.",
     data: [

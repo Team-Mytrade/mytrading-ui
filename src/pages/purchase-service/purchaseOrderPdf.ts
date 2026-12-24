@@ -10,9 +10,11 @@ import { gstPlaceOfPurchase, gstRows } from "../../utils/indiaGst";
 import { fitLogo } from "../../components/common/export";
 
 import { brandShade } from "../../company/brand";
+import { arabicNameFinder } from "../../names/arabicNames";
 const PURCHASE = "/v1/api/purchase";
 
 export interface PurchaseOrderLine {
+  productId?: number | null;
   productName?: string;
   productCode?: string;
   quantity?: number;
@@ -98,6 +100,8 @@ export async function purchaseOrderPdf({ po, vendor, terms }: PurchaseOrderDoc):
   const [company, logo] = await Promise.all([loadCompany(), loadCompanyLogo()]);
   // On the company's document template for purchase orders, when one is finalized
   const frame = await openDocumentPdf("PURCHASE_ORDER");
+  // COM-1: the names in Arabic, under the usual ones
+  const arabic = await arabicNameFinder();
   const { doc } = frame;
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
@@ -167,6 +171,7 @@ export async function purchaseOrderPdf({ po, vendor, terms }: PurchaseOrderDoc):
   const vendorAddress = [vendor?.address, vendor?.city, vendor?.state, vendor?.postalCode, vendor?.country].filter(Boolean).join(", ");
   autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["VENDOR"]], body: [
     [t((vendor?.legalName || vendor?.name || po.vendor?.name || "") + (po.vendor?.vendorCode ? ` (${po.vendor.vendorCode})` : ""))],
+    ...[arabic.vendor(po.vendor?.id, vendor?.legalName || vendor?.name || po.vendor?.name)].filter(Boolean).map((name) => [t(name)]),
     [t(vendorAddress)],
     [t([vendor?.contactName, vendor?.contactPhone, vendor?.contactEmail].filter(Boolean).join("   "))],
     ...(vendor?.gstNumber ? [[t(`${regime === "VAT" ? "TRN" : "GSTIN"}: ${vendor.gstNumber}`)]] : []),
@@ -192,7 +197,7 @@ export async function purchaseOrderPdf({ po, vendor, terms }: PurchaseOrderDoc):
     head: [["#", "ITEM", "QTY", "UNIT", "UNIT PRICE", "DISCOUNT", taxLabel.toUpperCase(), "AMOUNT"]],
     body: items.map((item, i) => [
       String(i + 1),
-      t([item.productName, item.productCode ? `(${item.productCode})` : "", item.remarks ? `\n${item.remarks}` : ""].filter(Boolean).join(" ")),
+      t([item.productName, item.productCode ? `(${item.productCode})` : "", arabic.product(item.productId, item.productName) && `\n${arabic.product(item.productId, item.productName)}`, item.remarks ? `\n${item.remarks}` : ""].filter(Boolean).join(" ")),
       formatNumber(item.quantity, 3),
       t(item.unitOfMeasure),
       formatAmount(item.unitPrice, currency),

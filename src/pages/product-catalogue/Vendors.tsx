@@ -18,6 +18,8 @@ const text = (value: unknown): string | null => {
 };
 
 import { currentCompanyCountry } from "../../company/companyApi";
+import NameWithArabic from "../../names/NameWithArabic";
+import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 import { findCountry } from "../../company/regional";
 import { UAE_EMIRATES, SAUDI_REGIONS } from "../../company/regionalAddress";
 
@@ -99,7 +101,7 @@ const vendorConfig: PurchaseResourceConfig = {
 
   columns: [
     { key: "vendorCode", label: "Vendor Code" },
-    { key: "name", label: "Vendor Name" },
+    { key: "name", label: "Vendor Name", render: (row) => <NameWithArabic name={row.name} arabic={row.nameArabic} /> },
     {
       key: "category", label: "Category",
       render: (row) => vendorCategoryLabel(row.category) ? t(vendorCategoryLabel(row.category)) : "—",
@@ -118,6 +120,11 @@ const vendorConfig: PurchaseResourceConfig = {
     // The vendor code (VEN-0001...) is numbered by the service when the vendor is saved; shown only when editing
     { name: "vendorCode", section: "Basic Details", label: "Vendor Code", readOnlyOnEdit: true, showOnCreate: false },
     { name: "name", section: "Basic Details", label: "Vendor Name", required: true, textCase: "title", maxLength: 100 },
+    {
+      // COM-1: printed beside the name on documents, sent to ZATCA and found by the searches
+      name: "nameArabic", section: "Basic Details", label: "Name in Arabic", dir: "rtl", maxLength: 200,
+      adapt: (form) => (asksArabicNames(currentCompanyCountry()) || form.nameArabic ? {} : { gridClassName: "hidden" }),
+    },
     {
       name: "category", section: "Basic Details", label: "Vendor Category", type: "select",
       placeholderOption: "Select category",
@@ -221,11 +228,12 @@ const vendorConfig: PurchaseResourceConfig = {
     { name: "bankBranchCode", section: "Bank Details", label: "Branch Code", textCase: "upper", maxLength: 30 },
   ],
 
-  searchFields: ["vendorCode", "name", "legalName", "contactName", "contactEmail", "city", "country", "registrationNumber"],
+  searchFields: ["vendorCode", "name", "nameArabic", "legalName", "contactName", "contactEmail", "city", "country", "registrationNumber"],
 
   // A new vendor starts empty; only sensible business defaults are pre-filled.
   initialFormState: {
     name: "",
+    nameArabic: "",
     category: "",
     legalName: "",
     contacts: [{ ...EMPTY_CONTACT }],
@@ -267,6 +275,8 @@ const vendorConfig: PurchaseResourceConfig = {
     return { ...errors, ...foreignVendorErrors(form), ...(contactsProblem ? { contacts: contactsProblem } : {}) };
   },
 
+  afterSubmit: () => forgetArabicNames(),
+
   // The drawer is titled with the vendor and labels its fields the way the vendor's country does
   detailsTitle: (row) => String(row.name || row.vendorCode || "Vendor"),
   customRecord: "VENDOR",
@@ -297,6 +307,8 @@ const vendorConfig: PurchaseResourceConfig = {
       // refer to it
       vendorCode: editingRow ? editingRow.vendorCode : null,
       name: text(form.name),
+      // Blank is sent as "" so it clears; null would keep the saved one
+      nameArabic: text(form.nameArabic) ?? "",
       legalName: text(form.legalName),
       category: text(form.category),
       contacts,

@@ -86,7 +86,12 @@ export interface DatabaseServer {
   slow: boolean;
   /** Whether stored files can be kept there; NONE: they stay on the main server. */
   files?: "NONE" | "OK" | "UNREACHABLE";
+  /** While UNREACHABLE: the services that can't use its folder for stored files. */
+  filesTrouble?: string[];
 }
+
+/** Whether a company can be put on the server now: it answers, and so does its folder for stored files if it has one. */
+export const canTakeCompany = (s: DatabaseServer) => s.reachable && s.files !== "UNREACHABLE";
 
 const PLATFORM ="/v1/api/user/platform";
 const quiet = { quiet: true } as object;

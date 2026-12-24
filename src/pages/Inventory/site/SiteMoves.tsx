@@ -18,6 +18,7 @@ import { language, t } from "../../../i18n/i18n";
 import { usePwa } from "../../../pwa/pwa";
 import DictateButton from "../../../voice/DictateButton";
 import SayValueButton from "../../../voice/SayValueButton";
+import { useTextMatch } from "../../../names/arabicNames";
 
 const SEND_EVERY_MS = 30 * 1000;
 const FOUND_SIZE = 8;
@@ -189,11 +190,11 @@ export default function SiteMoves() {
     add(match.product.id, factor);
   }, !!pack && !!storeId && canMove);
 
+  const matches = useTextMatch(search);
   const found = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return [];
-    return products.filter((p) => `${p.productCode ?? ""} ${p.productName ?? ""} ${p.barcode ?? ""}`.toLowerCase().includes(q)).slice(0, FOUND_SIZE);
-  }, [products, search]);
+    if (!search.trim()) return [];
+    return products.filter((p) => matches(`${p.productCode ?? ""} ${p.productName ?? ""} ${p.barcode ?? ""}`)).slice(0, FOUND_SIZE);
+  }, [products, search, matches]);
 
   const save = async () => {
     setNotice(null);

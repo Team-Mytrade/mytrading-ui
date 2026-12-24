@@ -16,6 +16,7 @@ import PricingRulesCard from "./PricingRulesCard";
 import TradeSchemesPanel from "./TradeSchemesPanel";
 import TradeRebatesPanel from "./TradeRebatesPanel";
 import TradeSchemeReport from "./TradeSchemeReport";
+import { useTextMatch } from "../../names/arabicNames";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -66,6 +67,7 @@ export default function PriceListsPage() {
   const [form, setForm] = useState<ListForm | null>(null);
   const [customerFilter, setCustomerFilter] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
+  const matchesCustomer = useTextMatch(customerSearch);
   const [priceForm, setPriceForm] = useState<{ id: number | null; customerId: string; productId: string; currencyCode: string;
     unitPrice: string; validFrom: string; validTo: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -183,10 +185,7 @@ export default function PriceListsPage() {
     !from && !to ? t("Always") : `${from ? formatDate(from) : "…"} – ${to ? formatDate(to) : "…"}`;
 
   const shownPrices = prices.filter((p) => !customerFilter || String(p.customerId) === customerFilter);
-  const shownCustomers = customers.filter((c) => {
-    const q = customerSearch.trim().toLowerCase();
-    return !q || `${c.customerName ?? ""} ${c.customerCode ?? ""}`.toLowerCase().includes(q);
-  });
+  const shownCustomers = customers.filter((c) => matchesCustomer(`${c.customerName ?? ""} ${c.customerCode ?? ""}`));
   const activeProducts = products.filter((p) => p.active !== false);
 
   return (

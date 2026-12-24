@@ -15,6 +15,7 @@ import { t } from "../../../i18n/i18n";
 import { usePwa } from "../../../pwa/pwa";
 import ReceiveOrder from "./ReceiveOrder";
 import { draftOf, leftOf, ReceiveDraft, receiveDraftKey } from "./receiveRules";
+import { useTextMatch } from "../../../names/arabicNames";
 
 const LIST_SIZE = 50;
 const SEND_EVERY_MS = 30 * 1000;
@@ -107,11 +108,11 @@ export default function ReceiveGoods() {
 
   const orders = useMemo(() => data?.orders ?? [], [data]);
   const order = orders.find((o) => o.id === orderId) ?? null;
+  const matches = useTextMatch(search);
   const found = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const open = orders.filter((o) => o.lines.some((l) => leftOf(o, l, queued) > 0));
-    return q ? open.filter((o) => `${o.poNumber} ${o.vendorName} ${o.lines.map((l) => `${l.productCode} ${l.productName}`).join(" ")}`.toLowerCase().includes(q)) : open;
-  }, [orders, search, queued]);
+    return open.filter((o) => matches(`${o.poNumber} ${o.vendorName} ${o.lines.map((l) => `${l.productCode} ${l.productName}`).join(" ")}`));
+  }, [orders, matches, queued]);
 
   const openAgain = async (entry: Queued) => {
     writeStored(receiveDraftKey(owner, entry.body.purchaseOrderId), draftOf(entry));

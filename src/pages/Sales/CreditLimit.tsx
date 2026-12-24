@@ -37,6 +37,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatMoney, formatDate, formatDateTime, dateLocale } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 type CreditCheckResponse = {
   sufficient: boolean;
   availableCredit: number;
@@ -787,16 +788,14 @@ const CreditLimit: React.FC = () => {
 
   const baseLogs = recentTransactions.length ? recentTransactions : localLogs;
 
+  const matches = useTextMatch(search);
   const filteredLogs = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return baseLogs;
+    if (!search.trim()) return baseLogs;
     return baseLogs.filter((log) => {
       const customer = customers.find((item) => Number(item.id) === Number(log.customerId));
-      return [log.action, log.customerId, customerDisplayName(customer), log.amount, log.availableCredit, log.sufficient]
-        .filter((value) => value !== undefined && value !== null)
-        .some((value) => String(value).toLowerCase().includes(term));
+      return matches(log.action, log.customerId, customerDisplayName(customer), log.amount, log.availableCredit, log.sufficient);
     });
-  }, [baseLogs, customers, search]);
+  }, [baseLogs, customers, search, matches]);
 
   const customerLog = baseLogs.find((log) => log.customerId === Number(form.customerId));
   const stats = useMemo(

@@ -16,6 +16,7 @@ import { formatPrice } from "../../pages/Sales/QuotationItemsEditor";
 import { apiError } from "../../utils/apiError";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../pages/Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { quotationText } from "../common/customerTexts";
 
 // Lists the quotations to pick one or more, then prints, downloads, emails (one mail with every PDF) or sends them by
 // WhatsApp together. The page makes the PDFs, as for the single download.
@@ -37,6 +38,8 @@ export interface ShareableQuotation {
   currencyCode?: string;
   email?: string;
   phone?: string | null;
+  // The language they are written to in: the customer's, else the company's
+  language?: string | null;
 }
 
 interface Props {
@@ -153,14 +156,13 @@ export default function QuotationShareDialog({
   });
 
   const openEmail = () => {
-    const numbers = selected.map(numberOf).join(", ");
+    // Arabic only when all of them are for customers written to in Arabic
+    const start = quotationText(selected.map(numberOf), shared(selected.map((q) => q.customerName)) || undefined, companyName,
+      shared(selected.map((q) => q.language)));
     setTo(shared(selected.map((q) => q.email)));
     setCc("");
-    setSubject(`${selected.length === 1 ? "Quotation" : "Quotations"} ${numbers} from ${companyName}`.slice(0, 300));
-    setMessage(
-      `Dear ${shared(selected.map((q) => q.customerName)) || "Sir/Madam"},\n\n` +
-      `Please find attached our ${selected.length === 1 ? "quotation" : "quotations"} ${numbers}. ` +
-      "Let us know if you have any questions.\n\nRegards,\n" + companyName);
+    setSubject(start.subject);
+    setMessage(start.message);
     setMarkSent(true);
     setProblem(null);
     setMode("email");
@@ -372,11 +374,11 @@ export default function QuotationShareDialog({
             </div>
             <div>
               <label className={LABEL} htmlFor="qs-subject">{t("Subject")}</label>
-              <input id="qs-subject" className={INPUT} value={subject} maxLength={300} onChange={(e) => setSubject(e.target.value)} />
+              <input id="qs-subject" dir="auto" className={INPUT} value={subject} maxLength={300} onChange={(e) => setSubject(e.target.value)} />
             </div>
             <div>
               <label className={LABEL} htmlFor="qs-message">{t("Message")}</label>
-              <textarea id="qs-message" rows={6} className={INPUT} value={message} onChange={(e) => setMessage(e.target.value)} />
+              <textarea id="qs-message" dir="auto" rows={6} className={INPUT} value={message} onChange={(e) => setMessage(e.target.value)} />
             </div>
             <p className="rounded-lg bg-cyan-50 px-3 py-2 text-xs text-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-200">
               {t("One email goes with every selected quotation's PDF attached. Each quotation lists it in its email history.")}

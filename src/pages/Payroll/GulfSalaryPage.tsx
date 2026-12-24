@@ -14,6 +14,7 @@ import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
 import { ICON_BUTTON, Metric, Row, TakeHomeChip, blobError } from "./TaxTrackerEmployeePage";
 import { chartColors, initials, isDarkTheme, money, monthLabel } from "./taxTracker";
+import MyLoansCard from "./MyLoansCard";
 import { GULF_PAY_API, GulfEmployeeDetail, GulfMonthLine, GulfPayPackage } from "./gulfPay";
 
 const SHADES = ["#2a78d6", "#5e9be3", "#93bdee", "#c3dbf6", "#dbe9f9"];
@@ -236,6 +237,8 @@ const GulfSalaryPage: React.FC = () => {
               <PackageCard pay={detail.pay} />
               {shown && <MonthPayCard line={shown} previous={previousOf(ordered.indexOf(shown))} onPreview={() => openPayslip(shown.month)} onDownload={() => downloadPayslip(shown.month)} />}
             </div>
+
+            {own && <MyLoansCard />}
 
             <div className={`${CARD} p-4`}>
               <div className="mb-3 flex flex-wrap items-center gap-2">

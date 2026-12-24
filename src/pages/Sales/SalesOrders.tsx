@@ -37,6 +37,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatAmount, companyCurrency } from "../../company/format";
 import { useCompany } from "../../company/companyApi";
 import DocumentEmailDialog from "../../components/common/DocumentEmailDialog";
+import { proformaText } from "../../components/common/customerTexts";
 import { createProformaPdf } from "./proformaPdf";
 import { gstPlaceOfSale, gstRows } from "../../utils/indiaGst";
 import { batchApi, LineBatches, pickLabel, tb } from "../../sales/batchSuggestApi";
@@ -231,6 +232,8 @@ type CustomerOption = {
   customerName?: string;
   tradeName?: string;
   email?: string;
+  // The language messages to them are written in
+  messageLanguage?: string | null;
   currencyCode?: string;
   addresses?: Partial<Address>[];
 };
@@ -1383,6 +1386,9 @@ const SalesOrders: React.FC = () => {
     order.billingAddress?.customerName
     || customers.find((c) => Number(c.id) === Number(order.customerId))?.customerName
     || `Customer #${order.customerId}`;
+
+  const proformaStart = (order: SalesOrder) => proformaText(order.proformaNumber ?? undefined, order.orderNumber, proformaCustomer(order),
+    company?.companyName || "", customers.find((c) => Number(c.id) === Number(order.customerId))?.messageLanguage || company?.language);
 
   /** Issues (or reopens) the order's proforma invoice; its number stays the same each time. */
   const openProforma = async (order: SalesOrder) => {
@@ -2751,8 +2757,8 @@ const SalesOrders: React.FC = () => {
           endpoint={`${API_URL}/${proforma.id}/proforma`}
           recipient="customer"
           defaultTo={proforma.email || customers.find((c) => Number(c.id) === Number(proforma.customerId))?.email || ""}
-          defaultSubject={`Proforma invoice ${proforma.proformaNumber} from ${company?.companyName || ""}`.trim()}
-          defaultMessage={`Dear ${proformaCustomer(proforma)},\n\nPlease find attached our proforma invoice ${proforma.proformaNumber} for sales order ${proforma.orderNumber}.\n\nRegards,\n${company?.companyName || ""}`}
+          defaultSubject={proformaStart(proforma).subject}
+          defaultMessage={proformaStart(proforma).message}
           markSent={false}
           getPdf={() => proformaPdf(proforma)}
           onClose={() => setProformaEmailing(false)}

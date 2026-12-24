@@ -39,6 +39,7 @@ import {
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 // A delivery note records what was handed over to the customer. Goods issues are raised against it.
 
 const API = {
@@ -151,14 +152,12 @@ const DeliveryNote: React.FC = () => {
 
   const orderNumber = (id?: number) => orders.find((o) => o.id === id)?.deliveryOrderNumber ?? (id ? `DO #${id}` : "-");
 
+  const matches = useTextMatch(search);
   const filteredNotes = useMemo(() => {
-    const term = search.trim().toLowerCase();
     return notes.filter((n) => {
       const matchesSearch =
-        !term ||
-        [n.deliveryNo, lookups.customerName(n.customerId), n.deliveryOrderId ? orderNumber(n.deliveryOrderId) : "",
-          n.salesOrderId ? lookups.salesOrderLabel(n.salesOrderId) : ""]
-          .some((value) => value.toLowerCase().includes(term));
+        matches(n.deliveryNo, lookups.customerName(n.customerId), n.deliveryOrderId ? orderNumber(n.deliveryOrderId) : "",
+          n.salesOrderId ? lookups.salesOrderLabel(n.salesOrderId) : "");
       const matchesStatus = statusFilter === "ALL" || n.status === statusFilter;
       const matchesDate = !dateFilter || (n.deliveryDate ?? "").startsWith(dateFilter);
       return matchesSearch && matchesStatus && matchesDate;

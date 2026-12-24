@@ -263,6 +263,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     rules: [
       "At most one reminder per customer a day, about all its overdue invoices together, in the tone of the highest stage reached.",
       "By WhatsApp / SMS when the company sends reminders by text and the customer has a phone; else by email (the company's reminder templates). A text that can't go is sent by email.",
+      "The language is the Message language on the customer. Another one chosen here wins, for reminders, statements and payment plans; customers with none get the Default language.",
       "Nobody who opted out gets a reminder.",
       "With the agent on, the old automatic overdue reminders stop (the friendly one before the due date stays); Off brings them back.",
       "Logging a promise also needs CRM access: it is saved on the customer in CRM.",

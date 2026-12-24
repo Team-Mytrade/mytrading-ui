@@ -133,11 +133,11 @@ export default function DocumentEmailDialog({
           </div>
           <div>
             <label className={LABEL} htmlFor="de-subject">{t("Subject")}</label>
-            <input id="de-subject" className={INPUT} value={subject} maxLength={300} onChange={(e) => setSubject(e.target.value)} />
+            <input id="de-subject" dir="auto" className={INPUT} value={subject} maxLength={300} onChange={(e) => setSubject(e.target.value)} />
           </div>
           <div>
             <label className={LABEL} htmlFor="de-message">{t("Message")}</label>
-            <textarea id="de-message" className={`${INPUT} min-h-[140px]`} value={message} onChange={(e) => setMessage(e.target.value)} />
+            <textarea id="de-message" dir="auto" className={`${INPUT} min-h-[140px]`} value={message} onChange={(e) => setMessage(e.target.value)} />
           </div>
 
           {history.length > 0 && (

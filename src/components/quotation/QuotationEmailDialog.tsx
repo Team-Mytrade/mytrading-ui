@@ -1,4 +1,5 @@
 import DocumentEmailDialog from "../common/DocumentEmailDialog";
+import { quotationText } from "../common/customerTexts";
 
 const API_URL = "/v1/api/sales/quotations";
 
@@ -14,6 +15,8 @@ interface Props {
   quotation: EmailableQuotation;
   // Customer address to start with (the quotation's own email first)
   defaultTo: string;
+  // The customer's language, else the company's: the text starts in it
+  language?: string | null;
   companyName: string;
   // Opened by moving a draft to Sent: the email marks it sent
   markSent: boolean;
@@ -27,9 +30,10 @@ interface Props {
 
 /** Emails a quotation's PDF to the customer and shows earlier sends. */
 export default function QuotationEmailDialog({
-  quotation, defaultTo, companyName, markSent, getPdf, onClose, onSent, onSendWithoutEmail,
+  quotation, defaultTo, language, companyName, markSent, getPdf, onClose, onSent, onSendWithoutEmail,
 }: Props) {
   const number = quotation.quoteNumber || `#${quotation.id}`;
+  const start = quotationText([number], quotation.customerName, companyName, language);
   return (
     <DocumentEmailDialog
       documentLabel="Quotation"
@@ -37,11 +41,8 @@ export default function QuotationEmailDialog({
       endpoint={`${API_URL}/${quotation.id}`}
       recipient="customer"
       defaultTo={defaultTo}
-      defaultSubject={`Quotation ${number} from ${companyName}`}
-      defaultMessage={
-        `Dear ${quotation.customerName || "Sir/Madam"},\n\nPlease find attached our quotation ${number}. ` +
-        "Let us know if you have any questions.\n\nRegards,\n" + companyName
-      }
+      defaultSubject={start.subject}
+      defaultMessage={start.message}
       markSent={markSent}
       getPdf={getPdf}
       onClose={onClose}

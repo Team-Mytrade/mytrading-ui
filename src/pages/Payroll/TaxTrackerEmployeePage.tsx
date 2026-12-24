@@ -8,6 +8,7 @@ import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PayslipPreviewModal from "../../components/Payroll/PayslipPreviewModal";
 import PayslipZipDialog from "../../components/Payroll/PayslipZipDialog";
+import MyLoansCard from "./MyLoansCard";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { apiError } from "../../utils/apiError";
@@ -415,6 +416,8 @@ const IndiaSalaryPage: React.FC = () => {
               {detail.salary && <CtcCard salary={detail.salary} />}
               {shown && <MonthPayCard line={shown} previous={previousOf(ordered.indexOf(shown))} onPreview={() => openPayslip(shown.month)} onDownload={() => downloadPayslip(shown.month)} />}
             </div>
+
+            {own && <MyLoansCard />}
 
             <div className={`${CARD} p-4`}>
               <div className="mb-3 flex flex-wrap items-center gap-2">

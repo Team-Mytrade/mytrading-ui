@@ -23,6 +23,7 @@ import TableExportModal from "./TableExportModal";
 import { formatMoney as formatCompanyMoney, formatNumber, formatDate, formatDateTime } from "../../company/format";
 import "../../styles/Table.css";
 import { t } from "../../i18n/i18n";
+import { textMatcher, useArabicNames } from "../../names/arabicNames";
 
 export interface ColumnDef<T> {
   key: string;
@@ -630,17 +631,15 @@ function isDashboardHighlight(value: unknown): boolean {
 
 function rowMatchesSearch<T>(
   row: T,
-  term: string,
+  matches: (text: unknown) => boolean,
   fields?: (keyof T)[],
 ): boolean {
-  if (!term.trim()) return true;
-  const lower = term.toLowerCase();
   const keys = fields
     ? (fields as string[])
     : Object.keys(row as Record<string, unknown>);
   return keys.some((k) => {
     const v = getCellValue(row, k);
-    return v != null && String(v).toLowerCase().includes(lower);
+    return v != null && matches(v);
   });
 }
 
@@ -1032,15 +1031,21 @@ export function ReusableTable<T extends { id?: number | string }>({
       ? `common-data-table__sticky-actions ${/(^|\s)!?w-/.test(column.headerClassName ?? "") ? "" : "w-[132px]"}`
       : "";
 
-  const filtered = useMemo(() => data.filter((row) => {
-    if (!externalSearch && !rowMatchesSearch(row, search, searchFields)) return false;
-    return columns.every((column) => {
-      const filter = columnFilters[column.key]?.trim().toLowerCase();
-      if (!filter) return true;
-      const value = String(column.filterValueGetter?.(row) ?? getCellValue(row, column.key) ?? "").toLowerCase();
-      return getFilterOptions(column).length ? value === filter : value.includes(filter);
+  // Typed in Arabic, the search and the column filters also find a customer, vendor or product by its Arabic name
+  const arabicNames = useArabicNames([search, ...Object.values(columnFilters)].join(" "));
+  const filtered = useMemo(() => {
+    const matches = !externalSearch && search.trim() ? textMatcher(search, arabicNames) : null;
+    const columnMatchers = new Map(columns.map((column) => [column.key, textMatcher(columnFilters[column.key] ?? "", arabicNames)]));
+    return data.filter((row) => {
+      if (matches && !rowMatchesSearch(row, matches, searchFields)) return false;
+      return columns.every((column) => {
+        const filter = columnFilters[column.key]?.trim().toLowerCase();
+        if (!filter) return true;
+        const value = String(column.filterValueGetter?.(row) ?? getCellValue(row, column.key) ?? "");
+        return getFilterOptions(column).length ? value.toLowerCase() === filter : !!columnMatchers.get(column.key)?.(value);
+      });
     });
-  }), [data, search, searchFields, externalSearch, columns, columnFilters]);
+  }, [data, search, searchFields, externalSearch, columns, columnFilters, arabicNames]);
 
   // Never act on a row the filters hide (or that is gone): it drops out of the selection
   useEffect(() => {

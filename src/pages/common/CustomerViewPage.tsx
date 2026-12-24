@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import {
-  ArrowLeft, BarChart3, Building2, ClipboardList, CreditCard, FileText, Globe, Hash, Landmark, Mail, MapPin,
+  ArrowLeft, BarChart3, Building2, ClipboardList, CreditCard, FileText, Globe, Hash, Landmark, Languages, Mail, MapPin,
   MessageSquare, Pencil, Phone, Receipt, Star, Tags, UserRound, Users, Wallet,
 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -47,6 +47,7 @@ interface Customer {
   customerCode?: string;
   customerName?: string;
   tradeName?: string | null;
+  nameArabic?: string | null;
   customerType?: string;
   status?: string;
   paymentMode?: "CASH" | "CREDIT" | null;
@@ -67,6 +68,8 @@ interface Customer {
   figuresShown?: boolean | null;
   paymentTerms?: string | null;
   currencyCode?: string | null;
+  // "en" or "ar": what messages to them are written in
+  messageLanguage?: string | null;
   salesPersonName?: string | null;
   addresses?: Address[];
   createdAt?: string;
@@ -244,6 +247,9 @@ export default function CustomerViewPage() {
                       </span>
                     )}
                   </div>
+                  {customer.nameArabic && (
+                    <p dir="rtl" lang="ar" className="mt-0.5 w-fit text-base font-medium text-slate-700 dark:text-gray-200">{customer.nameArabic}</p>
+                  )}
                   {customer.tradeName && customer.tradeName !== customer.customerName && (
                     <p className="mt-0.5 text-sm text-slate-500 dark:text-gray-400">{t("Trading as")} {customer.tradeName}</p>
                   )}
@@ -359,6 +365,9 @@ export default function CustomerViewPage() {
                   })}
                   <Row icon={Building2} label="Customer type">{customer.customerType ? t(words(customer.customerType)) : <None />}</Row>
                   <Row icon={Tags} label="Classification">{t(isCash ? "Cash" : "Credit")}</Row>
+                <Row icon={Languages} label="Message language">
+                  {t(customer.messageLanguage === "ar" ? "Arabic" : customer.messageLanguage === "en" ? "English" : "The company's language")}
+                </Row>
                 </dl>
               </Section>
 

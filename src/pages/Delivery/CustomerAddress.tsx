@@ -31,6 +31,7 @@ import { useDeliveryLookups } from "./deliveryShared";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 // ================= TYPES =================
 
 // Match the Customer interface from CustomerManager
@@ -519,10 +520,11 @@ const CustomerAddress: React.FC<CustomerAddressProps> = ({
 
   // ================= FILTER =================
 
+const matches = useTextMatch(search);
 const filteredAddresses = useMemo(() => {
   return addresses.filter((a: CustomerAddress) => {
     const matchesSearch =
-      a.customerName?.toLowerCase().includes(search.toLowerCase()) ||
+      matches(a.customerName) ||
       a.customerNumber?.toLowerCase().includes(search.toLowerCase()) ||
       a.city?.toLowerCase().includes(search.toLowerCase()) ||
       a.state?.toLowerCase().includes(search.toLowerCase()) ||

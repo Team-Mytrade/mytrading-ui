@@ -7,6 +7,7 @@ import { CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi"
 import { t } from "../../i18n/i18n";
 import { tv } from "./portalShared";
 import { customerLabel, type CustomerRef } from "./portalCustomers";
+import { useTextMatch } from "../../names/arabicNames";
 
 const API = "/v1/api/user/portal-accounts";
 const MAX_CUSTOMERS = 50;
@@ -58,13 +59,13 @@ export function ContactCustomersDialog({ account, customers, onClose, onSaved }:
   const [busy, setBusy] = useState(false);
   const had = useMemo(() => customersOf(account), [account]);
 
+  const matches = useTextMatch(search);
   const choices = useMemo(() => {
     const ids = new Set(had.map((c) => c.customerId));
     const others = customers.filter((c) => c.active !== false && !ids.has(c.id)).map((c) => ({ customerId: c.id, customerName: c.customerName ?? null, code: c.customerCode }));
     const mine = had.map((c) => ({ ...c, code: customers.find((x) => x.id === c.customerId)?.customerCode }));
-    const words = search.trim().toLowerCase();
-    return [...mine, ...others].filter((c) => !words || `${c.customerName ?? ""} ${c.code ?? ""}`.toLowerCase().includes(words));
-  }, [customers, had, search]);
+    return [...mine, ...others].filter((c) => matches(`${c.customerName ?? ""} ${c.code ?? ""}`));
+  }, [customers, had, matches]);
 
   const toggle = (c: CustomerRef) => setChosen((now) => (now.some((x) => x.customerId === c.customerId)
     ? now.filter((x) => x.customerId !== c.customerId) : [...now, { customerId: c.customerId, customerName: c.customerName }]));
@@ -171,11 +172,11 @@ export function InviteSeveralDialog({ accounts, customers, onClose, onChanged }:
   }, []);
 
   const all = useMemo(() => (contacts === null ? [] : candidates(customers, contacts, before)).map((r) => ({ ...r, ...edits[r.key] })), [customers, contacts, before, edits]);
+  const matches = useTextMatch(search);
   const rows = useMemo(() => {
-    const words = search.trim().toLowerCase();
     const taken = new Set(before.flatMap((a) => customersOf(a).map((c) => c.customerId)));
-    return all.filter((r) => (!onlyNew || !taken.has(r.customerId)) && (!words || `${r.customerName} ${r.first} ${r.last} ${r.email}`.toLowerCase().includes(words)));
-  }, [all, before, onlyNew, search]);
+    return all.filter((r) => (!onlyNew || !taken.has(r.customerId)) && matches(`${r.customerName} ${r.first} ${r.last} ${r.email}`));
+  }, [all, before, onlyNew, matches]);
   const shown = rows.slice(0, SHOWN);
   const busy = progress !== null;
 

@@ -18,6 +18,7 @@ import { language, t } from "../../../i18n/i18n";
 import { usePwa } from "../../../pwa/pwa";
 import DictateButton from "../../../voice/DictateButton";
 import SayValueButton from "../../../voice/SayValueButton";
+import { useTextMatch } from "../../../names/arabicNames";
 
 const SEND_EVERY_MS = 30 * 1000;
 const FOUND_SIZE = 8;
@@ -185,11 +186,11 @@ export default function VanCollect() {
   const left = customer ? owedNow(customer, queued) : 0;
   const nothingOwed = ct("{customer} owes nothing on open invoices.", { customer: customer?.name || customer?.code || t("Customer") });
   const tooOld = from != null && collectPackTooOld(from);
+  const matches = useTextMatch(search);
   const found = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q || !pack) return [];
-    return pack.customers.filter((c) => `${c.code ?? ""} ${c.name ?? ""} ${c.phone ?? ""}`.toLowerCase().includes(q)).slice(0, FOUND_SIZE);
-  }, [pack, search]);
+    if (!search.trim() || !pack) return [];
+    return pack.customers.filter((c) => matches(`${c.code ?? ""} ${c.name ?? ""} ${c.phone ?? ""}`)).slice(0, FOUND_SIZE);
+  }, [pack, search, matches]);
 
   const choose = (id: number) => {
     setCustomerId(id);

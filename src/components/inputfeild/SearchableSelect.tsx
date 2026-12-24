@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 import { CheckIcon, ChevronDownIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 export type SearchableOption = {
@@ -71,16 +72,19 @@ export default function SearchableSelect({
 
   const term = query.trim().toLowerCase();
   const isShowingSelection = selected && query === selected.label;
+  // Typed in Arabic: finds a customer, vendor or product by its Arabic name too
+  const matches = useTextMatch(isShowingSelection ? "" : query);
 
   const filtered = useMemo(() => {
     // Opening the list on a selected value (or an empty box) shows everything.
     if (!term || isShowingSelection) return options;
     return options
       .map((option) => ({ option, rank: matchRank(option, term) }))
+      .map((item) => (item.rank < 0 && term.length >= 2 && matches(item.option.label) ? { ...item, rank: 2 } : item))
       .filter((item) => item.rank >= 0)
       .sort((a, b) => a.rank - b.rank || a.option.label.localeCompare(b.option.label))
       .map((item) => item.option);
-  }, [options, term, isShowingSelection]);
+  }, [options, term, isShowingSelection, matches]);
 
   // The "None" row (optional fields only) is shown when nothing is being searched.
   const showEmptyRow = Boolean(emptyOptionLabel) && (!term || Boolean(isShowingSelection));

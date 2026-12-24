@@ -255,6 +255,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "An employee is paid once a month; those already paid are left out of a new run.",
       "Employees serving notice are held out of the regular payroll from the month before their last working day; Full & Final pays them.",
       "Sales commission sent to payroll shows on the payslip as Sales commission.",
+      "Instalments of loans and salary advances (Loans & Advances) are taken by themselves, within the country's limit; Review shows their total.",
     ],
     related: [
       { route: "/employeePayslips", label: "Payslips" },
@@ -440,6 +441,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "The page opens on the latest paid month; click another month to see it.",
       "The forecast follows salary revisions, approved IT declarations and the tax regime, as the payroll runs will.",
       "Only employees on India payroll with a salary structure have this page; a ZIP skips months without a payslip.",
+      "With a loan or salary advance, My loans and advances shows what you still owe and the next instalment.",
     ],
     related: [
       { route: "/employeePayslips", label: "Payslips" },
@@ -482,6 +484,76 @@ export const HR_TOPICS: HelpTopic[] = [
       { route: "/mySalary", label: "My Salary" },
       { route: "/it-declaration", label: "IT Declaration" },
       { route: "/payrollEngine", label: "Payroll Engine" },
+    ],
+  },
+  {
+    id: "employee-loans",
+    route: "/employeeLoans",
+    module: "HRMS",
+    title: "Loans & Advances",
+    summary: "Money lent to employees or paid to them ahead of their salary. Each payroll run takes the instalment from the net pay until nothing is owed, within what the law allows. No interest is charged.",
+    who: [
+      { role: "HR & Payroll Manager", can: "Record and change everyone's loans (it needs the HR approve right), but not their own." },
+      { role: "Every employee", can: "Their own loans, on My Salary." },
+    ],
+    tasks: [
+      {
+        title: "Give a loan or an advance",
+        steps: [
+          "Click New loan or advance and choose the Employee. The box shows a full month's pay and how much may be held back in a month.",
+          "Choose the Type and Where the money comes from: Paid out from the bank, or Given earlier, before MyTrade (enter what is still owed).",
+          "Enter the Amount, the day it was Given on, the Instalment each month and the salary the first instalment comes from. The line below says how many instalments it takes.",
+          "Enter the day the Employee agreed in writing (required in the UAE) and click Save.",
+        ],
+      },
+      {
+        title: "Let payroll take the instalments",
+        steps: [
+          "Run payroll as usual: the review step shows the total under Loans & advances, and the payslip shows Loan instalment or Salary advance recovered.",
+          "Rolling a salary back gives its instalment back: it is owed again.",
+        ],
+      },
+      {
+        title: "Change or skip an instalment",
+        steps: [
+          "Click a loan. Change instalment sets another amount or another month for the next one.",
+          "Skip a month takes nothing from one salary; the loan lasts a month longer. The arrow beside a skipped month takes it up again.",
+        ],
+      },
+      {
+        title: "Record a repayment outside payroll",
+        steps: ["Click the loan, then Record a repayment: the Amount, Paid back on and Received in. The arrow beside an entry takes back one recorded by mistake."],
+      },
+      {
+        title: "Write off or cancel",
+        steps: [
+          "Write off lets go of what is still owed: it becomes a cost of staff.",
+          "Cancel the loan is only for one recorded by mistake, while nothing is paid back. Its payout is taken out of the books.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Loan / Salary advance", meaning: "Some countries limit loans more tightly (see the rules); an advance only counts towards the limit on everything held back." },
+      { name: "Employee agreed in writing on", meaning: "The day the employee signed that the money may be taken from the salary. Keep the paper in their documents." },
+      { name: "Not in the books yet", meaning: "Finance could not post the payout, repayment or write-off; the reason is on the loan, and it is tried again by itself." },
+    ],
+    statuses: [
+      { name: "Being paid back", meaning: "Something is still owed." },
+      { name: "Closed", meaning: "Paid back, or written off." },
+      { name: "Cancelled", meaning: "Recorded by mistake." },
+    ],
+    rules: [
+      "In all, at most half of a month's pay is held back. What doesn't fit stays owed, with a note on the loan.",
+      "Saudi Arabia, Qatar and Kuwait: at most 10% of the pay for loans. In Saudi Arabia it can be more with the employee's written agreement.",
+      "A leaving employee's full and final settlement takes all that is still owed, as far as the pay goes. Write off or record a repayment for the rest.",
+      "A loan in another currency than the salary is not taken; the payroll review says so.",
+      "In the books, loans are on 1540 Loans and advances to employees.",
+      "The limits are MyTrade's reading of each country's rules: have your adviser confirm them.",
+    ],
+    related: [
+      { route: "/payrollEngine", label: "Payroll Engine" },
+      { route: "/fullAndFinal", label: "Full & Final" },
+      { route: "/mySalary", label: "My Salary" },
     ],
   },
   {
@@ -700,7 +772,7 @@ export const HR_TOPICS: HelpTopic[] = [
         steps: [
           "In Details / Edit, under Full & final settlement: decide the Unserved notice (Recover from the employee, Pay in lieu to the employee, or Waive), with the Days and a Remark. The suggestion follows how the employment ended.",
           "Add a Severance if due: months of gross or basic pay, or a fixed amount, paid With the F&F or Monthly after exit (in instalments).",
-          "Add any Other earnings / deductions (e.g. pending bonus, asset not returned, loan recovery): Name, Earning or Deduction, Amount, Taxable. Click Save settlement terms.",
+          "Add any Other earnings / deductions (e.g. pending bonus, asset not returned): Name, Earning or Deduction, Amount, Taxable. Click Save settlement terms.",
         ],
       },
       {
@@ -724,7 +796,10 @@ export const HR_TOPICS: HelpTopic[] = [
       { name: "Withdrawn", meaning: "The employee withdrew and HR accepted." },
       { name: "Completed", meaning: "Relieved; the login is off." },
     ],
-    rules: ["Complete exit needs clearance and settlement done, and the last working day reached."],
+    rules: [
+      "Complete exit needs clearance and settlement done, and the last working day reached.",
+      "What the employee still owes on Loans & Advances is taken with the settlement by itself: add no line for it.",
+    ],
     related: [
       { route: "/exit-management", label: "Exit Management" },
       { route: "/fullAndFinal", label: "Full & Final" },
@@ -752,6 +827,7 @@ export const HR_TOPICS: HelpTopic[] = [
     rules: [
       "Employees serving notice are held out of the regular payroll from the month before their last working day; their held months are paid here.",
       "Paying here records the exit's settlement as done.",
+      "Loans and advances still owed (Loans & Advances) are taken from the pay by themselves, as far as it goes; the rest stays owed.",
     ],
     related: [
       { route: "/exitApprovals", label: "Exit Approvals" },

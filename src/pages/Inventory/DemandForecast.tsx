@@ -12,6 +12,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { branchesApi, Branch } from "../../company/branchesApi";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t, useLanguage } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 
 /**
  * Seasonal demand forecast (LEAD-10 step 1): the products that sold most with their next 13 weeks, one product's weeks
@@ -133,12 +134,12 @@ export default function DemandForecast() {
     return p ? [p.productCode, p.productName].filter(Boolean).join(" · ") : t("Product #{id}", { id });
   };
 
+  const matches = useTextMatch(search);
   const rows = useMemo(() => {
     const all = overview?.products ?? [];
-    const q = search.trim().toLowerCase();
-    return q ? all.filter((l) => name(l.productId).toLowerCase().includes(q)) : all;
+    return search.trim() ? all.filter((l) => matches(name(l.productId))) : all;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [overview, search, products]);
+  }, [overview, matches, products]);
 
   // The page's own words for the forecast (the server's notes are English)
   const notes = useMemo(() => {

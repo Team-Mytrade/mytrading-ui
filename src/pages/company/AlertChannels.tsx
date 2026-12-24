@@ -150,7 +150,7 @@ function ChannelCard({ definition, state, categories, priorities, editable, secr
                     ) : (
                       <input id={id} className={INPUT} disabled={!editable} value={value} autoComplete="off"
                         type={f.secret ? "password" : f.kind === "number" ? "number" : f.kind === "email" ? "email" : "text"}
-                        placeholder={stored ? t("Saved — leave empty to keep") : f.hint}
+                        placeholder={stored ? t("Saved — leave empty to keep") : t(f.hint)}
                         onChange={(e) => change(e.target.value)} />
                     )}
                     {f.hint && (stored || f.kind === "select") && <p className={HINT}>{t(f.hint)}</p>}

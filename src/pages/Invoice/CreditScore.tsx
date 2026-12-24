@@ -9,6 +9,7 @@ import { INVOICE_API, apiError, dateLabel, money } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, STATS_ROW, TOOL_INPUT } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { CreditGrade, CreditReason, GRADE_TONES, reasonText } from "./creditGradeShared";
+import { useTextMatch } from "../../names/arabicNames";
 
 type Row = {
   customerId: number;
@@ -112,16 +113,16 @@ export default function CreditScore() {
     void load();
   }, []);
 
+  const matches = useTextMatch(search);
   const shown = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return rows.filter(
       (r) =>
         (focus == null || r.customerId === focus) &&
         (!group || r.focus === group) &&
         (!grade || r.grade === grade) &&
-        (!q || r.customerName?.toLowerCase().includes(q) || (r.customerCode ?? "").toLowerCase().includes(q)),
+        matches(r.customerName, r.customerCode),
     );
-  }, [rows, grade, search, focus, group]);
+  }, [rows, grade, matches, focus, group]);
 
   useEffect(() => setPage(0), [grade, search, group]);
 

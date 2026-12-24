@@ -8,6 +8,7 @@ import { bankAccountLabel, type BankAccount } from "./bankShared";
 import { GRADE_TONES, type CreditGrade } from "./creditGradeShared";
 import { FINANCE_API, HINT, INPUT, LABEL, TD, num, type FinanceChoice, type FinancePartner, type FinanceRequest } from "./invoiceFinanceShared";
 import { tx } from "./invoiceFinanceText";
+import { useTextMatch } from "../../names/arabicNames";
 
 /** A new or draft request: the partner, its terms for this one, and the invoices it pays early. */
 export default function FinanceRequestForm({ request, partners, banks, onClose, onSaved }: {
@@ -39,7 +40,8 @@ export default function FinanceRequestForm({ request, partners, banks, onClose, 
   const total = picked.reduce((sum, c) => sum + Number(c.balance), 0);
   const usualAdvance = Math.round(total * (partner?.advancePercent ?? 100)) / 100;
   const usualFee = Math.round((num(advance) ?? usualAdvance) * (partner?.feePercent ?? 0)) / 100;
-  const shown = (choices ?? []).filter((c) => `${c.invoiceNumber} ${c.customerName}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const matches = useTextMatch(search);
+  const shown = (choices ?? []).filter((c) => matches(`${c.invoiceNumber} ${c.customerName}`));
 
   const choosePartner = (id: string) => {
     setPartnerId(id);

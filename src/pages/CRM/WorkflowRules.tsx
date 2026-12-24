@@ -504,7 +504,7 @@ function ActionEditor({ kind, a, choices, l, onChange, onRemove }: {
           <label className="block">
             <span className={LABEL}>{t("Language")}</span>
             <select className={`${INPUT} w-full`} value={a.language ?? ""} onChange={(e) => onChange({ ...a, language: e.target.value || null })}>
-              <option value="">{t("The company's")}</option>
+              <option value="">{t("Each customer's own, else the company's")}</option>
               {(template?.languages ?? []).map((x) => <option key={x} value={x}>{x.toUpperCase()}</option>)}
             </select>
           </label>

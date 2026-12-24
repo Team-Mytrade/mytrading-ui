@@ -790,16 +790,20 @@ const LeavePolicyPage: React.FC = () => {
                                     {t("months of service")}
                                   </label>
                                   {detail.leaveType !== 'COMPENSATORY_OFF' && (
-                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                      {t("From")}
-                                      <input type="number" min={1} max={40} value={detail.longServiceYears ?? ''} placeholder="–" className={`${small} w-14`}
-                                        aria-label={t("Years of service for more days")}
-                                        onChange={(e) => update({ longServiceYears: e.target.value === '' ? null : Number(e.target.value) })} />
-                                      {t("years of service:")}
-                                      <input type="number" min={1} max={366} value={detail.longServiceLeaves ?? ''} placeholder="–" className={`${small} w-14`}
-                                        aria-label={t("Days per year after long service")}
-                                        onChange={(e) => update({ longServiceLeaves: e.target.value === '' ? null : Number(e.target.value) })} />
-                                      {t("days per year")}
+                                    <span className="inline-flex flex-wrap items-center gap-1">
+                                      <label className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-gray-300">
+                                        {t("From")}
+                                        <input type="number" min={1} max={40} value={detail.longServiceYears ?? ''} placeholder="–" className={`${small} w-14`}
+                                          aria-label={t("Years of service for more days")}
+                                          onChange={(e) => update({ longServiceYears: e.target.value === '' ? null : Number(e.target.value) })} />
+                                        {t("years of service:")}
+                                      </label>
+                                      <label className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-gray-300">
+                                        <input type="number" min={1} max={366} value={detail.longServiceLeaves ?? ''} placeholder="–" className={`${small} w-14`}
+                                          aria-label={t("Days per year after long service")}
+                                          onChange={(e) => update({ longServiceLeaves: e.target.value === '' ? null : Number(e.target.value) })} />
+                                        {t("days per year")}
+                                      </label>
                                     </span>
                                   )}
                                   {detail.leaveType === 'COMPENSATORY_OFF' && (

@@ -723,6 +723,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Only people who said yes to news and offers on that channel get it; their yes is asked again just before their message goes. Record a yes under CRM → Consent & Opt-outs.",
       "Emails carry an opt-out link; a WhatsApp reply of STOP opts them out.",
       "A customer gets it through their main contact with an address, else at the customer's own address. Leads get it at theirs.",
+      "Unless you choose a language for the campaign, each customer gets the template in their Message language, when it is written in it.",
       "Who gets it is fixed when the campaign is made, from the segment as you see it then. Up to 5,000 people a campaign.",
       "Messages go in batches of 40 a minute. Each one sent is logged as an interaction on the customer, contact or lead.",
       "Someone a template's field isn't known for (e.g. a first name) is skipped rather than sent a message with a gap.",
@@ -1431,6 +1432,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Messages go only to addresses on the record. Before each one MyTrade asks what the person agreed to.",
+      "The language starts as the Message language on the customer, when the template is written in it, else the company's. You can choose another.",
       "What was sent is an interaction on the record and can't be changed afterwards. It counts as a follow-up.",
       "A template Meta put under Marketing is news and offers, whatever you choose. Meta may move, pause or reject one at any time; it is red here then and can't be chosen.",
       "Templates with a picture, a video or a document at the top, a button with a value of its own, or one-time codes can't be sent from here.",
