@@ -13,6 +13,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 /* ---------------- Types ---------------- */
 
 export interface SegmentCustomer {
@@ -159,19 +160,11 @@ const ManageCustomersDrawer: React.FC<ManageCustomersDrawerProps> = ({
   // Selecting only matters when the user may add (or remove) the selection
   const canSelect = showAddPanel ? canCreate : canDelete;
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return sourceList;
-    return sourceList.filter((c: any) => {
-      const name = (c.customerName || "").toLowerCase();
-      const email = (c.email || "").toLowerCase();
-      const phone = (c.phone || "").toLowerCase();
-      const code = (c.customerCode || "").toLowerCase();
-      return (
-        name.includes(q) || email.includes(q) || phone.includes(q) || code.includes(q)
-      );
-    });
-  }, [sourceList, search]);
+  const matches = useTextMatch(search);
+  const filtered = useMemo(
+    () => sourceList.filter((c: any) => matches(c.customerName, c.nameArabic, c.email, c.phone, c.customerCode)),
+    [sourceList, matches],
+  );
 
   const toggle = (id: number) => {
     setSelectedIds((prev) =>

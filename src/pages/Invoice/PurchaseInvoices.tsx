@@ -32,6 +32,7 @@ import { ti } from "./indiaEInvoice";
 
 import { t } from "../../i18n/i18n";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
+import { useTextMatch } from "../../names/arabicNames";
 interface PurchaseInvoice {
   id: number;
   invoiceNumber?: string;
@@ -321,14 +322,10 @@ const PurchaseInvoices: React.FC = () => {
     }
   };
 
+  const matches = useTextMatch(search);
   const filteredInvoices = useMemo(() => {
     return purchaseInvoices.filter((invoice) => {
-      const term = search.toLowerCase();
-      const matchesSearch =
-        (invoice.invoiceNumber || "").toLowerCase().includes(term) ||
-        (invoice.vendor?.name || "").toLowerCase().includes(term) ||
-        (invoice.referenceNumber || "").toLowerCase().includes(term) ||
-        (invoice.purchaseInvoiceStatus || "").toLowerCase().includes(term);
+      const matchesSearch = matches(invoice.invoiceNumber, invoice.vendor?.name, invoice.referenceNumber, invoice.purchaseInvoiceStatus);
 
       let matchesFilter = true;
       if (activeFilter === "PAID") {

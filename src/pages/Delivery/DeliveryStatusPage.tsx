@@ -33,6 +33,7 @@ import {
   useDeliveryLookups } from "./deliveryShared";
 
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 // Tracking board: every update is recorded on the order (who, when, remarks) and moves it to that status.
 
 const API = {
@@ -80,13 +81,11 @@ const DeliveryStatusPage: React.FC = () => {
   // "Active" = still on its way: not delivered, returned or cancelled
   const isActive = (o: DeliveryOrder) => !["DELIVERED", "RETURNED", "CANCELLED"].includes(o.status);
 
+  const matches = useTextMatch(search);
   const filteredOrders = useMemo(() => {
-    const term = search.trim().toLowerCase();
     return orders.filter((o) => {
       const matchesSearch =
-        !term ||
-        [o.deliveryOrderNumber, lookups.customerName(o.customerId, o.customerName), o.vehiclePlate, o.transporterName, o.tracking?.remarks]
-          .some((value) => (value ?? "").toLowerCase().includes(term));
+        matches(o.deliveryOrderNumber, lookups.customerName(o.customerId, o.customerName), o.vehiclePlate, o.transporterName, o.tracking?.remarks);
       const matchesStatus =
         statusFilter === "ALL" || (statusFilter === "ACTIVE" ? isActive(o) : o.status === statusFilter);
       const matchesDate = !dateFilter || (o.deliveryDate ?? "").startsWith(dateFilter);

@@ -29,6 +29,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { t } from "../../i18n/i18n";
 import { apiError, apiFieldErrors } from "../../utils/apiError";
 import { vanMessage } from "../../sales/vanText";
+import { useTextMatch } from "../../names/arabicNames";
 
 const POS = "/v1/api/sales/pos";
 const INPUT =
@@ -381,12 +382,11 @@ export default function PointOfSale() {
     else if (!tillId && usable.length === 1) setTillId(usable[0].id);
   }, [tills, tillId, offlineFrom]);
 
+  const wanted = useTextMatch(search);
   const matches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return [];
-    return products.filter((p) => [p.productCode, p.productName, p.barcode, ...(p.units ?? []).map((u) => u.barcode)]
-      .some((v) => String(v ?? "").toLowerCase().includes(q))).slice(0, 8);
-  }, [search, products]);
+    if (!search.trim()) return [];
+    return products.filter((p) => wanted(p.productCode, p.productName, p.barcode, ...(p.units ?? []).map((u) => u.barcode))).slice(0, 8);
+  }, [search, wanted, products]);
 
   const addProduct = async (product: Product, unitCode: string | null = null) => {
     setSearch("");

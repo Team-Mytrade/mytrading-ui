@@ -14,6 +14,8 @@ import { formatMoney, companyCurrency, getRegional } from "../../company/format"
 
 import { t } from "../../i18n/i18n";
 import { currentCompanyCountry } from "../../company/companyApi";
+import NameWithArabic from "../../names/NameWithArabic";
+import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 import { ProductUnitRow, ProductUnitsEditor, tu, unitsError, unitsPayload, unitsSummary } from "./productUnits";
 /* ------------------------------------------------------------------ */
 /* Endpoints & constants                                               */
@@ -555,7 +557,7 @@ const baseProductConfig: PurchaseResourceConfig = {
 
   columns: [
     { key: "imageName", label: "Image", render: (row) => <ProductImageCell row={row} /> },
-    { key: "productName", label: "Product Name" },
+    { key: "productName", label: "Product Name", render: (row) => <NameWithArabic name={row.productName} arabic={row.nameArabic} /> },
     // Codes should stay on one line (e.g. TEXTILE-TXTL-0001), never break in the middle.
     { key: "productCode", label: "Product Code", className: "whitespace-nowrap" },
     // The product API now returns the category as a nested object (productCategory).
@@ -624,6 +626,11 @@ const baseProductConfig: PurchaseResourceConfig = {
     },
     // Typed in small letters → shown and saved in CAPITALS.
     { name: "productName", section: "Category & Name", label: "Product Name", required: true, textCase: "upper", maxLength: 100 },
+    {
+      // COM-1: printed beside the name on documents, sent to ZATCA and found by the searches
+      name: "nameArabic", section: "Category & Name", label: "Name in Arabic", dir: "rtl", maxLength: 200,
+      adapt: (form) => (asksArabicNames(currentCompanyCountry()) || form.nameArabic ? {} : { gridClassName: "hidden" }),
+    },
     { name: "shortName", section: "Category & Name", label: "Short Name", textCase: "upper", maxLength: 20 },
     { name: "description", section: "Category & Name", label: "Description", type: "textarea", gridClassName: "md:col-span-2" },
     // Tab 2: optional details that identify the exact item.
@@ -712,7 +719,7 @@ const baseProductConfig: PurchaseResourceConfig = {
     },
   ],
 
-  searchFields: ["productName", "productCode", "categoryName", "brand", "uom"],
+  searchFields: ["productName", "nameArabic", "productCode", "categoryName", "brand", "uom"],
 
   // Errors are shown under each field (and a red dot on its tab) while the user types.
   validateFields: (form, _editingRow, { options }) => validateProductForm(form, options.categoryId || []),
@@ -720,6 +727,7 @@ const baseProductConfig: PurchaseResourceConfig = {
   // A new product starts empty; only sensible defaults are pre-filled.
   initialFormState: {
     productName: "",
+    nameArabic: "",
     shortName: "",
     description: "",
     categoryId: "",
@@ -759,6 +767,8 @@ const baseProductConfig: PurchaseResourceConfig = {
 
     return {
       productName: text(form.productName),
+      // Blank is sent as "" so it clears; null would keep the saved one
+      nameArabic: text(form.nameArabic) ?? "",
       shortName: text(form.shortName),
       description: text(form.description),
       categoryId: toId(form.categoryId),
@@ -836,6 +846,7 @@ export default function Products() {
     formSubtitle: categoryName ? `Creating a product in ${categoryName}.` : undefined,
 
     afterSubmit: ({ savedRow, isCreate }) => {
+      forgetArabicNames();
       if (!isCreate || !savedRow?.id) return;
 
       // The category link has done its job. Clear it so the create form

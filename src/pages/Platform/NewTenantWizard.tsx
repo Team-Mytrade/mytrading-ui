@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import MenuPagePicker from "./MenuPagePicker";
 import CompanyDatabaseProgress from "./CompanyDatabaseProgress";
-import { CompanyDatabase, DatabaseServer, companyDatabasesApi } from "../../platform/companyDatabasesApi";
+import { CompanyDatabase, DatabaseServer, canTakeCompany, companyDatabasesApi } from "../../platform/companyDatabasesApi";
 import { AppModule, MODULE_LABELS } from "../../access/access";
 import { TenantAccess, platformApi } from "../../access/accessApi";
 import { MenuPage, pageOn, pickerGroups, switchPages } from "../../access/menuPages";
@@ -234,13 +234,14 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
                     onChange={(e) => setForm({ ...form, databaseServer: e.target.value })}>
                     <option value="">{t("Main server, with the other companies")}</option>
                     {servers.map((x) => (
-                      <option key={x.name} value={x.name ?? ""} disabled={!x.reachable}>
-                        {serverLabel(x)}{x.reachable ? "" : ` · ${t("can't be reached now")}`}
+                      <option key={x.name} value={x.name ?? ""} disabled={!canTakeCompany(x)}>
+                        {serverLabel(x)}{canTakeCompany(x) ? "" : ` · ${t("can't be reached now")}`}
                       </option>
                     ))}
                   </select>
                   <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400">
                     {t("Another server holds the business records and custom field values in a database of the company's own. Users, sign-in and the audit log stay on the main server.")}
+                    {server && ` ${t(server.files === "OK" ? "Its stored files are kept there too." : "Its stored files stay on the main server.")}`}
                   </p>
                   {server?.slow && (
                     <p className="mt-1 flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">

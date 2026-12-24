@@ -184,7 +184,7 @@ function NewCampaign({ onClose, onMade }: { onClose: () => void; onMade: () => v
         )}
         {template && template.languages.length > 1 && label(t("Language"), (
           <select className={INPUT} value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option value="">{t("The company's")}</option>
+            <option value="">{t("Each customer's own, else the company's")}</option>
             {template.languages.map((l) => <option key={l} value={l}>{l === "ar" ? "العربية" : l === "en" ? "English" : l}</option>)}
           </select>
         ))}

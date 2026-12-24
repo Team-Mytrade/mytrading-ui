@@ -44,6 +44,7 @@ import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
 import { ProofOfDelivery } from "./proofOfDelivery";
+import { useTextMatch } from "../../names/arabicNames";
 // ================= API CONFIGURATION =================
 
 const API = {
@@ -185,18 +186,17 @@ const DeliveryOrderPage: React.FC = () => {
 
   // ================= FILTER & STATS =================
 
+  const matches = useTextMatch(search);
   const filteredOrders = useMemo(() => {
-    const term = search.trim().toLowerCase();
     return orders.filter((o) => {
       const matchesSearch =
-        !term ||
-        [
+        matches(
           o.deliveryOrderNumber,
           lookups.customerName(o.customerId, o.customerName),
           o.vehiclePlate,
           o.transporterName,
           o.salesOrderId ? lookups.salesOrderLabel(o.salesOrderId) : "",
-        ].some((value) => (value ?? "").toLowerCase().includes(term));
+        );
       const matchesStatus = statusFilter === "ALL" || o.status === statusFilter;
       const matchesDate = !dateFilter || (o.deliveryDate ?? "").startsWith(dateFilter);
       return matchesSearch && matchesStatus && matchesDate;

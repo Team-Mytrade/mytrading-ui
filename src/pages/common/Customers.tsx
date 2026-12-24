@@ -30,6 +30,7 @@ import { BULK_MAX, SegmentBulkBar } from "../CRM/crmBulk";
 
 import { t } from "../../i18n/i18n";
 import { PAYMENT_MODE_OPTIONS } from "./customerProfile";
+import { useTextMatch } from "../../names/arabicNames";
 // Enums
 enum CustomerStatus {
   LEAD = "LEAD",
@@ -61,6 +62,7 @@ interface Address {
 interface Customer {
   id: number;
   customerName: string;
+  nameArabic?: string | null;
   tradeName?: string;
   taxNumber?: string;
   registrationNumber?: string;
@@ -151,16 +153,11 @@ const Customers: React.FC = () => {
   }, [segmentId, customerIdsParam]);
 
   // Search filter
+  const matches = useTextMatch(search);
   useEffect(() => {
-    const term = search.toLowerCase();
     const result = customers.filter((c) => {
-      const matchesSearch =
-        c.customerName?.toLowerCase().includes(term) ||
-        c.tradeName?.toLowerCase().includes(term) ||
-        c.email?.toLowerCase().includes(term) ||
-        c.phone?.toLowerCase().includes(term) ||
-        c.emails?.some((e) => e.value.toLowerCase().includes(term)) ||
-        c.phones?.some((p) => p.value.toLowerCase().includes(term));
+      const matchesSearch = matches(c.customerName, c.nameArabic, c.tradeName, c.email, c.phone,
+        ...(c.emails ?? []).map((e) => e.value), ...(c.phones ?? []).map((p) => p.value));
 
       let matchesFilter = true;
       if (activeFilter === "ACTIVE") {
@@ -344,6 +341,9 @@ const Customers: React.FC = () => {
             <span className="text-sm font-semibold text-slate-900 truncate leading-snug">
               {customer.customerName}
             </span>
+            {customer.nameArabic && (
+              <span dir="rtl" lang="ar" className="self-start max-w-full truncate text-xs text-slate-600 dark:text-gray-300">{customer.nameArabic}</span>
+            )}
             {customer.tradeName && (
               <span className="text-xs text-slate-400 truncate">{t("Trade:")} {customer.tradeName}</span>
             )}

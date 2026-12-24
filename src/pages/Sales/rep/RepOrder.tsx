@@ -13,6 +13,7 @@ import { readStored, useSendOnce, writeStored } from "../../../offline/sendOnce"
 import Unsure from "../../../offline/Unsure";
 import DictateButton from "../../../voice/DictateButton";
 import SayValueButton from "../../../voice/SayValueButton";
+import { useTextMatch } from "../../../names/arabicNames";
 
 interface Line { productId: number; unitCode: string | null; quantity: string }
 interface Draft { lines: Line[]; remarks: string }
@@ -92,11 +93,11 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
   }, [draft]);
   useBarcodeScanner(scan, !!products && !saved && !sender.unsure, snapshot);
 
+  const finds = useTextMatch(search);
   const matches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return [];
-    return (products ?? []).filter((p) => [p.productCode, p.productName, p.barcode].some((v) => String(v ?? "").toLowerCase().includes(q))).slice(0, 8);
-  }, [search, products]);
+    if (!search.trim()) return [];
+    return (products ?? []).filter((p) => finds(p.productCode, p.productName, p.barcode)).slice(0, 8);
+  }, [search, finds, products]);
 
   const setLine = (key: string, patch: Partial<Line>) => setDraft((d) => {
     const changed = d.lines.map((l) => (lineKey(l) === key ? { ...l, ...patch } : l));

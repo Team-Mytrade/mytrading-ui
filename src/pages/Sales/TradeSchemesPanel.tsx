@@ -6,6 +6,7 @@ import { errorText } from "../../access/accessApi";
 import { companyCurrency, currencyChoices, formatDate } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 
 // Sales → Price Lists → Trade schemes (backlog 9.2.6 SAL-1): free goods (buy X get Y) and slab discounts by quantity or
 // value, for all customers or some, over a period. Quotations and orders take them when saved.
@@ -57,6 +58,7 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
+  const matchesCustomer = useTextMatch(customerSearch);
 
   const load = useCallback(() => {
     axios.get<Scheme[]>(API).then((r) => setSchemes(Array.isArray(r.data) ? r.data : [])).catch((err) => {
@@ -109,10 +111,7 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
 
   if (form) {
     const free = form.kind === "FREE_GOODS";
-    const shownCustomers = customers.filter((c) => {
-      const q = customerSearch.trim().toLowerCase();
-      return !q || `${c.customerName ?? ""} ${c.customerCode ?? ""}`.toLowerCase().includes(q);
-    });
+    const shownCustomers = customers.filter((c) => matchesCustomer(`${c.customerName ?? ""} ${c.customerCode ?? ""}`));
     return (
       <div className={`${CARD} space-y-4 p-4`} data-scheme-form>
         <div className="flex items-center justify-between">

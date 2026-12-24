@@ -417,6 +417,7 @@ export const navItems: NavItem[] = [
       { name: "Salary", path: "/employeeSalary", permission: "HRM:APPROVE", icon: Banknote, section: "Payroll" },
       { name: "IT Declaration", path: "/it-declaration", icon: FileCheck, section: "Payroll", regions: ["IN"] },
       { name: "Payroll Engine", path: "/payrollEngine", permission: "HRM:APPROVE", icon: Settings2, section: "Payroll" },
+      { name: "Loans & Advances", path: "/employeeLoans", permission: "HRM:APPROVE", icon: HandCoins, section: "Payroll" },
       { name: "Payslips", path: "/employeePayslips", icon: Receipt, section: "Payroll" },
       { name: "My Salary", path: "/mySalary", icon: Wallet, section: "Payroll" },
       { name: "Tax Tracker", gulfName: "Pay Tracker", path: "/taxTracker", permission: "HRM:APPROVE", icon: Calculator, section: "Payroll" },

@@ -43,6 +43,7 @@ import { companyCurrency, currencyChoices } from "../../company/format";
 import { useCompany } from "../../company/companyApi";
 import { addressStyle, regionalAddressErrors, regionalAddressLines } from "../../company/regionalAddress";
 import RegionalAddressFields from "../../components/common/RegionalAddressFields";
+import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 
 import { language, t } from "../../i18n/i18n";
 import { tb } from "../../sales/batchSuggestApi";
@@ -118,6 +119,8 @@ interface Address {
 
 interface CustomerForm {
   customerName: string;
+  // COM-1: printed beside the name and sent to ZATCA; blank = none
+  nameArabic: string;
   tradeName: string;
   customerType: string;
   status: string;
@@ -165,6 +168,7 @@ type Errors = Record<string, string>;
 
 const EMPTY_FORM: CustomerForm = {
   customerName: "",
+  nameArabic: "",
   tradeName: "",
   customerType: "WHOLESALE",
   status: "ACTIVE",
@@ -482,6 +486,7 @@ const CustomerFormPage: React.FC = () => {
       .then(({ data }) => {
         const loaded: CustomerForm = {
           customerName: text(data.customerName),
+          nameArabic: text(data.nameArabic),
           tradeName: text(data.tradeName),
           customerType: text(data.customerType) || "OTHER",
           status: text(data.status) || "ACTIVE",
@@ -611,6 +616,8 @@ const CustomerFormPage: React.FC = () => {
     );
     const payload = {
       customerName: form.customerName.trim(),
+      // Blank is sent as "" so it clears; null would keep the saved one
+      nameArabic: form.nameArabic.trim(),
       tradeName: form.tradeName.trim() || null,
       customerType: form.customerType,
       status: form.status,
@@ -651,6 +658,7 @@ const CustomerFormPage: React.FC = () => {
         customerId = res.data?.id != null ? String(res.data.id) : null;
         if (customerId) setCreatedId(Number(customerId));
       }
+      forgetArabicNames();
       setInitialForm(form);
       // Then the key contacts (CRM): a contact that can't be saved stays on the form with its problem; the customer is kept
       if (showsKeyContacts && customerId && changedKeyContacts(keyContacts, initialKeyContacts).length) {
@@ -717,6 +725,8 @@ const CustomerFormPage: React.FC = () => {
   const checkAddress = form.addresses.find((a) => a.defaultAddress) ?? form.addresses[0];
   const { result: buyerCheck } = useDebouncedCheck<BuyerResult>("/v1/api/common/customers/buyer-check", {
     customerName: form.customerName,
+    // null = not asked for here; "" = asked and still missing
+    nameArabic: asksArabicNames(company?.country) ? form.nameArabic : null,
     customerType: form.customerType,
     taxNumber: form.taxNumber,
     addressLine1: checkAddress?.addressLine1 ?? null,
@@ -793,6 +803,18 @@ const CustomerFormPage: React.FC = () => {
                     onChange={(e) => update("tradeName", e.target.value)}
                     maxLength={150}
                   />
+                  {(asksArabicNames(company?.country) || initialForm.nameArabic) && (
+                    <FloatingInput
+                      label={t("Name in Arabic")}
+                      name="nameArabic"
+                      dir="rtl"
+                      lang="ar"
+                      value={form.nameArabic}
+                      error={errors.nameArabic}
+                      onChange={(e) => update("nameArabic", e.target.value)}
+                      maxLength={150}
+                    />
+                  )}
                   <FloatingSelect
                     label={t("Customer type *")}
                     name="customerType"

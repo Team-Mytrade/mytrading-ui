@@ -173,7 +173,7 @@ const Collections: React.FC = () => {
           {s && (
             <p className="text-xs text-slate-500 dark:text-gray-400">
               {tc("Reminder stages: {n} (Notification Settings). Texts: {texts}.", { n: s.stages || tc("single overdue reminder"), texts: tc(s.texts ? "on" : "off") })}{" "}
-              {tc("Emails use the company's reminder templates; the language applies to WhatsApp / SMS.")}
+              {tc("Each customer is written to in their Message language, unless you choose another below; the default is for those with none. Emails use the reminder templates in Notification Settings.")}
               {!canSetUp && <> {tc("Only those who approve invoices can change the agent.")}</>}
             </p>
           )}

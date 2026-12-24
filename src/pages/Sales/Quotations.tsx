@@ -149,6 +149,8 @@ type Customer = {
   status: string;
   phone: string;
   email: string;
+  // The language messages to them are written in
+  messageLanguage?: string | null;
   currencyCode: string;
   salesPersonId: number | null;
   salesPersonName: string | null;
@@ -1428,9 +1430,10 @@ const Quotations: React.FC = () => {
           currencyCode: quotation.currencyCode,
           email: quotation.email || customer?.email || "",
           phone: customer?.phone,
+          language: customer?.messageLanguage || company?.language,
         };
       }),
-    [quotations, customers]
+    [quotations, customers, company?.language]
   );
 
   const customerEmailFor = (quotation: Quotation) =>
@@ -2018,6 +2021,7 @@ const Quotations: React.FC = () => {
         <QuotationEmailDialog
           quotation={emailing.quotation}
           defaultTo={customerEmailFor(emailing.quotation)}
+          language={customers.find((item) => Number(item.id) === Number(emailing.quotation.customerId))?.messageLanguage || company?.language}
           companyName={company?.companyName || "My Trading"}
           markSent={emailing.markSent && getQuotationStatus(emailing.quotation.status) === "DRAFT"}
           getPdf={() => quotationPdfBlob(emailing.quotation)}

@@ -81,7 +81,8 @@ export default function CompanyDatabaseHealth({ refreshKey }: { refreshKey?: unk
                 <th className={TH}>{t("Country")}</th>
                 <th className={TH}>{t("Own databases")}</th>
                 <th className={TH}>{t("One query takes")}</th>
-                <th className={TH}>{t("State")}</th>
+                <th className={TH}>{t("Database")}</th>
+                <th className={TH}>{t("Stored files")}</th>
               </tr>
             </thead>
             <tbody>
@@ -93,6 +94,10 @@ export default function CompanyDatabaseHealth({ refreshKey }: { refreshKey?: unk
                   <td className={`${TD} whitespace-nowrap`}>{s.milliseconds == null ? "" : `${s.milliseconds} ms`}</td>
                   <td className={`${TD} ${!s.reachable ? "font-semibold text-red-700 dark:text-red-300" : s.slow ? "text-amber-700 dark:text-amber-300" : ""}`}>
                     {t(!s.reachable ? "Can't be reached: its companies wait" : s.slow ? "Far away: its companies' pages are slow" : "Answers")}
+                  </td>
+                  <td className={`${TD} ${s.files === "UNREACHABLE" ? "font-semibold text-red-700 dark:text-red-300" : ""}`}>
+                    {!s.name ? "" : s.files === "UNREACHABLE" ? `${t("Can't be used by:")} ${(s.filesTrouble ?? []).join(", ")}`
+                      : t(s.files === "OK" ? "Kept there" : "On the main server")}
                   </td>
                 </tr>
               ))}

@@ -43,6 +43,7 @@ import type { CustomRecord } from "../../customfields/customFields";
 import { formatNumber, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 export type PurchaseRecord = Record<string, any> & { id?: number | string };
 
 export type SelectOption = {
@@ -79,6 +80,8 @@ export type FieldConfig = {
   optionValue?: string | ((row: PurchaseRecord) => string | number);
   gridClassName?: string;
   controlWidth?: string;
+  /** "rtl" for a text typed in Arabic whatever the screen's language is. */
+  dir?: "rtl";
   /** Changes how the field shows for the values on the form (e.g. a country's address fields). */
   adapt?: (form: PurchaseRecord) => Partial<FieldConfig>;
   /** Controls whether a field is shown for a new record or an existing record. */
@@ -1153,6 +1156,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
   const searchableFields = (config.searchFields ||
     config.columns.map((column) => column.key)) as any[];
 
+  const matchesText = useTextMatch(search);
   const filteredRows = useMemo(() => {
     const term = searchableText(search);
     return cardRows.filter((row) => {
@@ -1160,14 +1164,15 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
 
       const matchesSearch =
         !term ||
-        searchableFields.some((field) =>
-          searchableText(getValue(row, String(field))).includes(term)
-        );
+        searchableFields.some((field) => {
+          const value = searchableText(getValue(row, String(field)));
+          return value.includes(term) || matchesText(value);
+        });
 
       return matchesScope && matchesSearch;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardRows, isScoped, scopeId, search]);
+  }, [cardRows, isScoped, scopeId, search, matchesText]);
 
   const fieldEntries = config.fields.map((baseField) => {
     const field = baseField.adapt ? { ...baseField, ...baseField.adapt(form) } : baseField;
@@ -1324,6 +1329,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
           }}
           required={field.required}
           maxLength={field.maxLength}
+          dir={field.dir}
           {...(field.type === "number"
             ? {
                 min: field.allowNegative ? field.min : field.min ?? 0,

@@ -6,6 +6,7 @@ import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company
 import { formatDate, formatDateHijri, formatNumber, pdfText } from "../../company/format";
 import { fitLogo } from "../../components/common/export";
 import { brandShade } from "../../company/brand";
+import { arabicNameFinder } from "../../names/arabicNames";
 import type { Rfq, RfqVendor } from "../../purchase/rfqApi";
 import type { VendorRecord } from "./purchaseOrderPdf";
 
@@ -17,6 +18,8 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
   const [company, logo] = await Promise.all([loadCompany(), loadCompanyLogo()]);
   // On the company's document template for RFQs, when one is finalized
   const frame = await openDocumentPdf("RFQ");
+  // COM-1: the names in Arabic, under the usual ones
+  const arabic = await arabicNameFinder();
   const { doc } = frame;
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
@@ -71,6 +74,7 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
   const vendorAddress = [vendor?.address, vendor?.city, vendor?.state, vendor?.postalCode, vendor?.country].filter(Boolean).join(", ");
   autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["TO"]], body: [
     [t((vendor?.legalName || vendor?.name || row.vendorName || "") + (row.vendorCode ? ` (${row.vendorCode})` : ""))],
+    ...[arabic.vendor(row.vendorId, vendor?.legalName || vendor?.name || row.vendorName)].filter(Boolean).map((name) => [t(name)]),
     [t(vendorAddress)],
     [t([vendor?.contactName, vendor?.contactPhone, vendor?.contactEmail].filter(Boolean).join("   "))],
   ] });
@@ -88,7 +92,7 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
     head: [["#", "ITEM", "QTY", "UNIT", "UNIT PRICE", "LEAD TIME (DAYS)"]],
     body: rfq.lines.map((line, i) => [
       String(i + 1),
-      t([line.productName, line.productCode ? `(${line.productCode})` : "", line.remarks ? `\n${line.remarks}` : ""].filter(Boolean).join(" ")),
+      t([line.productName, line.productCode ? `(${line.productCode})` : "", arabic.product(line.productId, line.productName) && `\n${arabic.product(line.productId, line.productName)}`, line.remarks ? `\n${line.remarks}` : ""].filter(Boolean).join(" ")),
       formatNumber(line.quantity, 3),
       t(line.uom),
       "",

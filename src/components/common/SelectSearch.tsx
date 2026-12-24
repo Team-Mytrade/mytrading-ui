@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { t } from "../../i18n/i18n";
+import { useTextMatch } from "../../names/arabicNames";
 
 /**
  * Gives every dropdown in the app a search box. Mounted once (App): opening any single-choice <select> on a
@@ -126,15 +127,18 @@ export default function SelectSearch() {
   }, [open, close]);
 
   const term = query.trim().toLowerCase();
+  // Typed in Arabic: finds a customer, vendor or product by its Arabic name too
+  const matches = useTextMatch(query);
   const filtered = useMemo(() => {
     if (!open) return [];
     if (!term) return open.items;
     return open.items
       .map((item) => ({ item, score: rank(item.label, term) }))
+      .map((entry) => (entry.score < 0 && matches(entry.item.label) ? { ...entry, score: 2 } : entry))
       .filter((entry) => entry.score >= 0)
       .sort((a, b) => a.score - b.score)
       .map((entry) => entry.item);
-  }, [open, term]);
+  }, [open, term, matches]);
 
   useEffect(() => {
     if (highlight >= 0) listRef.current?.children[highlight]?.scrollIntoView({ block: "nearest" });

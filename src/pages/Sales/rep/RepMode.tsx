@@ -13,6 +13,7 @@ import { addressText, customerCurrency, customerName, phoneDigits, repApi, RepCu
 import { readStored } from "../../../offline/sendOnce";
 import RepCollect from "./RepCollect";
 import RepOrder from "./RepOrder";
+import { useTextMatch } from "../../../names/arabicNames";
 
 const LIST_SIZE = 50;
 // Neither may be sold to; money may still be taken
@@ -67,10 +68,8 @@ export default function RepMode() {
   const customer = customers?.find((c) => c.id === customerId) ?? null;
   const mine = useMemo(() => (salesPersonId == null ? [] : (customers ?? []).filter((c) => c.salesPersonId === salesPersonId)), [customers, salesPersonId]);
   const pool = useMemo(() => (mine.length > 0 && !everyone ? mine : customers ?? []), [mine, everyone, customers]);
-  const found = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q ? pool.filter((c) => [c.customerName, c.tradeName, c.customerCode, c.phone].some((v) => String(v ?? "").toLowerCase().includes(q))) : pool;
-  }, [pool, search]);
+  const matches = useTextMatch(search);
+  const found = useMemo(() => pool.filter((c) => matches(c.customerName, c.tradeName, c.customerCode, c.phone)), [pool, matches]);
 
   const ordering = screen === "order" && customer && rights.order && !NO_ORDERS.includes(customer.status ?? "");
   const collecting = screen === "collect" && customer && rights.collect;

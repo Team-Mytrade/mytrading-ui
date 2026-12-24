@@ -88,7 +88,8 @@ const USED_FOR: Record<string, string> = {
   SALARIES_PAYABLE: "Net pay owed from a payroll run until the salary payment is recorded.",
   SOCIAL_SECURITY_PAYABLE: "Pension, social insurance, PF and ESI withheld or owed, until paid to the authority.",
   PAYROLL_TAX_PAYABLE: "Income tax (TDS) and professional tax withheld from salaries.",
-  PAYROLL_DEDUCTIONS: "Other deductions from pay, such as loan recoveries.",
+  PAYROLL_DEDUCTIONS: "Other deductions from pay. Loans kept on Loans & Advances have their own account.",
+  EMPLOYEE_LOANS: "What employees owe on loans and salary advances (Loans & Advances), until their salaries pay it back.",
   GRATUITY_PROVISION: "End-of-service gratuity earned so far; used when it is paid to a leaving employee.",
   // Projects (PRJ-2, PRJ-3)
   RETENTION_RECEIVABLE: "What customers keep back from progress claims until they release it.",

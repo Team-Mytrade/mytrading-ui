@@ -180,7 +180,8 @@ const AR: Record<string, string> = {
   "on": "مفعّلة",
   "off": "متوقفة",
   "single overdue reminder": "تذكير تأخر واحد",
-  "Emails use the company's reminder templates; the language applies to WhatsApp / SMS.": "تستخدم الرسائل البريدية قوالب التذكير لدى الشركة؛ وتنطبق اللغة على واتساب / الرسائل النصية.",
+  "Each customer is written to in their Message language, unless you choose another below; the default is for those with none. Emails use the reminder templates in Notification Settings.":
+    "يُكتب إلى كل عميل باللغة المسجلة في بطاقته ما لم تختر غيرها أدناه؛ واللغة الافتراضية لمن لا لغة له. تستخدم الرسائل البريدية قوالب التذكير في إعدادات الإشعارات.",
   "On a payment plan: next instalment on {date}": "ضمن خطة سداد: الدفعة التالية في {date}",
   "Call: the payment plan was not kept": "اتصل: لم يُلتزم بخطة السداد",
   "Payment plan": "خطة سداد",
