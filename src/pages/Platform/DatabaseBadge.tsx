@@ -14,11 +14,17 @@ export default function DatabaseBadge({ db, onRetry }: { db?: CompanyDatabase; o
     return <span className={`${CHIP} bg-slate-100 text-slate-500 dark:bg-gray-800 dark:text-gray-400`} title={t("The company's data is in the shared database.")}>
       <Database className="h-3 w-3" />{t("Shared")}</span>;
   }
-  const title = `${db.databaseName}${db.error ? ` — ${db.error}` : ""}`;
+  const where = db.server ? t(db.serverCountry || db.server) : null;
+  const title = `${db.databaseName}${db.server ? ` (${db.server})` : ""}${db.error ? ` — ${db.error}` : ""}`;
   switch (db.status) {
     case "READY":
+      // A move to another server that stopped: it works where it did, the title says why
+      if (db.error) {
+        return <span className={`${CHIP} bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200`} title={title}>
+          <Database className="h-3 w-3" />{t("Own database")}{where ? ` · ${where}` : ""} · {t("move stopped")}</span>;
+      }
       return <span className={`${CHIP} bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300`} title={title}>
-        <Database className="h-3 w-3" />{t("Own database")}</span>;
+        <Database className="h-3 w-3" />{t("Own database")}{where ? ` · ${where}` : ""}</span>;
     case "FAILED":
       return (
         <button type="button" onClick={onRetry} title={title} aria-label={t("Retry the company's database")}
@@ -27,8 +33,9 @@ export default function DatabaseBadge({ db, onRetry }: { db?: CompanyDatabase; o
         </button>
       );
     case "MOVING":
+    case "MOVING_OWN":
       return <span className={`${CHIP} bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300`} title={title}>
-        <Database className="h-3 w-3 animate-pulse" />{t("Moving · read-only")}{db.moveStep ? ` · ${t(db.moveStep)}` : ""}</span>;
+        <Database className="h-3 w-3 animate-pulse" />{t("Moving · read-only")}{db.moveStep ? ` · ${db.moveStep.split(" (").map((x, i) => (i ? ` (${x}` : t(x))).join("")}` : ""}</span>;
     case "MOVE_FAILED":
       // The move stopped: the company works in the shared database as before
       return <span className={`${CHIP} bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200`} title={title}>

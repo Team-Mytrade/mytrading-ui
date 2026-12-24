@@ -123,6 +123,9 @@ export interface EmailTemplate {
   placeholders: string[];
   // The company changed it (else the built-in text)
   customised: boolean;
+  // 8.5.11: the language of this text, and those the email can be sent in (customer emails: en and ar)
+  language?: "en" | "ar";
+  languages?: string[];
 }
 
 // Fired when items are read or dismissed, so the bell's count follows
@@ -143,10 +146,12 @@ export const notificationsApi = {
   settings: () => axios.get<NotificationSettings>(`${BASE}/settings`).then((r) => r.data),
   saveSettings: (settings: NotificationSettings) =>
     axios.put<NotificationSettings>(`${BASE}/settings`, settings).then((r) => r.data),
-  templates: () => axios.get<EmailTemplate[]>(`${BASE}/templates`).then((r) => (Array.isArray(r.data) ? r.data : [])),
-  saveTemplate: (code: string, subject: string, body: string) =>
-    axios.put<EmailTemplate>(`${BASE}/templates/${code}`, { subject, body }).then((r) => r.data),
-  resetTemplate: (code: string) => axios.delete<EmailTemplate>(`${BASE}/templates/${code}`).then((r) => r.data),
+  templates: (language: "en" | "ar" = "en") =>
+    axios.get<EmailTemplate[]>(`${BASE}/templates`, { params: { language } }).then((r) => (Array.isArray(r.data) ? r.data : [])),
+  saveTemplate: (code: string, subject: string, body: string, language: "en" | "ar" = "en") =>
+    axios.put<EmailTemplate>(`${BASE}/templates/${code}`, { subject, body }, { params: { language } }).then((r) => r.data),
+  resetTemplate: (code: string, language: "en" | "ar" = "en") =>
+    axios.delete<EmailTemplate>(`${BASE}/templates/${code}`, { params: { language } }).then((r) => r.data),
   channels: () => axios.get<ChannelOverview>(`${BASE}/channels`).then((r) => r.data),
   saveChannel: (code: string, body: ChannelSave) => axios.put<ChannelState>(`${BASE}/channels/${code}`, body).then((r) => r.data),
   // The page shows the outcome itself

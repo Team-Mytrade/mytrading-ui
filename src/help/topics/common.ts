@@ -71,6 +71,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       { name: "Currency", meaning: "The currency quotations, orders and invoices for this customer are made in." },
       { name: "Credit limit", meaning: "How much the customer may owe. Empty = no limit. An order that would take them over it goes on credit hold until a manager releases it." },
       { name: "Minimum shelf life (days)", meaning: "Batches sent to this customer must have at least this many days left before they expire (e.g. 180 for a hospital). Dispatch skips shorter-dated batches and refuses one chosen by hand. Blank = any batch that hasn't expired." },
+      { name: "Message language", meaning: "English or Arabic: the language emails and messages to this customer are written in. Blank = the company's language. Also a column in the customer import (English / Arabic) and the messageLanguage field in the API." },
       { name: "Sales person", meaning: "Who looks after the customer; used for targets and commission." },
     ],
     statuses: [

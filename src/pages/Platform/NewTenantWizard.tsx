@@ -1,10 +1,10 @@
-import { FormEvent, ReactNode, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle, Building2, Check, CheckCircle2, LayoutGrid, Mail, Pencil, ShieldCheck, UserRound, X,
 } from "lucide-react";
 import MenuPagePicker from "./MenuPagePicker";
 import CompanyDatabaseProgress from "./CompanyDatabaseProgress";
-import { CompanyDatabase, companyDatabasesApi } from "../../platform/companyDatabasesApi";
+import { CompanyDatabase, DatabaseServer, companyDatabasesApi } from "../../platform/companyDatabasesApi";
 import { AppModule, MODULE_LABELS } from "../../access/access";
 import { TenantAccess, platformApi } from "../../access/accessApi";
 import { MenuPage, pageOn, pickerGroups, switchPages } from "../../access/menuPages";
@@ -33,6 +33,8 @@ const STEPS = [
 interface Form {
   tenantName: string;
   planId: number | "";
+  /** "": the main server */
+  databaseServer: string;
   modules: AppModule[];
   hiddenPages: string[];
   firstName: string;
@@ -40,7 +42,7 @@ interface Form {
   email: string;
 }
 
-const EMPTY: Form = { tenantName: "", planId: "", modules: [], hiddenPages: [], firstName: "", lastName: "", email: "" };
+const EMPTY: Form = { tenantName: "", planId: "", databaseServer: "", modules: [], hiddenPages: [], firstName: "", lastName: "", email: "" };
 
 interface Props {
   plans: Plan[];
@@ -62,6 +64,14 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
   const [reviewMenus, setReviewMenus] = useState<string[]>([]);
   // Created, and its own database is being made (OPS-4 step 5)
   const [created, setCreated] = useState<{ tenant: TenantAccess; database: CompanyDatabase } | null>(null);
+
+  // Other database servers its data can be kept on (data residency); none: the choice is not shown
+  const [servers, setServers] = useState<DatabaseServer[]>([]);
+  useEffect(() => {
+    companyDatabasesApi.servers().then((list) => setServers(list.filter((x) => x.name))).catch(() => setServers([]));
+  }, []);
+  const server = servers.find((x) => x.name === form.databaseServer) ?? null;
+  const serverLabel = (x: DatabaseServer) => (x.country ? `${t(x.country)} (${x.name})` : x.name ?? "");
 
   const groups = useMemo(pickerGroups, []);
   const activePlans = plans.filter((p) => p.active);
@@ -115,6 +125,7 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
         modules: plan ? [] : form.modules,
         hiddenPages: plan ? [] : form.hiddenPages,
         planId: plan?.id,
+        databaseServer: form.databaseServer || undefined,
         admin: { username: email, email, firstName: form.firstName.trim(), lastName: form.lastName.trim() },
       });
       if (inviteSent) ToasterService.success(`${tenant.tenantName} ${t("created.")} ${form.firstName.trim()} ${t("was emailed a link to set a password.")}`);
@@ -216,6 +227,29 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
                   placeholder={t("e.g. Gulf Trading LLC")} onChange={(e) => setForm({ ...form, tenantName: e.target.value })} />
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400">{t("It gets its own sign-in address from the name; you can change it later.")}</p>
               </div>
+              {servers.length > 0 && (
+                <div>
+                  <label className={LABEL} htmlFor="tenant-server">{t("Where its business data is kept")}</label>
+                  <select id="tenant-server" className={INPUT} value={form.databaseServer}
+                    onChange={(e) => setForm({ ...form, databaseServer: e.target.value })}>
+                    <option value="">{t("Main server, with the other companies")}</option>
+                    {servers.map((x) => (
+                      <option key={x.name} value={x.name ?? ""} disabled={!x.reachable}>
+                        {serverLabel(x)}{x.reachable ? "" : ` · ${t("can't be reached now")}`}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400">
+                    {t("Another server holds the business records and custom field values in a database of the company's own. Users, sign-in and the audit log stay on the main server.")}
+                  </p>
+                  {server?.slow && (
+                    <p className="mt-1 flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      {t("This server is far away: the company's pages will be slow.")} ({server.milliseconds} ms)
+                    </p>
+                  )}
+                </div>
+              )}
               <div>
                 <p className={LABEL}>{t("Plan")}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -309,6 +343,11 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
                 <ReviewCard title={t("Company")} icon={<Building2 className="h-4 w-4" />} onEdit={() => go(0)}>
                   <p className="font-semibold text-slate-900 dark:text-white">{form.tenantName.trim()}</p>
                   <p className="text-slate-500 dark:text-gray-400">{t("Plan")}: {plan ? plan.name : t("No plan")}</p>
+                  {servers.length > 0 && (
+                    <p className="text-slate-500 dark:text-gray-400">
+                      {t("Where its business data is kept")}: {server ? serverLabel(server) : t("Main server, with the other companies")}
+                    </p>
+                  )}
                 </ReviewCard>
                 <ReviewCard title={t("Tenant Administrator")} icon={<UserRound className="h-4 w-4" />} onEdit={() => go(2)}>
                   <p className="font-semibold text-slate-900 dark:text-white">{form.firstName.trim()} {form.lastName.trim()}</p>

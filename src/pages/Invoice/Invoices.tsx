@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import {
   ArrowDownTrayIcon,
+  BoltIcon,
   BanknotesIcon,
   ChatBubbleLeftRightIcon,
   CheckCircleIcon,
@@ -46,6 +47,7 @@ import { companyCurrency } from "../../company/format";
 import WhatsAppDocumentDialog from "../../components/common/WhatsAppDocumentDialog";
 import PaymentLinkDialog from "./PaymentLinkDialog";
 import FinancedNotice from "./FinancedNotice";
+import InvoiceOnDispatch, { MadeByRule, invoiceOnDispatchLabel } from "./InvoiceOnDispatch";
 
 import { t } from "../../i18n/i18n";
 import { GstHsnTable, GstLine, GstNeedsState, GstPlace, GstTotals, PlaceOfSupplyField, type GstSummary } from "./gst";
@@ -169,6 +171,7 @@ const Invoices: React.FC = () => {
   // The pay-online link (7.1.3)
   const [payLinkOpen, setPayLinkOpen] = useState(false);
   const [confirm, setConfirm] = useState<"issue" | "delete" | "remind" | null>(null);
+  const [ruleOpen, setRuleOpen] = useState(false);
 
   // Generate from dispatch
   const [pendingDispatches, setPendingDispatches] = useState<PendingDispatch[] | null>(null);
@@ -702,6 +705,7 @@ const Invoices: React.FC = () => {
             <div className="flex items-center gap-2">
               <h4 className="text-xl font-semibold text-slate-900">{selected.invoiceNumber}</h4>
               <StatusBadge status={selected.status} />
+              <MadeByRule issuedBy={selected.issuedBy} />
             </div>
             <p className="mt-1 text-sm text-slate-600">
               {selected.customerName} {selected.customerTaxNumber ? `· GSTIN ${selected.customerTaxNumber}` : ""}
@@ -1011,7 +1015,12 @@ const Invoices: React.FC = () => {
       <PageMeta title={t("Invoices")} description="Sales invoices generated from dispatches" />
       <PageBreadcrumb
         pageTitle="Invoices"
-        actions={canCreate ? <AddButton onClick={() => openGenerate()} label={t("Generate invoice")} /> : undefined}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ActionButton icon={BoltIcon} label={invoiceOnDispatchLabel()} onClick={() => setRuleOpen(true)} />
+            {canCreate && <AddButton onClick={() => openGenerate()} label={t("Generate invoice")} />}
+          </div>
+        }
       />
 
       <div className="w-full max-w-none space-y-4 py-4">
@@ -1249,6 +1258,16 @@ const Invoices: React.FC = () => {
             <DialogFooter onCancel={() => setDialog(null)} submitLabel={t("Apply credit")} busy={busy} disabled={!credits.length} />
           </form>
         }
+      />
+
+      <InvoiceOnDispatch
+        open={ruleOpen}
+        canChange={canApprove}
+        onClose={() => setRuleOpen(false)}
+        onOpenInvoice={(id) => {
+          setRuleOpen(false);
+          void refreshSelected(id);
+        }}
       />
 
       <ConfirmDialog

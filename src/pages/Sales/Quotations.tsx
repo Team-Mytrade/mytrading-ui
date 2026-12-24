@@ -15,6 +15,7 @@ import {
   EnvelopeIcon,
   ChatBubbleLeftRightIcon,
   PrinterIcon,
+  BoltIcon,
 } from "@heroicons/react/24/outline";
 import QuotationEmailDialog from "../../components/quotation/QuotationEmailDialog";
 import WhatsAppDocumentDialog from "../../components/common/WhatsAppDocumentDialog";
@@ -65,6 +66,8 @@ import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { takeQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
+import { ActionButton } from "../Invoice/invoiceUi";
+import AcceptToOrder, { acceptToOrderLabel } from "./AcceptToOrder";
 type Address = {
   id: number;
   customerId?: number;
@@ -740,6 +743,7 @@ const Quotations: React.FC = () => {
   const token = localStorage.getItem("accessToken");
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
+  const [ruleOpen, setRuleOpen] = useState(false);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [salesPersons, setSalesPersons] = useState<SalesPerson[]>([]);
@@ -1776,8 +1780,17 @@ const Quotations: React.FC = () => {
       <PageBreadcrumb
         pageTitle="Quotations"
         actions={
-          canCreate ? <AddButton onClick={openCreate} label={t("Add Quotation")} /> : undefined
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <ActionButton icon={BoltIcon} label={acceptToOrderLabel()} onClick={() => setRuleOpen(true)} />
+            {canCreate && <AddButton onClick={openCreate} label={t("Add Quotation")} />}
+          </div>
         }
+      />
+      <AcceptToOrder
+        open={ruleOpen}
+        canChange={canApprove}
+        onClose={() => setRuleOpen(false)}
+        onOpenOrder={(quotationId) => navigate(`/sales-orders?quotationId=${quotationId}`)}
       />
 
       <div className="w-full max-w-none px-0 py-8">

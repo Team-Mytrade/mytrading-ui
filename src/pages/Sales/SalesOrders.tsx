@@ -46,6 +46,7 @@ import { ShieldCheckIcon as ProofIcon } from "lucide-react";
 import { ProofOfDelivery, tp } from "../Delivery/proofOfDelivery";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import ConfirmWarehousePicker from "./ConfirmWarehousePicker";
+import { OrderMadeByRule } from "./AcceptToOrder";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
 type Address = {
@@ -150,6 +151,7 @@ type SalesOrder = {
   closedAt?: string | null;
   closeReason?: string | null;
   // Over the customer's available credit: not confirmable until an approver (not its creator) releases it
+  createdBy?: string | null;
   creditHold?: boolean;
   creditShortfall?: number;
   creditReleasedBy?: string | null;
@@ -1652,6 +1654,7 @@ const SalesOrders: React.FC = () => {
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {order.subject || order.quotationNumber || "No subject"}
           </div>
+          <OrderMadeByRule createdBy={order.createdBy} />
         </div>
       ),
     },

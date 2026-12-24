@@ -21,6 +21,7 @@ import { formatDate, formatDateTime, formatHijri, liveMonthNames } from "../../c
 import { addressStyle, regionalAddressErrors } from "../../company/regionalAddress";
 import RegionalAddressFields from "../../components/common/RegionalAddressFields";
 import YourPartner from "./YourPartner";
+import OutsideServices from "./OutsideServices";
 
 import { t } from "../../i18n/i18n";
 const INPUT =
@@ -594,6 +595,7 @@ export default function CompanySettingsPage() {
                 <YourPartner />
 
                 <AiSection editable={editable} />
+                <OutsideServices editable={editable} />
 
                 {editable && <DataExportSection />}
 
