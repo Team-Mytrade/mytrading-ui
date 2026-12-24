@@ -1,4 +1,4 @@
-import { companyCurrency } from "../../company/format";
+import { companyCurrency, formatMoney } from "../../company/format";
 import { countryLabel } from "../../company/regional";
 import { COUNTRY_OPTIONS } from "../../shared/utils/country-list";
 import { t } from "../../i18n/i18n";
@@ -38,6 +38,7 @@ export interface GulfDetails {
   qatarId: string;
   qatarVisaId: string;
   bankShortName: string;
+  companyHousing: string;
 }
 
 export const EMPTY_GULF: GulfDetails = {
@@ -53,6 +54,7 @@ export const EMPTY_GULF: GulfDetails = {
   qatarId: "",
   qatarVisaId: "",
   bankShortName: "",
+  companyHousing: "",
 };
 
 // The banks' short names in Qatar's wage protection system, as its file specification lists them. Suggestions only:
@@ -90,11 +92,13 @@ export const GULF_LABELS: Record<string, string> = {
   qatarId: "Qatar ID",
   qatarVisaId: "Visa number",
   bankShortName: "Bank short name (WPS)",
+  companyHousing: "Company housing, worth a month",
 };
 
 /** A Gulf field as shown: the nationality by name, the pension fund by its full name, the rest as stored. */
 export const gulfValueLabel = (key: string, value: string): string => {
   if (key === "nationality") return countryLabel(value, COUNTRY_OPTIONS.find((c) => c.code === value)?.label ?? value);
+  if (key === "companyHousing") return formatMoney(Number(value), { currency: "QAR" });
   if (key === "pensionFund") return t(value === "ADPF" ? "Abu Dhabi Pension Fund (ADPF)" : "GPSSA (federal)");
   return value;
 };
@@ -128,6 +132,7 @@ export const gulfToCountryData = (country: string, gulf: GulfDetails): Record<st
     // The visa number stands in for the Qatar ID only until there is one
     if (!data.qatarId) data.qatarVisaId = gulf.qatarVisaId.replace(/[\s-]/g, "").toUpperCase();
     data.bankShortName = gulf.bankShortName.trim().toUpperCase();
+    if (national) data.companyHousing = gulf.companyHousing.replace(/[\s,]/g, "");
   }
   if (national && (country === "AE" || country === "SA")) data.pensionRegistrationDate = gulf.pensionRegistrationDate;
   return Object.fromEntries(Object.entries(data).filter(([, value]) => value));
@@ -178,6 +183,9 @@ export const gulfErrors = (country: string, gulf: GulfDetails): Record<string, s
     if (gulf.bankShortName.trim() && !/^[A-Za-z0-9]{2,4}$/.test(gulf.bankShortName.trim())) {
       errors.bankShortName = "The bank's short name has 2 to 4 letters, e.g. QNB";
     }
+    if (gulf.nationality === "QA" && gulf.companyHousing.trim() && !/^\d{1,7}(\.\d{1,2})?$/.test(gulf.companyHousing.replace(/[\s,]/g, ""))) {
+      errors.companyHousing = "Enter what the housing is worth a month in QAR, e.g. 6000";
+    }
   }
   return errors;
 };
@@ -195,7 +203,7 @@ export const contributionSummary = (country: string, nationality: string, pensio
   }
   if (country === "SA") return "GOSI: nothing from pay; the company pays 2% occupational hazards";
   if (country === "QA" && nationality === "QA") {
-    return "GRSIA pension: 7% from pay, 14% paid by the company, on basic + the earning named Social Allowance + housing (housing up to QAR 6,000, all of it up to QAR 100,000)";
+    return "GRSIA pension: 7% from pay, 14% paid by the company, on basic + the earning named Social Allowance + housing, paid or provided (housing up to QAR 6,000, all of it up to QAR 100,000)";
   }
   if (country === nationality) return "National: social insurance at approximate rates";
   if (isGcc(nationality)) return "GCC national: their home country's pension through the GCC extension (approximate rates)";

@@ -2239,7 +2239,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       {
         title: "Export and retention",
         steps: [
-          "Click Export all data for all the company's records (CSV files in one ZIP) and Download it when ready.",
+          "Click Export all data for all the company's records (CSV files in one ZIP) and Download it when ready. Tick Include pictures and documents first to get employee documents, payslips, invoice PDFs, proofs of delivery and product pictures too: the file is larger and takes longer.",
           "Set how many days to keep entries such as the audit log; older ones are deleted every night.",
         ],
       },
@@ -2247,7 +2247,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     rules: [
       "The currency is Locked once the company has quotations, invoices or other transactions.",
       "Invoices, the ledger, stock and payroll records are never deleted automatically (tax law needs them kept).",
-      "The export leaves out passwords, keys and other secrets, and pictures and attached files.",
+      "The export leaves out passwords, keys and other secrets. An export with pictures and documents holds personal papers such as passports: store it safely and delete it here when you no longer need it.",
       "Plan, users, employees and storage limits are shown here; to change the plan, contact your provider.",
       "Your partner is shown when a MyTrade partner looks after your company. It sees your plan, renewal and number of users, and your data only while you let one of its people in.",
       "Support access: click Answer the request, choose the modules, Only see or See, add and edit, and for how long, then Allow or Refuse. End puts them out within 5 minutes. Their work is in the audit log under their name.",
@@ -3152,6 +3152,15 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Own database: done. Shared · move stopped: nothing changed for the company; the reason is on the badge and in the dialog, and you can move it again.",
         ],
       },
+      {
+        title: "Close a company for good",
+        steps: [
+          "Click Close the company and delete its data on its row, give the Reason, type the company's name and click Close company. Its people can't sign in from then on.",
+          "A final export is made with all its records, pictures and documents. Open the row's Closure and final export, click Download final export and hand it over. If it says some parts are missing, click Make the export again.",
+          "After 30 days everything is deleted: the records and the stored files in every module, and its earlier exports. Until then Cancel closure brings the company back.",
+          "When the company has its copy, click Delete final export: after that only backups hold its data, until they expire.",
+        ],
+      },
     ],
     rules: [
       "Users is a core module and is always on.",
@@ -3159,7 +3168,8 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Under Main menus and sub menus, tick a main menu for all its sub menus, or open it and choose sub menus. A sub menu left unticked is seen by nobody in the company, the Tenant Administrator included, and the services refuse changes on it.",
       "Common Service is products, categories, vendors and customers.",
       "Under Status, each company shows where its data is: Shared (the shared database) or Own database. Database being prepared shows how many parts are done; Database failed · Retry makes only the parts that failed. Until its database is ready, the company's people see \"please try again in a minute\".",
-      "Closing a company with its own database removes the whole database after the grace period, once the final export is made.",
+      "Closing a company with its own database removes its stored files and then the whole database after the grace period, once the final export is made.",
+      "A module that can't delete everything is tried again every hour; the closure dialog shows which under Not deleted yet, and how many records and files are deleted so far.",
     ],
     related: [{ route: "/platform/plans", label: "Plans" }],
   },

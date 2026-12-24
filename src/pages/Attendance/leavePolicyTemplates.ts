@@ -53,13 +53,13 @@ export const policyFromTemplate = (template: LeavePolicyTemplate, year = new Dat
       financialYear: year,
       effectiveFrom: `${year}-01-01`,
       effectiveTo: `${year}-12-31`,
-      description: "Saudi Labour Law: 21 days' annual leave (30 after five years of service: raise it for those employees), "
+      description: "Saudi Labour Law: 21 days' annual leave, 30 from five years of service, "
         + "unused leave paid at the exit on the actual wage; 120 days' sick leave a year (30 full pay, 60 at three quarters, 30 unpaid); "
         + "12 weeks' maternity on full pay; 3 days' paternity; 5 days' bereavement; 5 days' marriage. "
         + "Hajj leave (10 to 15 days, once) can be added as compensatory off.",
       active: true,
       policyDetails: [
-        detail("EARNED", 21, { carryForwardAllowed: true, maxCarryForward: 21, encashmentAllowed: true }),
+        detail("EARNED", 21, { longServiceYears: 5, longServiceLeaves: 30, carryForwardAllowed: true, maxCarryForward: 30, encashmentAllowed: true }),
         detail("SICK", 120, { documentRequired: true }),
         detail("MATERNITY", 84, { documentRequired: true }),
         detail("PATERNITY", 3),
@@ -75,13 +75,13 @@ export const policyFromTemplate = (template: LeavePolicyTemplate, year = new Dat
       financialYear: year,
       effectiveFrom: `${year}-01-01`,
       effectiveTo: `${year}-12-31`,
-      description: "Qatar Labour Law 14/2004: 21 days' annual leave after a year of service (28 after five years: raise it for those "
-        + "employees), unused leave paid at the exit on basic pay; 84 days' sick leave a year after three months of service "
+      description: "Qatar Labour Law 14/2004: 21 days' annual leave after a year of service, 28 from five years, "
+        + "unused leave paid at the exit on basic pay; 84 days' sick leave a year after three months of service "
         + "(14 full pay, 28 half, 42 unpaid); 50 days' maternity on full pay after a year of service. "
         + "Hajj leave (up to 20 days, unpaid, once) can be added as a leave type of your own.",
       active: true,
       policyDetails: [
-        detail("EARNED", 21, { carryForwardAllowed: true, maxCarryForward: 21, encashmentAllowed: true, minimumServiceMonths: 12 }),
+        detail("EARNED", 21, { longServiceYears: 5, longServiceLeaves: 28, carryForwardAllowed: true, maxCarryForward: 28, encashmentAllowed: true, minimumServiceMonths: 12 }),
         detail("SICK", 84, { documentRequired: true, minimumServiceMonths: 3 }),
         detail("MATERNITY", 50, { documentRequired: true, minimumServiceMonths: 12 }),
       ],
