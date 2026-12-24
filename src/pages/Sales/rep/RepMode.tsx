@@ -213,7 +213,7 @@ function CustomerCard({ customer, tenant, userId, rights, onOrder, onCollect }: 
           <p className="text-xs text-slate-500">{t("Available credit")}</p>
           <p className={`text-lg font-semibold ${limit != null && limit - owed <= 0 ? "text-rose-600" : ""}`}>{limit == null ? t("No limit") : formatMoney(Math.max(0, limit - owed), {})}</p>
         </div>
-        {overdue.length > 0 && <p className="col-span-2 font-medium text-rose-600">{t("{count} overdue invoice(s)", { count: overdue.length })}</p>}
+        {overdue.length > 0 && <p className="col-span-2 font-medium text-rose-600">{t(overdue.length === 1 ? "{count} overdue invoice" : "{count} overdue invoices", { count: overdue.length })}</p>}
       </section>}
 
       {blocked && <Notice tone="red">{t("This customer is {status}: no new orders.", { status: t(formatEnumLabel(customer.status ?? "")) })}</Notice>}

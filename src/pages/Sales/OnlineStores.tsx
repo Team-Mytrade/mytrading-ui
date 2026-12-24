@@ -64,7 +64,7 @@ const STEPS: Record<Platform, string[]> = {
   SALLA: [
     "In Salla Partners: create an app and install it on the store (a demo store to try it out).",
     "Scopes: products read & write, orders read, and branches read if stock is kept per branch.",
-    "Copy the store's access token and refresh token. The access token lasts 14 days; with the refresh token MyTrade renews it (your administrator sets up the app's client id and secret once).",
+    "Copy the store's access token and refresh token. The access token lasts 14 days; with the refresh token My Trading renews it (your administrator sets up the app's client id and secret once).",
   ],
   ZID: [
     "In the Zid Partner Dashboard: create an app and install it on the store. Your administrator sets up the app's Authorization token once.",
@@ -72,14 +72,14 @@ const STEPS: Record<Platform, string[]> = {
     "Copy the store's manager token (X-Manager-Token) from the app's install.",
   ],
   AMAZON: [
-    "In Seller Central: authorise the MyTrade app (Apps and Services → Manage Your Apps); your administrator sets up the app's Login with Amazon client once.",
+    "In Seller Central: authorise the My Trading app (Apps and Services → Manage Your Apps); your administrator sets up the app's Login with Amazon client once.",
     "Roles: Inventory and Order Tracking, Product Listing, Finance and Accounting.",
     "Copy the refresh token the authorisation gives, and your seller ID (Settings → Account Info → Merchant Token). Only orders you ship yourself come in; Fulfilled by Amazon stock is Amazon's.",
   ],
   NOON: [
     "In noon's Access app (access.noon.partners): create an API user with a role that can read orders and write stock, and download its key file (JSON).",
     "Set up an integration warehouse in Seller Lab for the orders you ship yourself (Fulfilled by Partner).",
-    "After connecting, add MyTrade's webhook address and secret as a destination in noon's developer portal and subscribe it to FBPI order sync: noon tells MyTrade about each order.",
+    "After connecting, add My Trading's webhook address and secret as a destination in noon's developer portal and subscribe it to FBPI order sync: noon tells My Trading about each order.",
   ],
 };
 const TOKEN_LABEL: Record<Platform, string> = {
@@ -88,7 +88,7 @@ const TOKEN_LABEL: Record<Platform, string> = {
 
 /**
  * Online stores (backlog 7.2.4 steps 3–4: Shopify, Salla, Zid): connect a store with its platform's API token, link
- * its products by SKU, and let MyTrade keep its stock and bring its orders in as sales orders every few minutes.
+ * its products by SKU, and let My Trading keep its stock and bring its orders in as sales orders every few minutes.
  */
 export default function OnlineStores() {
   const navigate = useNavigate();
@@ -143,7 +143,7 @@ export default function OnlineStores() {
       load();
       if (open) loadDetail(open.id, open.tab);
     } catch (err) {
-      ToasterService.error(t("The store could not be updated"), apiError(err, t("Please try again.")));
+      ToasterService.error(t(key === "connect" ? "The store could not be connected" : "The store could not be updated"), apiError(err, t("Please try again.")));
     } finally {
       setBusy(null);
     }
@@ -240,9 +240,9 @@ export default function OnlineStores() {
       <PageMeta title={t("Online Stores")} description="Shopify, Salla, Zid, Amazon and noon: stock, orders and payouts" />
       <PageBreadcrumb pageTitle="Online Stores" />
       <div className={`${PAGE_BODY} space-y-4`}>
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-600 dark:text-gray-300">{t("Online stores and marketplaces whose stock MyTrade keeps and whose orders come in as sales orders every 5 minutes; marketplace payouts go to finance.")}</p>
-          {canAdmin && !form && <button type="button" className={PRIMARY_BUTTON} onClick={() => setForm({ platform: "SHOPIFY", shopDomain: "", accessToken: "", refreshToken: "", warehouseId: "", ordersSince: todayIso(), autoConfirm: true, accountId: "", locationId: "" })}><Plus className="h-4 w-4" /> {t("Connect a store")}</button>}
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-600 dark:text-gray-300">{t("Online stores and marketplaces whose stock My Trading keeps and whose orders come in as sales orders every 5 minutes; marketplace payouts go to finance.")}</p>
+          {canAdmin && !form && <button type="button" className={`${PRIMARY_BUTTON} shrink-0 whitespace-nowrap`} onClick={() => setForm({ platform: "SHOPIFY", shopDomain: "", accessToken: "", refreshToken: "", warehouseId: "", ordersSince: todayIso(), autoConfirm: true, accountId: "", locationId: "" })}><Plus className="h-4 w-4" /> {t("Connect a store")}</button>}
         </div>
 
         {secret && (
@@ -295,7 +295,7 @@ export default function OnlineStores() {
             </div>
             <ol className="list-decimal space-y-1 ps-5 text-xs text-slate-600 dark:text-gray-300">
               {STEPS[form.platform].map((step) => <li key={step}>{t(step)}</li>)}
-              <li>{t("Give every product a SKU equal to its MyTrade product code.")}</li>
+              <li>{t("Give every product a SKU equal to its My Trading product code.")}</li>
             </ol>
             <div className="grid gap-3 md:grid-cols-2">
               {form.platform === "SHOPIFY" && (
@@ -463,7 +463,7 @@ export default function OnlineStores() {
               <div className="overflow-x-auto rounded-lg border border-slate-100 dark:border-gray-800">
                 <table className="w-full min-w-[40rem] divide-y divide-slate-100 dark:divide-gray-800">
                   <thead className="bg-slate-50 dark:bg-[#222222]">
-                    <tr><th className={TH}>{t("SKU")}</th><th className={TH}>{t("Store product")}</th><th className={TH}>{t("MyTrade product")}</th><th className={`${TH} text-end`}>{t("Last sent")}</th></tr>
+                    <tr><th className={TH}>{t("SKU")}</th><th className={TH}>{t("Store product")}</th><th className={TH}>{t("My Trading product")}</th><th className={`${TH} text-end`}>{t("Last sent")}</th></tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
                     {links === null ? <tr><td colSpan={4} className="px-3 py-6 text-center text-sm text-slate-400">{t("Loading...")}</td></tr>

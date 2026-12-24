@@ -94,7 +94,7 @@ export default function TradeRebatesPanel() {
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+        <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
           <thead className="bg-slate-50 dark:bg-[#222222]">
             <tr>
               <th className={TH}>{t("Scheme")}</th><th className={TH}>{t("Customer")}</th><th className={TH}>{t("Reached")}</th>

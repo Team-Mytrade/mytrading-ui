@@ -89,21 +89,21 @@
 
 /* ---------- Dark mode (Tailwind "dark" class on <html>) ---------- */
 .dark .dragger { background: rgba(2, 6, 23, .6); }
-.dark .dragger__panel { background: #0f172a; box-shadow: -16px 0 42px rgba(0, 0, 0, .5); }
-.dark .dragger__header, .dark .dragger__steps, .dark .dragger__footer { border-color: #1e293b; }
-.dark .dragger__header { background: linear-gradient(120deg, rgb(var(--brand-600, 8 145 178) / .14) 0%, #0f172a 65%); }
-.dark .dragger__body { background: #0b1220; }
-.dark .dragger__sheet { border-color: #1e293b; background: #0f172a; box-shadow: none; }
-.dark .dragger__header h2 { color: #f1f5f9; }
-.dark .dragger__header p, .dark .dragger__header-meta, .dark .dragger__progress { color: #94a3b8; }
-.dark .dragger__approved-by { border-color: #334155; color: #cbd5e1; }
-.dark .dragger__header-meta input { border-color: rgb(var(--brand-800, 21 94 117)); background: #0b1220; color: #e2e8f0; }
-.dark .dragger__header button { color: #6b7280; }
-.dark .dragger__header button:hover { background: rgba(30, 27, 75, .5); color: #a5b4fc; }
-.dark .dragger__steps button { color: #64748b; }
-.dark .dragger__steps button:hover { color: #cbd5e1; }
+.dark .dragger__panel { background: var(--dark-surface); box-shadow: -16px 0 42px rgba(0, 0, 0, .5); }
+.dark .dragger__header, .dark .dragger__steps, .dark .dragger__footer { border-color: var(--dark-border); }
+.dark .dragger__header { background: linear-gradient(120deg, rgb(var(--brand-600, 8 145 178) / .14) 0%, var(--dark-surface) 65%); }
+.dark .dragger__body { background: var(--dark-field); }
+.dark .dragger__sheet { border-color: var(--dark-border); background: var(--dark-surface); box-shadow: none; }
+.dark .dragger__header h2 { color: var(--dark-heading); }
+.dark .dragger__header p, .dark .dragger__header-meta, .dark .dragger__progress { color: var(--dark-muted); }
+.dark .dragger__approved-by { border-color: var(--dark-border); color: var(--dark-text); }
+.dark .dragger__header-meta input { border-color: rgb(var(--brand-800, 21 94 117)); background: var(--dark-field); color: var(--dark-text); }
+.dark .dragger__header button { color: var(--dark-muted); }
+.dark .dragger__header button:hover { background: rgba(30, 27, 75, .5); color: var(--dark-accent); }
+.dark .dragger__steps button { color: var(--dark-muted); }
+.dark .dragger__steps button:hover { color: var(--dark-text); }
 .dark .dragger__steps .is-active { background: rgb(var(--brand-600, 8 145 178) / .15); color: rgb(var(--brand-300, 103 232 249)); }
-.dark .dragger__footer { background: #0f172a; }
-.dark .dragger__cancel { border-color: #374151; background: #111827; color: #e5e7eb; }
-.dark .dragger__cancel:hover:not(:disabled) { background: #1f2937; border-color: #4b5563; }
+.dark .dragger__footer { background: var(--dark-surface); }
+.dark .dragger__cancel { border-color: var(--dark-border); background: var(--dark-field); color: var(--dark-text); }
+.dark .dragger__cancel:hover:not(:disabled) { background: var(--dark-hover); border-color: var(--dark-control); }
 .dark .dragger__submit:hover:not(:disabled) { background: rgb(var(--brand-400, 38 198 218)); border-color: rgb(var(--brand-600, 0 172 193)); }

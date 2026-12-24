@@ -178,7 +178,7 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
                 </select>
               </label>
             </div>
-            <table className="min-w-[360px]">
+            <table className="sales-action-table min-w-[360px]">
               <thead><tr>
                 <th className={TH}>{t(form.kind === "PERIOD_REBATE" ? (form.basis === "VALUE" ? "Target value" : "Target quantity") : form.basis === "VALUE" ? "From value" : "From quantity")}</th>
                 <th className={TH}>{t(form.kind === "PERIOD_REBATE" ? "Rebate %" : "Discount %")}</th><th />
@@ -190,7 +190,7 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
                       onChange={(e) => set({ slabs: form.slabs.map((y, j) => (j === i ? { ...y, fromAmount: e.target.value } : y)) })} /></td>
                     <td className="px-1 py-1"><input type="number" min={0} max={99.99} className={INPUT} value={x.discountPercent}
                       onChange={(e) => set({ slabs: form.slabs.map((y, j) => (j === i ? { ...y, discountPercent: e.target.value } : y)) })} /></td>
-                    <td className="px-1 py-1"><button type="button" className={ROW_ICON_BUTTON_DANGER} aria-label={t("Remove")}
+                    <td className="px-1 py-1"><button type="button" className={`${ROW_ICON_BUTTON_DANGER} sales-delete-action`} title={t("Remove")} aria-label={t("Remove")}
                       onClick={() => set({ slabs: form.slabs.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></button></td>
                   </tr>
                 ))}
@@ -245,7 +245,7 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
         {canCreate && <button type="button" className={PRIMARY_BUTTON} onClick={() => setForm(empty())}><Plus className="h-4 w-4" /> {t("New scheme")}</button>}
       </div>
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+        <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
           <thead className="bg-slate-50 dark:bg-[#222222]">
             <tr>
               <th className={TH}>{t("Code")}</th><th className={TH}>{t("Name")}</th><th className={TH}>{t("Scheme")}</th>
@@ -271,8 +271,8 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
                 <td className={TD}>{s.validFrom ? formatDate(s.validFrom) : "…"} – {s.validTo ? formatDate(s.validTo) : "…"}</td>
                 <td className={TD}>{s.allCustomers ? t("All") : t("{count} customers", { count: String(s.customerIds.length) })}</td>
                 <td className={`${TD} text-end`}>
-                  {canUpdate && <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Edit")} onClick={() => setForm(fromScheme(s))}><Pencil className="h-4 w-4" /></button>}
-                  {canDelete && <button type="button" className={ROW_ICON_BUTTON_DANGER} aria-label={t("Delete")} onClick={() => remove(s)}><Trash2 className="h-4 w-4" /></button>}
+                  {canUpdate && <button type="button" className={ROW_ICON_BUTTON} title={t("Edit")} aria-label={t("Edit")} onClick={() => setForm(fromScheme(s))}><Pencil className="h-4 w-4" /></button>}
+                  {canDelete && <button type="button" className={`${ROW_ICON_BUTTON_DANGER} sales-delete-action`} title={t("Delete")} aria-label={t("Delete")} onClick={() => remove(s)}><Trash2 className="h-4 w-4" /></button>}
                 </td>
               </tr>
             ))}

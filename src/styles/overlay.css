@@ -112,9 +112,9 @@
 
 /* ---------- Dark mode ---------- */
 .dark {
-  --overlay-wash: #10232b;
-  --overlay-body: #161b22;
-  --overlay-line: #26323d;
+  --overlay-wash: var(--dark-raised);
+  --overlay-body: var(--dark-surface);
+  --overlay-line: var(--dark-border);
 }
 .dark [data-overlay-dim] {
   background-color: rgb(2 6 23 / .62) !important;
@@ -122,17 +122,17 @@
 }
 .dark [data-overlay-panel] {
   box-shadow: 0 32px 64px -16px rgb(0 0 0 / .65), 0 0 0 1px rgb(255 255 255 / .03) inset !important;
-  scrollbar-color: #334155 transparent;
+  scrollbar-color: var(--dark-border) transparent;
 }
-.dark [data-overlay-panel]::-webkit-scrollbar-thumb { background: #334155; background-clip: padding-box; }
+.dark [data-overlay-panel]::-webkit-scrollbar-thumb { background: var(--dark-raised); background-clip: padding-box; }
 .dark [data-overlay-panel] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(:disabled) {
-  background-color: #0d1117;
+  background-color: var(--dark-field);
 }
 .dark [data-overlay-header]:is([class*="px-"], [class^="p-"], [class*=" p-"]):not([class*="bg-"]) {
-  background: linear-gradient(120deg, rgb(8 145 178 / .20) 0%, #161b22 70%);
+  background: linear-gradient(120deg, rgb(8 145 178 / .20) 0%, var(--dark-surface) 70%);
 }
 .dark [data-overlay-panel] > [data-overlay-header]:first-child:is([class*="px-"], [class^="p-"], [class*=" p-"]):not([class*="bg-"]) {
-  background: var(--overlay-accent) top / 100% 3px no-repeat, linear-gradient(120deg, rgb(8 145 178 / .20) 0%, #161b22 70%);
+  background: var(--overlay-accent) top / 100% 3px no-repeat, linear-gradient(120deg, rgb(8 145 178 / .20) 0%, var(--dark-surface) 70%);
 }
-.dark [data-overlay-header] button:is([aria-label*="lose"], [aria-label="Close"]):hover { color: #67e8f9; }
+.dark [data-overlay-header] button:is([aria-label*="lose"], [aria-label="Close"]):hover { color: var(--dark-accent); }
 .dark [data-overlay-panel] > :last-child[class*="border-t"]:not([class*="bg-"]) { background-color: rgb(13 17 23 / .6); }

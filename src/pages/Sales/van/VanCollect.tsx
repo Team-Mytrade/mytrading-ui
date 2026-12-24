@@ -6,7 +6,7 @@ import PageMeta from "../../../components/common/PageMeta";
 import { Notice, PHONE_CARD, PHONE_INPUT, PHONE_LABEL, PHONE_PLAIN, PHONE_PRIMARY } from "../../../components/phone/PhoneUi";
 import { AuthContext } from "../../../context/AuthContext";
 import { getSelectedTenant, hasPermission, pageDenied } from "../../../access/access";
-import { formatDateTime } from "../../../company/format";
+import { formatDateTime, formatMoney } from "../../../company/format";
 import { noAnswer, offlineOwner } from "../../../offline/store";
 import { newReference, readStored, writeStored } from "../../../offline/sendOnce";
 import {
@@ -31,7 +31,7 @@ const COLLECT_AR: Record<string, string> = {
   "Customer name, code or phone": "اسم العميل أو رمزه أو هاتفه",
   "Owes {amount}": "عليه {amount}",
   "Credit limit {amount}": "حد الائتمان {amount}",
-  "Nothing owed on open invoices.": "لا مستحقات على فواتير مفتوحة.",
+  "{customer} owes nothing on open invoices.": "لا توجد مستحقات على {customer} في الفواتير المفتوحة.",
   "Invoice": "الفاتورة",
   "Oldest first": "الأقدم أولًا",
   "Amount": "المبلغ",
@@ -77,7 +77,7 @@ const ct = (text: string, vars?: Record<string, string | number>): string => {
 };
 
 interface VanRow { id: number; code: string; name: string; active?: boolean | null }
-const money = (currency: string, n: number) => `${currency} ${Number(n).toLocaleString(undefined, { maximumFractionDigits: 3 })}`;
+const money = (currency: string, n: number) => formatMoney(n, currency);
 const METHODS: [CollectMethod, string][] = [["CASH", "Cash"], ["CHEQUE", "Cheque"], ["CARD", "Card"]];
 
 /**
@@ -183,6 +183,7 @@ export default function VanCollect() {
 
   const customer = pack?.customers.find((c) => c.id === customerId) ?? null;
   const left = customer ? owedNow(customer, queued) : 0;
+  const nothingOwed = ct("{customer} owes nothing on open invoices.", { customer: customer?.name || customer?.code || t("Customer") });
   const tooOld = from != null && collectPackTooOld(from);
   const found = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -211,7 +212,7 @@ export default function VanCollect() {
     }
     const value = Math.round(Number(amount) * 1000) / 1000;
     if (!(value > 0)) {
-      setNotice({ tone: "red", text: ct("Enter the amount collected.") });
+      setNotice({ tone: "red", text: left <= 0 ? nothingOwed : ct("Enter the amount collected.") });
       return;
     }
     if (method === "CHEQUE" && !cheque.number.trim()) {
@@ -268,7 +269,7 @@ export default function VanCollect() {
                   </Notice>
                 )}
 
-                {queued.length > 0 && <Queue queued={queued} discarding={discarding} setDiscarding={setDiscarding} />}
+                {queued.length > 0 && <Queue pack={pack} queued={queued} discarding={discarding} setDiscarding={setDiscarding} />}
 
                 <section className={`${PHONE_CARD} space-y-3`}>
                   <div>
@@ -318,7 +319,7 @@ export default function VanCollect() {
                             <p className="font-semibold">{customer.name}</p>
                             <p className="text-xs text-slate-500">{customer.code}{customer.phone ? ` · ${customer.phone}` : ""}
                               {customer.creditLimit != null ? ` · ${ct("Credit limit {amount}", { amount: money(pack.currencyCode, customer.creditLimit) })}` : ""}</p>
-                            <p className="mt-1 text-sm font-medium">{left > 0 ? ct("Owes {amount}", { amount: money(pack.currencyCode, left) }) : ct("Nothing owed on open invoices.")}</p>
+                            <p className="mt-1 text-sm font-medium">{left > 0 ? ct("Owes {amount}", { amount: money(pack.currencyCode, left) }) : nothingOwed}</p>
                           </div>
                           {customer.invoices.length > 0 && (
                             <div>
@@ -335,7 +336,7 @@ export default function VanCollect() {
                               <input id="collect-amount" type="number" inputMode="decimal" min={0} step="0.001" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${PHONE_INPUT} !w-auto min-w-0 flex-1`} />
                               <SayValueButton kind="number" label={ct("Amount")} value={amount} onValue={setAmount} />
                             </div>
-                            {Number(amount) > left + 0.0005 && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{ct("More than the phone shows owed. It is kept; finance checks it when it arrives and the office sees it if it doesn't fit.")}</p>}
+                            {left > 0 && Number(amount) > left + 0.0005 && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{ct("More than the phone shows owed. It is kept; finance checks it when it arrives and the office sees it if it doesn't fit.")}</p>}
                           </div>
                           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("Payment method")}>
                             {METHODS.map(([value, label]) => (
@@ -372,7 +373,15 @@ export default function VanCollect() {
   );
 }
 
-function Queue({ queued, discarding, setDiscarding }: { queued: QueuedCollection[]; discarding: string | null; setDiscarding: (reference: string | null) => void }) {
+function Queue({ pack, queued, discarding, setDiscarding }: { pack: VanPack | null; queued: QueuedCollection[]; discarding: string | null; setDiscarding: (reference: string | null) => void }) {
+  const refusalText = (entry: QueuedCollection) => {
+    if (!entry.refused || pack?.vanId !== entry.body.vanId) return entry.refused;
+    const customer = pack.customers.find((c) => c.id === entry.body.customerId);
+    if (customer && Number(customer.owed) === 0 && entry.body.amount > 0 && /^Enter the amount collected\.?$/i.test(entry.refused)) {
+      return ct("{customer} owes nothing on open invoices.", { customer: customer.name || customer.code || t("Customer") });
+    }
+    return entry.refused;
+  };
   return (
     <section aria-label={t("Not sent yet")}>
       <h2 className="mb-2 px-1 text-sm font-semibold">{t("Not sent yet")} <span className="font-normal text-slate-500">· {queued.length}</span></h2>
@@ -383,7 +392,7 @@ function Queue({ queued, discarding, setDiscarding }: { queued: QueuedCollection
             <p className="text-xs text-slate-500">{formatDateTime(new Date(q.at))}</p>
             {q.refused ? (
               <>
-                <div className="mt-2"><Notice tone="red">{q.refused}</Notice></div>
+                <div className="mt-2"><Notice tone="red">{refusalText(q)}</Notice></div>
                 {discarding === q.reference ? (
                   <div className="mt-2"><Notice tone="red">
                     <p>{ct("Discard this collection? Only do so if the money was given back.")}</p>

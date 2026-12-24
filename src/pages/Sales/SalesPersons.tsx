@@ -458,12 +458,13 @@ const SalesPersons: React.FC = () => {
     },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (person) => (
-        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {canUpdate && (<button
             type="button"
             onClick={() => openEdit(person)}
@@ -472,7 +473,7 @@ const SalesPersons: React.FC = () => {
           >
             <PencilSquareIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];

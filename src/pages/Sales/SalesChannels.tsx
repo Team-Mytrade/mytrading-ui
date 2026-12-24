@@ -270,12 +270,13 @@ const SalesChannels: React.FC = () => {
     { key: "contactInfo", label: "Contact Info", sortable: true },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (channel) => (
-        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {canUpdate && (<button
             type="button"
             onClick={() => openEdit(channel)}
@@ -287,12 +288,12 @@ const SalesChannels: React.FC = () => {
           {canDelete && (<button
             type="button"
             onClick={() => setDeleteChannel(channel)}
-            className="rounded-lg p-2 text-slate-400 transition-all hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            className="sales-delete-action rounded-lg p-2 transition-all hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             title={t("Delete")}
           >
             <TrashIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];

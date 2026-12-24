@@ -6,7 +6,7 @@ import { errorText } from "../../../access/accessApi";
 import { formatDateTime, formatMoney } from "../../../company/format";
 import { discardSale, QueuedSale, retrySale } from "../../../offline/posQueue";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../Payroll/hrmsUi";
-import { tp } from "./posText";
+import { posMessage, tp } from "./posText";
 
 const ROW = "flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-slate-700 dark:text-gray-200";
 
@@ -24,9 +24,9 @@ export function QueuedSales({ queued, canDiscard, onSend }: { queued: QueuedSale
         {queued.map((q) => (
           <li key={q.reference} className={ROW}>
             <span>
-              <b>{q.number}</b> · {formatDateTime(new Date(q.at))} · {formatMoney(q.total, { currency: q.currency })}
+              <b>{q.number}</b> · {formatDateTime(q.at)} · {formatMoney(q.total, { currency: q.currency })}
               <span className={`block text-xs ${q.refused ? "text-rose-600" : "text-slate-500"}`}>
-                {q.refused ?? tp(q.tries > 0 ? "Sent, but no answer came back. It's sent again by itself, and never saved twice." : "Waiting for a connection.")}
+                {q.refused ? posMessage(q.refused) : tp(q.tries > 0 ? "Sent, but no answer came back. It's sent again by itself, and never saved twice." : "Waiting for a connection.")}
               </span>
               {asking === q.reference && <span className="block text-xs font-semibold text-rose-600">{tp("Discard this sale? The customer has the goods, and nothing of it is in MyTrade.")}</span>}
             </span>
@@ -62,11 +62,11 @@ export function SalesToCheck({ version, canRetry, canApprove, onDone }: { versio
     try {
       const { data } = await axios.post<ToCheck>(`/v1/api/sales/pos/sales/${row.id}/${what}`);
       if (what === "reviewed" || data.status === "COMPLETED") ToasterService.success(tp("{number}: done.", { number: row.saleNumber }));
-      else ToasterService.error(tp("The sale couldn't be finished yet"), data.invoiceError ?? undefined);
+      else ToasterService.error(tp("The sale couldn't be finished yet"), data.invoiceError ? posMessage(data.invoiceError) : undefined);
       await load();
       onDone();
     } catch (err) {
-      ToasterService.error(tp("The sale couldn't be finished yet"), errorText(err, "Please try again."));
+      ToasterService.error(tp("The sale couldn't be finished yet"), posMessage(errorText(err, "Please try again.")));
     } finally {
       setBusy(false);
     }
@@ -76,14 +76,14 @@ export function SalesToCheck({ version, canRetry, canApprove, onDone }: { versio
   const shown = rows.filter((r) => r.status === "STOCK_PENDING" || canApprove);
   if (shown.length === 0) return null;
   return (
-    <div className={`${CARD} overflow-hidden lg:col-span-3`}>
+    <div className={`${CARD} overflow-hidden col-span-full`}>
       <h3 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{tp("Offline sales to check")}</h3>
       <ul className="divide-y divide-slate-100 dark:divide-gray-800">
         {shown.map((r) => (
           <li key={r.id} className={ROW}>
             <span>
               <b>{r.saleNumber}</b> · {r.offlineNumber} · {formatDateTime(r.soldAt)} · {r.soldBy} · {formatMoney(r.grandTotal, { currency: r.currencyCode })}
-              {r.status === "STOCK_PENDING" && <span className="block text-xs text-rose-600">{tp("The stock couldn't go")}: {r.invoiceError}</span>}
+              {r.status === "STOCK_PENDING" && <span className="block text-xs text-rose-600">{tp("The stock couldn't go")}: {r.invoiceError && posMessage(r.invoiceError)}</span>}
               {r.reviewNote && !r.reviewedAt && <span className="block text-xs text-amber-700 dark:text-amber-300">{r.reviewNote}</span>}
             </span>
             <span className="flex gap-2">

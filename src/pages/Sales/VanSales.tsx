@@ -5,13 +5,16 @@ import { useSearchParams } from "react-router-dom";
 import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
+import Dragger from "../../components/common/Dragger";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
+import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { AddButton } from "../../components/common/AddButton";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { hasPermission } from "../../access/access";
 import { AuthContext } from "../../context/AuthContext";
-import { formatDate, formatDateTime } from "../../company/format";
+import { formatDate, formatDateTime, formatMoney } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { vanMessage } from "../../sales/vanText";
@@ -93,6 +96,7 @@ interface VanDraft { id?: number; code: string; name: string; tillId: string; ho
 interface LoadDraft { id?: number; vanId: string; loadDate: string; note: string; lines: { productId: string; quantity: string }[] }
 
 export default function VanSales() {
+  const { confirm, confirmState, handleConfirm, handleCancel } = useConfirmDialog();
   const { canCreate, canUpdate } = usePermissions();
   const { access } = useContext(AuthContext);
   const isAdmin = hasPermission(access, "SALES:ADMIN");
@@ -214,6 +218,9 @@ export default function VanSales() {
   }, [warehouses]);
   const productName = useCallback((id: number) => products.find((p) => p.id === id)?.productName ?? `#${id}`, [products]);
 
+  const sameWarehouse = vanDraft?.homeWarehouseId && tills.find((x) => x.id === Number(vanDraft.tillId))?.warehouseId === Number(vanDraft.homeWarehouseId);
+  const warehouseWarning = t("Choose a different warehouse under Loads from. A van cannot load from its own till’s warehouse.");
+
   const saveVan = async () => {
     if (!vanDraft) return;
     const body = {
@@ -228,7 +235,8 @@ export default function VanSales() {
       setVanDraft(null);
       load();
     } catch (err) {
-      ToasterService.error(t(apiError(err, "The van could not be saved")));
+      const message = apiError(err, "The van could not be saved");
+      ToasterService.error(message.startsWith("The van loads from another warehouse") ? warehouseWarning : t(message));
     } finally {
       setBusy(false);
     }
@@ -263,7 +271,8 @@ export default function VanSales() {
   };
 
   const act = async (path: string, ok: string, failed: string, question?: string) => {
-    if (!openLoad || (question && !window.confirm(t(question)))) return;
+    if (!openLoad) return;
+    if (question && !(await confirm({ title: openLoad.loadNumber, message: t(question), variant: path === "load" ? "info" : "warning" }))) return;
     try {
       setBusy(true);
       const res = await axios.post<Load>(`${API}/loads/${openLoad.id}/${path}`);
@@ -311,7 +320,7 @@ export default function VanSales() {
     { key: "collectionNumber", label: t("Collection"), sortable: true },
     { key: "collectedAt", label: t("When"), sortable: true, render: (r) => formatDateTime(r.collectedAt) },
     { key: "customerName", label: t("Customer"), sortable: true, render: (r) => r.customerName || `#${r.customerId}` },
-    { key: "amount", label: t("Amount"), sortable: true, render: (r) => <span dir="ltr">{r.currencyCode} {Number(r.amount).toFixed(2)}</span> },
+    { key: "amount", label: t("Amount"), sortable: true, render: (r) => <span dir="ltr">{formatMoney(r.amount, r.currencyCode)}</span> },
     { key: "method", label: t("Method"), render: (r) => t(METHODS[r.method] ?? r.method) + (r.chequeNumber ? ` · ${r.chequeNumber}` : "") },
     {
       key: "status", label: t("Status"), render: (r) => r.status === "RECORDED" ? (
@@ -412,17 +421,17 @@ export default function VanSales() {
                         <tr key={i.id} className="border-t border-gray-100 dark:border-gray-800">
                           <td className="py-1"><span dir="ltr">{i.invoiceNumber}</span></td>
                           <td>{i.dueDate ? formatDate(i.dueDate) : "—"}</td>
-                          <td className="text-end" dir="ltr">{Number(i.balance).toFixed(2)}</td>
+                          <td className="text-end" dir="ltr">{formatMoney(i.balance, i.currencyCode)}</td>
                         </tr>
                       ))}
-                      <tr className="border-t border-gray-200 font-semibold dark:border-gray-700"><td className="py-1" colSpan={2}>{t("Total owed")}</td><td className="text-end" dir="ltr">{owedTotal.toFixed(2)}</td></tr>
+                      <tr className="border-t border-gray-200 font-semibold dark:border-gray-700"><td className="py-1" colSpan={2}>{t("Total owed")}</td><td className="text-end" dir="ltr">{formatMoney(owedTotal, owed[0]?.currencyCode)}</td></tr>
                     </tbody>
                   </table>
                 )}
               </div>
             )}
             <div>
-              <label className={LABEL} htmlFor="collect-amount">{t("Amount")}</label>
+              <label className={LABEL} htmlFor="collect-amount">{t("Amount")} {owed?.[0]?.currencyCode}</label>
               <input id="collect-amount" type="number" min="0" step="any" className={INPUT} value={collectDraft.amount} onChange={(e) => setCollectDraft({ ...collectDraft, amount: e.target.value })} />
               {owed && owed.length > 0 && <button type="button" className="mt-1 text-xs text-cyan-700 underline" onClick={() => setCollectDraft({ ...collectDraft, amount: String(Math.round(owedTotal * 1000) / 1000) })}>{t("All of it")}</button>}
             </div>
@@ -498,6 +507,7 @@ export default function VanSales() {
               {t(busy ? "Loading…" : openLoad.postedLines > 0 ? "Load the rest" : "Load the van")}</button>}
           </> : undefined}>
           <div className="flex flex-wrap items-center gap-3 text-sm">
+            <ConfirmDialog {...confirmState} onConfirm={handleConfirm} onCancel={handleCancel} />
             <Pill load={openLoad} />
             <span>{formatDate(openLoad.loadDate)}</span>
             <span className="text-slate-600">{warehouseName(openLoad.fromWarehouseId)} → {warehouseName(openLoad.toWarehouseId)}</span>
@@ -511,7 +521,9 @@ export default function VanSales() {
                 <td className="py-1.5">{l.productName || productName(l.productId)}{l.productCode ? <span className="ms-2 text-xs text-slate-500" dir="ltr">{l.productCode}</span> : null}</td>
                 <td className="py-1.5 text-end">{l.quantity}</td>
                 <td className="py-1.5 ps-4 text-xs">{l.posted ? <span className="text-emerald-700">✓ {t("Moved")}</span>
-                  : l.error ? <span className="text-rose-700" data-line-error>{t(l.error)}</span> : <span className="text-slate-500">{t("Not yet")}</span>}</td>
+                  : l.error ? <span className="text-rose-700" data-line-error>{/^Stock level not found\.?$/i.test(l.error)
+                    ? t("No stock at {warehouse} (0 available)", { warehouse: warehouseName(openLoad.fromWarehouseId) })
+                    : t(l.error)}</span> : <span className="text-slate-500">{t("Not yet")}</span>}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -556,10 +568,9 @@ export default function VanSales() {
       )}
 
       {vanDraft && (
-        <Modal title={t(vanDraft.id ? "Edit van" : "New van")} onClose={() => setVanDraft(null)}
-          footer={<><button type="button" className={BUTTON} onClick={() => setVanDraft(null)}>{t("Cancel")}</button>
-            <button type="button" className={PRIMARY} disabled={busy} onClick={saveVan} data-van-save>{t(busy ? "Saving…" : "Save")}</button></>}>
-          <p className="text-xs text-slate-500">{t("A van sells through a Point of Sale till whose warehouse is the van. Set that till up first, then choose it here.")}</p>
+        <Dragger isOpen title={vanDraft.id ? "Edit van" : "New van"} onClose={() => setVanDraft(null)}
+          onSubmit={(event) => { event.preventDefault(); void saveVan(); }} submitLabel="Save" submitting={busy}>
+          <p className="mb-4 text-xs text-slate-500">{t("A van sells through a Point of Sale till whose warehouse is the van. Set that till up first, then choose it here.")}</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block"><span className={LABEL}>{t("Code")}</span>
               <input className={INPUT} maxLength={30} value={vanDraft.code} onChange={(e) => setVanDraft({ ...vanDraft, code: e.target.value })} data-van-code /></label>
@@ -571,10 +582,12 @@ export default function VanSales() {
                 {tills.map((x) => <option key={x.id} value={String(x.id)}>{x.code} · {x.name} ({warehouseName(x.warehouseId)})</option>)}
               </select></label>
             <label className="block"><span className={LABEL}>{t("Loads from")}</span>
-              <select className={INPUT} value={vanDraft.homeWarehouseId} onChange={(e) => setVanDraft({ ...vanDraft, homeWarehouseId: e.target.value })} data-van-home>
+              <select className={INPUT} value={vanDraft.homeWarehouseId} onChange={(e) => setVanDraft({ ...vanDraft, homeWarehouseId: e.target.value })} data-van-home aria-invalid={!!sameWarehouse}>
                 <option value="">{t("Choose…")}</option>
                 {warehouses.map((w) => <option key={w.id} value={String(w.id)}>{w.name || w.code}</option>)}
-              </select></label>
+              </select>
+              {sameWarehouse && <span role="alert" className="mt-1 block text-xs text-rose-600 dark:text-rose-400">{warehouseWarning}</span>}
+            </label>
             <label className="block"><span className={LABEL}>{t("Sales person")}</span>
               <select className={INPUT} value={vanDraft.salesPersonId} onChange={(e) => setVanDraft({ ...vanDraft, salesPersonId: e.target.value })}>
                 <option value="">{t("Nobody yet")}</option>
@@ -583,8 +596,8 @@ export default function VanSales() {
             <label className="block"><span className={LABEL}>{t("Vehicle number")}</span>
               <input className={INPUT} maxLength={30} value={vanDraft.vehicleNumber} onChange={(e) => setVanDraft({ ...vanDraft, vehicleNumber: e.target.value })} /></label>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={vanDraft.active} onChange={(e) => setVanDraft({ ...vanDraft, active: e.target.checked })} />{t("Active")}</label>
-        </Modal>
+          <label className="my-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={vanDraft.active} onChange={(e) => setVanDraft({ ...vanDraft, active: e.target.checked })} />{t("Active")}</label>
+        </Dragger>
       )}
     </>
   );

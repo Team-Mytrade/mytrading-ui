@@ -8,7 +8,6 @@ import {
   ArrowUturnLeftIcon,
   CreditCardIcon,
   EyeIcon,
-  InboxStackIcon,
   ChevronDownIcon,
   TrashIcon,
   UserCircleIcon,
@@ -35,7 +34,7 @@ import {
 } from "recharts";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
-import { formatAmount, formatDate, formatDateTime, dateLocale } from "../../company/format";
+import { formatMoney, formatDate, formatDateTime, dateLocale } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 type CreditCheckResponse = {
@@ -63,7 +62,7 @@ type CreditForm = {
   clearingBalance: string; // NEW — required by backend on clear-outstanding
 };
 
-type CreditMethod = "check" | "available" | "addOutstanding" | "clearOutstanding" | "create";
+type CreditMethod = "check" | "available" | "addOutstanding" | "clearOutstanding";
 
 type CustomerOption = {
   id: number;
@@ -98,7 +97,6 @@ const methodOptions: { id: CreditMethod; name: string }[] = [
   { id: "available", name: "Get Available" },
   { id: "addOutstanding", name: "Add Outstanding" },
   { id: "clearOutstanding", name: "Clear Outstanding" },
-  { id: "create", name: "Clear Outstanding (alt.)" },
 ];
 
 const methodConfig: Record<
@@ -143,14 +141,6 @@ const methodConfig: Record<
     toneClassName:
       "border-rose-100 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-300",
   },
-  create: {
-    title: "Clear outstanding (alt.)",
-    buttonLabel: "Clear Outstanding",
-    buttonClassName: "bg-amber-500 hover:bg-amber-600 focus:ring-amber-200 dark:focus:ring-amber-900",
-    icon: InboxStackIcon,
-    toneClassName:
-      "border-amber-100 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  },
 };
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -166,7 +156,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 function money(value: number | string | undefined) {
-  return formatAmount(value);
+  return value == null ? "—" : formatMoney(value);
 }
 
 function isPositiveNumber(value: string) {
@@ -355,12 +345,15 @@ const CreditLimit: React.FC = () => {
     check: "orderAmount",
     addOutstanding: "outstandingAmount",
     clearOutstanding: "clearingBalance",
-    create: "clearingBalance",
   };
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
 
+    if (name === "customerId" && value !== form.customerId) {
+      setLastAvailableCredit(null);
+      setLastCreditLimit(null);
+    }
     if (name === "customerId" && value) {
       const field = AMOUNT_FIELD[selectedMethod];
       if (field) window.setTimeout(() => (document.getElementById(field) as HTMLInputElement | null)?.focus(), 0);
@@ -513,7 +506,7 @@ const CreditLimit: React.FC = () => {
       if (res.data.sufficient) {
         ToasterService.success("Credit is sufficient");
       } else {
-        ToasterService.warning("Credit is not sufficient", `Available credit is ${availableCredit.toLocaleString()}.`);
+        ToasterService.warning("Credit is not sufficient", `Available credit is ${money(availableCredit)}.`);
       }
       void fetchRecentTransactions(true);
     } catch (error) {
@@ -805,14 +798,14 @@ const CreditLimit: React.FC = () => {
     });
   }, [baseLogs, customers, search]);
 
+  const customerLog = baseLogs.find((log) => log.customerId === Number(form.customerId));
   const stats = useMemo(
     () => ({
       actions: baseLogs.length,
-      availableCredit: lastAvailableCredit ?? baseLogs[0]?.availableCredit ?? 0,
       sufficient: filteredLogs.filter((log) => log.sufficient === true).length,
       insufficient: filteredLogs.filter((log) => log.sufficient === false).length,
     }),
-    [baseLogs, filteredLogs, lastAvailableCredit]
+    [baseLogs, filteredLogs]
   );
 
   const selectedCustomer = useMemo(
@@ -840,8 +833,7 @@ const CreditLimit: React.FC = () => {
   const canPurgeDialogDescribeTarget = isPositiveNumber(form.customerId) && Boolean(historyFrom && historyTo);
   const activeMethod = methodConfig[selectedMethod];
   const ActiveMethodIcon = activeMethod.icon;
-  const latestOutstanding = baseLogs[0]?.outstandingBalance;
-  const isClearAction = selectedMethod === "clearOutstanding" || selectedMethod === "create";
+  const isClearAction = selectedMethod === "clearOutstanding";
 
   return (
     <>
@@ -886,12 +878,12 @@ const CreditLimit: React.FC = () => {
               <div className="rounded-lg border border-cyan-100 bg-white p-1.5 shadow-sm dark:border-cyan-800 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Credit Limit")}</div>
                 <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                  {money(lastCreditLimit ?? baseLogs[0]?.creditLimit)}
+                  {selectedCustomer ? money(lastCreditLimit ?? customerLog?.creditLimit) : "—"}
                 </div>
               </div>
               <div className="rounded-lg border border-emerald-100 bg-white p-1.5 shadow-sm dark:border-emerald-800 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Available")}</div>
-                <div className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{money(stats.availableCredit)}</div>
+                <div className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{selectedCustomer ? money(lastAvailableCredit ?? customerLog?.availableCredit) : "—"}</div>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Actions")}</div>
@@ -900,7 +892,7 @@ const CreditLimit: React.FC = () => {
               <div className="rounded-lg border border-amber-100 bg-white p-1.5 shadow-sm dark:border-amber-800 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Outstanding")}</div>
                 <div className="mt-1 text-sm font-semibold text-amber-700 dark:text-amber-400">
-                  {latestOutstanding === undefined ? "--" : money(latestOutstanding)}
+                  {selectedCustomer ? money(customerLog?.outstandingBalance) : "—"}
                 </div>
               </div>
             </div>
@@ -981,8 +973,7 @@ const CreditLimit: React.FC = () => {
                         onChange={handleChange}
                       />
                       <div className="rounded-lg border border-rose-100 bg-rose-50/40 px-3 py-2 text-xs leading-5 text-slate-600 dark:border-rose-800 dark:bg-rose-900/20 dark:text-slate-300">
-                        {t("Backend requires")} <span className="font-semibold">{t("clearingBalance")}</span> on this endpoint.
-                        Enter the amount you want to clear, then submit.
+                        {t("Enter the amount you want to clear.")}
                       </div>
                     </div>
                   )}

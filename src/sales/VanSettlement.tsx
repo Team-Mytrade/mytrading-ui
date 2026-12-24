@@ -5,7 +5,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import ReusableTable, { ColumnDef } from "../components/common/Table";
 import { AddButton } from "../components/common/AddButton";
 import { ToasterService } from "../Services/ToasterService";
-import { formatDate, formatDateTime } from "../company/format";
+import { formatDate, formatDateTime, formatMoney } from "../company/format";
 import { t } from "../i18n/i18n";
 import { apiError } from "../utils/apiError";
 import { vanMessage } from "./vanText";
@@ -43,7 +43,6 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   SETTLED: { label: "Settled", tone: "bg-emerald-50 text-emerald-700" },
   CANCELLED: { label: "Cancelled", tone: "bg-rose-50 text-rose-700" },
 };
-const money = (v?: number | null) => (v == null ? "—" : Number(v).toFixed(2));
 // The page says itself what happened: no generic "Saved successfully" (AuthContext)
 const QUIET = { quiet: true } as object;
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
@@ -169,6 +168,7 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
 
   const productLabel = (l: { productId: number; productCode?: string | null; productName?: string | null }) =>
     `${l.productCode ?? ""}${l.productCode && l.productName ? " · " : ""}${l.productName ?? (l.productCode ? "" : `#${l.productId}`)}`;
+  const money = (value?: number | null) => value == null ? "—" : formatMoney(value, { currency: summary?.currencyCode });
   const columns: ColumnDef<Settlement>[] = [
     { key: "settlementNumber", label: t("Settlement"), sortable: true },
     { key: "settleDate", label: t("Date"), sortable: true, render: (r) => formatDate(r.settleDate) },
@@ -183,7 +183,6 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
   const extra = draft ? Object.keys(draft.counts).map(Number).filter((p) => !lines.some((l) => l.productId === p)) : [];
   const addable = products.filter((p) => p.active !== false && !lines.some((l) => l.productId === p.id) && !extra.includes(p.id));
   const editing = open?.status === "COUNTING" && !!draft && canCreate;
-  const cur = summary?.currencyCode ?? "";
 
   return (
     <div className="space-y-4">
@@ -211,7 +210,7 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
         <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-800" data-route-summary>
           <h4 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">{t("Route summary")} · {summary.vanCode} · {formatDate(summary.day)}</h4>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-            <Figure name="sales" label="Sales" value={`${summary.saleCount} · ${cur} ${money(summary.salesTotal)}`} />
+            <Figure name="sales" label="Sales" value={`${summary.saleCount} · ${money(summary.salesTotal)}`} />
             <Figure name="cash" label="Cash sales" value={money(summary.cashSales)} />
             <Figure name="card" label="Card sales" value={money(summary.cardSales)} />
             <Figure name="account" label="Sold on account" value={money(summary.accountSales)} />
@@ -254,13 +253,13 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
             </p>
           )}
           <div className="overflow-x-auto rounded-lg border border-gray-100 dark:border-gray-800">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[32rem] text-sm tabular-nums">
               <thead className="bg-gray-50 text-xs text-slate-500 dark:bg-gray-800 dark:text-gray-400">
                 <tr>
                   <th className="p-2 text-start">{t("Product")}</th>
-                  <th className="p-2 text-end">{t("Should be in the van")}</th>
-                  <th className="p-2 text-end">{t("Counted")}</th>
-                  <th className="p-2 text-end">{t("Difference")}</th>
+                  <th className="w-28 p-2 text-right">{t("Should be in the van")}</th>
+                  <th className="w-28 p-2 text-right">{t("Counted")}</th>
+                  <th className="w-28 p-2 text-right">{t("Difference")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -276,15 +275,15 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
                         {l.error && <div className="text-xs text-rose-600" data-line-error>{vanMessage(l.error)}</div>}
                         {l.adjusted && l.difference !== 0 && <div className="text-xs text-emerald-700">{t("Difference posted")}</div>}
                       </td>
-                      <td className="p-2 text-end" dir="ltr">{l.expected}</td>
-                      <td className="p-2 text-end">
+                      <td className="p-2 text-right" dir="ltr">{l.expected}</td>
+                      <td className="p-2 text-right">
                         {editing ? (
-                          <input type="number" min={0} step={1} inputMode="numeric" aria-label={t("Counted")} className={`${INPUT} ms-auto w-24 text-end`} dir="ltr"
+                          <input type="number" min={0} step={1} inputMode="numeric" aria-label={t("Counted")} className={`${INPUT} !w-24 text-right`} dir="ltr"
                             disabled={l.adjusted && l.difference !== 0} value={typed ?? ""}
                             onChange={(e) => setDraft({ ...draft!, counts: { ...draft!.counts, [l.productId]: e.target.value.replace(/[^\d]/g, "") } })} />
                         ) : <span dir="ltr">{l.counted ?? "—"}</span>}
                       </td>
-                      <td className={`p-2 text-end font-medium ${diff == null || diff === 0 ? "" : diff < 0 ? "text-rose-600" : "text-amber-600"}`} dir="ltr">
+                      <td className={`p-2 text-right font-medium ${diff == null || diff === 0 ? "" : diff < 0 ? "text-rose-600" : "text-amber-600"}`} dir="ltr">
                         {diff == null ? "—" : diff > 0 ? `+${diff}` : diff}
                       </td>
                     </tr>

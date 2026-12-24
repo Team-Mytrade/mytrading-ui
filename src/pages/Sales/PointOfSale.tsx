@@ -2,10 +2,10 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { Minus, Plus, Printer, RotateCw, Settings, Trash2, Undo2 } from "lucide-react";
+import ReusableTable from "../../components/common/Table";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
-import { errorText } from "../../access/accessApi";
 import { usePermissions } from "../../access/usePermissions";
 import { companyAddressLines, loadCompany } from "../../company/companyApi";
 import { getSelectedTenant, hasPermission } from "../../access/access";
@@ -16,9 +16,9 @@ import { usePwa } from "../../pwa/pwa";
 import { ConnectedPayment } from "./pos/CardTerminalPay";
 import CardTerminalSetup from "./pos/CardTerminalSetup";
 import { QueuedSales, SalesToCheck } from "./pos/OfflineSales";
-import { tp } from "./pos/posText";
+import { posMessage, tp } from "./pos/posText";
 import { CardPayment, Terminal, terminalsApi } from "./pos/terminalsApi";
-import { companyCurrency, formatDateTime, formatMoney, todayIso } from "../../company/format";
+import { companyCurrency, formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { currencies } from "../../company/regional";
 import { pricingApi } from "../../sales/pricingApi";
 import { batchApi } from "../../sales/batchSuggestApi";
@@ -27,13 +27,14 @@ import { tu } from "../product-catalogue/productUnits";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
-import { apiError } from "../../utils/apiError";
+import { apiError, apiFieldErrors } from "../../utils/apiError";
 import { vanMessage } from "../../sales/vanText";
 
 const POS = "/v1/api/sales/pos";
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
-const CELL = "w-20 rounded border border-slate-200 bg-white px-2 py-1 text-end text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
+const CELL = "rounded border border-slate-200 bg-white px-2 py-1 text-end text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
+const QUICK_PAYMENT = "inline-flex items-center justify-center rounded-full border border-cyan-600 bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-800 shadow-sm hover:bg-cyan-100 active:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-cyan-950 dark:text-cyan-200 dark:hover:bg-cyan-900";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
@@ -144,6 +145,21 @@ export default function PointOfSale() {
   const [warehouses, setWarehouses] = useState<Named[]>([]);
   const [banks, setBanks] = useState<Named[]>([]);
   const [tillForm, setTillForm] = useState<TillForm | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const fieldProps = (key: string) => ({
+    className: INPUT,
+    "aria-invalid": !!errors[key],
+    "aria-describedby": errors[key] ? "pos-error-" + key : undefined,
+    onChangeCapture: () => { if (errors[key]) setErrors((prev) => ({ ...prev, [key]: "" })); },
+  });
+  const fieldError = (key: string) => errors[key] && (
+    <p id={"pos-error-" + key} role="alert" className="mt-1 text-xs text-rose-600">{tp(errors[key])}</p>
+  );
+  const showFormError = (err: unknown, title: string, fields: string[]) => {
+    const entries = Object.entries(apiFieldErrors(err)).filter(([key, message]) => fields.includes(key) && typeof message === "string" && message);
+    if (entries.length) setErrors(Object.fromEntries(entries));
+    else ToasterService.error(title, apiError(err, "Please try again."));
+  };
   const [openingCash, setOpeningCash] = useState("");
   const [closing, setClosing] = useState<{ counted: string; notes: string } | null>(null);
   // A closed shift whose cash difference finance couldn't take yet
@@ -206,7 +222,7 @@ export default function PointOfSale() {
     axios.get<Till[]>(`${POS}/tills`).then((r) => { setTills(asArray<Till>(r.data)); setOfflineFrom(null); }).catch(async (err) => {
       if (noAnswer(err) && (await goOffline())) return;
       setTills((known) => known ?? []);
-      ToasterService.error("The tills could not be loaded", errorText(err, "Is the sales service running?"));
+      ToasterService.error("The tills could not be loaded", apiError(err, "Is the sales service running?"));
     });
   }, [goOffline]);
   // Once: the till chosen later has its own loading
@@ -235,7 +251,7 @@ export default function PointOfSale() {
       setReturns(current ? asArray<PosReturn>((await axios.get(`${POS}/returns`, { params: { shiftId: current.id } })).data) : []);
     } catch (err) {
       if (noAnswer(err) && (await goOffline())) return;
-      ToasterService.error("The shift could not be loaded", errorText(err, "Please try again."));
+      ToasterService.error("The shift could not be loaded", apiError(err, "Please try again."));
     } finally {
       setShiftLoaded(true);
     }
@@ -348,6 +364,7 @@ export default function PointOfSale() {
   }, [shift, currency, offlineFrom]);
 
   useEffect(() => {
+    setErrors({});
     setShiftLoaded(false);
     void loadShift();
     try {
@@ -468,6 +485,7 @@ export default function PointOfSale() {
   const terminalsHere = terminals.filter((x) => x.active && x.tillId === tillId);
   const terminal = terminalsHere.find((x) => x.id === terminalId) ?? (terminalsHere.length === 1 ? terminalsHere[0] : null);
   const onTerminal = cardPayment?.status === "WAITING" || cardPayment?.status === "APPROVED";
+  const showApprovalRequired = cardAmount > 0 && !!terminal && !onTerminal;
   const takePayment = useCallback((payment: CardPayment | null) => {
     setCardPayment(payment);
     if (payment?.status === "APPROVED") {
@@ -486,6 +504,11 @@ export default function PointOfSale() {
   const tendered = Number(cash) || 0;
   const change = round(Math.max(0, tendered - cashDue));
   const short = round(Math.max(0, cashDue - tendered));
+
+  useEffect(() => {
+    setErrors((current) => current.cardAmount || current.cashTendered
+      ? { ...current, cardAmount: "", cashTendered: "" } : current);
+  }, [card, cash, account, totals.total]);
 
   const resetSale = () => {
     setCart([]);
@@ -567,7 +590,7 @@ export default function PointOfSale() {
       const { data } = await axios.post<Sale>(`${POS}/sales`, body);
       setLastSale(data);
       if (data.status === "COMPLETED") ToasterService.success(`${data.saleNumber}: ${t("sale complete")}.`);
-      else ToasterService.error(t("The goods are sold but the invoice is pending. Retry it from the shift's sales."), data.invoiceError ?? undefined);
+      else ToasterService.error(t("The goods are sold but the invoice is pending. Retry it from the shift's sales."), data.invoiceError ? posMessage(data.invoiceError) : undefined);
       setPinAsk(null);
       resetSale();
       await loadShift();
@@ -579,8 +602,19 @@ export default function PointOfSale() {
         else if (await keepSale(body)) await goOffline();
         return;
       }
-      // Without the field name, so the reason can be shown in the reader's language
-      ToasterService.error("The sale could not be completed", vanMessage(apiError(err, "Please try again.")));
+      const message = apiError(err, "Please try again.");
+      const underpaid = /payment is less than the total of ([\d,]+(?:\.\d+)?)/i.exec(message);
+      if (underpaid) {
+        const total = money(Number(underpaid[1].replace(/,/g, "")));
+        const cardOnly = cardAmount > 0 && !tendered && !credit && !accountAmount;
+        setErrors(cardOnly
+          ? { cardAmount: tp("The card amount {amount} is less than the total {total}.", { amount: money(cardAmount), total }) }
+          : { cashTendered: tp("The payment is less than the total {total}.", { total }) });
+      } else if (apiFieldErrors(err).pin && pinAsk) {
+        showFormError(err, "Not approved", ["pin"]);
+      } else {
+        ToasterService.error("The sale could not be completed", vanMessage(posMessage(message, products)));
+      }
     } finally {
       setBusy(false);
     }
@@ -617,10 +651,10 @@ export default function PointOfSale() {
     try {
       const { data } = await axios.post<Sale>(`${POS}/sales/${sale.id}/retry-invoice`);
       if (data.status === "COMPLETED") ToasterService.success(`${data.saleNumber}: ${data.invoiceNumber}`);
-      else ToasterService.error("The invoice could not be made yet", data.invoiceError ?? undefined);
+      else ToasterService.error("The invoice could not be made yet", data.invoiceError ? posMessage(data.invoiceError) : undefined);
       await loadShift();
     } catch (err) {
-      ToasterService.error("The invoice could not be made yet", errorText(err, "Please try again."));
+      ToasterService.error("The invoice could not be made yet", posMessage(apiError(err, "Please try again.")));
     }
   };
 
@@ -628,9 +662,10 @@ export default function PointOfSale() {
     if (!number.trim()) return;
     try {
       const { data } = await axios.get<ReturnableSale>(`${POS}/sales/lookup`, { params: { number: number.trim() } });
+      setErrors((current) => ({ ...current, reason: "" }));
       setReturning({ ...blankReturn(number.trim()), sale: data });
     } catch (err) {
-      ToasterService.error("That receipt could not be found", errorText(err, "Check the number."));
+      ToasterService.error("That receipt could not be found", apiError(err, "Check the number."));
     }
   };
 
@@ -670,7 +705,7 @@ export default function PointOfSale() {
       return;
     }
     if (!returning.reason.trim()) {
-      ToasterService.error("Enter why the goods came back.");
+      setErrors({ reason: "Enter why the goods came back." });
       return;
     }
     const value = returnValue(returning);
@@ -689,7 +724,7 @@ export default function PointOfSale() {
       setReturning(null);
       await loadShift();
     } catch (err) {
-      ToasterService.error("The return could not be made", errorText(err, "Please try again."));
+      ToasterService.error("The return could not be made", apiError(err, "Please try again."));
     } finally {
       setBusy(false);
     }
@@ -729,7 +764,7 @@ export default function PointOfSale() {
       else ToasterService.success(t("{number} rejected; nothing was paid back.", { number: data.returnNumber }));
       await loadShift();
     } catch (err) {
-      ToasterService.error(approve ? "The return could not be approved" : "The return could not be rejected", errorText(err, "Please try again."));
+      ToasterService.error(approve ? "The return could not be approved" : "The return could not be rejected", apiError(err, "Please try again."));
     } finally {
       setBusy(false);
     }
@@ -744,9 +779,10 @@ export default function PointOfSale() {
         return;
       }
       setSupervisors(list);
+      setErrors({});
       setPinAsk({ item, payOut: method, supervisorId: list.length === 1 ? list[0].userId : "", pin: "" });
     } catch (err) {
-      ToasterService.error("The supervisors could not be loaded", errorText(err, "Please try again."));
+      ToasterService.error("The supervisors could not be loaded", apiError(err, "Please try again."));
     }
   };
 
@@ -772,7 +808,7 @@ export default function PointOfSale() {
       await loadShift();
     } catch (err) {
       setPinAsk((ask) => (ask ? { ...ask, pin: "" } : ask));
-      ToasterService.error("Not approved", errorText(err, "Please try again."));
+      showFormError(err, "Not approved", ["pin"]);
     } finally {
       setBusy(false);
     }
@@ -785,18 +821,21 @@ export default function PointOfSale() {
       setMyPin(null);
       ToasterService.success(t(remove ? "Your till PIN is removed." : "Your till PIN is set."));
     } catch (err) {
-      ToasterService.error("The PIN could not be saved", errorText(err, "Please try again."));
+      const { pin } = apiFieldErrors(err);
+      if (typeof pin === "string") setErrors({ myPin: pin });
+      else ToasterService.error("The PIN could not be saved", apiError(err, "Please try again."));
     } finally {
       setBusy(false);
     }
   };
 
   // An unused exchange credit: for the sale being rung up, or paid out (over the limit: with a supervisor's PIN)
-  const creditActions = (r: PosReturn) => (
+  const creditActions = (r: PosReturn, printSlip?: React.ReactNode) => ReusableTable.renderRowActions(
     <>
-      {exchange?.id !== r.id && <button type="button" className={`${SECONDARY_BUTTON} me-1`} onClick={() => setExchange(r)}>{t("Use for a sale")}</button>}
-      <button type="button" className={`${SECONDARY_BUTTON} me-1`} disabled={busy} onClick={() => void payOut(r, "CASH")}>{t("Pay out in cash")}</button>
-      <button type="button" className={`${SECONDARY_BUTTON} me-1`} disabled={busy} onClick={() => void payOut(r, "CARD")}>{t("Pay out to card")}</button>
+      {exchange?.id !== r.id && <button type="button" className={SECONDARY_BUTTON} onClick={() => setExchange(r)}>{t("Use for a sale")}</button>}
+      <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void payOut(r, "CASH")}>{t("Pay out in cash")}</button>
+      <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void payOut(r, "CARD")}>{t("Pay out to card")}</button>
+      {printSlip}
     </>
   );
 
@@ -813,7 +852,7 @@ export default function PointOfSale() {
       returned(data);
       await loadShift();
     } catch (err) {
-      ToasterService.error("The credit could not be paid out", errorText(err, "Please try again."));
+      ToasterService.error("The credit could not be paid out", apiError(err, "Please try again."));
     } finally {
       setBusy(false);
     }
@@ -826,7 +865,7 @@ export default function PointOfSale() {
       else ToasterService.error("The return isn't finished. Retry it from the shift's returns.", data.errorMessage ?? undefined);
       await loadShift();
     } catch (err) {
-      ToasterService.error("The return could not be made", errorText(err, "Please try again."));
+      ToasterService.error("The return could not be made", apiError(err, "Please try again."));
     }
   };
 
@@ -838,7 +877,7 @@ export default function PointOfSale() {
       setOpeningCash("");
       await loadShift();
     } catch (err) {
-      ToasterService.error("The shift could not be opened", errorText(err, "Please try again."));
+      showFormError(err, "The shift could not be opened", ["openingCash"]);
     } finally {
       setBusy(false);
     }
@@ -851,7 +890,7 @@ export default function PointOfSale() {
       return;
     }
     if (closing.counted === "") {
-      ToasterService.error("Enter the cash counted in the till.");
+      setErrors({ countedCash: "Enter the cash counted in the till." });
       return;
     }
     setBusy(true);
@@ -866,7 +905,8 @@ export default function PointOfSale() {
       setLastSale(null);
       await loadShift();
     } catch (err) {
-      ToasterService.error("The shift could not be closed", errorText(err, "Please try again."));
+      if (Number(closing.counted) < 0 && apiFieldErrors(err).countedCash) setErrors({ countedCash: "Cash counted cannot be negative." });
+      else showFormError(err, "The shift could not be closed", ["countedCash"]);
     } finally {
       setBusy(false);
     }
@@ -884,7 +924,7 @@ export default function PointOfSale() {
         setUnposted(data);
       }
     } catch (err) {
-      ToasterService.error(t("The cash difference could not be posted yet."), errorText(err, "Please try again."));
+      ToasterService.error(t("The cash difference could not be posted yet."), apiError(err, "Please try again."));
     } finally {
       setBusy(false);
     }
@@ -893,7 +933,12 @@ export default function PointOfSale() {
   const saveTill = async () => {
     if (!tillForm) return;
     if (!tillForm.code.trim() || !tillForm.name.trim() || !tillForm.warehouseId || !tillForm.walkInCustomerId) {
-      ToasterService.error("Enter the code and name, and choose the warehouse and walk-in customer.");
+      setErrors({
+        code: tillForm.code.trim() ? "" : "Enter the till code.",
+        name: tillForm.name.trim() ? "" : "Enter the till name.",
+        warehouseId: tillForm.warehouseId ? "" : "Choose a warehouse.",
+        walkInCustomerId: tillForm.walkInCustomerId ? "" : "Choose a walk-in customer.",
+      });
       return;
     }
     setBusy(true);
@@ -909,7 +954,7 @@ export default function PointOfSale() {
       setTillId(data.id);
       loadTills();
     } catch (err) {
-      ToasterService.error("The till could not be saved", errorText(err, "Please try again."));
+      showFormError(err, "The till could not be saved", ["code", "name", "warehouseId", "walkInCustomerId", "returnApprovalLimit"]);
     } finally {
       setBusy(false);
     }
@@ -993,13 +1038,16 @@ export default function PointOfSale() {
     id: null, code: "", name: "", warehouseId: "", walkInCustomerId: "", currencyCode: companyCurrency(), cashAccountId: "", cardAccountId: "", active: true, pricesIncludeTax: false,
     returnApprovalLimit: "", offlineSales: false,
   });
+  const showingShift = !!till && shift?.tillId === till.id;
+  const cashDifference = showingShift && closing?.counted && shift.expectedCash != null
+    ? round(Number(closing.counted) - Number(shift.expectedCash)) : 0;
   const nameOf = (n: Named) => n.name ?? n.accountName ?? n.customerName ?? String(n.id);
 
   return (
     <>
       <PageMeta title={t("Point of Sale")} description="Sell at the counter" />
       <PageBreadcrumb pageTitle="Point of Sale" />
-      <div className={`${PAGE_BODY} space-y-4`}>
+      <div className={`${PAGE_BODY} sales-pos space-y-4`}>
         <div className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-3`}>
           <div className="flex flex-wrap items-center gap-2">
             <select className={`${INPUT} w-56`} aria-label={t("Till")} value={tillId ?? ""} onChange={(e) => setTillId(Number(e.target.value) || null)}>
@@ -1008,18 +1056,21 @@ export default function PointOfSale() {
             </select>
             {canUpdate && till && offlineFrom == null && (
               <button type="button" className={ROW_ICON_BUTTON} title={t("Till settings")} aria-label={t("Till settings")}
-                onClick={() => setTillForm({ id: till.id, code: till.code, name: till.name, warehouseId: String(till.warehouseId), walkInCustomerId: String(till.walkInCustomerId), currencyCode: till.currencyCode,
+                onClick={() => { setErrors({}); setTillForm({ id: till.id, code: till.code, name: till.name, warehouseId: String(till.warehouseId), walkInCustomerId: String(till.walkInCustomerId), currencyCode: till.currencyCode,
                   cashAccountId: till.cashAccountId ? String(till.cashAccountId) : "", cardAccountId: till.cardAccountId ? String(till.cardAccountId) : "", active: till.active,
-                  pricesIncludeTax: !!till.pricesIncludeTax, returnApprovalLimit: till.returnApprovalLimit == null ? "" : String(till.returnApprovalLimit), offlineSales: !!till.offlineSales })}>
+                  pricesIncludeTax: !!till.pricesIncludeTax, returnApprovalLimit: till.returnApprovalLimit == null ? "" : String(till.returnApprovalLimit), offlineSales: !!till.offlineSales }); }}>
                 <Settings className="h-4 w-4" />
               </button>
             )}
             {hasPermission(access, "SALES:ADMIN") && (tills?.length ?? 0) > 0 && offlineFrom == null && !settingUp && <button type="button" className={SECONDARY_BUTTON} onClick={() => setSettingUp(true)}>{tp("Card terminals")}</button>}
-            {canCreate && offlineFrom == null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setTillForm(newTillForm())}><Plus className="h-4 w-4" /> {t("New till")}</button>}
-            {canApprove && offlineFrom == null && myPin === null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setMyPin("")}>{t("My till PIN")}</button>}
+            {canCreate && offlineFrom == null && <button type="button" className={SECONDARY_BUTTON} onClick={() => { setErrors({}); setTillForm(newTillForm()); }}><Plus className="h-4 w-4" /> {t("New till")}</button>}
+            {canApprove && offlineFrom == null && myPin === null && <button type="button" className={SECONDARY_BUTTON} onClick={() => { setErrors({}); setMyPin(""); }}>{t("My till PIN")}</button>}
           </div>
-          {shift && (
+          {showingShift && (
             <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-gray-300">
+              {shift.openedAt && formatDate(shift.openedAt) !== formatDate(todayIso()) && (
+                <span className="font-semibold text-amber-700 dark:text-amber-300">{tp("This shift has been open since {date}.", { date: formatDate(shift.openedAt) })}</span>
+              )}
               <span>{t("Sales")}: <b>{shift.saleCount}</b> · <b>{money(shift.salesTotal)}</b></span>
               <span>{t("Cash")}: <b>{money(shift.cashSales)}</b></span>
               <span>{t("Card")}: <b>{money(shift.cardSales)}</b></span>
@@ -1028,17 +1079,17 @@ export default function PointOfSale() {
               {canCreate && offlineFrom == null && !returning && <button type="button" className={SECONDARY_BUTTON} onClick={() => setReturning(blankReturn())}><Undo2 className="h-4 w-4" /> {t("Return")}</button>}
               {van && offlineFrom == null && <Link className={SECONDARY_BUTTON} to={`/van-sales?tab=collections&van=${van.id}`}>{t("Collect a payment")}</Link>}
               {van && offlineFrom == null && <Link className={SECONDARY_BUTTON} to={`/van-sales?tab=settle&van=${van.id}`} data-van-settle-link>{t("End of day")}</Link>}
-        {canCreate && offlineFrom == null && !closing && <button type="button" className={SECONDARY_BUTTON} onClick={() => setClosing({ counted: "", notes: "" })}>{t("Close shift")}</button>}
+              {canCreate && offlineFrom == null && !closing && <button type="button" className={SECONDARY_BUTTON} onClick={() => { setErrors({}); setClosing({ counted: "", notes: "" }); }}>{t("Close shift")}</button>}
             </div>
           )}
         </div>
 
         {offlineFrom != null && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">
-            {tp("No connection: selling from what this till kept {when}. Sales are kept on this device and sent when it's back.", { when: formatDateTime(new Date(offlineFrom)) })} {tp("Returns, closing the shift and other customers need a connection.")}
+            {tp("No connection: selling from what this till kept {when}. Sales are kept on this device and sent when it's back.", { when: formatDateTime(offlineFrom) })} {tp("Returns, closing the shift and other customers need a connection.")}
           </div>
         )}
-        {offlineFrom == null && packAt != null && <p className="px-1 text-xs text-slate-500">{tp("This till can sell without a connection (kept {when}).", { when: formatDateTime(new Date(packAt)) })}</p>}
+        {offlineFrom == null && packAt != null && <p className="px-1 text-xs text-slate-500">{tp("This till can sell without a connection (kept {when}).", { when: formatDateTime(packAt) })}</p>}
         <QueuedSales queued={queued} canDiscard={canApprove} onSend={() => void sendSales()} />
         {settingUp && <CardTerminalSetup tills={tills ?? []} tillId={tillId} onClose={() => setSettingUp(false)} onSaved={() => void terminalsApi.list().then(setTerminals).catch(() => undefined)} />}
 
@@ -1053,25 +1104,25 @@ export default function PointOfSale() {
           <div className={`${CARD} space-y-3 p-4`}>
             <h2 className={CARD_TITLE}>{tillForm.id ? t("Till settings") : t("New till")}</h2>
             <div className="grid gap-3 md:grid-cols-3">
-              <div><label className={LABEL} htmlFor="till-code">{t("Code")}</label><input id="till-code" className={INPUT} value={tillForm.code} maxLength={30} onChange={(e) => setTillForm({ ...tillForm, code: e.target.value })} /></div>
-              <div><label className={LABEL} htmlFor="till-name">{t("Name")}</label><input id="till-name" className={INPUT} value={tillForm.name} maxLength={150} onChange={(e) => setTillForm({ ...tillForm, name: e.target.value })} /></div>
+              <div><label className={LABEL} htmlFor="till-code">{t("Code")} <span aria-hidden="true" className="text-rose-600">*</span></label><input id="till-code" aria-required="true" {...fieldProps("code")} value={tillForm.code} maxLength={30} onChange={(e) => setTillForm({ ...tillForm, code: e.target.value })} />{fieldError("code")}</div>
+              <div><label className={LABEL} htmlFor="till-name">{t("Name")} <span aria-hidden="true" className="text-rose-600">*</span></label><input id="till-name" aria-required="true" {...fieldProps("name")} value={tillForm.name} maxLength={150} onChange={(e) => setTillForm({ ...tillForm, name: e.target.value })} />{fieldError("name")}</div>
               <div><label className={LABEL} htmlFor="till-cur">{t("Currency")}</label><select id="till-cur" className={INPUT} value={tillForm.currencyCode} onChange={(e) => setTillForm({ ...tillForm, currencyCode: e.target.value })}>
                 {!currencyList.some((c) => c.code === tillForm.currencyCode) && <option value={tillForm.currencyCode}>{tillForm.currencyCode}</option>}
                 {currencyList.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}
               </select></div>
               <div>
-                <label className={LABEL} htmlFor="till-wh">{t("Sells from warehouse")}</label>
-                <select id="till-wh" className={INPUT} value={tillForm.warehouseId} onChange={(e) => setTillForm({ ...tillForm, warehouseId: e.target.value })}>
+                <label className={LABEL} htmlFor="till-wh">{t("Sells from warehouse")} <span aria-hidden="true" className="text-rose-600">*</span></label>
+                <select id="till-wh" aria-required="true" {...fieldProps("warehouseId")} value={tillForm.warehouseId} onChange={(e) => setTillForm({ ...tillForm, warehouseId: e.target.value })}>
                   <option value="">—</option>
                   {warehouses.map((w) => <option key={w.id} value={w.id}>{nameOf(w)}</option>)}
-                </select>
+                </select>{fieldError("warehouseId")}
               </div>
               <div>
-                <label className={LABEL} htmlFor="till-cust">{t("Walk-in customer")}</label>
-                <select id="till-cust" className={INPUT} value={tillForm.walkInCustomerId} onChange={(e) => setTillForm({ ...tillForm, walkInCustomerId: e.target.value })}>
+                <label className={LABEL} htmlFor="till-cust">{tp("Default walk-in customer")} <span aria-hidden="true" className="text-rose-600">*</span></label>
+                <select id="till-cust" aria-required="true" {...fieldProps("walkInCustomerId")} value={tillForm.walkInCustomerId} onChange={(e) => setTillForm({ ...tillForm, walkInCustomerId: e.target.value })}>
                   <option value="">—</option>
                   {customers.map((c) => <option key={c.id} value={c.id}>{nameOf(c)}</option>)}
-                </select>
+                </select>{fieldError("walkInCustomerId")}
               </div>
               <div />
               <div>
@@ -1100,9 +1151,9 @@ export default function PointOfSale() {
                 {tp("Sales may be made without a connection and sent later")}
               </label>
               <div>
-                <label className={LABEL} htmlFor="till-limit">{t("Returns a cashier may make alone, up to")}</label>
-                <input id="till-limit" type="number" min="0" step="any" className={INPUT} value={tillForm.returnApprovalLimit} placeholder={t("Empty: every return needs a supervisor")}
-                  onChange={(e) => setTillForm({ ...tillForm, returnApprovalLimit: e.target.value })} />
+                <label className={LABEL} htmlFor="till-limit">{t("Returns a cashier may make alone, up to")} ({tillForm.currencyCode})</label>
+                <input id="till-limit" type="number" min="0" step="any" {...fieldProps("returnApprovalLimit")} value={tillForm.returnApprovalLimit} placeholder={t("Empty: every return needs a supervisor")}
+                  onChange={(e) => setTillForm({ ...tillForm, returnApprovalLimit: e.target.value })} />{fieldError("returnApprovalLimit")}
               </div>
             </div>
             <div className="flex justify-end gap-2">
@@ -1112,7 +1163,7 @@ export default function PointOfSale() {
           </div>
         )}
 
-        {closing && shift && (
+        {closing && showingShift && (
           <div className={`${CARD} space-y-3 p-4`}>
             <h2 className={CARD_TITLE}>{t("Close shift")}</h2>
             <div className="grid gap-2 text-sm text-slate-700 sm:grid-cols-4 dark:text-gray-200">
@@ -1120,6 +1171,7 @@ export default function PointOfSale() {
               <div><span className={LABEL}>{t("Cash sales")}</span>{money(shift.cashSales)}</div>
               <div><span className={LABEL}>{t("Cash refunds")}</span>{money(shift.cashRefunds)}</div>
               <div><span className={LABEL}>{t("Cash expected in the till")}</span><b>{money(shift.expectedCash)}</b></div>
+              <div><span className={LABEL}>{t("Card sales")}</span>{money(shift.cardSales)}</div>
               <div><span className={LABEL}>{t("Card refunds")}</span>{money(shift.cardRefunds)}</div>
               {Number(shift.exchangeCredits) > 0 && <div><span className={LABEL}>{t("Exchange credit given")}</span>{money(shift.exchangeCredits)}</div>}
               {Number(shift.creditSales) > 0 && <div><span className={LABEL}>{t("Paid by exchange credit")}</span>{money(shift.creditSales)}</div>}
@@ -1142,9 +1194,14 @@ export default function PointOfSale() {
               </p>
             )}
             <div className="grid gap-3 md:grid-cols-3">
-              <div><label className={LABEL} htmlFor="close-count">{t("Cash counted")}</label><input id="close-count" type="number" min="0" step="any" className={INPUT} value={closing.counted} onChange={(e) => setClosing({ ...closing, counted: e.target.value })} /></div>
+              <div><label className={LABEL} htmlFor="close-count">{t("Cash counted")} <span aria-hidden="true" className="text-rose-600">*</span></label><input id="close-count" type="number" min="0" step="any" aria-required="true" {...fieldProps("countedCash")} value={closing.counted} onChange={(e) => setClosing({ ...closing, counted: e.target.value })} />{fieldError("countedCash")}</div>
               <div className="md:col-span-2"><label className={LABEL} htmlFor="close-notes">{t("Notes")}</label><input id="close-notes" className={INPUT} value={closing.notes} maxLength={500} onChange={(e) => setClosing({ ...closing, notes: e.target.value })} /></div>
             </div>
+            {cashDifference !== 0 && (
+              <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                {tp(cashDifference > 0 ? "Cash is over by {amount}." : "Cash is short by {amount}.", { amount: money(Math.abs(cashDifference)) })}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
               <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setClosing(null)}>{t("Close")}</button>
               <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={closeShift}>{t("Close shift")}</button>
@@ -1152,8 +1209,8 @@ export default function PointOfSale() {
           </div>
         )}
 
-        {pinAsk && shift && (
-          <form className={`${CARD} space-y-3 p-4`} onSubmit={(e) => { e.preventDefault(); void submitPin(); }}>
+        {pinAsk && showingShift && (
+          <form autoComplete="off" className={`${CARD} space-y-3 p-4`} onSubmit={(e) => { e.preventDefault(); void submitPin(); }}>
             <h2 className={CARD_TITLE}>{t("Supervisor's approval")}: {pinAsk.item
               ? <>{pinAsk.item.returnNumber} · {money(pinAsk.item.refundAmount)} · {t(methodLabel(pinAsk.payOut ?? pinAsk.item.refundMethod))}</>
               : <>{t("prices and discounts")} · {money(totals.total)}</>}</h2>
@@ -1175,7 +1232,7 @@ export default function PointOfSale() {
                 </select>
               </div>
               <div><label className={LABEL} htmlFor="pin-code">{t("PIN")}</label>
-                <input id="pin-code" type="password" inputMode="numeric" autoComplete="off" maxLength={8} autoFocus className={INPUT} value={pinAsk.pin} onChange={(e) => setPinAsk({ ...pinAsk, pin: e.target.value.replace(/\D/g, "") })} /></div>
+                <input id="pin-code" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={8} autoFocus {...fieldProps("pin")} value={pinAsk.pin} onChange={(e) => setPinAsk({ ...pinAsk, pin: e.target.value.replace(/\D/g, "") })} />{fieldError("pin")}</div>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setPinAsk(null)}>{t("Close")}</button>
@@ -1185,11 +1242,11 @@ export default function PointOfSale() {
         )}
 
         {myPin !== null && (
-          <form className={`${CARD} space-y-3 p-4`} onSubmit={(e) => { e.preventDefault(); void saveMyPin(false); }}>
+          <form autoComplete="off" className={`${CARD} space-y-3 p-4`} onSubmit={(e) => { e.preventDefault(); void saveMyPin(false); }}>
             <h2 className={CARD_TITLE}>{t("My till PIN")}</h2>
             <p className="text-sm text-slate-600 dark:text-gray-300">{t("6 to 8 digits. With it you approve returns, lower prices and discounts at a cashier's till; keep it to yourself.")}</p>
             <div className="max-w-xs"><label className={LABEL} htmlFor="my-pin">{t("PIN")}</label>
-              <input id="my-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} autoFocus className={INPUT} value={myPin} onChange={(e) => setMyPin(e.target.value.replace(/\D/g, ""))} /></div>
+              <input id="my-pin" type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} autoFocus {...fieldProps("myPin")} value={myPin} onChange={(e) => setMyPin(e.target.value.replace(/\D/g, ""))} />{fieldError("myPin")}</div>
             <div className="flex justify-end gap-2">
               <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setMyPin(null)}>{t("Close")}</button>
               <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void saveMyPin(true)}>{t("Remove my PIN")}</button>
@@ -1198,7 +1255,7 @@ export default function PointOfSale() {
           </form>
         )}
 
-        {returning && shift && (
+        {returning && showingShift && (
           <div className={`${CARD} space-y-3 p-4`}>
             <h2 className={CARD_TITLE}>{t("Return goods")}</h2>
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void findSale(returning.number); }}>
@@ -1221,7 +1278,7 @@ export default function PointOfSale() {
                           <td className={`${TD} text-end`}>{l.returnable}</td>
                           <td className={`${TD} text-end`}>{money(l.lineTotal)}</td>
                           <td className={TD}>
-                            <input type="number" min="0" max={l.returnable} step="1" disabled={l.returnable <= 0} className={CELL} aria-label={t("Coming back")} value={returning.quantities[l.saleLineId] ?? ""}
+                            <input type="number" min="0" max={l.returnable} step="1" disabled={l.returnable <= 0} className={`${CELL} w-20 pos-quantity`} aria-label={t("Coming back")} value={returning.quantities[l.saleLineId] ?? ""}
                               onChange={(e) => {
                                 const quantity = Math.min(l.returnable, Math.max(0, Math.floor(Number(e.target.value) || 0)));
                                 const serials = (l.serialNumbers?.length ?? 0) > 0 && quantity === l.returnable ? l.serialNumbers ?? [] : returning.serials[l.saleLineId] ?? [];
@@ -1251,14 +1308,21 @@ export default function PointOfSale() {
                   </table>
                 </div>
                 <div className="grid gap-3 md:grid-cols-3">
-                  <div><label className={LABEL} htmlFor="ret-reason">{t("Reason")}</label><input id="ret-reason" className={INPUT} value={returning.reason} maxLength={200} onChange={(e) => setReturning({ ...returning, reason: e.target.value })} /></div>
+                  <div>
+                    <label className={LABEL} htmlFor="ret-reason">{t("Reason")} <span aria-hidden="true" className="text-rose-600">*</span></label>
+                    <input id="ret-reason" aria-required="true" {...fieldProps("reason")} value={returning.reason} maxLength={200} onChange={(e) => setReturning({ ...returning, reason: e.target.value })} />
+                    {fieldError("reason")}
+                  </div>
                   <div>
                     <label className={LABEL} htmlFor="ret-method">{t("Refund by")}</label>
-                    <select id="ret-method" className={INPUT} value={returning.method} onChange={(e) => setReturning({ ...returning, method: e.target.value as RefundMethod })}>
+                    <select id="ret-method" aria-describedby="ret-method-help" className={INPUT} value={returning.method} onChange={(e) => setReturning({ ...returning, method: e.target.value as RefundMethod })}>
                       <option value="CASH">{t("Cash")}{returning.sale.cashRefundable != null ? ` (${t("up to")} ${money(returning.sale.cashRefundable)})` : ""}</option>
                       <option value="CARD">{t("Card")}{returning.sale.cardRefundable != null ? ` (${t("up to")} ${money(returning.sale.cardRefundable)})` : ""}</option>
                       <option value="EXCHANGE">{t("Exchange (credit for new items)")}</option>
                     </select>
+                    <p id="ret-method-help" className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+                      {tp("The quantities you enter determine the amount. Select {action} to submit the return.", { action: t(needsApproval(returnValue(returning)) ? "Send for approval" : "Make the return") })}
+                    </p>
                   </div>
                   <label className="inline-flex items-center gap-2 self-end pb-2 text-sm text-slate-700 dark:text-gray-200">
                     <input type="checkbox" checked={returning.restock} onChange={(e) => setReturning({ ...returning, restock: e.target.checked })} /> {t("Goods can be sold again (back into stock)")}
@@ -1286,14 +1350,14 @@ export default function PointOfSale() {
         {till && shiftLoaded && !shift && (
           <div className={`${CARD} mx-auto max-w-md space-y-3 p-6`}>
             <h2 className={CARD_TITLE}>{t("Open a shift on {till}", { till: till.name })}</h2>
-            <div><label className={LABEL} htmlFor="open-cash">{t("Cash in the till at the start")}</label><input id="open-cash" type="number" min="0" step="any" className={INPUT} value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} /></div>
+            <div><label className={LABEL} htmlFor="open-cash">{t("Cash in the till at the start")} ({currency}) <span aria-hidden="true" className="text-rose-600">*</span></label><input id="open-cash" type="number" min="0" step="any" {...fieldProps("openingCash")} placeholder={tp("Enter the starting cash (0 if none)")} value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} />{fieldError("openingCash")}</div>
             {canCreate && <button type="button" className={`${PRIMARY_BUTTON} w-full justify-center`} disabled={busy} onClick={openShift}>{t("Open shift")}</button>}
           </div>
         )}
 
-        {shift && (
-          <div className="sales-checkout grid gap-3 lg:grid-cols-3">
-            <div className={`${CARD} space-y-3 p-4 lg:col-span-2`}>
+        {showingShift && (
+          <div className="sales-checkout grid grid-cols-1 gap-3">
+            <div className={`${CARD} space-y-3 p-4`}>
               <div className="relative">
                 <input ref={searchRef} autoFocus className={INPUT} placeholder={t("Scan a barcode, or search by code or name")} aria-label={t("Find a product")}
                   value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={onSearchKey} />
@@ -1301,26 +1365,26 @@ export default function PointOfSale() {
                   <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-gray-700 dark:bg-[#222222]">
                     {matches.map((p) => (
                       <li key={p.id}>
-                        <button type="button" className="flex w-full justify-between px-3 py-2 text-start text-sm text-slate-700 hover:bg-cyan-50 dark:text-gray-200 dark:hover:bg-gray-800" onClick={() => void addProduct(p)}>
+                        <button type="button" className="flex w-full justify-between gap-2 px-3 py-2 text-start text-sm text-slate-700 hover:bg-cyan-50 dark:text-gray-200 dark:hover:bg-gray-800" onClick={() => void addProduct(p)}>
                           <span>{p.productCode} · {p.productName}</span>
-                          <span className="text-slate-500">{p.sellingPrice != null ? money(p.sellingPrice) : ""}</span>
+                          {p.sellingPrice != null && <span className="shrink-0 text-end text-slate-500">{money(p.sellingPrice)}<small className="block">{tp("Excl. tax")}</small></span>}
                         </button>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+              <div className="pos-basket overflow-x-auto">
+                <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                   <thead className="bg-slate-50 dark:bg-[#222222]">
                     <tr>
                       <th className={TH}>{t("Item")}</th>
                       <th className={TH}>{t("Qty")}</th>
-                      <th className={TH}>{t(inclusive ? "Price incl. tax" : "Price")}</th>
+                      <th className={TH}>{tp(inclusive ? "Price incl. tax" : "Price excl. tax")}</th>
                       <th className={TH}>{t("Discount")}</th>
                       <th className={`${TH} text-end`}>{t("Tax")}</th>
-                      <th className={`${TH} text-end`}>{t("Total")}</th>
-                      <th />
+                      <th className={`${TH} pos-line-total`}>{t("Total")}</th>
+                      <th className={TH}>{t("Remove")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
@@ -1348,20 +1412,20 @@ export default function PointOfSale() {
                           <td className={TD}>
                             <div className="flex items-center gap-1">
                               <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Less")} onClick={() => setLine(l.key, { quantity: String(Math.max(1, Number(l.quantity) - 1)) })}><Minus className="h-3.5 w-3.5" /></button>
-                              <input type="number" min="0" step="any" className={CELL} aria-label={t("Quantity")} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
+                              <input type="number" min="0" step="any" className={`${CELL} w-20 pos-quantity`} aria-label={t("Quantity")} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
                               <button type="button" className={ROW_ICON_BUTTON} aria-label={t("More")} onClick={() => setLine(l.key, { quantity: String(Number(l.quantity) + 1) })}><Plus className="h-3.5 w-3.5" /></button>
                             </div>
                           </td>
                           {/* Below the listed price, or a discount, needs a supervisor (Sales approve) or their PIN; the server checks too */}
-                          <td className={TD}><input type="number" min="0" step="any" className={CELL} aria-label={t("Price")}
+                          <td className={TD}><input type="number" min="0" step="any" className={`${CELL} w-28`} aria-label={t("Price")}
                             title={!canApprove && l.listPrice !== "" ? t("Below the price needs a supervisor's PIN") : undefined}
                             disabled={offlineFrom != null && !canApprove} value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} /></td>
-                          <td className={TD}><input type="number" min="0" step="any" className={CELL} aria-label={t("Discount")}
+                          <td className={TD}><input type="number" min="0" step="any" className={`${CELL} w-24`} aria-label={t("Discount")}
                             title={!canApprove ? t("A discount needs a supervisor's PIN") : undefined}
                             disabled={offlineFrom != null && !canApprove} value={l.discount} onChange={(e) => setLine(l.key, { discount: e.target.value })} /></td>
                           <td className={`${TD} whitespace-nowrap text-end`}>{money(a.tax)}<div className="text-xs text-slate-500">{a.rate}%</div></td>
-                          <td className={`${TD} whitespace-nowrap text-end font-medium`}>{money(a.total)}</td>
-                          <td className={TD}><button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Remove")} aria-label={t("Remove")} onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></button></td>
+                          <td className={`${TD} pos-line-total whitespace-nowrap font-medium`}>{money(a.total)}</td>
+                          <td className={TD}><button type="button" className={`${ROW_ICON_BUTTON_DANGER} sales-delete-action`} title={t("Remove")} aria-label={t("Remove")} onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></button></td>
                         </tr>
                       );
                     })}
@@ -1372,7 +1436,7 @@ export default function PointOfSale() {
 
             <div className={`${CARD} space-y-3 p-4`}>
               <div>
-                <label className={LABEL} htmlFor="pos-customer">{t("Customer")}</label>
+                <label className={LABEL} htmlFor="pos-customer">{tp("Customer for this sale")}</label>
                 <select id="pos-customer" className={INPUT} value={customerId} disabled={!!exchange || offlineFrom != null} title={exchange ? t("An exchange is for the customer of the original sale") : undefined}
                   onChange={(e) => setCustomerId(e.target.value)}>
                   <option value="">{t("Walk-in")}</option>
@@ -1401,8 +1465,11 @@ export default function PointOfSale() {
                   </select></div>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <div><label className={LABEL} htmlFor="pos-card">{t("Card")}</label><input id="pos-card" type="number" min="0" step="any" className={INPUT} disabled={onTerminal} value={card} onChange={(e) => setCard(e.target.value)} /></div>
-                <div><label className={LABEL} htmlFor="pos-auth">{terminal ? tp("Approval code") : t("Card reference")}</label><input id="pos-auth" className={INPUT} disabled={onTerminal} value={cardReference} maxLength={100} onChange={(e) => setCardReference(e.target.value)} /></div>
+                <div><label className={LABEL} htmlFor="pos-card">{t("Card")}</label><input id="pos-card" type="number" min="0" step="any" {...fieldProps("cardAmount")} disabled={onTerminal} value={card} onChange={(e) => setCard(e.target.value)} />{fieldError("cardAmount")}</div>
+                <div>
+                  <label className={LABEL} htmlFor="pos-auth">{tp("Approval code")} {showApprovalRequired && <span aria-hidden="true" className="text-rose-600">*</span>}</label>
+                  <input id="pos-auth" aria-required={showApprovalRequired} className={INPUT} disabled={onTerminal} value={cardReference} maxLength={100} onChange={(e) => setCardReference(e.target.value)} />
+                </div>
               </div>
               {shift && terminal?.connected && offlineFrom == null && (cardAmount > 0 || onTerminal) && (
                 <ConnectedPayment terminal={terminal} shiftId={shift.id} amount={cardAmount} currency={currency} payment={cardPayment} disabled={busy || cardAmount > round(totals.total - credit)} onPayment={takePayment} />
@@ -1417,7 +1484,7 @@ export default function PointOfSale() {
                         {!onTerminal && <button type="button" className={SECONDARY_BUTTON} onClick={() => takePayment(x)}>{tp(x.status === "APPROVED" ? "Use for this sale" : "Ask again")}</button>}
                         {x.status === "APPROVED" && canApprove && (
                           <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void terminalsApi.act(x.id, "refunded").then(() => setOpenPayments((all) => all.filter((o) => o.id !== x.id)))
-                            .catch((err) => ToasterService.error(tp("The terminal couldn't be used"), errorText(err, "Please try again.")))}>{tp("Given back on the terminal")}</button>
+                            .catch((err) => ToasterService.error(tp("The terminal couldn't be used"), apiError(err, "Please try again.")))}>{tp("Given back on the terminal")}</button>
                         )}
                       </span>
                     </div>
@@ -1433,12 +1500,12 @@ export default function PointOfSale() {
               )}
               <div>
                 <label className={LABEL} htmlFor="pos-cash">{t("Cash received")}</label>
-                <input id="pos-cash" type="number" min="0" step="any" className={INPUT} value={cash} onChange={(e) => setCash(e.target.value)} />
+                <input id="pos-cash" type="number" min="0" step="any" {...fieldProps("cashTendered")} value={cash} onChange={(e) => setCash(e.target.value)} />{fieldError("cashTendered")}
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0} onClick={() => setCash(String(cashDue))}>{t("Exact cash")}</button>
-                <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0 || onTerminal} onClick={() => { setCard(String(round(Math.max(0, totals.total - credit)))); setCash(""); setAccount(""); }}>{t("All on card")}</button>
-                {accountAllowed && <button type="button" className={SECONDARY_BUTTON} disabled={cart.length === 0} onClick={() => { setAccount(String(round(Math.max(0, totals.total - cardAmount)))); setCash(""); }}>{t("All on account")}</button>}
+                <button type="button" className={QUICK_PAYMENT} disabled={cart.length === 0} onClick={() => setCash(String(cashDue))}>{t("Exact cash")}</button>
+                <button type="button" className={QUICK_PAYMENT} disabled={cart.length === 0 || onTerminal} onClick={() => { setCard(String(round(Math.max(0, totals.total - credit)))); setCash(""); setAccount(""); }}>{t("All on card")}</button>
+                {accountAllowed && <button type="button" className={QUICK_PAYMENT} disabled={cart.length === 0} onClick={() => { setAccount(String(round(Math.max(0, totals.total - cardAmount)))); setCash(""); }}>{t("All on account")}</button>}
               </div>
               <div className="flex justify-between text-sm font-semibold">
                 <span className="text-slate-600 dark:text-gray-300">{t(short > 0 ? "Still to pay" : "Change")}</span>
@@ -1469,10 +1536,10 @@ export default function PointOfSale() {
             <SalesToCheck version={offlineFrom != null ? "offline" : sales} canRetry={canCreate && offlineFrom == null} canApprove={canApprove && offlineFrom == null} onDone={() => void loadShift()} />
 
             {sales.length > 0 && offlineFrom == null && (
-              <div className={`${CARD} overflow-hidden lg:col-span-3`}>
+              <div className={`${CARD} overflow-hidden col-span-full`}>
                 <h3 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{t("This shift's sales")}</h3>
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+                  <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                     <thead className="bg-slate-50 dark:bg-[#222222]">
                       <tr>
                         <th className={TH}>{t("Sale")}</th>
@@ -1491,7 +1558,7 @@ export default function PointOfSale() {
                           <td className={`${TD} font-medium`}>{s.saleNumber}{s.offlineNumber && <div className="text-xs text-slate-500">{tp("Sold offline")} · {s.offlineNumber}</div>}</td>
                           <td className={`${TD} whitespace-nowrap`}>{formatDateTime(s.soldAt)}</td>
                           <td className={TD}>{s.customerName}</td>
-                          <td className={TD}>{s.invoiceNumber ?? <span className="text-xs font-semibold text-rose-600" title={s.invoiceError ?? ""}>{s.status === "STOCK_PENDING" ? tp("Stock pending") : t("Invoice pending")}</span>}</td>
+                          <td className={TD}>{s.invoiceNumber ?? <span className="text-xs font-semibold text-rose-600" title={s.invoiceError ? posMessage(s.invoiceError) : ""}>{s.status === "STOCK_PENDING" ? tp("Stock pending") : t("Invoice pending")}</span>}</td>
                           <td className={`${TD} text-end`}>{money(s.cashAmount)}</td>
                           <td className={`${TD} text-end`}>{money(s.cardAmount)}</td>
                           <td className={`${TD} text-end font-medium`}>{money(s.grandTotal)}</td>
@@ -1509,10 +1576,10 @@ export default function PointOfSale() {
             )}
 
             {openCredits.some((c) => !returns.some((r) => r.id === c.id)) && (
-              <div className={`${CARD} overflow-hidden lg:col-span-3`}>
+              <div className={`${CARD} overflow-hidden col-span-full`}>
                 <h3 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{t("Unused exchange credits from other shifts")}</h3>
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+                  <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                     <thead className="bg-slate-50 dark:bg-[#222222]">
                       <tr><th className={TH}>{t("Return")}</th><th className={TH}>{t("Sale")}</th><th className={TH}>{t("Time")}</th><th className={TH}>{t("Credit note")}</th><th className={`${TH} text-end`}>{t("Exchange credit")}</th><th className={TH} aria-label={t("Actions")} /></tr>
                     </thead>
@@ -1534,16 +1601,19 @@ export default function PointOfSale() {
             )}
 
             {returns.length > 0 && (
-              <div className={`${CARD} overflow-hidden lg:col-span-3`}>
+              <div className={`${CARD} overflow-hidden col-span-full`}>
                 <h3 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{t("This shift's returns")}</h3>
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+                  <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                     <thead className="bg-slate-50 dark:bg-[#222222]">
                       <tr><th className={TH}>{t("Return")}</th><th className={TH}>{t("Sale")}</th><th className={TH}>{t("Reason")}</th><th className={TH}>{t("Status")}</th><th className={TH}>{t("Credit note")}</th><th className={TH}>{t("Refund by")}</th><th className={`${TH} text-end`}>{t("Refund")}</th><th className={TH} aria-label={t("Actions")} /></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
                       {returns.map((r) => {
                         const openCredit = r.refundMethod === "EXCHANGE" && r.status === "COMPLETED" && !r.exchangeSaleId;
+                        const printSlip = r.status === "COMPLETED" && (
+                          <button type="button" className={ROW_ICON_BUTTON} title={t("Print return slip")} aria-label={t("Print return slip")} onClick={() => void printReturn(r)}><Printer className="h-4 w-4" /></button>
+                        );
                         return (
                           <tr key={r.id}>
                             <td className={`${TD} font-medium`}>{r.returnNumber}<div className="text-xs text-slate-500">{r.returnedBy}</div></td>
@@ -1572,10 +1642,7 @@ export default function PointOfSale() {
                               {r.status === "AWAITING_APPROVAL" && !canApprove && canCreate && (
                                 <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void askPin(r, null)}>{t("Approve with PIN")}</button>
                               )}
-                              {openCredit && canCreate && creditActions(r)}
-                              {r.status === "COMPLETED" && (
-                                <button type="button" className={ROW_ICON_BUTTON} title={t("Print return slip")} aria-label={t("Print return slip")} onClick={() => void printReturn(r)}><Printer className="h-4 w-4" /></button>
-                              )}
+                              {openCredit && canCreate ? creditActions(r, printSlip) : printSlip}
                             </td>
                           </tr>
                         );

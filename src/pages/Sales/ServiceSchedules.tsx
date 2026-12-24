@@ -602,12 +602,13 @@ const ServiceSchedules: React.FC = () => {
     },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (schedule) => (
-        <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {canCreate && (
             <button
               type="button"
@@ -631,12 +632,12 @@ const ServiceSchedules: React.FC = () => {
           {canDelete && (<button
             type="button"
             onClick={() => setDeleteSchedule(schedule)}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            className="sales-delete-action rounded-lg p-1.5 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             title={t("Delete")}
           >
             <TrashIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];

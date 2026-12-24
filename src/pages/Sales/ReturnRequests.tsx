@@ -25,7 +25,7 @@ import {
 import { ToasterService } from "../../Services/ToasterService";
 import { toLocalIsoDate, todayIso } from "../../utils/localDate";
 import { usePermissions } from "../../access/usePermissions";
-import { formatAmount } from "../../company/format";
+import { formatAmount, formatDate, getRegional } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 type ReturnItem = {
@@ -220,6 +220,8 @@ function toInputDateValue(date: Date | null) {
 function money(value: number | string | undefined) {
   return formatAmount(value);
 }
+
+const reasonLabel = (reason: string) => t(toFriendlyLabel(reason).toLowerCase().replace(/^./, (first) => first.toUpperCase()));
 
 function toFriendlyLabel(value: string) {
   return value.replace(/_/g, " ");
@@ -695,14 +697,14 @@ const ReturnRequests: React.FC = () => {
         );
       },
     },
-    { key: "requestDate", label: "Request Date", sortable: true },
+    { key: "requestDate", label: "Request Date", sortable: true, render: (item) => formatDate(item.requestDate) },
     {
       key: "reason",
       label: "Reason",
       sortable: true,
       render: (item) => (
         <div className="rounded-full bg-cyan-50 py-1 text-center text-xs font-semibold text-cyan-700">
-          <span>{toFriendlyLabel(item.reason)}</span>
+          <span>{reasonLabel(item.reason)}</span>
         </div>
       ),
     },
@@ -756,12 +758,13 @@ const ReturnRequests: React.FC = () => {
     },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (item) => (
-        <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {canUpdate && !FINAL_RETURN_STATUSES.includes(item.status) && (<button
             type="button"
             onClick={() => openEdit(item)}
@@ -783,12 +786,12 @@ const ReturnRequests: React.FC = () => {
           {canDelete && DELETABLE_RETURN_STATUSES.includes(item.status) && item.refund?.status !== "PROCESSED" && (<button
             type="button"
             onClick={() => setDeleteReturn(item)}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+            className="sales-delete-action rounded-lg p-1.5 transition hover:bg-red-50 hover:text-red-600"
             title={t("Delete")}
           >
             <TrashIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];
@@ -870,6 +873,7 @@ const ReturnRequests: React.FC = () => {
               <FloatingDateRangePicker
                 key="requestDate"
                 label={t("Request Date")}
+                dateFormat={getRegional().dateFormat}
                 startDate={toDateValue(form.requestDate)}
                 endDate={toDateValue(form.requestDate)}
                 onChange={([start, end]) =>
@@ -903,7 +907,7 @@ const ReturnRequests: React.FC = () => {
                 value={form.reason}
                 onChange={handleChange}
                 includeEmptyOption={false}
-                options={reasonOptions.map((item) => ({ id: item, name: toFriendlyLabel(item) }))}
+                options={reasonOptions.map((item) => ({ id: item, name: reasonLabel(item) }))}
               />,
               <FloatingSelect
                 key="resolution"

@@ -1766,12 +1766,13 @@ const SalesOrders: React.FC = () => {
     },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (order) => (
-        <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {order.status !== "CANCELLED" && (<button
             type="button"
             onClick={() => void openProforma(order)}
@@ -1844,12 +1845,12 @@ const SalesOrders: React.FC = () => {
           {canDelete && DELETABLE_STATUSES.includes(order.status || "DRAFT") && (<button
             type="button"
             onClick={() => setDeleteOrder(order)}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            className="sales-delete-action rounded-lg p-1.5 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             title={t("Delete")}
           >
             <TrashIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];
@@ -2800,7 +2801,7 @@ const SalesOrders: React.FC = () => {
                 <section>
                   <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{t("Dispatches so far")}</h4>
                   <div className="overflow-x-auto rounded-lg border border-gray-200">
-                    <table className="min-w-full text-sm">
+                    <table className="sales-action-table min-w-full text-sm">
                       <thead className="bg-gray-50 text-left text-xs text-gray-500 dark:bg-slate-800">
                         <tr>
                           <th className="px-3 py-2 font-medium">{t("Dispatch")}</th>

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import {
+  EllipsisHorizontalIcon,
   ArrowUpIcon,
   ArrowDownIcon,
   ChevronUpDownIcon,
@@ -8,6 +9,10 @@ import {
   ArrowsPointingOutIcon,
   ArrowsPointingInIcon,
 } from "@heroicons/react/24/outline";
+import {
+  autoUpdate, flip, FloatingFocusManager, FloatingPortal, offset, safePolygon, shift,
+  useClick, useDismiss, useFloating, useHover, useInteractions, useRole,
+} from "@floating-ui/react";
 import FirstPageIcon from "@mui/icons-material/FirstPage";
 import LastPageIcon from "@mui/icons-material/LastPage";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -32,6 +37,8 @@ export interface ColumnDef<T> {
    * squeezing them (which split headers mid-word and cut values off). Defaults by the kind of column.
    */
   minWidth?: number;
+  /** Keep the actions column fixed and group more than three buttons behind a count. */
+  compactActions?: boolean;
   /** Full value shown in the shared styled tooltip for an otherwise truncated cell. */
   tooltipContent?: (row: T, value: unknown) => React.ReactNode;
   /** Set false to omit this column from the toolbar-triggered filter row. */
@@ -122,6 +129,85 @@ export interface ReusableTableProps<T extends { id?: number | string }> {
    * Share button opens it instead of the generic time-period share.
    */
   onShare?: () => void;
+}
+
+function ActionOverflow({ actions }: { actions: React.ReactNode[] }) {
+  const [open, setOpen] = useState(false);
+  const { refs, floatingStyles, context } = useFloating({
+    open, onOpenChange: setOpen, placement: "top-end", strategy: "fixed",
+    middleware: [offset(6), flip(), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  });
+  const hover = useHover(context, { mouseOnly: true, handleClose: safePolygon(), delay: { close: 100 } });
+  // A mouse click on an already hovered trigger must not pin the strip open.
+  const click = useClick(context, { ignoreMouse: open });
+  const dismiss = useDismiss(context, { ancestorScroll: true });
+  const role = useRole(context);
+  const { getReferenceProps, getFloatingProps } = useInteractions([hover, click, dismiss, role]);
+  const label = t("More actions");
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={refs.setReference}
+        data-row-overflow
+        {...getReferenceProps()}
+        aria-label={`${label} (${actions.length})`}
+        className="relative rounded-lg p-1.5 text-slate-500 transition hover:bg-cyan-50 hover:text-cyan-700 aria-expanded:bg-cyan-50 aria-expanded:text-cyan-700 dark:text-slate-400 dark:hover:bg-cyan-950 dark:hover:text-cyan-300 dark:aria-expanded:bg-cyan-950 dark:aria-expanded:text-cyan-300"
+      >
+        <EllipsisHorizontalIcon className="h-4 w-4" />
+        <span className="absolute -end-1 -top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-cyan-700 px-0.5 text-[10px] font-semibold leading-none text-white">
+          {actions.length}
+        </span>
+      </button>
+      {open && (
+        <FloatingPortal>
+          <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
+            <div
+              ref={refs.setFloating}
+              style={floatingStyles}
+              {...getFloatingProps()}
+              aria-label={label}
+              className="z-[110] w-max max-w-[calc(100vw-16px)]"
+              onClick={(event) => {
+                if ((event.target as Element).closest("button")) setOpen(false);
+              }}
+            >
+              <div className="table-action-strip flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                {actions}
+              </div>
+            </div>
+          </FloatingFocusManager>
+        </FloatingPortal>
+      )}
+    </>
+  );
+}
+
+/** Count only rendered controls after the page has applied permissions and row status. */
+function renderRowActions(content: React.ReactNode) {
+  const actions = React.Children.toArray(
+    React.isValidElement<{ children: React.ReactNode }>(content) && content.type === React.Fragment
+      ? content.props.children : content,
+  ).map((action) => {
+    // The table promotes titles to custom tooltips. Preserve the icon button’s accessible name.
+    if (React.isValidElement<React.ButtonHTMLAttributes<HTMLButtonElement>>(action) && action.type === "button"
+      && action.props.title && !action.props["aria-label"]) {
+      return React.cloneElement(action, { "aria-label": action.props.title });
+    }
+    return action;
+  });
+  return (
+    <div className="flex items-center justify-end gap-1" onClick={(event) => event.stopPropagation()}>
+      {actions.length <= 3 ? actions : (
+        <>
+          {actions.slice(0, 2)}
+          <ActionOverflow actions={actions.slice(2)} />
+        </>
+      )}
+    </div>
+  );
 }
 
 type SortOrder = "asc" | "desc";
@@ -933,6 +1019,14 @@ export function ReusableTable<T extends { id?: number | string }>({
   const actionsColumn = visibleColumns.find(isActionsColumn);
   const shownColumns = visibleColumns.filter((column) => !(hidesActions && isActionsColumn(column)));
   const tableMinWidth = Math.max(360, shownColumns.reduce((total, column) => total + columnMinWidth(column), selection ? SELECT_WIDTH : 0));
+  const fixedWidth = !hidesActions && actionsColumn?.compactActions ? columnMinWidth(actionsColumn) : 0;
+  const proportionalWidth = (width: number) => fixedWidth
+    ? `calc((100% - ${fixedWidth}px) * ${width / (tableMinWidth - fixedWidth)})`
+    : `${(width / tableMinWidth) * 100}%`;
+  const columnWidth = (column: ColumnDef<T>) => {
+    if (isActionsColumn(column) && (hidesActions || fixedWidth)) return fixedWidth;
+    return proportionalWidth(columnMinWidth(column));
+  };
   const actionsHeaderClass = (column: ColumnDef<T>) =>
     isActionsColumn(column)
       ? `common-data-table__sticky-actions ${/(^|\s)!?w-/.test(column.headerClassName ?? "") ? "" : "w-[132px]"}`
@@ -1001,7 +1095,8 @@ export function ReusableTable<T extends { id?: number | string }>({
 
     const originalOverflow = document.body.style.overflow;
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsTableFullscreen(false);
+      if (event.key !== "Escape" || tableRootRef.current?.querySelector('[data-row-overflow][aria-expanded="true"]')) return;
+      setIsTableFullscreen(false);
     };
 
     document.body.style.overflow = "hidden";
@@ -1257,9 +1352,9 @@ export function ReusableTable<T extends { id?: number | string }>({
             >
               {/* Column widths in proportion to their minimums; extra room on wide screens is shared out */}
               <colgroup>
-                {selection && <col style={{ width: `${(SELECT_WIDTH / tableMinWidth) * 100}%` }} />}
+                {selection && <col style={{ width: proportionalWidth(SELECT_WIDTH) }} />}
                 {visibleColumns.map((col) => (
-                  <col key={col.key} style={{ width: hidesActions && isActionsColumn(col) ? 0 : `${(columnMinWidth(col) / tableMinWidth) * 100}%` }} />
+                  <col key={col.key} style={{ width: columnWidth(col) }} />
                 ))}
               </colgroup>
               <thead className="bg-[#e8f3dc] dark:bg-gray-800/70">
@@ -1397,7 +1492,7 @@ export function ReusableTable<T extends { id?: number | string }>({
                                   className={`min-w-0 max-w-full ${align === "center" ? "flex justify-center text-center items-center" : align === "right" ? "flex justify-end text-right items-center" : ""}`}
                                   data-table-tooltip={tooltipContent}
                                 >
-                                  {cellContent}
+                                  {isActionsColumn(col) && col.compactActions ? renderRowActions(cellContent) : cellContent}
                                 </div>
                               </td>
                             );
@@ -1567,5 +1662,8 @@ export function ReusableTable<T extends { id?: number | string }>({
     </div>
   );
 }
+
+// Native tables with mixed text and icon controls can use the same layout.
+ReusableTable.renderRowActions = renderRowActions;
 
 export default ReusableTable;
