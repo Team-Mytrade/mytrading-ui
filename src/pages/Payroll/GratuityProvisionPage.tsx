@@ -143,7 +143,7 @@ export default function GratuityProvisionPage() {
           ))}
         </div>
         <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
-          {t("What each Gulf employee would get if the company ended their employment on this date: counted from the first day, with no resignation cut. UAE: basic pay; Saudi Arabia: actual wage. National employees in a pension fund are left out.")}
+          {t("What each Gulf employee would get if the company ended their employment on this date: counted from the first day, with no resignation cut. UAE and Qatar: basic pay; Saudi Arabia: actual wage. National employees in a pension fund are left out.")}
         </p>
         <ReusableTable
           data={rows}

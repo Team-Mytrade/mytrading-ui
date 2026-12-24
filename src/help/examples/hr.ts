@@ -86,6 +86,16 @@ export const HR_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Each employee receives their own payslip; HR can download all as one file.",
   },
+  "payroll-statements": {
+    story: "HR checks why deductions rose in November.",
+    data: [
+      { label: "Financial year", value: "2026-27" },
+      { label: "Deductions, October", value: "AED 2,100" },
+      { label: "Deductions, November", value: "AED 3,850" },
+      { label: "Clicked figure", value: "Loss of Pay · November · 4 employees" },
+    ],
+    result: "The list beside the table shows the four employees with unpaid leave that month.",
+  },
   "my-salary": {
     story: "Joseph looks at his November pay.",
     data: [
@@ -114,7 +124,7 @@ export const HR_EXAMPLES: Record<string, HelpExample> = {
       { label: "Employees", value: "54" },
       { label: "Total", value: "AED 482,550" },
     ],
-    result: "The bank uploads the SIF file and salaries reach everyone's accounts under WPS.",
+    result: "HR sends the file to the bank from the page. The bank accepts it and pays, and Government filings shows WPS as filed.",
   },
   "payroll-summary": {
     story: "Management reviews November payroll at a glance.",

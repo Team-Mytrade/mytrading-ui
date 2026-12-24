@@ -1,6 +1,7 @@
 // The platform's plan catalogue and companies' plans (user-service; Super Admin), and a company's own plan.
 import axios from "axios";
 import { formatMoney } from "../company/format";
+import { t } from "../i18n/i18n";
 
 export interface Plan {
   id: number;
@@ -13,6 +14,8 @@ export interface Plan {
   maxStorageMb: number | null;
   /** AI uses a month, bill readings and questions (empty: no limit, 0: not included). */
   maxAiDocuments: number | null;
+  /** Active employees included (empty: no limit). Going over only warns. */
+  maxEmployees: number | null;
   monthlyPrice: number | null;
   yearlyPrice: number | null;
   currency: string | null;
@@ -33,6 +36,7 @@ export interface CompanyPlan {
   maxUsers: number | null;
   maxStorageMb: number | null;
   maxAiDocuments: number | null;
+  maxEmployees: number | null;
   monthlyPrice: number | null;
   yearlyPrice: number | null;
   currency: string | null;
@@ -75,6 +79,7 @@ export interface AssignForm {
   maxUsers: number | null;
   maxStorageMb: number | null;
   maxAiDocuments?: number | null;
+  maxEmployees?: number | null;
   monthlyPrice: number | null;
   yearlyPrice: number | null;
   note: string | null;
@@ -88,8 +93,21 @@ export interface Usage {
   storageBytes: number;
   maxStorageBytes: number | null;
   sources: { source: string; bytes: number }[];
-  /** "users" / "storage" from 80% of a limit. */
+  /** "users" / "storage" / "employees" from 80% of a limit. */
   warnings: string[];
+  /** Active employees at the last hourly count; null until they are counted. */
+  employees: number | null;
+  maxEmployees: number | null;
+}
+
+/** A company's active employees against its plan (Super Admin). OVER: more than the plan includes. */
+export interface EmployeeUsage {
+  tenantId: string;
+  employees: number;
+  maxEmployees: number | null;
+  state: "OK" | "NEAR" | "OVER";
+  /** UTC without an offset. */
+  countedAt: string;
 }
 
 const BASE = "/v1/api/user/platform";
@@ -100,6 +118,7 @@ export const plansApi = {
   update: (id: number, form: PlanForm) => axios.put<Plan>(`${BASE}/plans/${id}`, form).then((r) => r.data),
   remove: (id: number) => axios.delete(`${BASE}/plans/${id}`),
   companies: () => axios.get<CompanyPlan[]>(`${BASE}/tenant-plans`).then((r) => r.data),
+  employeeUsage: () => axios.get<EmployeeUsage[]>(`${BASE}/employee-usage`).then((r) => r.data),
   assign: (tenantId: string, form: AssignForm) =>
     axios.put<CompanyPlan>(`${BASE}/tenants/${encodeURIComponent(tenantId)}/plan`, form).then((r) => r.data),
   /** null when the company has no plan (no limits). */
@@ -148,6 +167,9 @@ export const planPrice = (value: number | null, currency: string | null) =>
 
 /** "10 users" / "No limit". */
 export const limitText = (value: number | null, unit: string) => (value == null ? "No limit" : `${value} ${unit}`);
+
+/** "25 employees" / "No limit", in the screen's language. */
+export const employeesText = (value: number | null | undefined) => (value == null ? t("No limit") : `${value} ${t("employees")}`);
 
 /** AI uses a month: "No limit", "Not included" or "100 a month". */
 export const aiText = (value: number | null | undefined) =>

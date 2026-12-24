@@ -2,7 +2,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { TenantAccess, errorText } from "../../access/accessApi";
-import { CompanyPlan, Plan, aiText, limitText, planPrice, plansApi, storageText } from "../../platform/plansApi";
+import { CompanyPlan, Plan, aiText, employeesText, limitText, planPrice, plansApi, storageText } from "../../platform/plansApi";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import TenantSubscriptionPanel from "./TenantSubscriptionPanel";
 
@@ -31,6 +31,7 @@ export default function TenantPlanDialog({ tenant, plans, current, onClose, onSa
   const [maxUsers, setMaxUsers] = useState(field(current, "maxUsers", current?.maxUsers ?? null));
   const [maxStorage, setMaxStorage] = useState(field(current, "maxStorageMb", current?.maxStorageMb ?? null));
   const [maxAi, setMaxAi] = useState(field(current, "maxAiDocuments", current?.maxAiDocuments ?? null));
+  const [maxEmployees, setMaxEmployees] = useState(field(current, "maxEmployees", current?.maxEmployees ?? null));
   const [monthly, setMonthly] = useState(field(current, "monthlyPrice", current?.monthlyPrice ?? null));
   const [yearly, setYearly] = useState(field(current, "yearlyPrice", current?.yearlyPrice ?? null));
   const [note, setNote] = useState(current?.note ?? "");
@@ -51,6 +52,7 @@ export default function TenantPlanDialog({ tenant, plans, current, onClose, onSa
         // Keep the agreed modules only when staying on the same plan
         modules: keepModules && current && current.planId === planId ? current.modules : null,
         maxUsers: numberOrNull(maxUsers), maxStorageMb: numberOrNull(maxStorage), maxAiDocuments: numberOrNull(maxAi),
+        maxEmployees: numberOrNull(maxEmployees),
         monthlyPrice: numberOrNull(monthly), yearlyPrice: numberOrNull(yearly), note: note.trim() || null,
       });
       ToasterService.success(`${tenant.tenantName} ${t("is on plan")} ${saved.planName}.`);
@@ -77,7 +79,7 @@ export default function TenantPlanDialog({ tenant, plans, current, onClose, onSa
           </select>
           {plan && (
             <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400">
-              {t(limitText(plan.maxUsers, "users"))} · {t(storageText(plan.maxStorageMb))} · {t(aiText(plan.maxAiDocuments))} · {planPrice(plan.monthlyPrice, plan.currency)} {t("a month")}
+              {t(limitText(plan.maxUsers, "users"))} · {plan.maxEmployees == null && <>{t("Employees")}: </>}{employeesText(plan.maxEmployees)} · {t(storageText(plan.maxStorageMb))} · {t(aiText(plan.maxAiDocuments))} · {planPrice(plan.monthlyPrice, plan.currency)} {t("a month")}
             </p>
           )}
           <p className="mt-1 text-[11px] text-amber-700">{t("The company's modules change to the plan's when you save.")}</p>
@@ -100,6 +102,11 @@ export default function TenantPlanDialog({ tenant, plans, current, onClose, onSa
               <label className={LABEL} htmlFor="tp-storage">{t("Most storage (MB)")}</label>
               <input id="tp-storage" type="number" min={1} className={INPUT} value={maxStorage} placeholder={plan?.maxStorageMb?.toString() ?? t("No limit")}
                 onChange={(e) => setMaxStorage(e.target.value)} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={LABEL} htmlFor="tp-employees">{t("Most active employees")}</label>
+              <input id="tp-employees" type="number" min={1} className={INPUT} value={maxEmployees}
+                placeholder={plan?.maxEmployees?.toString() ?? t("No limit")} onChange={(e) => setMaxEmployees(e.target.value)} />
             </div>
             <div className="sm:col-span-2">
               <label className={LABEL} htmlFor="tp-ai">{t("AI uses a month (bill readings and questions)")}</label>

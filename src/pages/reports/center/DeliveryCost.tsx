@@ -8,6 +8,7 @@ import { money } from "../../Invoice/invoiceShared";
 import { useLanguage } from "../../../i18n/i18n";
 import { BarList, ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { DeliveryRow, ended, tr, useDeliveryReport, vehicleCost } from "./deliveryReports";
+import { co2Text, tc, useCo2Report } from "./fuelCo2Shared";
 
 type GroupBy = "vehicles" | "drivers" | "routes" | "customers";
 
@@ -18,7 +19,7 @@ const GROUPS: { value: GroupBy; label: string; column: string }[] = [
   { value: "customers", label: "By customer", column: "Customer" },
 ];
 
-type Row = DeliveryRow & { id: string; cost?: number; perDelivery?: number; perKm?: number };
+type Row = DeliveryRow & { id: string; cost?: number; perDelivery?: number; perKm?: number; kgCo2?: number | null; kgCo2PerDelivery?: number | null };
 
 const MODULES = ["DELIVERY"];
 // The service's own labels for "none" are translated; plates, names and routes are not
@@ -32,16 +33,22 @@ const DeliveryCost: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [groupBy, setGroupBy] = useState<GroupBy>(() => GROUPS.find((g) => g.value === params.get("groupBy"))?.value ?? "vehicles");
   const { report, costs, loading, error } = useDeliveryReport(period);
+  // Fuel and CO2 (LEAD-17 step 2), keyed as this report keys its vehicles, drivers, routes and customers; left out when it can't be read
+  const { report: co2 } = useCo2Report(period);
   useSyncedParams(setParams, { from: period.from, to: period.to, groupBy });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
   const withCost = groupBy === "vehicles" && costs !== null;
-  const rows: Row[] = useMemo(() => (report?.[groupBy] ?? []).map((r) => {
-    const cost = groupBy === "vehicles" ? vehicleCost(r, costs) : undefined;
-    const deliveries = ended(r);
-    return { ...r, id: r.key, cost, perDelivery: cost != null && deliveries > 0 ? cost / deliveries : undefined,
-      perKm: cost != null && r.distanceKm > 0 ? cost / r.distanceKm : undefined };
-  }), [report, groupBy, costs]);
+  const rows: Row[] = useMemo(() => {
+    const co2By = new Map((co2?.[groupBy] ?? []).map((c) => [c.key, c]));
+    return (report?.[groupBy] ?? []).map((r) => {
+      const cost = groupBy === "vehicles" ? vehicleCost(r, costs) : undefined;
+      const deliveries = ended(r);
+      return { ...r, id: r.key, cost, perDelivery: cost != null && deliveries > 0 ? cost / deliveries : undefined,
+        perKm: cost != null && r.distanceKm > 0 ? cost / r.distanceKm : undefined,
+        kgCo2: co2By.get(r.key)?.kgCo2 ?? null, kgCo2PerDelivery: co2By.get(r.key)?.kgPerDelivery ?? null };
+    });
+  }, [report, groupBy, costs, co2]);
 
   const fleetCost = useMemo(() => (report && costs ? report.vehicles.reduce((sum, v) => sum + (vehicleCost(v, costs) ?? 0), 0) : null), [report, costs]);
   const allDeliveries = report ? ended(report.summary) : 0;
@@ -67,6 +74,17 @@ const DeliveryCost: React.FC = () => {
       className: "text-right",
       render: (r) => <span className={`text-sm ${r.failed ? "font-semibold text-red-600" : ""}`}>{r.failed}{r.failed ? ` (${r.failedPercent}%)` : ""}</span>,
     },
+    ...(co2
+      ? ([
+          { key: "kgCo2", label: tc("CO2"), sortable: true, headerClassName: "text-right", className: "text-right", sortValueGetter: (r) => (r.kgCo2 == null ? -1 : num(r.kgCo2)),
+            render: (r) => (
+              <span className="text-sm">
+                {co2Text(r.kgCo2)}
+                {r.kgCo2PerDelivery != null && <span className="block text-xs text-slate-500">{`${num(r.kgCo2PerDelivery).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${tc("kg CO2 / delivery")}`}</span>}
+              </span>
+            ) },
+        ] as ColumnDef<Row>[])
+      : []),
     ...(withCost
       ? ([
           { key: "cost", label: tr("Cost"), sortable: true, headerClassName: "text-right", className: "text-right", sortValueGetter: (r) => num(r.cost),
@@ -87,6 +105,7 @@ const DeliveryCost: React.FC = () => {
     { label: tr("Partly"), value: (r) => r.partial, format: "number" },
     { label: tr("Failed"), value: (r) => r.failed, format: "number" },
     { label: tr("Failed %"), value: (r) => num(r.failedPercent), format: "percent" },
+    ...(co2 ? ([{ label: tc("CO2 (kg)"), value: (r) => (r.kgCo2 == null ? "" : num(r.kgCo2)), format: "number" }] as ReportColumn<Row>[]) : []),
     ...(withCost
       ? ([
           { label: tr("Cost"), value: (r) => (r.cost == null ? "" : num(r.cost)), format: "money" },
@@ -97,7 +116,8 @@ const DeliveryCost: React.FC = () => {
   ];
   const totalsRow: Row | undefined = s
     ? { id: "totals", key: "totals", label: tr("Total"), trips: s.trips, distanceKm: s.distanceKm, delivered: s.delivered, partial: s.partial,
-        failed: s.failed, failedPercent: s.failedPercent, cost: groupBy === "vehicles" && fleetCost != null ? fleetCost : undefined,
+        failed: s.failed, failedPercent: s.failedPercent, kgCo2: co2 ? co2.summary.kgCo2 : null, kgCo2PerDelivery: co2?.summary.kgPerDelivery ?? null,
+        cost: groupBy === "vehicles" && fleetCost != null ? fleetCost : undefined,
         perDelivery: groupBy === "vehicles" && fleetCost != null && allDeliveries > 0 ? fleetCost / allDeliveries : undefined,
         perKm: groupBy === "vehicles" && fleetCost != null && s.distanceKm > 0 ? fleetCost / s.distanceKm : undefined }
     : undefined;

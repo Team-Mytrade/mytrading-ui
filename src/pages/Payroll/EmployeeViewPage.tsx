@@ -95,6 +95,7 @@ interface EmployeeData {
     countrySpecificData: {
       uan: string;
       pf_number: string;
+    eps_member?: string;
       isMetrocity: boolean;
       esi_applicable: boolean;
     };
@@ -658,6 +659,8 @@ const EmployeeViewPage: React.FC = () => {
                       <div className="space-y-3">
                         <InfoRow label={t("UAN")} value={employee.salary?.countrySpecificData?.uan} copyable />
                         <InfoRow label={t("PF Number")} value={employee.salary?.countrySpecificData?.pf_number} copyable />
+                        <InfoRow label={t("Pension fund (EPS) member")} value={t(employee.salary?.countrySpecificData?.eps_member === "NO" ? "Not a member"
+                          : employee.salary?.countrySpecificData?.eps_member === "YES" ? "Yes, until 60 (pension deferred)" : "Yes, until 58")} />
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 border-b border-gray-100">
                           <span className="text-sm text-gray-500">{t("Metro City")}</span>
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${employee.salary?.countrySpecificData?.isMetrocity

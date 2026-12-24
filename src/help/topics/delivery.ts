@@ -382,6 +382,13 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
           "Click a run in the table to open it on its day.",
         ],
       },
+      {
+        title: "See a run's fuel and CO2",
+        steps: [
+          "Under the stops, Fuel and CO2 of the run shows the fuel and CO2 worked out from the planned km, and from the GPS km once the run is driven.",
+          "Each delivery's share is shown below it, by the km to its stop.",
+        ],
+      },
     ],
     fields: [
       { name: "Arrives", meaning: "Planned arrival at the stop. Red when it is after the window." },
@@ -529,16 +536,33 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
         ],
       },
       {
-        title: "Check the doubtful entries",
+        title: "Find a vehicle that uses more than usual",
         steps: [
+          "A vehicle whose last two full tanks took at least 20% more per 100 km than the ones before is marked under What each vehicle uses, with how much more it took.",
+          "People who can change deliveries also get a bell alert the next morning. It is sent once and closes when the vehicle is back to its usual.",
+          "Look at the load, the tyres, the entries and the engine: the page says that it uses more, not why.",
+        ],
+      },
+      {
+        title: "Check the doubtful entries",        steps: [
           "Click the To check card to see only those; each says what looks wrong.",
           "Correct the entry with Edit, or click It is right and say why.",
+        ],
+      },
+      {
+        title: "Set the CO2 factors",
+        steps: [
+          "Under CO2 factors, each fuel shows the kg of CO2 one litre, kg or kWh gives, and where the figure comes from.",
+          "Click the pencil to enter your own figure with its source and year, for example your country's or your auditor's.",
+          "Electric has no built-in figure: enter your grid's. The arrow goes back to the built-in figure.",
+          "The Fuel and CO2 report, Delivery Cost and Delivery Runs use these figures.",
         ],
       },
     ],
     rules: [
       "A doubtful entry is always saved: the odometer is lower than before or jumped too far, more than the tank holds, the same receipt twice, or far from the GPS kilometres. It is left out of the real use until it is corrected or marked right.",
       "Fuel added between two full tanks counts in the next full tank.",
+      "More than usual needs five full tanks in the last year (three to know the usual, two to compare), the last one at most 45 days old.",
       "Litres for diesel, petrol and hybrid, kg for CNG, kWh for electric.",
       "Amounts are for information and are not posted to finance: book the fuel bill there as usual.",
     ],

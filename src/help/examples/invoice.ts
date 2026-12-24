@@ -173,6 +173,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Enough cash to pay every bill on time; no payment needs delaying.",
   },
+  "bank-applications": {
+    story: "Steel worth USD 40,000 is on the water and the vendor wants to be paid now. The bank is asked for a 90-day loan.",
+    data: [
+      { label: "Application", value: "BA-2026-00004, for shipment SHP-2026-0018" },
+      { label: "Pays", value: "Bill SZC-1187, USD 40,000" },
+      { label: "Bank's terms", value: "8 % a year for 90 days, charges USD 100" },
+      { label: "Paid back", value: "USD 40,900 (interest USD 800)" },
+    ],
+    result: "Taking the terms makes a draft request under Invoice Finance. Once the bank has paid the vendor, the bell reminds you before the USD 40,900 is due.",
+  },
   "letters-of-credit": {
     story: "A large laptop import is paid by letter of credit.",
     data: [
@@ -192,6 +202,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
       { label: "Bank charges", value: "AED 750" },
     ],
     result: "When the project is handed over the bond is returned: Release brings the AED 20,000 margin back to the account.",
+  },
+  "invoice-finance": {
+    story: "Two invoices are due in 60 days, but a vendor must be paid this week. Gulf Factors pays 80 % now.",
+    data: [
+      { label: "Invoices", value: "INV-2026-00318 AED 10,000 · INV-2026-00321 AED 5,000" },
+      { label: "Advance", value: "AED 12,000 (80 %)" },
+      { label: "Fee kept back", value: "AED 240 (2 %)" },
+      { label: "Into the bank", value: "AED 11,760" },
+    ],
+    result: "When the customers pay Gulf Factors AED 15,000, AED 12,000 pays back the advance and AED 3,000 comes to you: the money cost AED 240.",
   },
   "journal-entries": {
     story: "Finance books the office rent accrual for November.",
@@ -253,6 +273,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
       { label: "File the VAT return", value: "You confirm: Sep–Nov return due 28 Dec" },
     ],
     result: "Once the three steps are fixed on their pages, Check again shows them done and Lock up to 30 Nov 2026 locks November.",
+  },
+  "government-filings": {
+    story: "On 21 January Gulf Electronics in Dubai opens Government filings.",
+    data: [
+      { label: "Salaries through WPS", value: "December 2026 · due 15 Jan · Late, 6 days" },
+      { label: "VAT return (VAT 201)", value: "Oct–Dec 2026 · due 28 Jan · Due soon" },
+      { label: "Figures for the return", value: "Output VAT AED 48,200 · input VAT AED 21,650 · net VAT to pay AED 26,550" },
+      { label: "Mark filed", value: "Filed on 24 Jan · reference 230012345678 · paid AED 26,550" },
+    ],
+    result: "HR sends the SIF to the bank and marks WPS filed; finance files VAT 201 on EmaraTax, and both reminders go away.",
   },
   "audit-pack": {
     story: "The FTA asks Gulf Electronics for its books from January to June 2026.",

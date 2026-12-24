@@ -52,8 +52,21 @@ export interface FuelEntry {
   tankPer100Km: number | null;
 }
 
-export interface VehicleFuel {
-  vehicleId: number;
+/** The last two full tanks against the vehicle's usual (step 3); over from 20% more. null: too few tanks, or none lately. */
+export interface OverUse {
+  usualPer100Km: number;
+  usualTanks: number;
+  recentPer100Km: number;
+  recentTanks: number;
+  recentKm: number;
+  recentFrom: string;
+  recentTo: string;
+  extra: number;
+  percent: number;
+  over: boolean;
+}
+
+export interface VehicleFuel {  vehicleId: number;
   vehiclePlate: string;
   model: string | null;
   fuelType: FuelType | null;
@@ -65,6 +78,7 @@ export interface VehicleFuel {
   amount: number;
   odometerKm: number | null;
   consumption: { tanks: number; km: number; quantity: number; per100Km: number; enough: boolean } | null;
+  overUse: OverUse | null;
 }
 
 export interface FuelBoard {
@@ -143,6 +157,9 @@ const AR: Record<string, string> = {
   Odometer: "العداد",
   "{n} full tank(s), {km} km": "{n} خزان ممتلئ، {km} كم",
   "{n} more to rely on it": "يلزم {n} أخرى للاعتماد عليه",
+  "{percent}% more than usual": "أكثر من المعتاد بنسبة {percent}%",
+  "Its last {n} full tanks ({km} km) took {recent} {unit} per 100 km, against its usual {usual}: about {extra} {unit} more. Check the load, the tyres, the entries and the engine.":
+    "استهلكت آخر {n} خزانات ممتلئة ({km} كم) {recent} {unit} لكل 100 كم، مقابل المعتاد {usual}: نحو {extra} {unit} أكثر. تحقق من الحمولة والإطارات والقيود والمحرك.",
   "No full tanks measured yet": "لم يُقس أي خزان ممتلئ بعد",
   "Set the fuel type": "حدد نوع الوقود",
   "Fuel entries": "قيود الوقود",

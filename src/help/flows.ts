@@ -100,7 +100,7 @@ export const HELP_FLOWS: HelpFlow[] = [
       { title: "Approve", route: "/payrollEngine", who: "HR & Payroll Manager", detail: "When approval is required, someone other than who ran it reviews and approves the run." },
       { title: "Books and bank", route: "/payrollEngine", who: "HR & Payroll Manager", detail: "Post the run to the ledger, download the bank report, and record the salary payment once paid." },
       { title: "Payslips", route: "/employeePayslips", who: "HR & Payroll Manager", detail: "Email the payslips; employees also see their own on Payslips." },
-      { title: "Statutory files", route: "/gulfPayFiles", who: "HR & Payroll Manager", detail: "UAE: the WPS file; Saudi Arabia: the Mudad file; pension and social insurance contributions." },
+      { title: "Statutory files", route: "/gulfPayFiles", who: "HR & Payroll Manager", detail: "UAE and Qatar: the WPS file; Saudi Arabia: the Mudad file; pension and social insurance contributions." },
       { title: "Leavers", route: "/fullAndFinal", who: "HR & Payroll Manager", detail: "Pay the full and final settlements that are due." },
     ],
   },

@@ -301,6 +301,50 @@ export const HR_TOPICS: HelpTopic[] = [
     flows: ["hire-to-pay"],
   },
   {
+    id: "payroll-statements",
+    route: "/payrollStatements",
+    module: "HRMS",
+    title: "Payroll statements",
+    summary: "The company's pay for the financial year: every earning, deduction and employer contribution by month, with the employees behind each figure. For India also the company's provident fund and income tax.",
+    who: [{ role: "HR & Payroll Manager", can: "Everything on the page (it needs the HR approve right). Finance approvers can read the provident fund and TDS figures. Others see only their own statement." }],
+    tasks: [
+      {
+        title: "Read the year",
+        steps: [
+          "Choose the Financial year at the top, and a Department or Location to narrow it.",
+          "The cards show Gross paid, Deductions, Net paid, Employer contributions and Employer cost.",
+          "The table lists each pay line with its total and one column per month. Click a group's name (Earnings, Deductions, Employer) to open or close it.",
+        ],
+      },
+      { title: "See who is behind a figure", steps: ["Click any figure: the employees and their amounts open beside the table.", "Click an employee to open their own statement."] },
+      { title: "Open one employee", steps: ["Choose them under All employees at the top."] },
+      { title: "Get a copy", steps: ["Click Download Excel: the year as filtered on screen."] },
+      {
+        title: "PF (India)",
+        steps: [
+          "The PF tab shows each wage month's employee, employer and pension shares, what is due to EPFO and by when.",
+          "Open a month to get its ECR file, then click Record challan with the TRRN, the amount and the day it was paid.",
+        ],
+      },
+      { title: "Income tax (India)", steps: ["The Income tax tab shows the year's tax: deducted, paid to the department and still to pay, employees without a valid PAN, and the forecast per employee."] },
+    ],
+    fields: [
+      { name: "Employer cost", meaning: "Gross pay plus the employer's contributions (PF, ESI, pension and benefits)." },
+      { name: "Awaiting", meaning: "Salaries in a run that still waits for approval; they are counted once it is approved." },
+      { name: "Old system", meaning: "Months brought in from your earlier payroll system." },
+    ],
+    rules: [
+      "Figures come from processed payslips. Each salary counts in the department and location it was paid under.",
+      "Months not paid yet show a dash.",
+      "The PF and Income tax tabs can be narrowed by department only, not by location.",
+    ],
+    related: [
+      { route: "/employeePayslips", label: "Payslips" },
+      { route: "/taxTracker", label: "Tax Tracker" },
+      { route: "/payrollSummary", label: "Payroll Summary" },
+    ],
+  },
+  {
     id: "my-salary",
     route: "/mySalary",
     module: "HRMS",
@@ -386,26 +430,72 @@ export const HR_TOPICS: HelpTopic[] = [
     route: "/gulfPayFiles",
     module: "HRMS",
     title: "Gulf Pay Files",
-    summary: "UAE and Saudi payroll files: the WPS salary file (SIF), the Mudad file, and the month's pension and social insurance contributions.",
+    summary: "UAE, Saudi and Qatar payroll files: the UAE's WPS salary file (SIF), sent to the WPS agent from here if you like, with its answer; the Mudad file; Qatar's WPS salary file; and the month's pension and social insurance contributions.",
     who: HR_ONLY,
     tasks: [
       { title: "Choose the company", steps: ["Gulf pay files belong to one company: choose it in Working in at the top."] },
       {
         title: "Register the company",
-        steps: ["Under Company registrations, enter the UAE MOHRE establishment ID and WPS agent routing code, or the KSA labour office and GOSI establishment numbers, and Save (needs the update right)."],
+        steps: [
+          "Under Company registrations, enter the UAE MOHRE establishment ID and WPS agent routing code, or the KSA labour office and GOSI establishment numbers, and Save (needs the update right).",
+          "For Qatar, enter the establishment ID on the computer card, the bank's short name and the IBAN the salaries are paid from, exactly as registered with the bank for WPS. Fill in a payer only when another company or a person pays the salaries.",
+        ],
       },
       {
         title: "Make the files",
         steps: [
           "Choose the Payroll month.",
-          "Under Salary files by payroll run, download the WPS file (SIF) for the UAE or the Mudad file for Saudi Arabia.",
-          "Under Pension and social insurance, check each employee's contribution (Saudi Arabia: GOSI; UAE: GPSSA / ADPF) and Export Excel.",
+          "Under Salary files by payroll run, download the WPS file (SIF) for the UAE, the Mudad file for Saudi Arabia or the WPS file (CSV) for Qatar.",
+          "Under Pension and social insurance, check each employee's contribution (Saudi Arabia: GOSI; UAE: GPSSA / ADPF; Qatar: GRSIA) and Export Excel.",
+        ],
+      },
+      {
+        title: "Pay salaries in Qatar",
+        steps: [
+          "On each employee, enter the Qatar ID (or the visa number until there is one), the IBAN and the bank's short name, such as QNB.",
+          "On this page, look at the run under Salary files by payroll run. What is still missing is listed; the file can be made once nothing is.",
+          "Click WPS file (CSV) and upload it on your bank's website. If the bank refuses it, correct what it names and download the file again.",
+          "Pay by the 7th: a month's wages fall due on the 1st of the next month, and must be paid through WPS within seven days.",
+        ],
+      },
+      {
+        title: "Connect the WPS agent's server",
+        who: "HR administrator",
+        steps: [
+          "Ask your WPS agent (the bank or exchange house) for SFTP, also called host-to-host: the server, a user name, a password or room for your key, the two folders, and the fingerprint of the server's key.",
+          "Under UAE: WPS agent's server, click Connect and enter them. To sign in with a key, click Make a key and give the agent the public key shown.",
+          "Click Read the server's key and pick the one that matches the agent's fingerprint. If none matches, stop and ask the agent.",
+          "Click Test and save. It is saved only if signing in works and both folders open.",
+        ],
+      },
+      {
+        title: "Send the salaries to the agent",
+        steps: [
+          "In the run under Salary files by payroll run, click Send to the agent. Check how many salaries, the total and the agent, then click Send.",
+          "The agent's answer is looked for every 10 minutes: Accepted, or Refused with what is wrong and for whom. Correct it and click Send again.",
+          "Salaries that come back later (a wrong or closed account, say) are listed on the run, with why. Pay those again outside the file.",
+          "An answer that came by email or phone: click Record the answer. A file that can't be read waits under Files from the agent that need you: open it, act on it, then click Dealt with.",
         ],
       },
     ],
+    statuses: [
+      { name: "Sent, waiting for the answer", meaning: "The agent has the file. The run can't be reopened, rolled back or sent again." },
+      { name: "Ask the agent", meaning: "The connection broke while the file was going out. Ask whether it arrived, then record the answer; the run isn't sent again before that." },
+      { name: "Accepted by the agent", meaning: "The agent took the file. It pays once your account with it holds the total; record the salary payment then." },
+      { name: "Refused by the agent", meaning: "Nothing in it is paid. The reasons are listed; correct them and send the run again." },
+      { name: "Not sent", meaning: "The file never reached the agent; send it again." },
+      { name: "Cancelled at the agent", meaning: "The agent cancelled it at your request." },
+    ],
     rules: [
       "Run the month's payroll first: files are made per payroll run.",
+      "Send a run from here or upload its file on the agent's website, never both: the salaries could be paid twice.",
+      "Once the agent has accepted every run of the month, Government filings shows Salaries through WPS as filed.",
       "The Mudad workbook follows the usual payroll upload columns; check them against your Mudad template.",
+      "Don't save Qatar's file in Excel: the account numbers change. Look at it in Notepad.",
+      "Qatar's file explains money held back with a reason code and a note, read from the deductions' names: unpaid days, loans and advances, damage, penalties. Different reasons together go as \"other\", with each of them in the note.",
+      "Qatar's file pays into bank accounts only. Pay staff who have a pay card with your bank's own tool.",
+      "Basic pay under QAR 1,000, Qatar's minimum wage, is pointed out but doesn't stop the file.",
+      "A Qatari who lives in housing the company provides: on the employee, enter Company housing, worth a month (the allowance you would pay instead). It counts for the GRSIA pension with any housing allowance, together up to QAR 6,000; nothing is paid out.",
       "Downloads need the export right.",
     ],
     related: [
@@ -498,7 +588,8 @@ export const HR_TOPICS: HelpTopic[] = [
     who: HR_REPORT_WHO,
     tasks: [{ title: "Work it out", steps: ["Choose As of (the date).", "Read each employee's service, wage and gratuity owed. Export Excel for the accounts."] }],
     rules: [
-      "Counted from the first day, with no resignation cut. UAE: on basic pay; Saudi Arabia: on the actual wage.",
+      "Counted from the first day, with no resignation cut. UAE and Qatar: on basic pay; Saudi Arabia: on the actual wage.",
+      "Qatar: three weeks' basic pay for every year of service, part years too. Unpaid leave isn't taken off the service.",
       "National employees in a pension fund are left out.",
       "An amount marked Approximate has a note saying why (point at it).",
     ],
@@ -563,7 +654,7 @@ export const HR_TOPICS: HelpTopic[] = [
       },
     ],
     fields: [
-      { name: "How the employment ended", meaning: "Gulf: decides the Saudi end-of-service award (a resignation earns part of it). Elsewhere: decides what is suggested for unserved notice and when the full and final settlement falls due." },
+      { name: "How the employment ended", meaning: "Gulf: decides the end-of-service gratuity (Saudi Arabia: a resignation earns part of it; Saudi Arabia and Qatar: a dismissal for misconduct earns nothing). Elsewhere: decides what is suggested for unserved notice and when the full and final settlement falls due." },
       { name: "Unused annual leave (days)", meaning: "Gulf: paid with the final pay, a day being the monthly wage / 30. Elsewhere: encashed with the full and final settlement. Use the Attendance balance fills it in." },
     ],
     statuses: [

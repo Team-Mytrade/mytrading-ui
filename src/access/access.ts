@@ -249,7 +249,9 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/onlinePayments", "INVOICE"],
   ["/cheques", "INVOICE"],
   ["/lettersOfCredit", "INVOICE"],
+  ["/bankApplications", "INVOICE"],
   ["/bank-guarantees", "INVOICE"],
+  ["/invoiceFinance", "INVOICE"],
   ["/exportEvidence", "INVOICE"],
   ["/recurringInvoices", "INVOICE"],
   ["/salesCommission", "INVOICE"],
@@ -391,6 +393,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/site-moves", "INVENTORY:CREATE"],
   // My earnings (8.6.7): a sales person's own commission; for sales and CRM people as well as finance (invoice checks it is theirs)
   ["/my-earnings", "CRM:VIEW|SALES:VIEW|INVOICE:VIEW"],
+  // Government filings (LEAD-20): tax filings for finance, payroll filings for HR approvers (invoice shows each its own)
+  ["/government-filings", "INVOICE:VIEW|HRM:APPROVE"],
   // Shows what goods cost: finance only
   ["/reports/gross-margin", "INVOICE:VIEW"],
   // Why the profit changed (9.1.20)
@@ -413,6 +417,7 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/crm-activity", "CRM:VIEW"],
   ["/reports/crm-documents", "CRM:VIEW"],
   ["/reports/tickets", "CRM:VIEW"],
+  ["/reports/visits", "CRM:VIEW"],
   ["/reports/crm-teams", "CRM:VIEW"],
   ["/reports/crm-territories", "CRM:VIEW"],
   // Who new leads go to (8.4.9): CRM admins, reading too
@@ -429,6 +434,10 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/compliance-updates", "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE"],
   // Adoption score (9.1.23): company administrators
   ["/adoption", "USERS:ADMIN"],
+  // A MyTrade partner's customers (7.3.1): company administrators
+  ["/my-customers", "USERS:ADMIN"],
+  ["/my-add-ons", "USERS:ADMIN"],
+  ["/add-ons", "USERS:ADMIN"],
   // Risk & fraud (LEAD-7): as the audit log
   ["/risk-findings", "USERS:ADMIN"],
   // Custom fields (7.1.8): company administrators design them
@@ -443,6 +452,9 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   // Delivery cost and failed deliveries (DEL-4); vehicle costs show only with INVOICE:VIEW
   ["/reports/delivery-cost", "DELIVERY:VIEW"],
   ["/reports/failed-deliveries", "DELIVERY:VIEW"],
+  // Fuel and CO2 (LEAD-17 step 2) and the yearly statement (step 3)
+  ["/reports/fuel-co2", "DELIVERY:VIEW"],
+  ["/reports/co2-statement", "DELIVERY:VIEW"],
   ["/reports/customer-ledger", "INVOICE:VIEW"],
   ["/reports/vendor-ledger", "INVOICE:VIEW"],
   // HR & stock (8.2.1.6): everyone's HR and pay records are for HR / approvers; stock for inventory

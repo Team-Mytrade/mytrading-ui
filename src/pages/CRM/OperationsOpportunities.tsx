@@ -15,25 +15,35 @@ import { DialogFooter } from "../Invoice/invoiceUi";
 import { t, useLanguage } from "../../i18n/i18n";
 import { apiError, CRM_API, fieldErrorOf } from "./crmShared";
 import { tx } from "./operationsOpportunitiesText";
+import OperationsOpportunityResults from "./OperationsOpportunityResults";
 
 /**
- * CRM → Opportunities from operations (backlog 8.7.4 step 1): customers worth contacting because of something the system
- * already knows (a maintenance contract or a warranty ending). A person makes a deal or a task of it, or dismisses it.
+ * CRM → Opportunities from operations (backlog 8.7.4 steps 1–2): customers worth contacting because of something the system
+ * already knows: a maintenance contract or a warranty ending, goods back in stock, a new delivery of a slow product, credit
+ * that is free again. A person makes a deal or a task of it, or dismisses it.
  */
 const API = `${CRM_API}/operation-signals`;
 
-type Reason = "AMC_ENDING" | "WARRANTY_ENDING";
+type Reason = "AMC_ENDING" | "WARRANTY_ENDING" | "BACK_IN_STOCK_DEAL" | "BACK_IN_STOCK_QUOTE" | "SLOW_STOCK" | "CREDIT_CLEARED";
 type Mode = "OFF" | "PROPOSE" | "TASK";
 interface Item { productId: number | null; productName: string | null; quantity: number; serials: string | null }
 interface Signal {
   id: number; reason: Reason; sourceId: number; customerId: number | null; customerName: string | null; reference: string | null; subject: string | null;
-  dueOn: string; estimatedValue: number | null; owner: string | null; ownerName: string | null; status: "OPEN" | "DEAL" | "TASK" | "DISMISSED";
+  dueOn: string | null; estimatedValue: number | null; owner: string | null; ownerName: string | null; status: "OPEN" | "DEAL" | "TASK" | "DISMISSED";
   foundOn: string; dealId: number | null; activityId: number | null; dismissReason: string | null; decidedBy: string | null; decidedOn: string | null; items: Item[];
+  sinceOn: string | null; aboutKind: "DEAL" | "QUOTATION" | null; aboutId: number | null; aboutMore: number; detail: "HOLD" | "OVERDUE" | "LIMIT" | null;
 }
-interface Rules { enabled: boolean; daysAhead: number; modes: Record<Reason, Mode>; lastLookedAt: string | null }
-interface Listing { today: string; rules: Rules; canSetUp: boolean; canSeeValue: boolean; signals: Signal[] }
+interface Rules { enabled: boolean; daysAhead: number; modes: Record<Reason, Mode>; lastLookedAt: string | null; lostReasons: string[] }
+interface Listing { today: string; rules: Rules; canSetUp: boolean; canSeeValue: boolean; signals: Signal[]; lostReasonChoices: string[] }
 
-const REASONS: Record<Reason, string> = { AMC_ENDING: "Maintenance contract ending", WARRANTY_ENDING: "Warranty ending" };
+const REASONS: Record<Reason, string> = {
+  AMC_ENDING: "Maintenance contract ending", WARRANTY_ENDING: "Warranty ending", BACK_IN_STOCK_DEAL: "Back in stock: lost deal",
+  BACK_IN_STOCK_QUOTE: "Back in stock: ended quotation", SLOW_STOCK: "New stock of a slow product", CREDIT_CLEARED: "Credit is free again",
+};
+const CLEARED = {
+  HOLD: "The credit hold was released (seen on {date}).", OVERDUE: "No invoice is overdue too long any more (seen on {date}).",
+  LIMIT: "Within the credit limit again (seen on {date}).",
+};
 const MODES: { mode: Mode; label: string }[] = [{ mode: "OFF", label: "Off" }, { mode: "PROPOSE", label: "Suggest" }, { mode: "TASK", label: "Make a task by itself" }];
 const INPUT = "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const SMALL = "block text-xs text-slate-500 dark:text-gray-400";
@@ -47,8 +57,15 @@ const message = (err: unknown, fallback: string) => {
 const apart = (text?: string | null) => `\u2068${text ?? ""}\u2069`;
 
 const why = (s: Signal, today: string) => {
-  const over = s.dueOn < today;
-  const vars = { number: apart(s.reference), date: apart(formatDate(s.dueOn)) };
+  const over = !!s.dueOn && s.dueOn < today;
+  const vars = { number: apart(s.reference), date: apart(formatDate(s.dueOn)), since: apart(formatDate(s.sinceOn)) };
+  if (s.reason === "BACK_IN_STOCK_DEAL") return tx("{name} was lost on {since}. What it needs came in on {date} and is free.", { ...vars, name: apart(s.subject) });
+  if (s.reason === "BACK_IN_STOCK_QUOTE") return tx("{number} ended on {since}, when there wasn't enough in stock. There is now.", vars);
+  if (s.reason === "SLOW_STOCK") return tx("Came in on {date}. The customer last bought on {since}.", vars);
+  if (s.reason === "CREDIT_CLEARED") {
+    const waiting = { ...vars, name: apart(s.subject ?? s.reference), n: s.aboutMore };
+    return `${tx(CLEARED[s.detail ?? "HOLD"], vars)} ${tx(s.aboutMore > 0 ? "Waiting: {name} and {n} more." : "Waiting: {name}.", waiting)}`;
+  }
   if (s.reason === "AMC_ENDING") {
     return tx(over ? "{number} ({name}) ended on {date} and wasn't renewed." : "{number} ({name}) ends on {date} and isn't renewed.", { ...vars, name: apart(s.subject) });
   }
@@ -81,7 +98,8 @@ const DismissDialog: React.FC<{ signal: Signal | null; onClose: () => void; onDo
           <label className="block px-4 py-3 text-sm text-slate-700 sm:px-5 dark:text-gray-200">
             {tx("Why isn't it an opportunity?")}
             <textarea required maxLength={300} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} className={`mt-1 w-full ${INPUT}`} />
-            <span className={`mt-1 ${SMALL}`}>{tx("It isn't suggested again for the same contract or invoice. You can put it back.")}</span>
+            <span className={`mt-1 ${SMALL}`}>{tx(signal?.reason === "SLOW_STOCK" ? "These products aren't suggested for this customer again for 90 days. You can put it back."
+              : "It isn't suggested again for the same contract, invoice, deal or quotation. You can put it back.")}</span>
           </label>
           <DialogFooter onCancel={onClose} submitLabel={tx("Dismiss")} busy={busy} />
         </form>
@@ -90,16 +108,18 @@ const DismissDialog: React.FC<{ signal: Signal | null; onClose: () => void; onDo
   );
 };
 
-const SettingsDialog: React.FC<{ rules: Rules | null; onClose: () => void; onSaved: (rules: Rules) => void }> = ({ rules, onClose, onSaved }) => {
+const SettingsDialog: React.FC<{ rules: Rules | null; lostReasons: string[]; onClose: () => void; onSaved: (rules: Rules) => void }> = ({ rules, lostReasons, onClose, onSaved }) => {
   const [draft, setDraft] = useState<Rules | null>(rules);
   const [busy, setBusy] = useState(false);
   useEffect(() => { setDraft(rules); }, [rules]);
+  // One taken off the company's list since may still be chosen: old deals carry it
+  const choices = [...lostReasons, ...(rules?.lostReasons ?? []).filter((r) => !lostReasons.includes(r))];
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft) return;
     setBusy(true);
     try {
-      const { data } = await axios.put<Rules>(`${API}/settings`, { enabled: draft.enabled, daysAhead: draft.daysAhead, modes: draft.modes }, { quiet: true } as object);
+      const { data } = await axios.put<Rules>(`${API}/settings`, { enabled: draft.enabled, daysAhead: draft.daysAhead, modes: draft.modes, lostReasons: draft.lostReasons }, { quiet: true } as object);
       ToasterService.success(tx("Settings saved"));
       onSaved(data);
     } catch (err) {
@@ -109,7 +129,7 @@ const SettingsDialog: React.FC<{ rules: Rules | null; onClose: () => void; onSav
     }
   };
   return (
-    <PaginatedPopup isOpen={!!rules} title={tx("What to look for")} onClose={onClose} maxWidthClassName="max-w-lg"
+    <PaginatedPopup isOpen={!!rules} title={tx("What to look for")} onClose={onClose} maxWidthClassName="max-w-2xl"
       content={draft && (
         <form onSubmit={save} className="flex flex-col">
           <div className="space-y-4 px-4 py-3 text-sm text-slate-700 sm:px-5 dark:text-gray-200">
@@ -118,20 +138,37 @@ const SettingsDialog: React.FC<{ rules: Rules | null; onClose: () => void; onSav
               {tx("Look for opportunities in operations")}
             </label>
             <label className="block">
-              {tx("Days before something ends")}
+              {tx("Days before a contract or warranty ends")}
               <input type="number" min={7} max={180} required value={draft.daysAhead || ""} onChange={(e) => setDraft({ ...draft, daysAhead: Number(e.target.value) })}
                 className={`mt-1 block w-28 ${INPUT}`} />
             </label>
-            {(Object.keys(REASONS) as Reason[]).map((reason) => (
-              <label key={reason} className="block">
-                {tx(REASONS[reason])}
-                <select value={draft.modes[reason]} onChange={(e) => setDraft({ ...draft, modes: { ...draft.modes, [reason]: e.target.value as Mode } })}
-                  className={`mt-1 block w-full ${INPUT}`}>
-                  {MODES.map((m) => <option key={m.mode} value={m.mode}>{tx(m.label)}</option>)}
-                </select>
-              </label>
-            ))}
-            <p className={SMALL}>{tx("A deal is always a person's decision.")} {tx("Warranties need serial numbers on the invoice, and a warranty term in CRM Settings or a warranty date on the serial.")}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(Object.keys(REASONS) as Reason[]).map((reason) => (
+                <label key={reason} className="block">
+                  {tx(REASONS[reason])}
+                  <select value={draft.modes[reason]} onChange={(e) => setDraft({ ...draft, modes: { ...draft.modes, [reason]: e.target.value as Mode } })}
+                    className={`mt-1 block w-full ${INPUT}`}>
+                    {MODES.map((m) => <option key={m.mode} value={m.mode}>{tx(m.label)}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            {draft.modes.BACK_IN_STOCK_DEAL !== "OFF" && (
+              <fieldset>
+                <legend>{tx("Lost reasons that mean the goods weren't there")}</legend>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  {choices.map((r) => (
+                    <label key={r} className="inline-flex items-center gap-2">
+                      <input type="checkbox" checked={draft.lostReasons.includes(r)}
+                        onChange={(e) => setDraft({ ...draft, lostReasons: e.target.checked ? [...draft.lostReasons, r] : draft.lostReasons.filter((x) => x !== r) })} />
+                      {t(r)}
+                    </label>
+                  ))}
+                </div>
+                {draft.lostReasons.length === 0 && <span className={`mt-1 ${SMALL}`}>{tx("None is chosen, so no lost deal is looked at.")}</span>}
+              </fieldset>
+            )}
+            <p className={SMALL}>{tx("A deal is always a person's decision.")} {tx("Warranties need serial numbers on the invoice, and a warranty term in CRM Settings or a warranty date on the serial.")} {tx("Slow products are the ones Stock Aging counts as slow.")}</p>
           </div>
           <DialogFooter onCancel={onClose} submitLabel={t("Save")} busy={busy} />
         </form>
@@ -147,6 +184,7 @@ export default function OperationsOpportunities() {
   const [loading, setLoading] = useState(true);
   const [reason, setReason] = useState("");
   const [show, setShow] = useState("OPEN");
+  const [days, setDays] = useState(90);
   const [busy, setBusy] = useState(false);
   const [dismissing, setDismissing] = useState<Signal | null>(null);
   const [setUp, setSetUp] = useState<Rules | null>(null);
@@ -154,7 +192,7 @@ export default function OperationsOpportunities() {
   const load = useCallback(() => {
     setLoading(true);
     return axios.get<Listing>(API, { quiet: true } as object)
-      .then((r) => setData(r.data && Array.isArray(r.data.signals) ? r.data : null))
+      .then((r) => setData(r.data && Array.isArray(r.data.signals) ? { ...r.data, rules: { ...r.data.rules, lostReasons: r.data.rules?.lostReasons ?? [] } } : null))
       .catch((e) => { setData(null); ToasterService.error(message(e, tx("The opportunities could not be loaded"))); })
       .finally(() => setLoading(false));
   }, []);
@@ -173,8 +211,9 @@ export default function OperationsOpportunities() {
     }
   };
   const look = () => act(async () => {
-    const { data: r } = await axios.post<{ found: number; gone: number; notRead: Reason[] }>(`${API}/look`, null, { quiet: true } as object);
-    ToasterService.success(tx("New: {found}. No longer apply: {gone}.", { found: r.found, gone: r.gone }));
+    const { data: r } = await axios.post<{ found: number; gone: number; notRead: Reason[]; later: number }>(`${API}/look`, null, { quiet: true } as object);
+    ToasterService.success([tx("New: {found}. No longer apply: {gone}.", { found: r.found, gone: r.gone }),
+      r.later > 0 && tx("{n} more customers for new stock come with the next looks.", { n: r.later })].filter(Boolean).join(" "));
     if (r.notRead.length > 0) {
       ToasterService.error(tx("Could not be read just now: {reasons}. What was listed stays.", { reasons: r.notRead.map((x) => tx(REASONS[x])).join(", ") }));
     }
@@ -197,6 +236,11 @@ export default function OperationsOpportunities() {
         <span className="text-sm">
           <span className="font-medium text-amber-700 dark:text-amber-400">{tx(REASONS[s.reason])}</span>
           <span className={SMALL}>{why(s, today)}</span>
+          {s.aboutKind === "DEAL" && s.status === "OPEN" && (
+            <Link className="text-xs text-cyan-700 hover:underline dark:text-cyan-400" to={`/opportunities?editId=${s.aboutId}`}>
+              {tx(s.reason === "CREDIT_CLEARED" ? "Open the deal" : "Open the lost deal")}
+            </Link>
+          )}
         </span>
       ),
     },
@@ -204,7 +248,7 @@ export default function OperationsOpportunities() {
       key: "items", label: tx("Products"), minWidth: 130, exportValueGetter: (s) => s.items.map((i) => `${i.productName ?? ""} × ${i.quantity}`).join(", "),
       render: (s) => (
         <span className="text-sm">
-          {s.items.length === 0 && tx("Everything of the customer's")}
+          {s.items.length === 0 && (s.reason === "AMC_ENDING" ? tx("Everything of the customer's") : "—")}
           {s.items.slice(0, 3).map((i, n) => (
             <span key={n} className="block">
               {i.productName ?? "—"}{i.quantity > 1 && ` × ${i.quantity}`}
@@ -228,7 +272,7 @@ export default function OperationsOpportunities() {
       key: "actions", label: t("Actions"), minWidth: 115,
       render: (s) => (
         <span className="inline-flex gap-1">
-          {canCreate && <button type="button" disabled={busy} className={ROW_ICON_BUTTON} title={tx("Make a deal")} aria-label={tx("Make a deal")} onClick={() => decide(s, "deal")}><Handshake size={16} /></button>}
+          {canCreate && !(s.reason === "CREDIT_CLEARED" && s.aboutKind === "DEAL") && <button type="button" disabled={busy} className={ROW_ICON_BUTTON} title={tx("Make a deal")} aria-label={tx("Make a deal")} onClick={() => decide(s, "deal")}><Handshake size={16} /></button>}
           {canCreate && <button type="button" disabled={busy} className={ROW_ICON_BUTTON} title={tx("Make a task")} aria-label={tx("Make a task")} onClick={() => decide(s, "task")}><ListTodo size={16} /></button>}
           {canUpdate && <button type="button" disabled={busy} className={ROW_ICON_BUTTON} title={tx("Dismiss")} aria-label={tx("Dismiss")} onClick={() => setDismissing(s)}><EyeOff size={16} /></button>}
         </span>
@@ -262,7 +306,7 @@ export default function OperationsOpportunities() {
           <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center dark:border-transparent dark:bg-[#191919]">
             <Radar className="h-12 w-12 text-gray-400" />
             <p className="text-sm font-semibold text-slate-900 dark:text-white">{tx("Opportunities from operations are switched off")}</p>
-            <p className="max-w-xl text-sm text-slate-500 dark:text-gray-400">{tx("Turned on, this page lists customers whose maintenance contract or warranty is about to end, so someone can offer a renewal or a contract. Nothing is sent to customers.")}</p>
+            <p className="max-w-xl text-sm text-slate-500 dark:text-gray-400">{tx("Turned on, this page lists customers worth contacting now: a maintenance contract or warranty is about to end, goods they once wanted are back in stock, something they bought before came in again, or their credit is free again. Nothing is sent to customers.")}</p>
             {data.canSetUp && canUpdate
               ? <button type="button" className={PRIMARY_BUTTON} onClick={() => setSetUp({ ...rules, enabled: true })}>{tx("Turn on")}</button>
               : <p className="text-sm text-slate-500 dark:text-gray-400">{tx("Ask a CRM admin to turn it on.")}</p>}
@@ -271,15 +315,24 @@ export default function OperationsOpportunities() {
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex flex-wrap gap-3">
-                <SelectField label={tx("Reason")} value={reason} allLabel={tx("All reasons")} onChange={setReason}
-                  options={(Object.keys(REASONS) as Reason[]).map((r) => ({ value: r, label: tx(REASONS[r]) }))} />
+                {show !== "RESULTS" && <SelectField label={tx("Reason")} value={reason} allLabel={tx("All reasons")} onChange={setReason}
+                  options={(Object.keys(REASONS) as Reason[]).map((r) => ({ value: r, label: tx(REASONS[r]) }))} />}
                 <label className="text-xs text-slate-600 dark:text-gray-300">
                   {tx("Show")}
                   <select value={show} onChange={(e) => setShow(e.target.value)} className={`mt-1 block w-64 max-w-full ${INPUT}`}>
                     <option value="OPEN">{tx("Waiting for a decision")}</option>
                     <option value="DECIDED">{tx("Decided in the last 90 days")}</option>
+                    <option value="RESULTS">{tx("Results by reason")}</option>
                   </select>
                 </label>
+                {show === "RESULTS" && (
+                  <label className="text-xs text-slate-600 dark:text-gray-300">
+                    {tx("Listed in the last")}
+                    <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={`mt-1 block w-32 ${INPUT}`}>
+                      {[30, 90, 180, 365].map((d) => <option key={d} value={d}>{tx("{n} days", { n: d })}</option>)}
+                    </select>
+                  </label>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {data?.canSetUp && canUpdate && rules && (
@@ -296,19 +349,19 @@ export default function OperationsOpportunities() {
               {off ? tx("Opportunities from operations are switched off") : tx("Looked every morning.")}
               {rules?.lastLookedAt && ` ${tx("Last looked {when}", { when: formatDateTime(rules.lastLookedAt) })}`}
             </p>
-            <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="dueOn" defaultSortOrder={show === "OPEN" ? "asc" : "desc"}
-              searchable searchFields={["customerName", "reference", "subject"]} searchPlaceholder={tx("Search customers, contracts and invoices")}
+            {show === "RESULTS" ? <OperationsOpportunityResults days={days} labels={REASONS} /> : <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="dueOn" defaultSortOrder={show === "OPEN" ? "asc" : "desc"}
+              searchable searchFields={["customerName", "reference", "subject"]} searchPlaceholder={tx("Search customers, deals and numbers")}
               emptyState={
                 <div className="flex flex-col items-center justify-center py-8">
                   <Radar className="mb-3 h-12 w-12 text-gray-400" />
                   <p className="text-sm text-gray-500">{tx(show === "OPEN" ? "Nothing is waiting. New ones are looked for every morning." : "Nothing was decided in the last 90 days.")}</p>
                 </div>
-              } />
+              } />}
           </>
         )}
       </div>
       <DismissDialog signal={dismissing} onClose={() => setDismissing(null)} onDone={() => { setDismissing(null); load(); }} />
-      <SettingsDialog rules={setUp} onClose={() => setSetUp(null)} onSaved={(saved) => { setSetUp(null); if (saved.enabled && canCreate) look(); else load(); }} />
+      <SettingsDialog rules={setUp} lostReasons={data?.lostReasonChoices ?? []} onClose={() => setSetUp(null)} onSaved={(saved) => { setSetUp(null); if (saved.enabled && canCreate) look(); else load(); }} />
     </>
   );
 }

@@ -64,6 +64,18 @@ export const PURCHASE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Posting it records the duty as a landed cost and the import VAT as recoverable.",
   },
+  "purchase-cargo-insurance": {
+    story: "40 HP ProBooks leave Shanghai FOB, so they travel at the buyer's risk. Aisha asks two insurers for quotes before the ship sails.",
+    data: [
+      { label: "Goods + 10%", value: "USD 34,000 → USD 37,400 insured" },
+      { label: "Cheapest quote", value: "ICC A, premium USD 112.20 (0.30%)" },
+      { label: "Policy", value: "OIC-MC-2026-0815" },
+      { label: "Deductible", value: "USD 187 per loss" },
+      { label: "Claim: 2 laptops crushed", value: "USD 1,700 → 1,870 insured − 187 = USD 1,683" },
+      { label: "Insurer paid", value: "AED 6,180.82 into Emirates NBD" },
+    ],
+    result: "The shipment is insured before it sails; once the laptops are in stock, the premium is added to their cost. Two arrive crushed: Aisha claims them with the surveyor's report, and the insurer's payment closes the receivable.",
+  },
   "goods-receipt-notes": {
     story: "Samsung delivers 48 of the 50 phones; Aisha receives them.",
     data: [

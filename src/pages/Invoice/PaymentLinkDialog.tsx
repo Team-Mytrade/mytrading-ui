@@ -8,7 +8,7 @@ import { t } from "../../i18n/i18n";
 
 // An invoice's pay-online link (backlog 7.1.3): made on opening, copied to send, checked or stopped here.
 
-interface Attempt { id: number; provider: string; amount: number; currency: string; status: string; detail: string | null; createdAt: string }
+interface Attempt { id: number; provider: string; amount: number; currency: string; status: string; detail: string | null; createdAt: string; later?: boolean; feeAmount?: number | null }
 interface Link { id: number; url: string; status: string; paidAmount: number | null; paidAt: string | null; receiptId: number | null; attempts: Attempt[] }
 
 const STATUS_TONE: Record<string, string> = {
@@ -127,7 +127,7 @@ export default function PaymentLinkDialog({ invoiceId, invoiceNumber, canCancel,
                   <ul className="space-y-1">
                     {link.attempts.slice(0, 6).map((a) => (
                       <li key={a.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] dark:bg-[#222222]">
-                        <span className="text-slate-700 dark:text-gray-300">{formatDateTime(a.createdAt)} · {a.currency} {money(a.amount)}</span>
+                        <span className="text-slate-700 dark:text-gray-300">{formatDateTime(a.createdAt)} · {a.currency} {money(a.amount)}{a.later && <span className="block text-slate-500">{t("Pay later")}{a.feeAmount ? ` · ${t("Fee kept back")} ${a.currency} ${money(a.feeAmount)}` : ""}</span>}</span>
                         <span className={tone(a.status)} title={a.detail ?? undefined}>{t(STATUS_LABEL[a.status] ?? a.status)}</span>
                       </li>
                     ))}

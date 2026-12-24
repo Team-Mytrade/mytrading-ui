@@ -5,20 +5,28 @@ import { formatAmount, formatDate, todayIso } from "../../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../Payroll/hrmsUi";
 import { t } from "../../../i18n/i18n";
 import { bankAccountLabel, defaultBankAccountId, useBankAccounts } from "../bankShared";
-import { CT_API, CtBooks, CtReturn, QUIET } from "./corporateTaxShared";
+import { CT_API, CtBooks, QUIET } from "./corporateTaxShared";
 import { INPUT, LABEL, NOTE, num } from "./corporateTaxUi";
 
-type Run = (work: () => Promise<{ data: CtReturn }>, failed: string, done?: () => void) => void;
+interface Props<T> {
+  view: { id: number; periodStart: string; result: { payable: number } };
+  books: CtBooks;
+  canEdit: boolean;
+  busy: boolean;
+  /** The service answers with the page's view, worked out again. */
+  run: (work: () => Promise<{ data: T }>, failed: string, done?: () => void) => void;
+  /** Where its entries are posted, if not the company's own return (a tax group's). */
+  base?: string;
+}
 
 const some = (v: number) => Math.abs(Number(v)) > 0.004;
 
 /** The return in the books: its tax as an expense and a debt, and the payments of it. A filed return's too. */
-const CorporateTaxBooks: React.FC<{ view: CtReturn; books: CtBooks; canEdit: boolean; busy: boolean; run: Run }> = ({ view, books, canEdit, busy, run }) => {
+const CorporateTaxBooks = <T,>({ view, books, canEdit, busy, run, base = `${CT_API}/returns/${view.id}/books` }: Props<T>) => {
   const banks = useBankAccounts();
   const [posting, setPosting] = useState<string | null>(null);
   const [payment, setPayment] = useState<{ date: string; amount: string; bankAccountId: string; reference: string } | null>(null);
   const [undoing, setUndoing] = useState<{ id: number; reason: string } | null>(null);
-  const base = `${CT_API}/returns/${view.id}/books`;
   const open = Number(books.posted) - Number(books.paid);
   const inAed = (banks ?? []).filter((b) => b.active && (!b.currency || b.currency === "AED"));
 

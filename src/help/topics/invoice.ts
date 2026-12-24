@@ -190,6 +190,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "See what to collect", steps: ["The cards show Outstanding, Unused credit, Open invoices and Overdue invoices; search by invoice or customer."] },
       { title: "Send a customer statement", steps: ["Click Customer statement on a row.", "Choose From and To and click Show: invoices, payments and credits in the period, with the running balance."] },
+      { title: "Check that the balances are right", steps: ["Click Check balances. Each invoice is compared with its receipts, credit notes and the customer credit used on it.", "An invoice that differs is listed with what it shows and what its documents add up to. Open its Customer statement to see the documents.", "Nothing is changed. Ask support to correct an invoice that is wrong."] },
     ],
     rules: ["Receivables appear when invoices are issued.", "A customer's credit limit is checked against what they owe here."],
     related: [
@@ -395,6 +396,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "If the list shows Not divided or it is wrong, edit the bill and choose CGST + SGST or IGST under GST on the bill.",
         ],
       },
+      {
+        title: "Make a self-invoice (India)",
+        steps: [
+          "Tick Reverse charge on the bill and enter the GST you account for. When the vendor has no GSTIN, or for a service from abroad, Self-invoice opens once the bill is added; later, click Self-invoice in the list.",
+          "Check the supplier's address and PIN code. Under What was bought enter the description, HSN or SAC, amount and GST rate. The lines must add up to the bill.",
+          "Click Make self-invoice. It gets its own number (SI-…) and, when the company is connected to the portal, its IRN. Click PDF to print it.",
+          "Rejected by the portal: click Correct, put it right and click Save and send again. To take one back, click Cancel self-invoice and say why; then you can make a new one.",
+        ],
+      },
       { title: "Let AI read the bill", steps: ["Use Read a Vendor Bill to fill a bill in from its PDF or photo."] },
       { title: "Mark a bill one-off", steps: ["Tick One-off item on the bill, or click the flag in the list (also for a bill in a closed month): a large repair or a settlement then shows apart on the profit and loss."] },
     ],
@@ -409,6 +419,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A bill with payments against it can't be deleted: delete its vendor payments first.",
       "Each accepted goods receipt is billed once.",
       "Only a bill for services or expenses can be one-off: a bill for goods, landed costs or from before go-live isn't in the profit and loss. Its debit notes are one-off with it.",
+      "India: while a bill has a self-invoice, its vendor, amounts and GST can't change and it can't be deleted. Cancel the self-invoice first; once its IRN is older than 24 hours, use a debit note instead.",
     ],
     related: [
       { route: "/purchase-service/goods-receipt-notes", label: "Goods Receipt Notes" },
@@ -572,6 +583,19 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Connect the account to its bank",
+        who: "Finance Manager",
+        steps: [
+          "On Reconcile, under Bank feed, click Connect to the bank.",
+          "The bank asks you to allow MyTrading to read the account's transactions and balance (it can't move money). Allow.",
+          "If you shared several accounts and none has this account's IBAN or number, choose which one it is.",
+          "The bank's transactions come in straight away and then every day by themselves; Fetch now reads the bank at once. Auto-match runs each time.",
+          "When the bank's consent ends, click Reconnect the account. Disconnect the feed stops it; the lines already there stay.",
+          "In the week before the consent ends, the panel shows Renew the consent: allow again and the feed goes on from where it was.",
+          "Reads lists the feed's latest reads: when, how (on connecting, Fetch now, daily), what came in, or why it failed.",
+        ],
+      },
+      {
         title: "Import a card or gateway settlement report",
         steps: [
           "On Reconcile, click Card & gateway payouts, then Import settlement report.",
@@ -595,6 +619,10 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Settlement report lines paid together (the same payout reference, else the same payout date) are one payout. It is matched when the card receipts (online receipts, for a gateway) of its days come to its takings, the refunds it lists are in the books, and one bank line of the net arrived; its fees post to Card fees (5640).",
       "A marketplace payout (Amazon, noon) is matched to its bank line when it is posted, or by Auto-match once the statement has the line. One not posted yet shows on a bank line of its amount.",
       "Statement lines neither matched nor posted 7 days after their date raise one bell alert per account for finance and are counted in Monday's morning summary. Bank & Cash shows how much of each statement is matched.",
+      "Bank feed: only booked transactions come in, each once; today's wait until the bank books them. The feed starts the day after the latest statement line already there (90 days back for an account with none), so a statement imported before isn't brought again. Importing a statement while the feed is on can bring the same transactions twice.",
+      "Only a finance administrator connects, reconnects or disconnects a bank feed; anyone who reconciles can Fetch now. Transactions in another currency than the account's are left out.",
+      "Until your company has a contract with a bank feed provider, the feed is a test bank with made-up transactions, marked Test bank.",
+      "Bank feed alerts go to finance once per account: when the bank's consent ends within 7 days, when it has ended, and when reading has failed 3 times running. Each closes by itself once the account is renewed, reconnected, read again or disconnected.",
     ],
     related: [
       { route: "/cheques", label: "Cheques" },
@@ -662,6 +690,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     fields: [
       { name: "Test mode", meaning: "Uses the gateway's sandbox (Checkout.com, N-Genius) or your test keys (Tap, PayTabs, Razorpay): no real money moves." },
       { name: "Payments go to", meaning: "The bank account online receipts are recorded in; empty = your default bank account." },
+      { name: "Pay later", meaning: "Shown when a provider is connected on the server: the pay link asks the customer to pay now or later, the provider pays you at once less its fee, and the customer owes the provider." },
     ],
     rules: [
       "The customer pays what is still due when they open the link, so it stays right after part payments. Anything paid above what is due is kept as customer credit.",
@@ -750,6 +779,71 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "bank-applications",
+    route: "/bankApplications",
+    module: "Invoice",
+    title: "Bank Applications",
+    summary: "Ask a bank for a letter of credit for a purchase order, or for a loan against a shipment, follow the answer, and turn the bank's terms into a draft LC or a draft finance request.",
+    who: [
+      { role: "Finance Manager", can: "Everything, including approving an application, sending it online, taking the bank's terms and withdrawing it." },
+      { role: "Finance Executive", can: "Write and change applications, note that one was given to the bank, and enter the bank's answer." },
+    ],
+    tasks: [
+      {
+        title: "Ask for a letter of credit",
+        steps: [
+          "Click Letter of credit, or Apply to the bank first on a new LC.",
+          "Choose the bank and the purchase order. Leave the amount empty for the whole order.",
+          "Enter the Expiry date, Latest shipment date, Payable, Incoterm and the documents the vendor must present. Save draft.",
+        ],
+      },
+      {
+        title: "Ask for an import loan",
+        steps: [
+          "Click Import loan, here or on the shipment, and choose the bank and after how many days you pay it back.",
+          "Tick the vendor's bills the loan pays; the ones for the shipment's orders are ticked already. With no bill, choose the order it is a deposit on. Save draft.",
+        ],
+      },
+      {
+        title: "Approve it and give it to the bank",
+        who: "Finance Manager",
+        steps: [
+          "Open the application, read What the bank gets, and click Approve. A change makes it a draft again.",
+          "Download the PDF, sign it, give it to the bank and click Given to the bank. For a bank connected online, click Send online.",
+        ],
+      },
+      { title: "Enter the bank's answer", steps: ["Click Enter the bank's answer: the amount, and the LC number, margin and charges, or the interest and the day the loan is paid back.", "A bank connected online answers by itself; the bell tells the finance managers."] },
+      {
+        title: "Take the terms",
+        who: "Finance Manager",
+        steps: [
+          "Click Take the terms. An LC becomes a draft under Letters of Credit: open it there when the bank has issued it.",
+          "A loan becomes a draft request under Invoice Finance, Vendor bills and deposits: record there when the bank has paid the vendor. The debt, the interest and the repayment reminder start then.",
+        ],
+      },
+    ],
+    statuses: [
+      { name: "Draft", meaning: "Being written; nothing leaves the company." },
+      { name: "Approved to send", meaning: "A finance manager read and approved it." },
+      { name: "Waiting for the bank", meaning: "The bank has it." },
+      { name: "Bank approved", meaning: "The bank's terms are in; take them or withdraw." },
+      { name: "Not confirmed", meaning: "The connected bank didn't answer; do the step again. It counts once." },
+      { name: "Done", meaning: "The draft LC or finance request was made." },
+      { name: "Declined", meaning: "The bank said no. Edit it to ask again." },
+    ],
+    rules: [
+      "One open application for each order, and one for each shipment.",
+      "The bank is a finance partner with your account chosen; its limit counts for loans, not for letters of credit.",
+      "If the bank lends less than was asked for, the bills due first are paid first.",
+      "Interest is counted on 360 days a year, for rupees and pounds on 365. Enter the bank's own figure if it differs.",
+      "No real bank is connected yet, only a made-up test bank.",
+    ],
+    related: [
+      { route: "/lettersOfCredit", label: "Letters of Credit" },
+      { route: "/invoiceFinance", label: "Invoice Finance" },
+    ],
+  },
+  {
     id: "letters-of-credit",
     route: "/lettersOfCredit",
     module: "Invoice",
@@ -832,6 +926,112 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     related: [
       { route: "/lettersOfCredit", label: "Letters of Credit" },
       { route: "/journalEntries", label: "Journal Entries" },
+    ],
+  },
+  {
+    id: "invoice-finance",
+    route: "/invoiceFinance",
+    module: "Invoice",
+    title: "Invoice Finance",
+    summary: "Customer invoices a finance partner (a bank or factoring company) pays you early, and vendor bills or deposits it pays for you: what you owe it and when, what it still has to pay you, what it costs, and the entries for all of it.",
+    who: [
+      { role: "Finance Manager", can: "Everything: finance partners, approving and sending applications, recording that a request was funded, and every step after that." },
+      { role: "Finance Executive", can: "Prepare and change requests, mark them given to the partner, declined or cancelled." },
+    ],
+    tasks: [
+      {
+        title: "Add a finance partner",
+        who: "Finance Manager",
+        steps: [
+          "On Finance partners, click Add partner and enter its usual terms: Advance %, fee, limit, and the bank account it pays into.",
+          "Choose With recourse if you pay it back when a customer doesn't pay, Without recourse if it takes that loss.",
+          "Tick The partner collects from customers if customers pay it directly, and enter where: that is printed on the invoices.",
+        ],
+      },
+      {
+        title: "Have invoices paid early",
+        steps: [
+          "On Customer invoices, click New request, choose the partner and tick the invoices. The advance and the fee come from its terms; change them if this one differs. Save draft.",
+          "Give the application to the partner yourself, then click the request and Mark as given to the partner.",
+        ],
+      },
+      {
+        title: "Make the application",
+        who: "Finance Manager",
+        steps: [
+          "Open the request and click Read the application: your company, the invoices, how these customers have paid and your receivables by age. Other customers are only in the total.",
+          "Click Approve, then download it as PDF or Excel. If the request or its invoices change, it has to be approved again.",
+        ],
+      },
+      {
+        title: "Apply to a partner online",
+        who: "Finance Manager",
+        steps: [
+          "On Finance partners, choose what the partner is connected through. Until a real one is contracted there is only a made-up test partner.",
+          "Open the request, approve the application and click Send online. The bell tells you when the partner answers.",
+          "Check the advance, the fee and the last day, then click Accept the offer, or Withdraw. When the money is in your bank, click Partner paid the advance.",
+        ],
+      },
+      { title: "Find what to finance", steps: ["Ask MyTrade: which invoices could we finance to cover next month? It takes the shortage from the cash flow forecast and the partners' usual terms."] },
+      { title: "The partner paid", who: "Finance Manager", steps: ["Open the request, click Partner paid the advance, and check the date, the advance and the fee it kept back."] },
+      {
+        title: "Have a vendor paid by the partner",
+        steps: [
+          "On Vendor bills and deposits, click New request and choose Vendor bills or A deposit on a purchase order, then the partner and the vendor.",
+          "Tick the bills (or enter the deposit), check the partner's fee, and enter when you pay it back: one date, or 3, 6 or 12 monthly. Save draft.",
+          "A finance manager opens it and clicks Partner paid the vendor. The bills are paid (a deposit becomes an advance to the vendor), and you owe the partner instead.",
+        ],
+      },
+      {
+        title: "Pay the partner back",
+        who: "Finance Manager",
+        steps: [
+          "The bell reminds you 7 days before, 1 day before and on the day. Pay it from your bank, then open the request and click Pay the partner back.",
+          "If you agree other dates, click Change the dates. What is already paid stays as it is.",
+        ],
+      },
+      { title: "See what it costs", steps: ["Cost and limits shows how much of each partner's limit is used, what falls due, and the fees as a yearly rate, so you can compare partners with a bank loan."] },
+      {
+        title: "Settle it: with recourse",
+        who: "Finance Manager",
+        steps: [
+          "The partner collects: click Customers paid the partner and enter what each customer paid. It pays back the advance first; enter the last fee and what the partner paid on to you.",
+          "You collect: record the customer's receipt as always, then click Pay the partner back.",
+          "A customer doesn't pay: click Pay the partner back and tick the invoice under Buy back. You collect it again.",
+        ],
+      },
+      {
+        title: "Settle it: without recourse",
+        who: "Finance Manager",
+        steps: [
+          "Click Partner paid the rest when the partner pays what it kept back.",
+          "A customer paid you by mistake: click Customer paid us, then Pay the partner back.",
+          "The partner gives an invoice back because the customer disputes it: click Partner returned an invoice.",
+          "When nothing is owed either way, click Close.",
+        ],
+      },
+    ],
+    statuses: [
+      { name: "Draft", meaning: "Being prepared; can be changed." },
+      { name: "Sent", meaning: "Given to the partner; waiting for its answer." },
+      { name: "Funded", meaning: "The partner paid the advance." },
+      { name: "Settled", meaning: "Nothing is owed either way any more." },
+      { name: "Declined", meaning: "The partner said no; the invoices are free again." },
+      { name: "Cancelled", meaning: "Given up before it was funded." },
+    ],
+    rules: [
+      "Only issued invoices that aren't overdue can be chosen, each in one request at a time and not while it is in a payment plan. A request is in one currency.",
+      "With recourse the advance is a loan (2170 Owed to finance partners) and the invoices stay in receivables. Without recourse they leave receivables, and what the partner still has to pay is in 1580 Due from finance partners. Fees go to 5650.",
+      "While the partner collects a funded invoice, no reminders, late fees or payment links are sent for it, and its PDF says whom to pay. Make the PDF again after funding.",
+      "An invoice in an open request can't be cancelled. Tell the partner before you issue a credit note for one.",
+      "Undo last step takes back the last step with its entries and receipts. A returned invoice can't be undone.",
+      "The fee is booked without VAT or GST. Ask your accountant about the tax on it, and whether a sale without recourse may leave receivables.",
+      "MyTrade sends nothing to the partner, and doesn't register an assignment of invoices where the law asks for it.",
+    ],
+    related: [
+      { route: "/invoices", label: "Invoices" },
+      { route: "/creditScore", label: "Customer Credit", why: "How well the customers pay." },
+      { route: "/cashFlowForecast", label: "Cash Flow Forecast" },
     ],
   },
 
@@ -1038,6 +1238,23 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "File and pay in EmaraTax as the parent, then click Mark as filed. The return is kept as it was filed, and its losses pass on to the next period.",
         ],
       },
+      {
+        title: "The group's tax in the books",
+        steps: [
+          "On Tax group, with the return started, click Post the tax under In the books: the parent owes the whole tax. Record the payment there too.",
+          "Read What each company carries. It is divided by each company's part of the income; click Divide it otherwise for what each would pay alone, the parent alone, or amounts you agreed.",
+          "Click Post the shares: each company gets its share as Corporate Tax and owes it to the parent, in both books at once. If the tax or the way to divide it changes, post again: only the difference is posted.",
+          "When a company pays the parent, enter it under Consolidated Statements, Journals, as Pays what it owes.",
+          "Take a wrong share back with a reason. Take the shares back before the group's tax.",
+        ],
+      },
+      {
+        title: "For the group's auditor, and large groups",
+        steps: [
+          "On Tax group, choose the period and click Excel under Aggregated figures for the auditor. The first sheet says how the figures are made and what to complete by hand.",
+          "Open Top-up tax for large multinational groups to see how near the whole group is to EUR 750 million of revenue. Enter the euro rate and any year that isn't in the books.",
+        ],
+      },
       {        title: "File it",
         steps: [
           "Have the accountant or tax agent check it, then file the return and pay in EmaraTax by the date shown: nine months after the period.",
@@ -1066,8 +1283,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A Qualifying Free Zone Person pays 0% on its qualifying income and 9% on the rest from the first dirham, with no AED 375,000 band and no Small Business Relief. Income that isn't qualifying is taxed at 0% too while it stays within the de minimis limit: the lower of 5% of the revenue and AED 5,000,000.",
       "If a condition isn't met, or the company elects the usual rates, they apply to all its income in that period and the four after it.",
       "The limit on interest and the losses look at the part at 9% alone. A loss on qualifying income is lost. Income from intellectual property and the rest keep their losses apart; the share of intellectual property that qualifies isn't worked out here: move it.",
-      "The figures follow Federal Decree-Law 47 of 2022 and its decisions for the company's accountant or tax agent to check; they aren't tax advice. The top-up tax on large multinationals isn't covered, and each company's share of a group's tax isn't posted in the books here.",
+      "The figures follow Federal Decree-Law 47 of 2022 and its decisions for the company's accountant or tax agent to check; they aren't tax advice. The top-up tax on large multinationals is only a first look: its return isn't made here.",
+      "The law doesn't say how the companies divide a group's tax: agree on it in writing. Their shares change neither the group's tax nor who owes it to the Federal Tax Authority: all members answer for it together.",
+      "The aggregated figures leave out Corporate Tax, and what the companies owe and sold each other. Unlike the consolidated statements, shares held in members and their capital stay in, and entries made on the consolidation aren't used. The statements themselves must be audited.",
       "A tax group is one taxpayer: one band of AED 375,000 at 0%, one limit on interest and one Small Business Relief test on its revenue without sales between its companies. Losses and interest a company had before it joined are used only against its own part of the income, before the group's losses; all losses together up to 75%.",
+      "Interest a company brought in goes first, before this period's and the group's own from earlier. Each company can use it up to the higher of 30% of its own EBITDA and AED 12,000,000, never more than its part of the income. The parent's from before the group counts the same way; its losses are the group's.",
+      "What a group lost before a company joined isn't used against that company's income: at most 75% of what is left after the losses brought in, less the part of the companies that joined since. The rest is carried forward.",
+      "Tax paid abroad counts up to the Corporate Tax on that income: its share of the taxable income, so the AED 375,000 at 0% counts for it too. What is over can't be used later. With income from several countries each has its own limit: leave out what is over it.",
       "While a company is in a tax group, its own return for that period can't be marked as filed or posted, and it gets no reminders for it: the parent gets them, 60, 30, 7 and 0 days before the group's return is due.",
       "Once a return of the group is filed, the companies of that period and the group's first day can't change. Open the return again first.",
     ],
@@ -1182,6 +1404,72 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     flows: ["month-end"],
   },
   {
+    id: "government-filings",
+    route: "/government-filings",
+    module: "Invoice",
+    title: "Government filings",
+    summary: "Every return and payroll filing the company's country asks for, with its period, due day, what to file and on which portal, and the figures or file to use. File it on the portal, then mark it filed here with the portal's reference and what was paid. The connections (e-invoicing, and salary files to the WPS agent) and what is waiting there show too.",
+    who: [
+      { role: "Finance Manager / Executive", can: "See the tax filings (view right) and mark them filed (approver right)." },
+      { role: "HR Manager", can: "See and mark the payroll filings: WPS, GOSI, Mudad, PF, ESI and 24Q (HR approver right)." },
+      { role: "Finance or HR administrator", can: "Choose the filings the company makes and the monthly ones' due day, each for their own area." },
+    ],
+    tasks: [
+      {
+        title: "File a return",
+        steps: [
+          "Open Government filings. To file lists what is late, due soon and still to file; Filed and All show the rest. The last 12 months and the next 2 are shown.",
+          "Click a filing. It says what to file, and opens the portal and the page with the figures or file (VAT Return, GST Returns, Gulf Pay Files…).",
+          "For a VAT return the boxes are worked out from the books; the copy button next to each amount copies it to paste into the portal.",
+          "File it on the portal and pay. Then enter the day it was filed and the portal's reference, if you like what was paid and the payment reference, and click Mark filed.",
+          "Marked by mistake? Open it again, and say why.",
+        ],
+      },
+      {
+        title: "Choose the filings",
+        who: "Finance or HR administrator",
+        steps: [
+          "Click Choose filings. The filings of the company's country are ticked to start with.",
+          "Tick or untick filings. A branch in another country can add that country's filings.",
+          "For monthly filings like WPS or Mudad, set the due day to your pay day if it is earlier.",
+          "Untick the reminders to stop them, and click Save.",
+        ],
+      },
+      {
+        title: "The reminders",
+        steps: [
+          "Whoever marks the filing (finance approvers for tax, HR approvers for payroll) gets a reminder in the bell 7 and 2 days before the due day, on the day and once it is late. It opens the filing and goes away once it is marked filed.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Due", meaning: "The last day to file (and pay) as the rules were understood in December 2026; check them with your tax adviser." },
+      { name: "Portal reference", meaning: "The acknowledgement, ARN or receipt number the portal gives." },
+      { name: "Amount paid", meaning: "What was paid with it; for a VAT return the net VAT is filled in to start with." },
+      { name: "Connections", meaning: "ZATCA, UAE e-invoicing, India IRN and e-way bills for finance, WPS salary files for HR approvers: connected or not, what is waiting, and what was refused." },
+    ],
+    statuses: [
+      { name: "Late", meaning: "The due day has passed and it isn't marked filed." },
+      { name: "Due soon", meaning: "Due within 7 days." },
+      { name: "To file", meaning: "The period is over; it is due later." },
+      { name: "Period running", meaning: "The period hasn't ended yet." },
+      { name: "Filed", meaning: "Marked filed here, or on its own page (Corporate Tax, TDS and TCS returns)." },
+    ],
+    rules: [
+      "Nothing is sent to a government portal from this page: you file there and keep the record here.",
+      "Salaries through WPS is marked filed by itself once the WPS agent has accepted every payroll run sent to it from Gulf Pay Files. What a person marked is never changed. In Qatar, mark it yourself once the bank has paid.",
+      "Corporate Tax and the TDS / TCS returns are marked filed on their own pages; they show as filed here.",
+      "The day it was filed can't be in the future, or before its period starts.",
+    ],
+    related: [
+      { route: "/vatReturn", label: "VAT Return", why: "The VAT boxes and their documents." },
+      { route: "/gulfPayFiles", label: "Gulf Pay Files", why: "WPS SIF, Mudad workbook, GOSI contributions." },
+      { route: "/reports/gst-returns", label: "GST Returns", why: "GSTR-1 JSON and GSTR-3B figures." },
+      { route: "/monthClose", label: "Month Close" },
+    ],
+    flows: ["month-end"],
+  },
+  {
     id: "audit-pack",
     route: "/auditPack",
     module: "Invoice",
@@ -1227,7 +1515,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     rules: [
       "Drafts are left out; cancelled documents are listed with their status.",
       "CRM, attendance and HR records aren't in the audit trail: they aren't about the books.",
-      "The FAF's supplier tax numbers come from the vendor list; a vendor without one has a blank SupplierTRN.",
+      "The FAF's supplier tax numbers and countries (the emirate, in the UAE) come from the vendor list; what a vendor lacks stays blank.",
       "Every pack made is recorded with its SHA-256, even if the download is later deleted.",
       "Amounts are in each document's currency; the ledger and trial balance are in the company's currency.",
       "Each download is kept in the audit log.",
@@ -1810,11 +2098,30 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "Connect", who: "Finance Manager", steps: ["Enter the GSTIN, address and PIN code in Company Settings.", "Choose E-invoices from (the first invoice date) and click Connect."] },
       {
+        title: "Connect to the government's portals",
+        who: "Finance Manager",
+        steps: [
+          "This is there when the provider is the government's portals (NIC). On the e-invoice portal make an API user for the company's GSTIN.",
+          "Enter its user name and password; also the client ID and secret, if they are asked for.",
+          "Leave Use the same login for e-way bills ticked, or untick it and enter the e-way bill portal's own API user.",
+          "Click Connect. The login is tried out first; a login the portal refuses is not saved.",
+          "Click Test connection any time to try both portals again.",
+        ],
+      },
+      {
         title: "Finish an e-invoice with missing details",
         steps: [
           "Under Not finished, click Open invoice.",
           "Fill in what is missing (the buyer's address or PIN code, an HSN / SAC code) and click Fill in and check again. It is sent once nothing is missing.",
           "For an invoice issued before you connected, click Make e-invoice on it.",
+        ],
+      },
+      {
+        title: "Register purchases under reverse charge",
+        steps: [
+          "Bills that need a self-invoice lists vendor bills under reverse charge from suppliers without a GSTIN, and services from abroad, with their last day.",
+          "Click Make self-invoice, enter what was bought and click Make self-invoice again. It is sent to the portal like your invoices.",
+          "One that isn't finished is under Not finished: click Open self-invoice to correct or send it.",
         ],
       },
     ],
@@ -1823,9 +2130,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Sales to consumers get no e-invoice. Invoice numbers have at most 16 characters, as India requires.",
       "Cancelling an invoice within 24 hours of its IRN cancels the IRN too. Later, or once it has a credit note, it can't be cancelled; issue a credit note. Its number can't be used again. Make the PDF again after the IRN arrives.",
       "While the provider is Mock, nothing is sent to the government and the IRN is not real.",
+      "The portal's password is stored encrypted and never shown. When it changes at the portal, enter it here too: a refused login is not tried again until you change or test it, so the portal doesn't lock the user.",
+      "Invoices issued while the portal can't be reached wait, and are sent again automatically.",
+      "Self-invoices: the portal takes those dated 15 December 2026 or later, and they must be registered from 1 January 2027. A supplier with a GSTIN registers its own invoice, and goods from abroad go through customs. The last day is 30 days after the bill's date; the bell reminds you 5 days before.",
     ],
     related: [
       { route: "/invoices", label: "Invoices" },
+      { route: "/purchaseInvoices", label: "Purchase Invoices" },
       { route: "/company-settings", label: "Company Settings" },
     ],
   },

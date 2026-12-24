@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { BarChart3, CalendarCheck, Handshake, Percent, Target, TrendingUp, Trophy, UserPlus, Users, Wallet } from "lucide-react";
+import { BarChart3, CalendarCheck, Handshake, Percent, Radar, Target, TrendingUp, Trophy, UserPlus, Users, Wallet } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
@@ -12,6 +12,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath } from "../../access/access";
 
 import { t } from "../../i18n/i18n";
+import { tx } from "./operationsOpportunitiesText";
 // Live CRM overview. Every figure comes from the CRM service; nothing is hard-coded.
 
 interface CrmReport {
@@ -62,6 +63,15 @@ export default function CrmDashboardPage() {
   const [salesPerson, setSalesPerson] = useState(false);
   const { access } = useContext(AuthContext);
   const mayEarn = canAccessPath(access, "/my-earnings");
+  // Opportunities from operations (8.7.4) waiting for a decision; left out while the company has them switched off
+  const [operations, setOperations] = useState<{ enabled: boolean; waiting: number; foundToday: number; value: number | null } | null>(null);
+  const seesOperations = canAccessPath(access, "/operations-opportunities");
+
+  useEffect(() => {
+    if (seesOperations) {
+      axios.get("/v1/api/crm/operation-signals/summary", { quiet: true } as object).then((res) => setOperations(res.data ?? null)).catch(() => setOperations(null));
+    }
+  }, [seesOperations]);
 
   useEffect(() => {
     if (mayEarn) {
@@ -192,6 +202,20 @@ export default function CrmDashboardPage() {
         </Panel>
 
         <Panel title={t("Upcoming activities")} subtitle={t("Earliest first")} icon={CalendarCheck} iconClass="text-purple-500" bodyClass="px-4 py-1">
+          {operations?.enabled && operations.waiting > 0 && (
+            <Link to="/operations-opportunities" className="my-2 flex items-center gap-2.5 rounded-lg bg-amber-50 px-3 py-2 hover:bg-amber-100 dark:bg-amber-400/10 dark:hover:bg-amber-400/20">
+              <Radar className="h-4 w-4 flex-none text-amber-600 dark:text-amber-400" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-gray-900 dark:text-white">
+                  {operations.waiting === 1 ? tx("1 opportunity from operations waits") : tx("{n} opportunities from operations wait", { n: operations.waiting })}
+                </span>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">
+                  {[operations.foundToday > 0 && tx("{n} new today", { n: operations.foundToday }), operations.value != null && operations.value > 0 && tx("worth {value}", { value: money(operations.value) })]
+                    .filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </Link>
+          )}
           {upcoming.length === 0 ? (
             <EmptyState loading={loading}>{t("Nothing pending.")}</EmptyState>
           ) : (

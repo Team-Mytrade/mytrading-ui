@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { CheckCircleIcon, ShieldCheckIcon, XCircleIcon } from "@heroicons/react/24/outline";
@@ -8,44 +8,70 @@ import { FloatingInput } from "../../components/inputfeild/FloatingInput";
 import { ToasterService } from "../../Services/ToasterService";
 import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
-import { apiError, dateLabel, todayInput } from "./invoiceShared";
-import { INDIA_API, INDIA_STATUS, INDIA_TONE, IndiaDoc, ti } from "./indiaEInvoice";
+import { apiError, dateLabel, money, todayInput } from "./invoiceShared";
+import { INDIA_API, INDIA_STATUS, INDIA_TONE, IndiaDoc, IndiaStatus, SELF_INVOICE_API, ti } from "./indiaEInvoice";
+import IndiaPortalLogin from "./IndiaPortalLogin";
+import SelfInvoiceDialog from "./SelfInvoiceDialog";
 
-interface Status {
-  connected: boolean;
-  mode: string;
-  gstin?: string | null;
-  startDate?: string | null;
-  checks: { name: string; ok: boolean; message: string }[];
-  documents: Record<string, number>;
+/** A vendor bill under reverse charge without its self-invoice (LEAD-20). */
+interface NeededBill {
+  billId: number;
+  billNumber?: string | null;
+  billDate: string;
+  vendor?: string | null;
+  amount: number;
+  currency?: string | null;
+  supplyType?: string | null;
+  lastDay: string;
+  late: boolean;
 }
+
 
 /** India's e-invoicing (TAX-4): the company's connection to the invoice registration portal and what isn't finished. */
 const IndiaEInvoicing: React.FC = () => {
   const { access } = useContext(AuthContext);
   const admin = hasPermission(access, "INVOICE:ADMIN");
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<IndiaStatus | null>(null);
   const [docs, setDocs] = useState<IndiaDoc[]>([]);
   const [startDate, setStartDate] = useState(todayInput());
   const [busy, setBusy] = useState(false);
+  // None at all for a role without the Purchase Invoices page
+  const [needed, setNeeded] = useState<NeededBill[] | null>(null);
+  const [selfInvoiceFor, setSelfInvoiceFor] = useState<{ id: number; number?: string | null; vendor?: string | null } | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [account, unfinished, bills] = await Promise.all([axios.get<IndiaStatus>(`${INDIA_API}/account`), axios.get<IndiaDoc[]>(`${INDIA_API}/unfinished`),
+        axios.get<NeededBill[]>(`${SELF_INVOICE_API}/needed`).catch((err) => {
+          if (err?.response?.status === 403) return { data: null };
+          throw err;
+        })]);
+      setStatus(account.data);
+      if (account.data.startDate) setStartDate(account.data.startDate);
+      setDocs(Array.isArray(unfinished.data) ? unfinished.data : []);
+      setNeeded(Array.isArray(bills.data) ? bills.data : null);
+    } catch (err) {
+      ToasterService.error(apiError(err, ti("Could not load India e-invoicing")));
+    }
+  }, []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const [account, unfinished] = await Promise.all([axios.get<Status>(`${INDIA_API}/account`), axios.get<IndiaDoc[]>(`${INDIA_API}/unfinished`)]);
-        setStatus(account.data);
-        if (account.data.startDate) setStartDate(account.data.startDate);
-        setDocs(Array.isArray(unfinished.data) ? unfinished.data : []);
-      } catch (err) {
-        ToasterService.error(apiError(err, ti("Could not load India e-invoicing")));
-      }
-    })();
-  }, []);
+    void load();
+  }, [load]);
+
+  const openSelfInvoice = async (id?: number) => {
+    try {
+      const { data } = await axios.get<{ billId: number; billNumber?: string | null; supplierName?: string | null }>(`${SELF_INVOICE_API}/${id}`);
+      setSelfInvoiceFor({ id: data.billId, number: data.billNumber, vendor: data.supplierName });
+    } catch (err) {
+      ToasterService.error(apiError(err, ti("Could not load the self-invoice")));
+    }
+  };
 
   const connect = async () => {
     setBusy(true);
     try {
-      const res = await axios.post<Status>(`${INDIA_API}/account`, { startDate });
+      const res = await axios.post<IndiaStatus>(`${INDIA_API}/account`, { startDate });
       setStatus(res.data);
       ToasterService.success(ti("Connected to the portal"));
     } catch (err) {
@@ -82,7 +108,8 @@ const IndiaEInvoicing: React.FC = () => {
                 <div>
                   <dt className="text-xs text-slate-500">{ti("Provider")}</dt>
                   <dd className="font-medium text-slate-800 dark:text-gray-100">
-                    {status.mode === "mock" ? ti("Mock (local, nothing is sent outside; the IRN is not real)") : status.mode}
+                    {status.mode === "mock" ? ti("Mock (local, nothing is sent outside; the IRN is not real)")
+                      : status.mode === "nic" ? ti("The government's portals (NIC): e-invoices and e-way bills are real") : status.mode}
                   </dd>
                 </div>
                 <div>
@@ -90,7 +117,9 @@ const IndiaEInvoicing: React.FC = () => {
                   <dd className="text-slate-700 dark:text-gray-300">{status.gstin || "—"}</dd>
                 </div>
               </dl>
-              {admin ? (
+              {admin && status.mode === "nic" ? (
+                <IndiaPortalLogin status={status} startDate={startDate} setStartDate={setStartDate} ready={gstinOk} onStatus={setStatus} />
+              ) : admin ? (
                 <div className="mt-3 flex flex-wrap items-end gap-3">
                   <div className="w-52">
                     <FloatingInput type="date" label={ti("E-invoices from")} value={startDate} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setStartDate(e.target.value)} />
@@ -142,7 +171,9 @@ const IndiaEInvoicing: React.FC = () => {
                         {doc.documentNumber} · {doc.documentDate ? dateLabel(doc.documentDate) : "—"} ·{" "}
                         <span className={`font-medium ${INDIA_TONE[doc.status] ?? ""}`}>{ti(INDIA_STATUS[doc.status] ?? doc.status)}</span>
                       </span>
-                      <Link to={`/invoices?invoiceId=${doc.invoiceId}`} className="text-xs font-medium text-cyan-700 hover:underline">{ti("Open invoice")}</Link>
+                      {doc.documentType === "SELF_INVOICE" ? (
+                        <button type="button" onClick={() => void openSelfInvoice(doc.sourceId)} className="text-xs font-medium text-cyan-700 hover:underline">{ti("Open self-invoice")}</button>
+                      ) : <Link to={`/invoices?invoiceId=${doc.invoiceId}`} className="text-xs font-medium text-cyan-700 hover:underline">{ti("Open invoice")}</Link>}
                     </div>
                     {[...doc.problems, ...(doc.response ? [doc.response] : [])].map((text) => <p key={text} className="whitespace-pre-line text-xs text-amber-700">{text}</p>)}
                   </li>
@@ -151,7 +182,34 @@ const IndiaEInvoicing: React.FC = () => {
             )}
           </section>
         )}
+
+        {status && needed && (
+          <section className={card}>
+            <div className={heading}>{ti("Bills that need a self-invoice")}</div>
+            <p className="mb-2 text-xs text-slate-500">
+              {ti("Under reverse charge you make the invoice when the supplier has no GSTIN, and for a service from abroad. From 1 January 2027 it needs an IRN too.")}
+            </p>
+            {needed.length === 0 ? <p className="text-sm text-slate-500">{ti("No bill is waiting.")}</p> : (
+              <ul className="divide-y divide-slate-100 text-sm dark:divide-gray-800">
+                {needed.map((bill) => (
+                  <li key={bill.billId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="text-slate-700 dark:text-gray-300">
+                      <span className="font-medium">{bill.billNumber}</span> · {bill.vendor} · {dateLabel(bill.billDate)} · {money(bill.amount, bill.currency)}
+                      <span className="block text-xs text-slate-500">
+                        {ti(bill.supplyType === "RCMIMP" ? "Service from abroad" : "Supplier without a GSTIN")} ·{" "}
+                        <span className={bill.late ? "font-medium text-rose-700" : ""}>{ti(bill.late ? "Last day was" : "Last day")} {dateLabel(bill.lastDay)}</span>
+                      </span>
+                    </span>
+                    <button type="button" onClick={() => setSelfInvoiceFor({ id: bill.billId, number: bill.billNumber, vendor: bill.vendor })}
+                      className="text-xs font-medium text-cyan-700 hover:underline">{ti("Make self-invoice")}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
+      <SelfInvoiceDialog bill={selfInvoiceFor} onClose={() => setSelfInvoiceFor(null)} onChanged={() => void load()} />
     </>
   );
 };

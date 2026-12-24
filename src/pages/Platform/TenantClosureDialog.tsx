@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, RefreshCw, Undo2, X } from "lucide-react";
+import { Download, RefreshCw, Trash2, Undo2, X } from "lucide-react";
 import axios from "axios";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText, TenantAccess } from "../../access/accessApi";
@@ -22,8 +22,9 @@ export interface TenantClosure {
   requestedAt: string;
   deleteAfter: string;
   finishedAt: string | null;
+  /** Null: none yet, or deleted after the data. */
   finalExport: { id: number; status: "RUNNING" | "DONE" | "PARTIAL" | "FAILED"; sizeBytes: number | null; error: string | null } | null;
-  services: { service: string; ok: boolean; rows: number; error: string | null }[];
+  services: { service: string; ok: boolean; rows: number; files: number; error: string | null }[];
   error: string | null;
 }
 
@@ -36,6 +37,7 @@ export const closureApi = {
     axios.post<TenantClosure>(path(tenantId), { reason, confirmName }).then((r) => r.data),
   cancel: (tenantId: string) => axios.delete<TenantClosure>(path(tenantId)).then((r) => r.data),
   exportAgain: (tenantId: string) => axios.post<TenantClosure>(`${path(tenantId)}/export`).then((r) => r.data),
+  deleteExport: (tenantId: string) => axios.delete<TenantClosure>(`${path(tenantId)}/export`).then((r) => r.data),
 };
 
 /** A closure that is under way (not cancelled). */
@@ -52,8 +54,9 @@ const CLOSURE_LABEL: Record<TenantClosure["status"], string> = {
 };
 
 /**
- * Close a company for good (Super Admin): its users can't sign in from now, a final export is made, and after
- * 30 days its data is deleted in every module. Until then the closure can be cancelled.
+ * Close a company for good (Super Admin): its users can't sign in from now, a final export with its files is made, and
+ * after 30 days its data and files are deleted in every module. Until then the closure can be cancelled. The final
+ * export stays with the platform until it is deleted here.
  */
 export default function TenantClosureDialog({ tenant, closure, onClose, onChanged }: {
   tenant: TenantAccess;
@@ -65,6 +68,8 @@ export default function TenantClosureDialog({ tenant, closure, onClose, onChange
   const [confirmName, setConfirmName] = useState("");
   const [busy, setBusy] = useState(false);
   const active = closing(closure);
+  // The JSON of a closure from before files were counted has none
+  const total = (what: "rows" | "files") => (closure?.services ?? []).reduce((sum, s) => sum + (s[what] ?? 0), 0).toLocaleString();
 
   const run = async (action: () => Promise<TenantClosure>, done: string) => {
     setBusy(true);
@@ -118,7 +123,7 @@ export default function TenantClosureDialog({ tenant, closure, onClose, onChange
         {!active ? (
           <>
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-              {t("Its users can't sign in from now on, and a final export of all its data is made for you to download. After 30 days the company's data is deleted in every module and can't be recovered. Until then you can cancel.")}
+              {t("Its users can't sign in from now on, and a final export of all its data, pictures and documents is made for you to download. After 30 days they are deleted in every module and can't be recovered. Until then you can cancel.")}
             </div>
             <div>
               <label className={LABEL} htmlFor="closure-reason">{t("Reason *")}</label>
@@ -151,10 +156,19 @@ export default function TenantClosureDialog({ tenant, closure, onClose, onChange
               <dd className="text-slate-800 dark:text-gray-100">{closure!.status === "DELETED" ? formatDateTime(utc(closure!.finishedAt)) : formatDate(utc(closure!.deleteAfter))}</dd>
               <dt className="text-slate-500">{t("Final export")}</dt>
               <dd className="text-slate-800 dark:text-gray-100">
-                {closure!.finalExport ? t(EXPORT_LABEL[closure!.finalExport.status] ?? closure!.finalExport.status) : t("None")}
+                {closure!.finalExport ? t(EXPORT_LABEL[closure!.finalExport.status] ?? closure!.finalExport.status)
+                  : t(closure!.status === "DELETED" ? "Deleted" : "None")}
               </dd>
+              {closure!.services.length > 0 && (
+                <>
+                  <dt className="text-slate-500">{t("Deleted")}</dt>
+                  <dd className="text-slate-800 dark:text-gray-100">
+                    {t("Records:")} {total("rows")} · {t("Files:")} {total("files")}
+                  </dd>
+                </>
+              )}
             </dl>
-            {closure!.error && <p className="rounded-lg bg-orange-50 px-3 py-2 text-xs text-orange-800">{closure!.error}</p>}
+            {closure!.error && <p className="rounded-lg bg-orange-50 px-3 py-2 text-xs text-orange-800">{t(closure!.error)}</p>}
             {closure!.services.some((s) => !s.ok) && (
               <p className="text-[11px] text-orange-700">
                 {t("Not deleted yet:")} {closure!.services.filter((s) => !s.ok).map((s) => s.service).join(", ")}
@@ -164,6 +178,13 @@ export default function TenantClosureDialog({ tenant, closure, onClose, onChange
               {(closure!.finalExport?.status === "DONE" || closure!.finalExport?.status === "PARTIAL") && (
                 <button type="button" className={SECONDARY_BUTTON} onClick={download}>
                   <Download className="h-4 w-4" /> {t("Download final export")}
+                </button>
+              )}
+              {closure!.status === "DELETED" && closure!.finalExport && (
+                <button type="button" className={SECONDARY_BUTTON} disabled={busy}
+                  onClick={() => window.confirm(t("Delete the final export? Download it and hand it over first: after this only backups hold the company's data, until they expire.")) &&
+                    run(() => closureApi.deleteExport(tenant.tenantId), t("The final export was deleted."))}>
+                  <Trash2 className="h-4 w-4" /> {t("Delete final export")}
                 </button>
               )}
               {closure!.status === "SCHEDULED" && closure!.finalExport?.status !== "RUNNING" && (

@@ -40,6 +40,10 @@ export interface QuoteRequestStart {
   id: number;
   from: string;
   file?: { url: string; name: string; type: string | null } | null;
+  /** 8.5.9 step 2: started with Make an order: the page leads to a sales order rather than a quotation */
+  mode?: "QUOTE" | "ORDER";
+  /** 8.5.9 step 2: the conversation it came from, kept on the order (WHATSAPP: their number; EMAIL: the mail thread) */
+  conversation?: { channel: "WHATSAPP" | "EMAIL"; key: string; messageId: number } | null;
 }
 
 export const QUOTE_START_PATH = "/quote-from-request";

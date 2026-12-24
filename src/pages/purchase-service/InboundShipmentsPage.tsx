@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, CheckCircle2, Circle, Eye, PackageCheck, Pencil, Plus, Ship, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, Eye, Landmark, PackageCheck, Pencil, Plus, Ship, Trash2, XCircle } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
@@ -12,6 +12,7 @@ import {
 } from "../../purchase/shipmentApi";
 import { companyCurrency, formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { Declaration, customsApi } from "../../purchase/customsApi";
+import CargoInsuranceSection from "./CargoInsuranceSection";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 
@@ -426,6 +427,8 @@ interface DetailProps {
 
 function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, onBack, onEdit, onMove, onCancel, onReceive, onLandedCost,
   onDeclare, onOpenCustoms }: DetailProps) {
+  // A bank loan against the shipment (Finance → Bank Applications)
+  const { canCreate: canBorrow } = usePermissions("INVOICE");
   const next = NEXT_STEPS[s.status] ?? [];
   const [step, setStep] = useState(next[0] ?? "");
   const [stepDate, setStepDate] = useState(todayIso());
@@ -488,6 +491,9 @@ function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, o
           {canUpdate && !["RECEIVED", "CANCELLED"].includes(s.status) && s.receipts.every((r) => r.status === "CANCELLED") && (
             <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={cancel}><XCircle className="h-4 w-4" /> {t("Cancel shipment")}</button>
           )}
+          {canBorrow && s.status !== "CANCELLED" && (
+            <Link to={`/bankApplications?shipment=${s.id}`} className={SECONDARY_BUTTON}><Landmark className="h-4 w-4" /> {t("Import loan")}</Link>
+          )}
           <button type="button" className={SECONDARY_BUTTON} onClick={onBack}>{t("Back to the list")}</button>
         </div>
       </div>
@@ -549,6 +555,8 @@ function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, o
           <button type="button" className={PRIMARY_BUTTON} disabled={busy || !step} onClick={() => onMove(step, stepDate, stepNote)}>{t("Record")}</button>
         </div>
       )}
+
+      {s.status !== "CANCELLED" && <CargoInsuranceSection shipmentId={s.id} shipmentStatus={s.status} />}
 
       <div>
         <span className={CARD_TITLE}>{t("What it carries")}</span>

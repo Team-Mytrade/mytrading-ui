@@ -1,3 +1,5 @@
+// First: a support tab (7.3.1) keeps its session to itself, before anything reads localStorage
+import "./support/supportTab";
 import React, { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/index.css";

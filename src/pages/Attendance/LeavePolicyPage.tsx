@@ -32,6 +32,9 @@ export interface PolicyDetailItem {
   negativeBalanceAllowed?: boolean;
   documentRequired?: boolean;
   minimumServiceMonths?: number | null;
+  // From this many years of service the days per year are longServiceLeaves instead (both empty: the same for everyone)
+  longServiceYears?: number | null;
+  longServiceLeaves?: number | null;
   // UPFRONT (all at the year start), MONTHLY or QUARTERLY
   accrualFrequency?: 'UPFRONT' | 'MONTHLY' | 'QUARTERLY';
   // An up-front allocation is reduced for someone joining during the year
@@ -64,6 +67,8 @@ const detailPayload = (d: PolicyDetailItem) => ({
   negativeBalanceAllowed: Boolean(d.negativeBalanceAllowed ?? d.allowNegativeBalance),
   documentRequired: Boolean(d.documentRequired),
   minimumServiceMonths: d.minimumServiceMonths ?? null,
+  longServiceYears: d.longServiceYears ?? null,
+  longServiceLeaves: d.longServiceLeaves ?? null,
   accrualFrequency: d.accrualFrequency || 'UPFRONT',
   proRataOnJoining: Boolean(d.proRataOnJoining),
   sandwichRule: Boolean(d.sandwichRule),
@@ -71,6 +76,22 @@ const detailPayload = (d: PolicyDetailItem) => ({
   compOffRequestWindowDays: d.compOffRequestWindowDays ?? null,
   active: d.active !== false,
 });
+
+/** The days a year, with the days after long service where the policy gives more then. */
+const yearlyDays = (d: PolicyDetailItem): string =>
+  d.longServiceYears && d.longServiceLeaves
+    ? t("{days} ({more} from {years} years of service)", { days: d.allocatedLeaves, more: d.longServiceLeaves, years: d.longServiceYears })
+    : String(d.allocatedLeaves);
+
+/** What is wrong with a leave type's days after long service, as the server checks it. */
+const longServiceProblem = (d: PolicyDetailItem): string => {
+  const years = d.longServiceYears ?? null;
+  const days = d.longServiceLeaves ?? null;
+  if (years === null && days === null) return "";
+  if (years === null || days === null) return "For more days after long service, enter both the years and the days.";
+  if (years < 1 || years > 40) return "Long service must be 1 to 40 years.";
+  return days <= Number(d.allocatedLeaves) || days > 366 ? "The days after long service must be more than the days per year, up to 366." : "";
+};
 
 export interface LeavePolicyModel {
   id?: number;
@@ -253,6 +274,8 @@ const LeavePolicyPage: React.FC = () => {
     if (!form.policyDetails.length) errors.policyDetails = "Add at least one leave type.";
     if (new Set(form.policyDetails.map((d) => d.leaveType)).size !== form.policyDetails.length) errors.policyDetails = "Each leave type can appear only once.";
     if (form.policyDetails.some((d) => d.allocatedLeaves === null || d.allocatedLeaves === undefined || Number(d.allocatedLeaves) < 0)) errors.policyDetails = "Days per year can't be negative.";
+    const longService = form.policyDetails.map(longServiceProblem).find(Boolean);
+    if (longService) errors.policyDetails = longService;
 
     setFormErrors(errors);
     // The form has no inline error slots; show the first problem
@@ -766,6 +789,19 @@ const LeavePolicyPage: React.FC = () => {
                                       onChange={(e) => update({ minimumServiceMonths: e.target.value === '' ? null : Number(e.target.value) })} />
                                     {t("months of service")}
                                   </label>
+                                  {detail.leaveType !== 'COMPENSATORY_OFF' && (
+                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                      {t("From")}
+                                      <input type="number" min={1} max={40} value={detail.longServiceYears ?? ''} placeholder="–" className={`${small} w-14`}
+                                        aria-label={t("Years of service for more days")}
+                                        onChange={(e) => update({ longServiceYears: e.target.value === '' ? null : Number(e.target.value) })} />
+                                      {t("years of service:")}
+                                      <input type="number" min={1} max={366} value={detail.longServiceLeaves ?? ''} placeholder="–" className={`${small} w-14`}
+                                        aria-label={t("Days per year after long service")}
+                                        onChange={(e) => update({ longServiceLeaves: e.target.value === '' ? null : Number(e.target.value) })} />
+                                      {t("days per year")}
+                                    </span>
+                                  )}
                                   {detail.leaveType === 'COMPENSATORY_OFF' && (
                                     <label className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-gray-300">
                                       {t("Lapses after")}
@@ -874,7 +910,7 @@ const LeavePolicyPage: React.FC = () => {
                   <span className="font-bold text-slate-900 dark:text-cyan-200 block">{assigningPolicy.policyName}</span>
                   <span className="text-slate-600 dark:text-cyan-300/80">
                     {t("The chosen employees get this policy's leave balances")}
-                    {assigningPolicy.policyDetails?.length ? `: ${assigningPolicy.policyDetails.map((d) => `${d.allocatedLeaves} ${leaveTypeLabel(d.leaveType)}`).join(', ')}` : ''}.
+                    {assigningPolicy.policyDetails?.length ? `: ${assigningPolicy.policyDetails.map((d) => `${yearlyDays(d)} ${leaveTypeLabel(d.leaveType)}`).join(', ')}` : ''}.
                   </span>
                 </div>
 
@@ -991,7 +1027,7 @@ const LeavePolicyPage: React.FC = () => {
                   {(viewingPolicy.policyDetails ?? []).map((d, i) => (
                     <tr key={d.id ?? i} className="border-b border-gray-50 dark:border-[#2a2a2a]">
                       <td className="py-1.5 font-semibold">{leaveTypeLabel(d.leaveType)}</td>
-                      <td className="py-1.5 text-right font-mono">{d.allocatedLeaves}</td>
+                      <td className="py-1.5 text-right font-mono">{yearlyDays(d)}</td>
                       <td className="py-1.5 text-right">{d.carryForwardAllowed ? `Up to ${d.maxCarryForward ?? 0}` : t('No')}</td>
                     </tr>
                   ))}

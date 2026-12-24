@@ -115,6 +115,7 @@ export const HOME_TOPICS: HelpTopic[] = [
       "The figures a question needs are sent with it to Anthropic.",
       "Ask why the profit went up or down and it explains from the Profit Bridge, with the same causes and figures, and links to it for those dates. Without dates, last month is compared with the month before; costs booked once a month count by day unless whole months are compared. It explains figures, not why people acted.",
       "With CRM access you can ask about sales work too: deals by stage or closing soon, deals won and lost and why, leads by source, overdue or today's tasks, customers buying less or due to reorder, and what is happening with one customer, deal or lead by name. Only the leads, deals and customers you can see in the CRM are used; phone numbers and email addresses are not sent.",
+      "With Delivery access you can ask about fuel and CO2: which vehicle uses more than its usual, or the CO2 by vehicle, driver, route, customer or month. The CO2 is an estimate, and the answer says what it leaves out.",
       "Answers can be wrong: check the figures in the report.",
       "Dictation works in Chrome, Edge and Safari, on a secure (https) address. MyTrade keeps no sound and gets only the words; your browser may send the sound to its maker to turn it into words. The same Dictate button is on CRM notes, task descriptions, visit outcomes, service tickets, Rep Mode, Site Store and Van Collect; nothing is saved or sent until you click the button for it.",
       "Answers are read with your device's own voices; an Arabic answer needs an Arabic voice on the device.",
@@ -1153,6 +1154,50 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "visit-report",
+    route: "/reports/visits",
+    module: "Reports",
+    title: "Visit Report",
+    summary: "The field sales visits planned for a period: how many were made, missed or cancelled, how long people stayed, and how often they checked in far from the customer. By person, by customer or lead, and by day, week or month.",
+    who: [{ role: "Anyone with CRM access", can: "Read the report, for the visits they can see. Excel, PDF and Print need the CRM export right." }],
+    tasks: [
+      {
+        title: "See how the visits went",
+        steps: [
+          "Choose the Period (it opens on this month) and, if you like, Whose visits: a person or a team.",
+          "The cards show the visits planned, the share made, those missed, the time on site, the check-ins far away, and how many customers and leads were visited.",
+          "Pick a view (By person, By customer or lead, or day by day) to see its bars and its table.",
+        ],
+      },
+      {
+        title: "List one person's or customer's visits",
+        steps: [
+          "In the view's table, click a name: the list below shows only those visits, with the times, the distance and the outcome.",
+          "Click the day to open it on Visits, or Map to see that person's round on the Visit map.",
+          "Click the Only: chip above the list (or the name again) to show all of them.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print: you get the visits as listed (only the chosen group's, if you chose one)."] },
+    ],
+    fields: [
+      { name: "Visits made", meaning: "Checked in, whether checked out or not. The share counts those due: made or missed. Cancelled visits and those still to come are left out." },
+      { name: "Missed", meaning: "The day passed without a check-in." },
+      { name: "Time on site", meaning: "From check-in to check-out. The figure is the median: half stayed longer. The average is under it; a check-out forgotten until the next day pulls the average up, not the median." },
+      { name: "Checked in far away", meaning: "More than 300 m from the customer's or lead's usual place, which is learnt at the first check-in there." },
+    ],
+    rules: [
+      "A visit counts on the day it was planned for.",
+      "A period of up to 31 days goes day by day, up to 92 days week by week, a longer one month by month. One year at most.",
+      "Only the visits you can see on the Visits page count. The report says how far from the usual place people checked in, not where.",
+      "The newest 5,000 visits are listed and exported. If there are more, the figures still count them all and the page says how many are not listed.",
+    ],
+    related: [
+      { route: "/crm-visit-map", label: "Visit map", why: "One day on a map." },
+      { route: "/crm-visits", label: "Visits" },
+      { route: "/reports/crm-activity", label: "Activity by Sales Person" },
+    ],
+  },
+  {
     id: "day-book",
     route: "/reports/day-book",
     module: "Reports",
@@ -1387,6 +1432,96 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "fuel-co2",
+    route: "/reports/fuel-co2",
+    module: "Reports",
+    title: "Fuel and CO2",
+    summary: "An estimate of the fuel burnt on the trips driven with Driver Mode and the CO2 it gave in a period, by vehicle, driver, route, customer and month, from the GPS kilometres of each trip.",
+    who: [{ role: "Delivery staff (Delivery view right)", can: "The whole report. Changing the CO2 factors on the Fuel page needs the Delivery change right." }],
+    tasks: [
+      {
+        title: "Get the figures right first",
+        steps: [
+          "On Vehicles, set each vehicle's Fuel type and its Expected use per 100 km.",
+          "Have drivers use Driver Mode on every trip, so the kilometres are recorded by GPS.",
+          "Enter fuel on the Fuel page and tick Filled to the top on full tanks: after three full tanks the vehicle's real use replaces the expected one.",
+          "For electric vehicles, enter your grid's CO2 factor on the Fuel page (CO2 factors).",
+        ],
+      },
+      {
+        title: "Read the report",
+        steps: [
+          "Choose the Period.",
+          "Pick By vehicle, By driver, By route, By customer or By month. By vehicle also says each vehicle's use per 100 km and how it was found.",
+          "The cards show the CO2, the kilometres, the fuel used and the CO2 per delivery.",
+          "The yellow box lists the trips left out and why, with the vehicles to fix.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+    ],
+    fields: [
+      { name: "Fuel used", meaning: "GPS km × the vehicle's use per 100 km, in litres, kg (CNG) or kWh (electric)." },
+      { name: "CO2", meaning: "The fuel used × the CO2 factor of its fuel: burning the fuel only, not making or carrying it." },
+      { name: "Use / 100 km", meaning: "The real use from full tanks once three are measured; until then the expected use set on the vehicle, and the report says so." },
+      { name: "kg CO2 / delivery", meaning: "The CO2 of the trips that could be worked out, over their deliveries." },
+    ],
+    rules: [
+      "A trip's total is shared over its run's deliveries by the km to each stop; without a run or without map pins, equally over the deliveries made while it was on the road.",
+      "A trip counts in the period it started in.",
+      "Trips without GPS km, vehicles without a fuel type or any known use, and fuels without a CO2 factor are left out, counted and named, never guessed.",
+      "Deliveries by transporters, or without a recorded trip, have no CO2 here: they are counted in the grey box, by transporter.",
+      "Figures are for information and are not posted to finance.",
+    ],
+    related: [
+      { route: "/reports/co2-statement", label: "CO2 Statement" },
+      { route: "/fuel", label: "Fuel" },
+      { route: "/reports/delivery-cost", label: "Delivery Cost" },
+      { route: "/delivery-runs", label: "Delivery Runs" },
+    ],
+  },
+  {
+    id: "co2-statement",
+    route: "/reports/co2-statement",
+    module: "Reports",
+    title: "CO2 Statement",
+    summary: "One page for a year: the CO2 of your deliveries, for the whole company or one customer, beside the year before, with the method and the factors.",
+    who: [{ role: "Delivery staff (Delivery view right)", can: "Read the statement. Excel, PDF and Print need the Delivery export right." }],
+    tasks: [
+      {
+        title: "Make the company's statement",
+        steps: [
+          "Choose the Year: financial years first, and calendar years too when yours doesn't start in January.",
+          "Read Key figures: the CO2, distance, fuel and deliveries of the year, the year before, and the change.",
+          "Read What the figures cover before you send it: what is left out, and how much comes from the vehicles' real use.",
+          "Click PDF for one page to send, or Excel for the figures.",
+        ],
+      },
+      {
+        title: "Answer a customer who asks for their CO2",
+        steps: [
+          "Choose the Customer: the list has those delivered to on a trip in the year.",
+          "The page then shows only their part of each trip. Click PDF and send it to them.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Change", meaning: "This year against the year before, in %. For CO2 and fuel, less is green." },
+      { name: "kg CO2 / delivery", meaning: "The fairest figure to compare when you delivered more or less than last year." },
+      { name: "Factor", meaning: "The kg of CO2 one litre, kg or kWh gives, with where the figure comes from. Set on the Fuel page." },
+    ],
+    rules: [
+      "A year that isn't over ends today and is compared with the same days a year earlier.",
+      "When the year before has trips only from its second month or later, the totals are not compared; the figures per delivery and per km still are.",
+      "Both years use today's CO2 factors, so a change comes from the driving and the vehicles.",
+      "A trip's CO2 is shared over its deliveries as in the Fuel and CO2 report, so the customers' statements never add up to more than the company's.",
+      "Deliveries by transporters, or without a recorded trip, have no CO2 here: they are counted and named.",
+      "It is an estimate for information, not a certified or audited carbon footprint: the statement says so.",
+    ],
+    related: [
+      { route: "/reports/fuel-co2", label: "Fuel and CO2" },
+      { route: "/fuel", label: "Fuel" },
+    ],
+  },  {
     id: "headcount",
     route: "/reports/headcount",
     module: "Reports",
@@ -1862,6 +1997,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Get your alerts on your phone",
+        steps: [
+          "On the phone, open My preferences (or CRM → My day). Under Phone notifications tap Turn on for this device and allow notifications.",
+          "On an iPhone or iPad, install MyTrade as an app first and open it from its icon.",
+          "Send a test shows that it works. Turn off stops them on that device; signing out does too.",
+        ],
+      },
+      {
         title: "Install MyTrade as an app",
         steps: [
           "On a computer or an Android phone (Chrome or Edge): click your name at the top right and choose Install the app. If it isn't there, use Install in the browser's own menu.",
@@ -2096,7 +2239,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       {
         title: "Export and retention",
         steps: [
-          "Click Export all data for all the company's records (CSV files in one ZIP) and Download it when ready.",
+          "Click Export all data for all the company's records (CSV files in one ZIP) and Download it when ready. Tick Include pictures and documents first to get employee documents, payslips, invoice PDFs, proofs of delivery and product pictures too: the file is larger and takes longer.",
           "Set how many days to keep entries such as the audit log; older ones are deleted every night.",
         ],
       },
@@ -2104,8 +2247,10 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     rules: [
       "The currency is Locked once the company has quotations, invoices or other transactions.",
       "Invoices, the ledger, stock and payroll records are never deleted automatically (tax law needs them kept).",
-      "The export leaves out passwords, keys and other secrets, and pictures and attached files.",
-      "Plan, users and storage limits are shown here; to change the plan, contact your provider.",
+      "The export leaves out passwords, keys and other secrets. An export with pictures and documents holds personal papers such as passports: store it safely and delete it here when you no longer need it.",
+      "Plan, users, employees and storage limits are shown here; to change the plan, contact your provider.",
+      "Your partner is shown when a MyTrade partner looks after your company. It sees your plan, renewal and number of users, and your data only while you let one of its people in.",
+      "Support access: click Answer the request, choose the modules, Only see or See, add and edit, and for how long, then Allow or Refuse. End puts them out within 5 minutes. Their work is in the audit log under their name.",
     ],
     related: [
       { route: "/getting-started", label: "Getting started" },
@@ -2213,6 +2358,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       },
       { title: "Switch a channel off", steps: ["Turn its switch off and click Save. Its settings stay for when you switch it back on."] },
       {
+        title: "Phone notifications",
+        steps: [
+          "On the Phone notifications channel choose which alerts it carries (approvals, reminders and deliveries to begin with) and click Save.",
+          "Ask your people to turn them on themselves on each phone or computer: CRM → My day, or My preferences → Phone notifications.",
+        ],
+      },
+      {
         title: "Staff WhatsApp",
         steps: [
           "On the WhatsApp channel set Staff WhatsApp to ON and click Save.",
@@ -2242,6 +2394,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "A send that fails because the provider is down or busy is tried again after 1, 5, 15, 60 and 240 minutes (Retrying in Recent deliveries); a wrong key or number is not retried. Each person can turn SMS and WhatsApp off for themselves on My preferences.",
       "Keys and passwords are stored encrypted and never shown again; leave a saved one empty to keep it. A channel that fails never stops the others; Recent deliveries shows what went out and why something failed.",
       "Slack, Teams and the webhook must be https:// addresses on the internet; addresses inside your network are refused.",
+      "Phone notifications go through the phone's or browser's own push service (Google, Apple, Mozilla or Microsoft), encrypted so that only the person's device can read them. They need MyTrade on https and push keys on the server, which whoever runs the server sets once. Each person has up to 10 devices.",
       "Reminder stages (optional, up to four) replace the repeating overdue reminder: each goes once, from its number of days after the due date, in its tone (Friendly, Firm or Final notice, each with its own template). A missed stage jumps to the one reached. A promise to pay logged on a CRM conversation holds automatic reminders to that customer until the promised day and three days after; sending by hand still works.",
       "Monthly statements: on the chosen day (1 to 28) each month, from 9:00 company time, every customer who owes you gets a statement of account by email: their open invoices oldest due first, what is overdue and the total (per currency). Send statements now sends one to everyone who owes today. Customers without an email are skipped and listed under Recent runs.",
       "Late payment fees: once a month on the chosen day, each issued invoice overdue by more than the grace days is charged once: a percent a month of what is still owed, or a fixed amount (fees below the smallest fee are left out). One customer's fees in one currency become one fee invoice, due on receipt, without tax, posted to Other income (4900) and never charged a fee itself. They are drafts to check and issue unless Issue fee invoices automatically is ticked; delete a draft or cancel an issued one to waive it. Preview this month shows what would be charged.",
@@ -2377,6 +2530,89 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: ["Entries are kept for the retention set in Company Settings."],
     related: [{ route: "/company-settings", label: "Company Settings" }],
+  },
+  {
+    id: "my-customers",
+    route: "/my-customers",
+    module: "Settings",
+    title: "My customers",
+    summary: "For MyTrade partners: the companies you brought, with their plan, renewal and users, and your requests for new ones.",
+    who: TENANT_ADMIN,
+    tasks: [
+      { title: "See which customers need a call", steps: ["Look at Renewal for trials and plans that end soon, and at Users for companies at their limit (red)."] },
+      {
+        title: "Ask for a new customer",
+        steps: [
+          "Click Ask for a new customer: the Company name, its administrator's name and email, the Plan, and Trial days if you agreed a trial. Send request.",
+          "Follow it under Your requests. A notification tells you the answer; Withdraw takes back one that is still waiting.",
+        ],
+      },
+      {
+        title: "Ask a customer to let someone in",
+        steps: [
+          "Under Support access click Ask to help: the Customer, Who will help, what for, the Modules, what they may do and for how long.",
+          "The customer's administrator decides. Your person is told, and opens the company from Support access. End finishes it early.",
+        ],
+      },
+    ],
+    rules: [
+      "The menu shows this page only to companies that are MyTrade partners.",
+      "Nothing is created before MyTrade approves. The administrator then gets an email to choose a password.",
+      "You see a customer's plan, status, renewal and number of users. You see its data only while it lets one of your people in.",
+      "Under Your commission a month appears once MyTrade has approved it. The percents are of the agreed plan price before tax: one for periods started in the customer's first year, one after it.",
+    ],
+    related: [{ route: "/support-access", label: "Support access" }, { route: "/company-settings", label: "Company Settings" }],
+  },
+  {
+    id: "support-access",
+    route: "/support-access",
+    module: "Settings",
+    title: "Support access",
+    summary: "For a MyTrade partner's people: the customers that let you in to help, each opened in a tab of its own.",
+    who: [{ role: "People of a MyTrade partner", can: "Open the companies whose administrator let them in, for the time and modules agreed." }],
+    tasks: [
+      {
+        title: "Help a customer",
+        steps: [
+          "Click Open beside the company. It opens in a new tab with a yellow bar that says whose company it is, what you may do and until when.",
+          "Click Leave when you are done. Your own company stays open in your other tabs.",
+        ],
+      },
+    ],
+    rules: [
+      "A company is listed only while its administrator lets you in. When they end it, or the time is over, the tab closes the company within 5 minutes.",
+      "Everything you do there is in the customer's audit log under your name and your company's.",
+      "You never reach users and rights or company settings, and you can't approve, delete or export.",
+      "A link opened in another new tab opens your own company, so stay in the tab with the yellow bar.",
+    ],
+    related: [{ route: "/my-customers", label: "My customers" }],
+  },
+  {
+    id: "my-add-ons",
+    route: "/my-add-ons",
+    module: "Settings",
+    title: "My add-ons",
+    summary: "For MyTrade partners: programs of your own that companies can connect to MyTrade, and where each stands with MyTrade's review.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Offer an add-on",
+        steps: [
+          "Click New add-on: the Name, a line on what it does, the Email for help, and After installing (where the key and the signing secret go in your program).",
+          "Tick the Rights it needs, then the Events to tell it about and the https address they go to. Save draft.",
+          "Click Send for review. MyTrade approves it, or refuses it with a reason; you are told in the bell.",
+        ],
+      },
+      { title: "Change it later", steps: ["Click New version, change it and send it for review. Companies that have the add-on keep the old rights until they agree to the new version."] },
+      { title: "Stop offering it", steps: ["Click Stop offering: no new company sees it. Those that have it keep it."] },
+    ],
+    rules: [
+      "An add-on works through the API with a key of each company, and is told about events by signed calls, as described on API keys and Webhooks. Try it first with an API key of your own company. None of your code runs inside MyTrade.",
+      "It can never have rights to users or a module's Admin right. An event can be chosen only with the right to see its module.",
+      "Each call names the company (companyId) and is signed with that company's own secret.",
+      "You see how many companies have it, not which. MyTrade takes no payment for add-ons: what yours costs is between you and the company.",
+    ],
+    related: [{ route: "/my-customers", label: "My customers" }, { route: "/api-keys", label: "API keys" }, { route: "/webhooks", label: "Webhooks" }],
   },
   {
     id: "adoption",
@@ -2539,6 +2775,33 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     related: [{ route: "/api-keys", label: "API keys" }],
   },
   {
+    id: "add-ons",
+    route: "/add-ons",
+    module: "Settings",
+    title: "Add-ons",
+    summary: "Programs of MyTrade's partners that you can connect to your company: read what each may do, install it, remove it.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Install an add-on",
+        steps: [
+          "Click Look and install and read what it may do and when it is told something. Amber words are more than seeing.",
+          "Click Install. The key, and the signing secret if it is told about events, are shown only this once: enter them in the add-on's own settings.",
+        ],
+      },
+      { title: "Agree to a new version", steps: ["Click Look at the new version: what it may do on top is named first. Click Agree. Until then it may do only what you agreed to before."] },
+      { title: "Replace a lost key", steps: ["Click New key and enter it in the add-on. The old one stops."] },
+      { title: "Remove an add-on", steps: ["Click Remove. It is told nothing more and its key gets no more access; access it already has ends within 15 minutes."] },
+    ],
+    rules: [
+      "MyTrade reviews each add-on, but it runs at the partner. What it has read stays there when you remove it, so ask the partner to delete it.",
+      "You can give an add-on only what you may do yourself, and only in modules your company has. It never gets users and rights or a module's Admin right.",
+      "Everything it does is in the audit log. Its webhook can be paused on Webhooks, but its address and events can't be changed there.",
+      "MyTrade can stop an add-on everywhere, for example after a leak: it is then removed from your company and you are told why.",
+    ],
+    related: [{ route: "/api-keys", label: "API keys" }, { route: "/webhooks", label: "Webhooks" }, { route: "/audit-log", label: "Audit Log" }],
+  },
+  {
     id: "custom-fields",
     route: "/customFields",
     module: "Settings",
@@ -2583,6 +2846,23 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     tasks: [
       { title: "Invite a contact", steps: ["Click Invite a contact: the Customer, First name, Last name and Email, then Send invitation."] },
+      {
+        title: "Invite several contacts at once",
+        steps: [
+          "Click Invite several. It lists the contacts and emails already saved for your customers; Only customers nobody has access for is ticked at first.",
+          "Fill in a missing name or email in the row. A row can be ticked once it says Ready.",
+          "Tick who to invite, or tick everyone shown at the top of the list, then click Invite.",
+          "Each row shows its result. One that is refused says why and doesn't stop the others; correct it and invite it again.",
+        ],
+      },
+      {
+        title: "Let one contact open several customers",
+        steps: [
+          "Click Choose customers on the contact's row, tick every customer they may open, then Save.",
+          "Or invite them again with the other customer: the customer is added to the account they have, and no new invitation goes out.",
+          "In the portal they choose the customer they are working for at the top of the page. Invoices, orders, statements and requests are always for that one customer.",
+        ],
+      },
       { title: "Manage access", steps: ["Send the invitation again, Stop access, or Restore access on the row."] },
       {
         title: "Let customers order in the portal",
@@ -2636,6 +2916,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     rules: [
       "When the company takes payments online, open invoices show Pay now: the customer pays by card and the payment shows on the invoice.",
       "In the portal, My account lets the contact change their password and turn on two-step sign-in with an authenticator app.",
+      "One contact can open up to 50 customers. A customer you take away closes in their portal within 15 minutes. Stop access ends the account for all of them.",
+      "Changing the customer applies to that browser only, not to the contact's phone. When another tab still shows the earlier customer, it asks which one to go on with before anything can be sent.",
+      "An email belongs to one person: a staff login, or a contact of another company using MyTrade, can't be invited.",
       "Ordering is off until a sales administrator turns it on. Customers never see stock quantities, costs, other customers' prices or offers, or your internal notes on a scheme.",
       "Products without a price for the customer, service items and inactive products can't be ordered in the portal.",
       "A customer on credit hold can still order: the order waits as a draft over its credit limit until it is released. A Blocked or Inactive customer sees the products but can't order.",
@@ -2869,6 +3152,15 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Own database: done. Shared · move stopped: nothing changed for the company; the reason is on the badge and in the dialog, and you can move it again.",
         ],
       },
+      {
+        title: "Close a company for good",
+        steps: [
+          "Click Close the company and delete its data on its row, give the Reason, type the company's name and click Close company. Its people can't sign in from then on.",
+          "A final export is made with all its records, pictures and documents. Open the row's Closure and final export, click Download final export and hand it over. If it says some parts are missing, click Make the export again.",
+          "After 30 days everything is deleted: the records and the stored files in every module, and its earlier exports. Until then Cancel closure brings the company back.",
+          "When the company has its copy, click Delete final export: after that only backups hold its data, until they expire.",
+        ],
+      },
     ],
     rules: [
       "Users is a core module and is always on.",
@@ -2876,7 +3168,8 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Under Main menus and sub menus, tick a main menu for all its sub menus, or open it and choose sub menus. A sub menu left unticked is seen by nobody in the company, the Tenant Administrator included, and the services refuse changes on it.",
       "Common Service is products, categories, vendors and customers.",
       "Under Status, each company shows where its data is: Shared (the shared database) or Own database. Database being prepared shows how many parts are done; Database failed · Retry makes only the parts that failed. Until its database is ready, the company's people see \"please try again in a minute\".",
-      "Closing a company with its own database removes the whole database after the grace period, once the final export is made.",
+      "Closing a company with its own database removes its stored files and then the whole database after the grace period, once the final export is made.",
+      "A module that can't delete everything is tried again every hour; the closure dialog shows which under Not deleted yet, and how many records and files are deleted so far.",
     ],
     related: [{ route: "/platform/plans", label: "Plans" }],
   },
@@ -2885,13 +3178,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     route: "/platform/plans",
     module: "Settings",
     title: "Plans",
-    summary: "The plans companies subscribe to: modules, limits (users, storage, AI uses) and prices.",
+    summary: "The plans companies subscribe to: modules, limits (users, employees, storage, AI uses) and prices.",
     who: SUPER_ADMIN,
     tasks: [
       {
         title: "Make a plan",
         steps: [
-          "Click New plan: Code, Name, Description, Modules, Most users, Most storage (MB), AI uses a month, Monthly price, Yearly price, Currency.",
+          "Click New plan: Code, Name, Description, Modules, Most users, Most storage (MB), Most active employees, AI uses a month, Monthly price, Yearly price, Currency.",
           "Tick Active (can be given to companies) and save.",
         ],
       },
@@ -2899,6 +3192,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "A company's modules follow its plan; agree different limits or prices for a company on Tenants & Modules.",
+      "Active employees are counted every hour. From 80% of the plan's number the company's administrators get an alert, and again when they go over; nothing is blocked. Tenants & Modules shows the count under the plan, in red when over.",
       "Billing events go to the billing system's webhook; failed ones are retried every 10 minutes, 5 times.",
     ],
     related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
@@ -2945,6 +3239,51 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: ["The score is worked out as on the company's own Adoption page. Suspended and closed companies are left out."],
     related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
+  },
+  {
+    id: "platform-partners",
+    route: "/platform/partners",
+    module: "Settings",
+    title: "Partners",
+    summary: "The companies that sell and support MyTrade: their terms, their customers, and the new customers they ask for.",
+    who: SUPER_ADMIN,
+    tasks: [
+      { title: "Make a company a partner", steps: ["Click New partner: the Company, Contact person, Email, Phone, Partner since and the Terms agreed (the partner can read these). Save."] },
+      { title: "Say whose customer a company is", steps: ["Click Add customer on the partner and choose the company and the first day (empty: today).", "When it leaves the partner, click End and give the last day (empty: today)."] },
+      {
+        title: "Settle a month's commission",
+        steps: [
+          "Enter the two percents with Edit: first year and renewals.",
+          "Click Commission on the partner and choose a month that is over. Untick the periods that weren't paid, then Approve.",
+          "When you have paid, click Note the payment and give the day and reference. Until then you can Take the approval back. The partner sees approved statements.",
+        ],
+      },
+      {
+        title: "Review an add-on",
+        steps: [
+          "Under Add-ons of partners click Review and read what it may do, what it is told and where that is sent. For a new version, what it asks on top is named first.",
+          "Click Approve: companies are offered it, and those that have an earlier version are asked to agree. Or write why and click Refuse.",
+          "To end one everywhere, open it, say why and click Stop everywhere: it is removed from every company at once, and its access ends within 15 minutes. Only a newly approved version brings it back.",
+        ],
+      },
+      {
+        title: "Answer a request for a new customer",
+        steps: [
+          "Click Review. Correct the Company name, Plan and Trial days if needed, and choose the Billing after that.",
+          "Click Approve and create: the company is made, becomes the partner's customer, and its administrator is emailed a link to choose a password. Or write why in Answer to the partner and click Refuse.",
+        ],
+      },
+    ],
+    rules: [
+      "A company has one partner at a time; earlier ones stay on the list with their last day.",
+      "Commission is a percent of the agreed plan price (before tax) of every paid period that starts while the company is the partner's customer: one percent for its first year, another after it. Leave both empty for no commission.",
+      "A period that started isn't proof that it was paid, so look through the lines before you approve. Nothing is posted to finance or paid from here.",
+      "Periods are recorded from this version on; those that started before it are not listed.",
+      "A partner sees its customers' plan, status, renewal and number of users, and their data only while a customer lets one of its people in. Each customer's audit log says when it began and ended.",
+      "A Paused partner sees no customers and can't ask for new ones; its customers no longer see it in Company Settings.",
+      "The new administrator's name, email and phone are deleted from the request once it is answered.",
+    ],
+    related: [{ route: "/platform/tenants", label: "Tenants & Modules" }, { route: "/platform/plans", label: "Plans" }],
   },
   {
     id: "platform-groups",

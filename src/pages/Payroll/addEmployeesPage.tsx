@@ -98,7 +98,7 @@ const FIELD_STEPS: Record<string, number> = {
   designation: 2, department: 2, joiningDate: 2, employmentType: 2, userType: 2, role: 2,
   aadhaarNumber: 4, panNumber: 4, "salary.ctc": 4, "salary.variablePay": 4,
   nationality: 4, iban: 4, emiratesId: 4, mohrePersonId: 4, bankRoutingCode: 4, pensionFund: 4,
-  nationalId: 4, gosiNumber: 4, pensionRegistrationDate: 4,
+  nationalId: 4, gosiNumber: 4, pensionRegistrationDate: 4, qatarId: 4, qatarVisaId: 4, bankShortName: 4, companyHousing: 4,
 };
 
 // Pay components (Compensation page): basic is a % of CTC, HRA a % of basic
@@ -288,6 +288,8 @@ const AddEmployeePage: React.FC = () => {
     metroCity: false,
     // Voluntary PF above the 12%, as a % of basic (blank: none)
     vpfPercent: "",
+    // Pension fund (EPS) member: YES, NO, or blank (a member until 58)
+    epsMember: "",
     panNumber: "",
     aadhaarNumber: "",
     pfNumber: "",
@@ -556,6 +558,7 @@ const AddEmployeePage: React.FC = () => {
         employeeData.metroCity = !!employeeData.salary.countrySpecificData.isMetrocity;
         employeeData.vpfPercent = employeeData.salary.countrySpecificData.vpf_percent != null
           ? String(employeeData.salary.countrySpecificData.vpf_percent) : "";
+        employeeData.epsMember = employeeData.salary.countrySpecificData.eps_member || "";
         employeeData.taxRegime = employeeData.salary.countrySpecificData.taxRegime === "NEW" ? "New Regime" : "Old Regime";
       } else {
         employeeData.pfNumber = "";
@@ -563,6 +566,7 @@ const AddEmployeePage: React.FC = () => {
         employeeData.esiApplicable = false;
         employeeData.metroCity = false;
         employeeData.vpfPercent = "";
+        employeeData.epsMember = "";
         employeeData.taxRegime = "New Regime";
       }
 
@@ -940,6 +944,7 @@ const AddEmployeePage: React.FC = () => {
           esi_applicable: form.esiApplicable,
           isMetrocity: form.metroCity,
           ...(form.vpfPercent !== "" && Number(form.vpfPercent) > 0 ? { vpf_percent: Number(form.vpfPercent) } : {}),
+          ...(form.epsMember ? { eps_member: form.epsMember } : {}),
           taxRegime: form.taxRegime === "New Regime" ? "NEW" : "OLD"
         } : {},
         earnings: earningsObject,
@@ -2061,6 +2066,20 @@ const AddEmployeePage: React.FC = () => {
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition"
                         />
                         <p className="mt-1 text-xs text-gray-500">{t("Deducted on top of the 12% PF and paid into the employee's PF account; the employer adds nothing to it. Counts under 80C in the old regime.")}</p>
+                      </div>
+                      <div className="max-w-xs">
+                        <label htmlFor="epsMember" className="block text-sm font-medium text-gray-700 mb-1.5">{t("Pension fund (EPS) member")}</label>
+                        <select
+                          id="epsMember"
+                          value={form.epsMember}
+                          onChange={(e) => handleChange("epsMember", e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition"
+                        >
+                          <option value="">{t("Yes, until 58")}</option>
+                          <option value="YES">{t("Yes, until 60 (pension deferred)")}</option>
+                          <option value="NO">{t("Not a member")}</option>
+                        </select>
+                        <p className="mt-1 text-xs text-gray-500">{t("Choose Not a member for someone who earned above the PF wage ceiling when joining and had no pension membership before: the employer's whole 12% then goes to EPF.")}</p>
                       </div>
                       <p className="text-xs text-gray-500">
                         {t("Professional tax is deducted by the state in the current address")}

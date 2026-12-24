@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { CameraIcon, ChevronLeftIcon, ChevronRightIcon, MapPinIcon, PlusIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
@@ -10,6 +11,7 @@ import { formatDate, todayIso } from "../../company/format";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
+import { tv } from "./fieldVisits/visitShared";
 
 // CRM → Visits (backlog 8.6.3 step 1): a rep's visits for the day on the phone — plan them, check in and out with
 // where they are (once they agreed to share it), say how it went and add a photo. Managers see their team's.
@@ -72,7 +74,12 @@ const whereAmI = () =>
   });
 
 export default function Visits() {
-  const [day, setDay] = useState(todayIso());
+  // ?day= from an alert or My day; another alert opened while the page shows changes it again
+  const [params] = useSearchParams();
+  const asked = params.get("day");
+  const openAt = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(asked)) ? asked : null;
+  const [day, setDay] = useState(openAt ?? todayIso());
+  useEffect(() => { if (openAt) setDay(openAt); }, [openAt]);
   const [rows, setRows] = useState<View[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [consent, setConsent] = useState<Consent | null>(null);
@@ -261,6 +268,10 @@ export default function Visits() {
         <button type="button" className={PHONE_PRIMARY} onClick={() => setPlanning({ partyType: "CUSTOMER", plannedDate: day < todayIso() ? todayIso() : day })}>
           <PlusIcon className="h-5 w-5" /> {t("Plan a visit")}
         </button>
+        <Link to={`/crm-visit-map?day=${day}`} data-to-map
+          className="flex items-center justify-center gap-1.5 text-sm font-semibold text-cyan-700 dark:text-cyan-300">
+          <MapPinIcon className="h-4 w-4" /> {tv("See this day on the map")}
+        </Link>
 
         {team && reps.length > 1 && (
           <select aria-label={t("Rep")} className={PHONE_INPUT} value={repFilter} onChange={(e) => setRepFilter(e.target.value)}>
@@ -349,7 +360,7 @@ export default function Visits() {
       {asking && (
         <Sheet title={t("Share your location at visits?")} onClose={() => setAsking(null)}>
           <div className="space-y-3 text-sm text-slate-700 dark:text-gray-300">
-            <p>{t("When you check in and out of a visit, your location is saved with it, so your manager can see you were at the customer's. It is never taken at other times.")}</p>
+            <p>{t("When you check in and out of a visit, your location is saved with it, so your manager and your company's CRM administrators can see you were at the customer's. Colleagues who can see your visits see only the times and how far you were from the customer's usual place. It is never taken at other times.")}</p>
             <p>{t("You can stop sharing at any time at the foot of this page; then you can't check in until you agree again.")}</p>
             <button type="button" className={PHONE_GREEN} onClick={() => void agreeAndCheckIn()} data-agree>{t("Agree and check in")}</button>
             <button type="button" className={PHONE_PLAIN} onClick={() => setAsking(null)}>{t("Not now")}</button>

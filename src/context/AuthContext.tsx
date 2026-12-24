@@ -1,4 +1,5 @@
 import { appUrl } from '../utils/appPath';
+import { keepSupportUntil, leaveSupport, supportAccessId } from '../support/supportTab';
 import { markAuthBootstrapComplete } from '../utils/authBootstrap';
 import { ToasterService } from '../Services/ToasterService';
 import { createContext, useState, useEffect, ReactNode, useRef, useCallback } from 'react';
@@ -18,6 +19,7 @@ import {
   saveSessionExpiredDraft,
 } from '../utils/sessionRecovery';
 import { clearPacks } from '../offline/store';
+import { pushSignedOut } from '../pwa/push';
 import { AccessInfo, NO_ACCESS, TENANT_HEADER, decodeAccess, getSelectedTenant, setSelectedTenant } from '../access/access';
 
 // Saves and deletes get a confirmation or error toast when the page shows none itself (F10)
@@ -55,14 +57,21 @@ let lastChooseCompanyNotice = 0;
 /** Gets a new access token using the HttpOnly refresh cookie set at login. Concurrent callers share one request. */
 const refreshAccessToken = (): Promise<RefreshResult> => {
   if (!refreshInFlight) {
-    refreshInFlight = nativeFetch('/v1/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+    // A support tab (7.3.1) renews the customer's consent, never the person's own session
+    const support = supportAccessId();
+    refreshInFlight = nativeFetch(support ? `/v1/api/auth/support/${support}` : '/v1/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
       .then(async (res): Promise<RefreshResult> => {
+        if (support && res.status >= 400 && res.status < 500) {
+          leaveSupport(true);
+          return new Promise<RefreshResult>(() => undefined); // the page is going
+        }
         if (!res.ok) {
           return res.status >= 400 && res.status < 500 ? { status: 'rejected' } : { status: 'unavailable' };
         }
         const body = await res.json().catch(() => null);
         const token: string | undefined = body?.token;
         if (!token) return { status: 'unavailable' };
+        if (support) keepSupportUntil(body?.accessUntil);
         localStorage.setItem('accessToken', token);
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         window.dispatchEvent(new CustomEvent('app-token-refreshed', { detail: { user: body?.user } }));
@@ -104,9 +113,28 @@ const selectedTenantHeader = (): string | null => {
   return access.superAdmin ? getSelectedTenant() : null;
 };
 
+// The API is always this page's own origin (relative /v1/api paths). A call to another site (an IP or address
+// lookup) must not carry the person's token or picked company, nor start a session renewal when that site says 401.
+const toOwnServer = (config: Parameters<typeof axios.getUri>[0]): boolean => {
+  try {
+    return new URL(axios.getUri(config), window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+};
+
+// Someone is signed in on this browser, even if that session has run out since
+const hasStoredSession = () => Boolean(localStorage.getItem('accessToken') || localStorage.getItem('user'));
+
 // Global Axios Request Interceptor to dynamically attach token
 axios.interceptors.request.use(
   (config) => {
+    if (!toOwnServer(config)) {
+      // Also drops the default Authorization header set after sign-in
+      config.headers.delete('Authorization');
+      config.headers.delete(TENANT_HEADER);
+      return Object.assign(config, { skipSessionExpiredHandling: true, quiet: true });
+    }
     const isAuthEndpoint = config.url?.includes('/v1/api/auth/');
     const token = localStorage.getItem('accessToken');
     if (token && !isAuthEndpoint) {
@@ -307,6 +335,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const logout = useCallback((options?: { preserveSessionRecovery?: boolean }) => {
+    // Signing out of a support tab leaves the customer; the person's own session stays
+    if (supportAccessId()) {
+      leaveSupport();
+      return;
+    }
     if (options?.preserveSessionRecovery) {
       clearSessionExpiredFlag();
     } else {
@@ -314,6 +347,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       clearSessionExpiredDraft();
     }
 
+    // Phone notifications stop here when the person signs out; a session that ran out keeps them (8.6.3)
+    if (!options?.preserveSessionRecovery) pushSignedOut(nativeFetch);
     // Clears the HttpOnly refresh cookie (scripts can't remove it themselves). keepalive lets the
     // request finish even when the page navigates away straight after (e.g. to the sign-in page).
     nativeFetch('/v1/api/auth/logout', { method: 'POST', credentials: 'same-origin', keepalive: true })
@@ -461,12 +496,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     const initializeAuth = async () => {
-      if (!storedToken) {
+      if (!storedToken && !supportAccessId()) {
         completeAuthBootstrap();
         return;
       }
 
-      let token = storedToken;
+      let token = storedToken ?? '';
       let rawUser: any = null;
       try {
         rawUser = storedUser ? JSON.parse(storedUser) : null;
@@ -565,13 +600,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [logout]);
 
   useEffect(() => {
-    if (hasSessionExpiredFlag()) {
+    if (!hasSessionExpiredFlag()) return;
+    if (hasStoredSession()) {
       setSessionExpired(true);
       sessionExpiredRef.current = true;
+    } else {
+      clearSessionExpiredFlag(); // nobody is signed in any more: just the sign-in form
     }
   }, []);
 
   useEffect(() => {
+    // A visitor who isn't signed in (the portals and the sign-in form itself ask the server for the company) has no
+    // session to renew or lose when the answer is 401
+    const hasSession = () => hasStoredSession() || userRef.current !== null;
+
     const responseInterceptor = axios.interceptors.response.use(
       (response) => {
         const config = response.config as any;
@@ -589,7 +631,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const status = error?.response?.status;
         // Expired access token: renew once with the refresh cookie and replay the request
         const config = error?.config as any;
-        if (status === 401 && config && !config._retriedAfterRefresh) {
+        if (status === 401 && config && !config._retriedAfterRefresh && hasSession()) {
           config._retriedAfterRefresh = true;
           const result = await refreshAccessToken();
           if (result.status === 'ok') {
@@ -613,7 +655,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             lastChooseCompanyNotice = Date.now();
             ToasterService.error(String(message));
           }
-        } else if (isSessionExpiredResponse(status, message)) {
+        } else if (isSessionExpiredResponse(status, message) && hasSession()) {
           handleSessionExpired();
         } else if (config && !config.quiet && wantsFeedback(config.method, String(config.url ?? ''))) {
           ToasterService.notifyIfPageSilent('error', errorText(error?.response?.data, status), config._startedAt ?? Date.now());
@@ -629,8 +671,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Most pages call fetch() directly: attach a Super Admin's selected tenant to API calls
       const [input, init] = args;
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      // Only this app's own API, never another site whose path happens to contain /v1/api/
+      const ownApi = toOwnServer({ url }) && url.includes('/v1/api/') && !url.includes('/v1/api/auth/');
       const tenantId = selectedTenantHeader();
-      if (tenantId && url.includes('/v1/api/') && !url.includes('/v1/api/auth/')) {
+      if (tenantId && ownApi) {
         const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
         if (!headers.has(TENANT_HEADER)) headers.set(TENANT_HEADER, tenantId);
         args = [input, { ...init, headers }];
@@ -641,7 +685,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       let response = await originalFetch(...args);
 
       // Expired access token: renew once with the refresh cookie and replay with the new token
-      if (response.status === 401 && url.includes('/v1/api/') && !url.includes('/v1/api/auth/')) {
+      if (response.status === 401 && ownApi && hasSession()) {
         const result = await refreshAccessToken();
         if (result.status === 'ok') {
           const [retryInput, retryInit] = args;
@@ -668,7 +712,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           } catch (innerError) {}
         }
 
-        if (isSessionExpiredResponse(response.status, message)) {
+        if (isSessionExpiredResponse(response.status, message) && hasSession()) {
           handleSessionExpired();
         } else if (wantsFeedback(method, url)) {
           ToasterService.notifyIfPageSilent('error', errorText(data, response.status), startedAt);

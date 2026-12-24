@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, CheckCircle2, Hash, Link2, Mail, MessageCircle, MessageSquareText, Save, Send, Users, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, Hash, Link2, Mail, MessageCircle, MessageSquareText, Save, Send, Smartphone, Users, XCircle } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import {
-  ChannelDefinition, ChannelDelivery, ChannelOverview, ChannelState, notificationsApi,
+  CATEGORY_LABELS, ChannelDefinition, ChannelDelivery, ChannelOverview, ChannelState, notificationsApi,
 } from "../../notifications/notificationsApi";
 import { ADD_BUTTON_COLORS } from "../../components/common/AddButton";
 import { formatDateTime } from "../../company/format";
@@ -16,14 +16,11 @@ const INPUT =
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const HINT = "mt-1 text-[11px] text-slate-500 dark:text-gray-400";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  APPROVAL: "Approvals", STOCK: "Stock", INVOICE: "Invoices", PAYMENT: "Payments", SYSTEM: "System",
-  REMINDER: "Reminders", DELIVERY: "Deliveries",
-};
+
 const PRIORITY_LABELS: Record<string, string> = { LOW: "All alerts", MEDIUM: "Medium and high", HIGH: "High only" };
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  IN_APP: Bell, EMAIL: Mail, SMS: MessageSquareText, WHATSAPP: MessageCircle, SLACK: Hash, TEAMS: Users, WEBHOOK: Link2,
+  IN_APP: Bell, PUSH: Smartphone, EMAIL: Mail, SMS: MessageSquareText, WHATSAPP: MessageCircle, SLACK: Hash, TEAMS: Users, WEBHOOK: Link2,
 };
 
 interface Draft {

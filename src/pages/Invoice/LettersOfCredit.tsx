@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Banknote, CheckCircle2, Eye, FilePen, Lock, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -299,6 +299,12 @@ function LcForm({ form, setForm, orders, allOrders, banks, busy, onSave, onClose
   return (
     <div className={`${CARD} space-y-4 p-4`}>
       <h2 className={CARD_TITLE}>{form.id ? `${t("Letter of credit")} ${form.lcNumber} (${t("Draft")})` : t("New letter of credit")}</h2>
+      {!form.id && (
+        <p className="text-xs text-slate-500 dark:text-gray-400">
+          {t("Has the bank not given it yet?")}{" "}
+          <Link className="font-semibold text-cyan-700 underline dark:text-cyan-300" to={`/bankApplications${form.purchaseOrderId ? `?po=${form.purchaseOrderId}` : ""}`}>{t("Apply to the bank first")}</Link>
+        </p>
+      )}
       <div className="grid gap-3 md:grid-cols-3">
         <div>
           <label className={LABEL} htmlFor="lc-number">{t("LC number (from the bank)")} *</label>

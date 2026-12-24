@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { CameraIcon, CheckIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -16,6 +16,7 @@ import { companyCurrency, formatDateTime, formatMoney, formatNumber, todayIso } 
 import { t, useLanguage } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON, STATS_ROW, TOOL_INPUT } from "../Payroll/hrmsUi";
 import { useAuthImage } from "./proofOfDelivery";
+import Co2Factors from "./Co2Factors";
 import { FUEL_API, FuelBoard, FuelEntry, FuelUnit, VehicleFuel, companyNow, doubts, fuelError, fuelForm, fuelTypeLabel, newReference, tf, typedNumber,
   unitLabel } from "./fuelShared";
 
@@ -53,8 +54,10 @@ export default function FuelPage() {
   const { canCreate, canUpdate, canDelete } = usePermissions();
   const [from, setFrom] = useState(() => `${todayIso().slice(0, 8)}01`);
   const [to, setTo] = useState(todayIso);
-  const [vehicleId, setVehicleId] = useState("");
-  const [onlyToCheck, setOnlyToCheck] = useState(false);
+  // One vehicle can be asked for in the address: the over-use alert opens the page on it
+  const [params, setParams] = useSearchParams();
+  const vehicleId = /^\d+$/.test(params.get("vehicle") ?? "") ? params.get("vehicle")! : "";
+  const setVehicleId = (id: string) => setParams(id ? { vehicle: id } : {}, { replace: true });  const [onlyToCheck, setOnlyToCheck] = useState(false);
   const [board, setBoard] = useState<FuelBoard | null>(null);
   const [vehicles, setVehicles] = useState<{ id: number; licensePlate: string; fuelType?: string | null }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -214,6 +217,7 @@ export default function FuelPage() {
         <p className="mt-3 text-xs text-slate-500 dark:text-gray-400">
           {tf("Amounts are for information. Book the fuel bill in finance on the vehicle's cost centre as usual.")}
         </p>
+        <div className="mt-4"><Co2Factors /></div>
       </div>
 
       {draft && <FuelDialog draft={draft} vehicles={vehicles} entries={board?.entries ?? []} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); load(); }} />}
@@ -240,8 +244,10 @@ const VehicleRow = ({ v }: { v: VehicleFuel }) => {
   const real = v.consumption;
   const off = real && v.expectedPer100Km ? Math.round((real.per100Km / v.expectedPer100Km - 1) * 100) : null;
   const unit = unitLabel(v.unit);
+  const over = v.overUse?.over ? v.overUse : null;
   return (
-    <tr className="border-b border-slate-100 dark:border-gray-800">
+    <>
+    <tr className={over ? "" : "border-b border-slate-100 dark:border-gray-800"}>
       <td className={`${TD} font-semibold`}>
         {v.vehiclePlate}
         {v.model && <span className="block text-xs font-normal text-slate-500 dark:text-gray-400">{v.model}</span>}
@@ -259,12 +265,30 @@ const VehicleRow = ({ v }: { v: VehicleFuel }) => {
             </span>
           </>
         ) : <span className="text-xs text-slate-500 dark:text-gray-400">{tf("No full tanks measured yet")}</span>}
+        {over && (
+          <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+            {tf("{percent}% more than usual", { percent: over.percent })}
+          </span>
+        )}
       </td>
       <td className={`${TD} text-end`}>{v.expectedPer100Km ? `${formatNumber(v.expectedPer100Km)} ${unit}` : "—"}</td>
       <td className={`${TD} text-end`}>
         {off == null ? "—" : <span dir="ltr" className={real?.enough && off >= 15 ? "font-semibold text-amber-700 dark:text-amber-300" : ""}>{off > 0 ? "+" : ""}{off}%</span>}
       </td>
     </tr>
+    {over && (
+      <tr className="border-b border-slate-100 dark:border-gray-800">
+        <td colSpan={7} className="px-3 pb-2 text-xs text-amber-800 dark:text-amber-200">
+          {/* Stays in view while the table scrolls sideways */}
+          <span className="sticky start-3 block max-w-[70vw] sm:max-w-2xl">
+            {tf("Its last {n} full tanks ({km} km) took {recent} {unit} per 100 km, against its usual {usual}: about {extra} {unit} more. Check the load, the tyres, the entries and the engine.", {
+              n: over.recentTanks, km: formatNumber(over.recentKm, 0), recent: formatNumber(over.recentPer100Km), usual: formatNumber(over.usualPer100Km),
+              extra: formatNumber(over.extra, 0), unit })}
+          </span>
+        </td>
+      </tr>
+    )}
+    </>
   );
 };
 

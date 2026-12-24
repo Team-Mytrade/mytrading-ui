@@ -44,6 +44,17 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Anyone opening Hive's history sees the discount request before calling them.",
   },
+  "crm-phone": {
+    story: "At 8:30 Maria opens My day on her phone before leaving for Deira.",
+    data: [
+      { label: "New alert", value: "Visit to Hive Coworking Spaces on 24 Nov 2026 at 15:00 · Ravi planned this visit for you" },
+      { label: "Today's visits", value: "10:30 Al Noor Electronics · 15:00 Hive Coworking Spaces" },
+      { label: "Task, late", value: "Call Anna Haddad about 42U racks · due yesterday 16:00" },
+      { label: "New lead", value: "Marina Gym · 60 lockers" },
+      { label: "Deal closing", value: "Hive: 40 desks · AED 38,000 · closes 27 Nov" },
+    ],
+    result: "She calls Anna from the list and marks the task done, then drives to her first visit.",
+  },
   "crm-visits": {
     story: "Maria plans her Tuesday round in Dubai and checks in at each shop on her phone.",
     data: [
@@ -54,6 +65,16 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
       { label: "Outcome", value: "Ordered 12 Galaxy A55; call back Thursday about TVs" },
     ],
     result: "Her manager sees the visit with times and place; the shelf photo is kept with it.",
+  },
+  "crm-visit-map": {
+    story: "At noon on Tuesday Huda, who manages the Dubai team, looks at where her people are.",
+    data: [
+      { label: "At a customer now", value: "2 · Maria at Al Noor Electronics, Deira since 11:40" },
+      { label: "Done", value: "7" },
+      { label: "To come", value: "9" },
+      { label: "Far from the usual place", value: "1 · 1.4 km, visit 3 of Ravi's round" },
+    ],
+    result: "Ravi's customer has moved to a new shop. Huda sends Maria to the one visit in Deira that Ravi won't reach.",
   },
   "crm-customer-health": {
     story: "Monday morning Maria opens Customer health to plan her calls.",

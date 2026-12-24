@@ -7,10 +7,13 @@ import { language, t } from "../../i18n/i18n";
 import { INVOICE_API, apiError, saveBlob } from "./invoiceShared";
 
 export const INDIA_API = `${INVOICE_API}/india-einvoices`;
+export const SELF_INVOICE_API = `${INVOICE_API}/self-invoices`;
 
 export interface IndiaDoc {
   id: number;
-  invoiceId: number;
+  /** The sales invoice; none for a self-invoice, whose id is sourceId. */
+  invoiceId?: number | null;
+  sourceId?: number;
   documentType?: string;
   documentNumber: string;
   documentDate?: string | null;
@@ -20,6 +23,27 @@ export interface IndiaDoc {
   ackNo?: string | null;
   ackDate?: string | null;
   response?: string | null;
+}
+
+/** A portal of NIC as the server sees it; username and clientId only for finance administrators. */
+export interface IndiaPortal {
+  kind: string;
+  available: boolean;
+  clientNeeded: boolean;
+  username?: string | null;
+  clientId?: string | null;
+  problem?: string | null;
+}
+
+/** The company's connection. portals: empty while the provider is the mock. */
+export interface IndiaStatus {
+  connected: boolean;
+  mode: string;
+  gstin?: string | null;
+  startDate?: string | null;
+  checks: { name: string; ok: boolean; message: string }[];
+  documents: Record<string, number>;
+  portals?: IndiaPortal[];
 }
 
 export const INDIA_STATUS: Record<string, string> = {
@@ -81,6 +105,72 @@ const AR: Record<string, string> = {
   "Could not load India e-invoicing": "تعذر تحميل الفوترة الإلكترونية (الهند)",
   "Connected to the portal": "تم الاتصال بالبوابة",
   "Could not connect to the portal": "تعذر الاتصال بالبوابة",
+  "The government's portals (NIC): e-invoices and e-way bills are real": "بوابات الحكومة (NIC): الفواتير الإلكترونية وسندات النقل حقيقية",
+  "Enter the API user made on the portal for this GSTIN, not a person's login. It is tried out before it is saved, and stored encrypted.":
+    "أدخل مستخدم API الذي أُنشئ في البوابة لرقم GSTIN هذا، لا دخول شخص. يُجرَّب قبل حفظه ويُخزَّن مشفّرًا.",
+  "The stored portal login can't be read any more; enter it again on the India e-invoicing page":
+    "لم يعد بالإمكان قراءة بيانات الدخول المحفوظة للبوابة؛ أدخلها مجددًا",
+  "E-invoice portal": "بوابة الفواتير الإلكترونية",
+  "E-way bill portal": "بوابة سندات النقل الإلكترونية (e-way bill)",
+  "API user name": "اسم مستخدم API",
+  Password: "كلمة المرور",
+  "Client ID": "معرّف العميل (Client ID)",
+  "Client secret": "سر العميل (Client secret)",
+  "Leave empty to keep it": "اتركه فارغًا للإبقاء عليه",
+  "Use the same login for e-way bills": "استخدم بيانات الدخول نفسها لسندات النقل",
+  "The e-way bill portal isn't set up on this server, so no e-way bills can be made.":
+    "بوابة سندات النقل غير مُعدّة على هذا الخادم، لذا لا يمكن إنشاء سندات نقل.",
+  "Test connection": "اختبار الاتصال",
+  "The login works": "بيانات الدخول تعمل",
+  "Could not test the connection": "تعذر اختبار الاتصال",
+  "Self-invoice": "فاتورة ذاتية",
+  "For a bill under reverse charge from a supplier without a GSTIN, or for a service from abroad, you make the invoice and register it.":
+    "لفاتورة خاضعة للاحتساب العكسي من مورد بلا رقم GSTIN أو لخدمة من الخارج، تُنشئ أنت الفاتورة وتسجّلها.",
+  "This bill needs no self-invoice: that is for reverse charge from a supplier without a GSTIN, or for a service from abroad.":
+    "لا تحتاج هذه الفاتورة إلى فاتورة ذاتية: فهي للاحتساب العكسي من مورد بلا رقم GSTIN أو لخدمة من الخارج.",
+  "Could not load the self-invoice": "تعذر تحميل الفاتورة الذاتية",
+  "Could not save the self-invoice": "تعذر حفظ الفاتورة الذاتية",
+  "Could not download the self-invoice": "تعذر تنزيل الفاتورة الذاتية",
+  "Self-invoice made": "أُنشئت الفاتورة الذاتية",
+  "Self-invoice corrected": "صُححت الفاتورة الذاتية",
+  "No IRN": "بلا رقم IRN",
+  "Get the IRN": "احصل على رقم IRN",
+  Correct: "تصحيح",
+  "Cancel self-invoice": "إلغاء الفاتورة الذاتية",
+  "Why is it cancelled?": "ما سبب الإلغاء؟",
+  "Keep it": "إبقاؤها",
+  "Its IRN is cancelled too, which the portal allows for 24 hours. The number isn't used again.":
+    "يُلغى رقم IRN معها، وهو ما تسمح به البوابة خلال 24 ساعة. لا يُستخدم الرقم مرة أخرى.",
+  "Taxable value": "القيمة الخاضعة للضريبة",
+  "The company isn't connected to the portal, so this gets no IRN yet. You can get it later.":
+    "الشركة غير متصلة بالبوابة، لذا لا تحصل هذه على رقم IRN الآن. يمكنك الحصول عليه لاحقًا.",
+  "Last day": "آخر يوم",
+  "Supplier's address": "عنوان المورد",
+  "Self-invoice date": "تاريخ الفاتورة الذاتية",
+  "What was bought": "ما تم شراؤه",
+  Description: "الوصف",
+  "Goods or service": "سلعة أو خدمة",
+  Service: "خدمة",
+  Goods: "سلعة",
+  Quantity: "الكمية",
+  Unit: "الوحدة",
+  "Amount without GST": "المبلغ دون GST",
+  "GST rate": "نسبة GST",
+  "Remove line": "إزالة البند",
+  "Add line": "إضافة بند",
+  Lines: "البنود",
+  Bill: "الفاتورة",
+  "Make self-invoice": "إنشاء الفاتورة الذاتية",
+  "Save and send again": "حفظ وإرسال مجددًا",
+  Close: "إغلاق",
+  "Bills that need a self-invoice": "فواتير موردين تحتاج إلى فاتورة ذاتية",
+  "Under reverse charge you make the invoice when the supplier has no GSTIN, and for a service from abroad. From 1 January 2027 it needs an IRN too.":
+    "في الاحتساب العكسي تُنشئ أنت الفاتورة عندما لا يملك المورد رقم GSTIN، وكذلك لخدمة من الخارج. واعتبارًا من 1 يناير 2027 تحتاج إلى رقم IRN أيضًا.",
+  "No bill is waiting.": "لا توجد فاتورة في الانتظار.",
+  "Service from abroad": "خدمة من الخارج",
+  "Supplier without a GSTIN": "مورد بلا رقم GSTIN",
+  "Last day was": "كان آخر يوم",
+  "Open self-invoice": "فتح الفاتورة الذاتية",
 };
 export const ti = (text: string) => (language() === "ar" && AR[text]) || t(text);
 

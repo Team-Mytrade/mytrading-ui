@@ -315,6 +315,87 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "purchase-cargo-insurance",
+    route: "/purchase-service/cargo-insurance",
+    module: "Purchase",
+    title: "Cargo Insurance",
+    summary: "Insure inbound shipments: quotes from your insurers on each shipment, the policy you take, and its premium added to the goods' cost. Claim on the policy for goods short, damaged, lost or rejected, and follow each claim until the insurer pays. This page lists the policies and claims and keeps the insurers and their terms.",
+    who: PURCHASE_WHO,
+    tasks: [
+      {
+        title: "Set up your insurers (once)",
+        steps: [
+          "Add each insurer as a vendor first: premiums are billed by it.",
+          "On Insurers and settings, click Add an insurer. Choose how it quotes: from its terms (premium rate, minimum premium, deductible) or its own system.",
+          "Set how much above the goods' value is insured (10% by custom, to cover freight and costs).",
+        ],
+        who: "Purchase Manager",
+      },
+      {
+        title: "Insure a shipment",
+        steps: [
+          "Open the shipment under Inbound Shipments. Cargo insurance says who carries the risk under its incoterm.",
+          "Choose the cover (or each insurer's usual one), change the sum insured if needed, and click Get quotes. Every insurer asked for quotes answers; the cheapest is first.",
+          "Click Take this cover. For an insurer quoting from its terms, enter the policy or certificate number it gave you.",
+        ],
+      },
+      {
+        title: "Put the premium into the goods' cost",
+        steps: ["Once goods from the shipment are in stock, click Put the premium into stock cost: a landed cost spreads it over the goods by value, and the insurer bills it."],
+        who: "Purchase Manager",
+      },
+      {
+        title: "Claim for goods short, damaged or lost",
+        steps: [
+          "Open the insured shipment under Inbound Shipments and click Open a claim (once the goods have left).",
+          "Each line shows what was shipped, accepted and rejected; the quantity not accepted is filled in. Change the quantities and say what happened to each.",
+          "The claim is the loss at cost, raised to the insured value, less the deductible. Click Open the claim, then add the survey report, photos and the bill of lading under Documents.",
+          "Click Sent to the insurer when you send it, and Record the survey when the surveyor reports.",
+        ],
+      },
+      {
+        title: "Record what the insurer agreed and paid",
+        steps: [
+          "Click Insurer agreed and enter the amount: it is booked as a receivable from the insurer.",
+          "When the money arrives, click Insurer paid, choose the bank account and enter what it received: the receivable closes, and any difference goes to insurance recoveries.",
+          "If the insurer refuses, click Insurer refused and say why.",
+        ],
+        who: "Purchase Manager",
+      },
+      {
+        title: "See claims by insurer and by what happened",
+        steps: ["On the Claims tab, the tables at the top total each insurer's claims (claimed, agreed, received, refused) and the losses by what happened."],
+      },
+    ],
+    fields: [
+      { name: "Cover", meaning: "Institute Cargo Clauses: ICC A covers all risks; ICC B and C only named perils (C the fewest)." },
+      { name: "Sum insured", meaning: "The order value of what the shipment carries, plus your uplift, in the orders' currency." },
+      { name: "Deductible", meaning: "What you carry of each loss yourself, as a share of the sum insured." },
+      { name: "At the insured value", meaning: "The loss at cost raised by the same share as the sum insured (by your uplift), as the insurer pays it." },
+      { name: "Claimed", meaning: "The loss at the insured value less the deductible, never more than the policy has left." },
+    ],
+    statuses: [
+      { name: "In force", meaning: "The shipment is insured." },
+      { name: "Cancelled", meaning: "Given up before the goods left; a reason is kept." },
+      { name: "Draft (claim)", meaning: "Being prepared; it can be changed or deleted." },
+      { name: "Sent to the insurer / Surveyed", meaning: "With the insurer; the claim can no longer be changed, only documents added." },
+      { name: "Agreed", meaning: "The insurer accepted an amount: a receivable from it in the books." },
+      { name: "Paid / Refused / Withdrawn", meaning: "The claim is closed." },
+    ],
+    rules: [
+      "Under EXW, FCA, FAS, FOB, CFR and CPT the goods travel at your risk: insure them. Under CIF and CIP the seller insures (CIF with minimum cover); under DAP, DPU and DDP the seller carries the risk to the named place.",
+      "A shipment that departs at your risk without a policy raises an alert to purchasing; it closes when the shipment is insured, arrives or is cancelled.",
+      "Quotes are asked for before the goods arrive, and kept 7 days. Taking one ends the others. A policy can be cancelled only before the goods leave and before its premium is in stock cost.",
+      "Until an insurer is connected, an insurer quoting from its own system is a test insurer: nothing is really insured.",
+      "Claims on one policy can't add up to more than its sum insured, and no product can be claimed for more than was shipped. The goods themselves stay with the receipt, rejection and return; the claim moves only money.",
+      "A claim still open 60 days after it was sent raises a reminder to purchasing, once. Agreeing, paying and refusing a claim needs approval rights.",
+    ],
+    related: [
+      { route: "/purchase-service/shipments", label: "Inbound Shipments" },
+      { route: "/purchase-service/landed-costs", label: "Landed Costs" },
+    ],
+  },
+  {
     id: "goods-receipt-notes",
     route: "/purchase-service/goods-receipt-notes",
     module: "Purchase",
