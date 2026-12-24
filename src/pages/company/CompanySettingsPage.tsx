@@ -1056,7 +1056,9 @@ interface DataExport {
   finishedAt: string | null;
   requestedBy: string | null;
   sizeBytes: number | null;
-  services: { service: string; ok: boolean; files: number; error: string | null }[];
+  /** stored: how many pictures and documents were copied (null: not asked for). */
+  services: { service: string; ok: boolean; files: number; stored: number | null; error: string | null }[];
+  withFiles: boolean;
   error: string | null;
 }
 
@@ -1073,11 +1075,12 @@ const fileSize = (bytes: number | null) =>
 
 /**
  * Everything the company has in the app, as CSV files in a ZIP (a folder per module), made in the background.
- * Passwords, keys and other secrets, and pictures and files, are not included.
+ * With files, the pictures and documents each module keeps too. Passwords, keys and other secrets are never included.
  */
 function DataExportSection() {
   const [exports, setExports] = useState<DataExport[]>([]);
   const [busy, setBusy] = useState(false);
+  const [withFiles, setWithFiles] = useState(false);
 
   const load = () => axios.get<DataExport[]>(EXPORTS).then((r) => setExports(r.data)).catch(() => undefined);
 
@@ -1096,7 +1099,7 @@ function DataExportSection() {
   const start = async () => {
     setBusy(true);
     try {
-      await axios.post(EXPORTS);
+      await axios.post(EXPORTS, null, { params: { files: withFiles } });
       ToasterService.success(t("The export is being made; it appears below when ready."));
       await load();
     } catch (err) {
@@ -1135,8 +1138,17 @@ function DataExportSection() {
     <section className={`${CARD} p-4`}>
       {sectionTitle(Download, "Company data export")}
       <p className="text-[11px] text-slate-500 dark:text-gray-400">
-        {t("All the company's records in every module, as CSV files in one ZIP (opens in Excel). Passwords, keys and other secrets, and pictures and attached files, are not included.")}
+        {t("All the company's records in every module, as CSV files in one ZIP (opens in Excel). Passwords, keys and other secrets are not included.")}
       </p>
+      <label className="mt-3 flex items-start gap-2 text-xs text-slate-700 dark:text-gray-200">
+        <input type="checkbox" className="mt-0.5" checked={withFiles} disabled={busy || running} onChange={(e) => setWithFiles(e.target.checked)} />
+        <span>
+          {t("Include pictures and documents")}
+          <span className="block text-[11px] text-slate-500 dark:text-gray-400">
+            {t("Employee documents, payslips, invoice PDFs, proofs of delivery, product pictures and other uploads. The file can be large and take a while.")}
+          </span>
+        </span>
+      </label>
       <button type="button" className={`${SECONDARY_BUTTON} mt-3`} disabled={busy || running} onClick={start}>
         <Download className="mr-1 inline h-4 w-4" />{t(running ? "Export being made..." : "Export all data")}
       </button>
@@ -1150,6 +1162,11 @@ function DataExportSection() {
                 <span className="text-slate-700 dark:text-gray-200">{formatDateTime(`${row.requestedAt}Z`)}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${status.tone}`}>{t(status.label)}</span>
                 <span className="text-slate-400">{fileSize(row.sizeBytes)}</span>
+                {row.withFiles && (
+                  <span className="text-slate-400">
+                    · {t("Pictures and documents:")} {row.services.reduce((sum, s) => sum + (s.stored ?? 0), 0).toLocaleString()}
+                  </span>
+                )}
                 {row.requestedBy && <span className="text-slate-400">· {row.requestedBy}</span>}
                 <span className="ms-auto flex gap-1">
                   {(row.status === "DONE" || row.status === "PARTIAL") && (
@@ -1165,7 +1182,7 @@ function DataExportSection() {
                 </span>
                 {(failed.length > 0 || row.error) && (
                   <p className="w-full text-[11px] text-orange-700">
-                    {row.error ?? `${t("Not included (the service did not answer):")} ${failed.join(", ")}`}
+                    {row.error ? t(row.error) : `${t("Not complete; make it again for:")} ${failed.join(", ")}`}
                   </p>
                 )}
               </li>

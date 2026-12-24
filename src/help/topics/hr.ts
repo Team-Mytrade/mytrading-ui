@@ -301,6 +301,50 @@ export const HR_TOPICS: HelpTopic[] = [
     flows: ["hire-to-pay"],
   },
   {
+    id: "payroll-statements",
+    route: "/payrollStatements",
+    module: "HRMS",
+    title: "Payroll statements",
+    summary: "The company's pay for the financial year: every earning, deduction and employer contribution by month, with the employees behind each figure. For India also the company's provident fund and income tax.",
+    who: [{ role: "HR & Payroll Manager", can: "Everything on the page (it needs the HR approve right). Finance approvers can read the provident fund and TDS figures. Others see only their own statement." }],
+    tasks: [
+      {
+        title: "Read the year",
+        steps: [
+          "Choose the Financial year at the top, and a Department or Location to narrow it.",
+          "The cards show Gross paid, Deductions, Net paid, Employer contributions and Employer cost.",
+          "The table lists each pay line with its total and one column per month. Click a group's name (Earnings, Deductions, Employer) to open or close it.",
+        ],
+      },
+      { title: "See who is behind a figure", steps: ["Click any figure: the employees and their amounts open beside the table.", "Click an employee to open their own statement."] },
+      { title: "Open one employee", steps: ["Choose them under All employees at the top."] },
+      { title: "Get a copy", steps: ["Click Download Excel: the year as filtered on screen."] },
+      {
+        title: "PF (India)",
+        steps: [
+          "The PF tab shows each wage month's employee, employer and pension shares, what is due to EPFO and by when.",
+          "Open a month to get its ECR file, then click Record challan with the TRRN, the amount and the day it was paid.",
+        ],
+      },
+      { title: "Income tax (India)", steps: ["The Income tax tab shows the year's tax: deducted, paid to the department and still to pay, employees without a valid PAN, and the forecast per employee."] },
+    ],
+    fields: [
+      { name: "Employer cost", meaning: "Gross pay plus the employer's contributions (PF, ESI, pension and benefits)." },
+      { name: "Awaiting", meaning: "Salaries in a run that still waits for approval; they are counted once it is approved." },
+      { name: "Old system", meaning: "Months brought in from your earlier payroll system." },
+    ],
+    rules: [
+      "Figures come from processed payslips. Each salary counts in the department and location it was paid under.",
+      "Months not paid yet show a dash.",
+      "The PF and Income tax tabs can be narrowed by department only, not by location.",
+    ],
+    related: [
+      { route: "/employeePayslips", label: "Payslips" },
+      { route: "/taxTracker", label: "Tax Tracker" },
+      { route: "/payrollSummary", label: "Payroll Summary" },
+    ],
+  },
+  {
     id: "my-salary",
     route: "/mySalary",
     module: "HRMS",
@@ -451,6 +495,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "Qatar's file explains money held back with a reason code and a note, read from the deductions' names: unpaid days, loans and advances, damage, penalties. Different reasons together go as \"other\", with each of them in the note.",
       "Qatar's file pays into bank accounts only. Pay staff who have a pay card with your bank's own tool.",
       "Basic pay under QAR 1,000, Qatar's minimum wage, is pointed out but doesn't stop the file.",
+      "A Qatari who lives in housing the company provides: on the employee, enter Company housing, worth a month (the allowance you would pay instead). It counts for the GRSIA pension with any housing allowance, together up to QAR 6,000; nothing is paid out.",
       "Downloads need the export right.",
     ],
     related: [

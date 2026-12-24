@@ -113,6 +113,8 @@ export default function GulfEmployeeFields({ country, gulf, errors, onChange }: 
               <FieldError message={errors.bankShortName} />
               {!errors.bankShortName && <p className="mt-1 text-xs text-gray-500">{t("The bank the salary is paid to, e.g. QNB")}</p>}
             </div>
+            {national && field("companyHousing", "Company housing, worth a month (QAR)", "6000", false,
+              "Only when the company provides the housing itself: the allowance it would pay instead. It counts for the pension; nothing is paid out.")}
           </>
         )}
 
