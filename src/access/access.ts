@@ -484,6 +484,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/payrollSummary", "HRM:APPROVE"],
   ["/departmentSummary", "HRM:APPROVE"],
   ["/gratuityProvision", "HRM:APPROVE"],
+  // Everyone's PF, ESI and professional tax
+  ["/statutoryCompliances", "HRM:APPROVE"],
   ["/gulfPayFiles", "HRM:APPROVE"],
   // Finance: everyone's tax, and salary cost by department (not attendance / leave approvers)
   ["/taxTracker", "HRM:APPROVE"],

@@ -290,6 +290,10 @@ const AddEmployeePage: React.FC = () => {
     vpfPercent: "",
     // Pension fund (EPS) member: YES, NO, or blank (a member until 58)
     epsMember: "",
+    // ESI insurance (IP) number, 10 digits
+    esiNumber: "",
+    // A person with a disability: the higher ESI wage limit
+    esiDisability: false,
     panNumber: "",
     aadhaarNumber: "",
     pfNumber: "",
@@ -559,6 +563,8 @@ const AddEmployeePage: React.FC = () => {
         employeeData.vpfPercent = employeeData.salary.countrySpecificData.vpf_percent != null
           ? String(employeeData.salary.countrySpecificData.vpf_percent) : "";
         employeeData.epsMember = employeeData.salary.countrySpecificData.eps_member || "";
+        employeeData.esiNumber = employeeData.salary.countrySpecificData.esi_number || "";
+        employeeData.esiDisability = !!employeeData.salary.countrySpecificData.esi_disability;
         employeeData.taxRegime = employeeData.salary.countrySpecificData.taxRegime === "NEW" ? "New Regime" : "Old Regime";
       } else {
         employeeData.pfNumber = "";
@@ -567,6 +573,8 @@ const AddEmployeePage: React.FC = () => {
         employeeData.metroCity = false;
         employeeData.vpfPercent = "";
         employeeData.epsMember = "";
+        employeeData.esiNumber = "";
+        employeeData.esiDisability = false;
         employeeData.taxRegime = "New Regime";
       }
 
@@ -771,6 +779,7 @@ const AddEmployeePage: React.FC = () => {
           if (form.aadhaarNumber && !MASKED_AADHAAR.test(form.aadhaarNumber) && !/^\d{12}$/.test(form.aadhaarNumber)) {
             newErrors.aadhaarNumber = "Aadhaar has 12 digits";
           }
+          if (form.esiNumber && form.esiNumber.length !== 10) newErrors.esiNumber = "An ESI number has 10 digits";
         }
         if (!(Number(form.salary.ctc) > 0)) newErrors["salary.ctc"] = "Enter the yearly CTC";
         else if (variableInCtc && fixedCtc <= 0) newErrors["salary.variablePay"] = "The variable pay must be less than the CTC it is part of";
@@ -945,6 +954,8 @@ const AddEmployeePage: React.FC = () => {
           isMetrocity: form.metroCity,
           ...(form.vpfPercent !== "" && Number(form.vpfPercent) > 0 ? { vpf_percent: Number(form.vpfPercent) } : {}),
           ...(form.epsMember ? { eps_member: form.epsMember } : {}),
+          ...(form.esiNumber ? { esi_number: form.esiNumber } : {}),
+          ...(form.esiApplicable && form.esiDisability ? { esi_disability: true } : {}),
           taxRegime: form.taxRegime === "New Regime" ? "NEW" : "OLD"
         } : {},
         earnings: earningsObject,
@@ -2037,7 +2048,7 @@ const AddEmployeePage: React.FC = () => {
                           <div>
                             <div className="text-sm font-medium text-gray-900">{t("ESI Applicable")}</div>
                             <div className="text-xs text-gray-500">{t("Employee State Insurance Corporation")}</div>
-                            <div className="text-xs text-gray-500">{t("Deducted (0.75%, employer 3.25%) while the monthly gross is ₹21,000 or less")}</div>
+                            <div className="text-xs text-gray-500">{t("Deducted (0.75%, employer 3.25%) while the monthly gross is ₹21,000 or less (₹25,000 with a disability); after a rise above it, until the contribution period ends (September or March)")}</div>
                           </div>
                         </label>
                         <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
@@ -2053,6 +2064,39 @@ const AddEmployeePage: React.FC = () => {
                           </div>
                         </label>
                       </div>
+                      {form.esiApplicable && (
+                        <label className="flex max-w-xl items-start gap-3 cursor-pointer">
+                          <input
+                            id="esiDisability"
+                            type="checkbox"
+                            checked={form.esiDisability}
+                            onChange={(e) => handleChange("esiDisability", e.target.checked)}
+                            className="mt-1 w-4 h-4 text-cyan-600 border-gray-300 rounded focus:ring-cyan-500"
+                          />
+                          <div>
+                            <div className="text-sm font-medium text-gray-700">{t("Person with a disability (ESI limit ₹25,000)")}</div>
+                            <div className="text-xs text-gray-500">{t("Tick it only when the company has the disability on record. It is used for the ESI limit only.")}</div>
+                          </div>
+                        </label>
+                      )}
+                      {(form.esiApplicable || form.esiNumber) && (
+                        <div className="max-w-xs">
+                          <label htmlFor="esiNumber" className="block text-sm font-medium text-gray-700 mb-1.5">{t("ESI number")}</label>
+                          <input
+                            id="esiNumber"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={10}
+                            value={form.esiNumber}
+                            onChange={(e) => handleChange("esiNumber", e.target.value.replace(/\D/g, "").slice(0, 10))}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition"
+                          />
+                          <ErrorMessage message={form.esiNumber && form.esiNumber.length !== 10 ? t("An ESI number has 10 digits") : undefined} />
+                          <p className="mt-1 text-xs text-gray-500">
+                            {t("The insurance (IP) number from ESIC, 10 digits. The monthly ESI sheet needs it.")}
+                          </p>
+                        </div>
+                      )}
                       <div className="max-w-xs">
                         <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("Voluntary PF (% of basic)")}</label>
                         <input
@@ -2700,6 +2744,12 @@ const AddEmployeePage: React.FC = () => {
                             <div className="text-sm break-all">
                               <div className="text-gray-500">{t("UAN")}</div>
                               <div className="text-gray-900">{form.uan}</div>
+                            </div>
+                          )}
+                          {form.esiNumber && (
+                            <div className="text-sm break-all">
+                              <div className="text-gray-500">{t("ESI number")}</div>
+                              <div className="text-gray-900">{form.esiNumber}</div>
                             </div>
                           )}
                         </div>

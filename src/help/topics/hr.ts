@@ -345,6 +345,65 @@ export const HR_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "statutory-compliances",
+    route: "/statutoryCompliances",
+    module: "HRMS",
+    title: "Statutory Compliances",
+    summary: "India: what a month's payroll owes for provident fund (PF), Employees' State Insurance (ESI), professional tax and income tax, the files for the PF and ESI portals, and which employees still miss a number.",
+    who: HR_ONLY,
+    tasks: [
+      {
+        title: "See what a month owes",
+        steps: [
+          "Choose the month at the top; the page opens on last month.",
+          "The cards show the employees paid and the PF, ESI, professional tax and income tax. PF and ESI are the employees' and the company's shares together.",
+        ],
+      },
+      {
+        title: "Complete the employees",
+        steps: [
+          "Tick Only employees with a number missing or not valid.",
+          "Click an employee to open them, then enter the UAN (12 digits) or the ESI number (10 digits) on their form.",
+        ],
+      },
+      { title: "Switch PF or professional tax off for someone", steps: ["Clear the box in the PF or Professional tax column. It counts from the next payroll run."] },
+      {
+        title: "Make the PF return (ECR)",
+        steps: ["Click PF return (ECR).", "Fix what is listed under To fix first, or tick the box to make the file without those employees.", "Click Download the ECR file and upload it on EPFO's employer portal."],
+      },
+      {
+        title: "Make the ESI contributions",
+        steps: [
+          "Click ESI contributions.",
+          "Fix what is listed under To fix first, or tick the box to make the sheet without those employees.",
+          "Click Download the ESI sheet and upload it under Monthly Contribution on ESIC's employer portal.",
+        ],
+      },
+      {
+        title: "Report professional tax by state",
+        steps: [
+          "Click Professional tax: it shows how many employees paid each amount in each state.",
+          "Look at To check: it names employees whose tax isn't what the state's rates give, with the amount taken and the amount due. Correct the difference as a one-off in the next payroll.",
+          "Click Download the register and fill in the return on the state's own portal.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "ESI number", meaning: "The employee's insurance (IP) number from ESIC, 10 digits." },
+      { name: "Without wages", meaning: "Employees insured before and without ESI this month: on leave, left, or out of coverage. They are reported once more, with the reason." },
+    ],
+    rules: [
+      "ESI is due while the monthly gross is ₹21,000 or less, or ₹25,000 for a person with a disability (tick it on the employee's form). After a rise above it, ESI goes on, on the whole wage, until the contribution period ends: September or March.",
+      "PF and ESI are due by the 15th of the next month.",
+      "Professional tax follows the state in the employee's address. MyTrade has rates for Andhra Pradesh, Gujarat, Karnataka, Maharashtra, Telangana and West Bengal (new slabs from October 2026). In Maharashtra women pay nothing up to ₹25,000 a month.",
+      "Salaries that still wait for approval are not counted and stop a complete file.",
+    ],
+    related: [
+      { route: "/payrollStatements", label: "Payroll statements" },
+      { route: "/payrollEngine", label: "Payroll Engine" },
+    ],
+  },
+  {
     id: "my-salary",
     route: "/mySalary",
     module: "HRMS",

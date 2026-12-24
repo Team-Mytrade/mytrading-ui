@@ -2382,6 +2382,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Email templates in Arabic",
+        steps: [
+          "Under Email templates, click Arabic. The customer emails (payment reminders, statement of account, payment plan and its instalments, and the invoice sent when goods go out) each have a built-in Arabic text, edited right to left.",
+          "Change the Arabic subject and message like the English ones and click Save template; Use built-in text brings back the built-in Arabic and leaves your English text as it is.",
+          "A customer whose Message language (on the customer) is Arabic gets the Arabic text; the others get English. Emails to staff are sent in English only.",
+        ],
+      },
+      {
         title: "Reminders to approvers",
         steps: [
           "Under Reminders to approvers, set Remind after (days): a leave, attendance or comp-off request still waiting that many days later is emailed to its approver again, in the morning (company time), then every as many days, at most 3 times. 0 = no reminders; until you choose, 2 days.",
@@ -3142,6 +3150,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "They get an email to set their own password, then fill in the company details under Company Settings.",
         ],
       },
+      {
+        title: "Keep a new company's data in another country",
+        steps: [
+          "In New tenant, on the Company step, choose the server under Where its business data is kept. The choice shows only when other database servers are set up.",
+          "If it says This server is far away, every page of that company will be slow. A server that can't be reached can't be chosen.",
+          "Once the company is made, its badge shows the country: Own database · Saudi Arabia.",
+        ],
+      },
       { title: "Change one", steps: ["Edit name and modules; Plan, limits and prices; Change status (suspend, close or reactivate). Resend invite for an administrator who hasn't signed in."] },
       { title: "Work inside one", steps: ["Choose it in Working in at the top; Switch to all tenants goes back."] },
       {
@@ -3150,6 +3166,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "At a quiet hour for the company, click Move to own database on its row and Move now.",
           "Its badge shows Moving · read-only and what the move is doing; meanwhile its people can look but not change anything (a few minutes).",
           "Own database: done. Shared · move stopped: nothing changed for the company; the reason is on the badge and in the dialog, and you can move it again.",
+        ],
+      },
+      {
+        title: "Move a company to a server in another country",
+        steps: [
+          "At a quiet hour for the company, click the database icon on its row, choose the server under Move to, then Move now. This shows only when other database servers are set up.",
+          "During the move its people can look at everything but not change anything. Afterwards the badge shows the new country. If it says move stopped, the company works where it did before; the reason is on the badge.",
+          "The old copy stays for 30 days. To delete it sooner, check that the company works well, then click the same icon and Delete the old copy now. This can't be undone.",
         ],
       },
       {
@@ -3169,6 +3193,8 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Common Service is products, categories, vendors and customers.",
       "Under Status, each company shows where its data is: Shared (the shared database) or Own database. Database being prepared shows how many parts are done; Database failed · Retry makes only the parts that failed. Until its database is ready, the company's people see \"please try again in a minute\".",
       "Closing a company with its own database removes its stored files and then the whole database after the grace period, once the final export is made.",
+      "Another server holds only the company's business records. Its users, sign-in, company details, custom field values, audit log and stored files stay on the main server, so don't promise that all its data is in that country.",
+      "After a move the old copy of the company's data stays where it was for 30 days, then is deleted. While it is there, not all of the company's data has left that country.",
       "A module that can't delete everything is tried again every hour; the closure dialog shows which under Not deleted yet, and how many records and files are deleted so far.",
     ],
     related: [{ route: "/platform/plans", label: "Plans" }],
@@ -3221,6 +3247,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Dashboards open only when user-service knows Grafana's address (GRAFANA_URL); each company row in Tenants & Modules then has a Company health link too.",
       "Company administrators never see Grafana: they have Settings → System health, with their own company's figures only.",
       "Company databases (shown once a company has a database of its own) lists those that need a look: could not be made, preparing for over 15 minutes, a part that could not update it after an update of MyTrade, or behind on a part's version. Retry is on Tenants & Modules.",
+      "Database servers (shown when companies' data can be kept on other servers) tells for each one its country, how many companies have their own database there, how long one query takes and whether it answers. When one can't be reached, only its companies wait.",
     ],
     related: [
       { route: "/platform/tenants", label: "Tenants & Modules" },

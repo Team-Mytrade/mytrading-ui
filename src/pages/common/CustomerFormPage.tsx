@@ -139,6 +139,8 @@ interface CustomerForm {
   creditLimit: string;
   // INV-3: days a batch must still have before expiry to go to this customer (blank = no minimum)
   minShelfLifeDays: string;
+  // 8.5.11: "en" or "ar"; blank = the company's language
+  messageLanguage: string;
   addresses: Address[];
 }
 
@@ -181,6 +183,7 @@ const EMPTY_FORM: CustomerForm = {
   },
   creditLimit: "",
   minShelfLifeDays: "",
+  messageLanguage: "",
   addresses: [],
 };
 
@@ -195,6 +198,8 @@ const EMPTY_ADDRESS: Address = {
   defaultAddress: false,
 };
 
+// 8.5.11: the languages messages to a customer can be written in (blank = the company's language)
+const MESSAGE_LANGUAGE_OPTIONS = [{ id: "en", name: "English" }, { id: "ar", name: "Arabic" }];
 const text = (value: unknown) => (value === null || value === undefined ? "" : String(value));
 
 /** The tax country: the one chosen, else the default address's (or first address's), else the company's. */
@@ -494,6 +499,7 @@ const CustomerFormPage: React.FC = () => {
           currencyCode: text(data.currencyCode) || companyCurrency(),
           creditLimit: text(data.creditLimit),
           minShelfLifeDays: text(data.minShelfLifeDays),
+          messageLanguage: text(data.messageLanguage),
           addresses: (data.addresses ?? []).map((a: Address) => ({
             ...EMPTY_ADDRESS,
             ...a,
@@ -628,6 +634,8 @@ const CustomerFormPage: React.FC = () => {
       creditLimit: form.paymentMode === "CASH" || form.creditLimit === "" ? null : Number(form.creditLimit),
       // Blank clears the minimum (0); null would keep the saved one
       minShelfLifeDays: form.minShelfLifeDays === "" ? 0 : Math.max(0, Math.round(Number(form.minShelfLifeDays))),
+      // Blank is sent as "" so it clears; null would keep the saved one
+      messageLanguage: form.messageLanguage,
       currentCredit: salesFigures.currentCredit,
       outstandingBalance: salesFigures.outstandingBalance,
       addresses: form.addresses,
@@ -1160,6 +1168,16 @@ const CustomerFormPage: React.FC = () => {
                     </Hint>
                   </>
                 )}
+                <FloatingSelect
+                  label={t("Message language")}
+                  name="messageLanguage"
+                  value={form.messageLanguage}
+                  onChange={(e) => update("messageLanguage", e.target.value)}
+                  options={MESSAGE_LANGUAGE_OPTIONS}
+                  includeEmptyOption
+                  emptyOptionLabel="The company's language"
+                />
+                <Hint>{t("Emails and messages to this customer are written in this language.")}</Hint>
                 <FloatingInput
                   label={tb("Minimum shelf life (days)")}
                   name="minShelfLifeDays"

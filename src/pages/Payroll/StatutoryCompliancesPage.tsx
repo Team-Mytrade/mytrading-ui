@@ -1,791 +1,259 @@
-import { dateLocale } from "../../company/format";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import * as XLSX from "xlsx";
-import { saveAs } from "file-saver";
-import {
-  Search,
-  FileDown,
-  Plus,
-  ChevronRight,
-  ChevronLeft,
-  X,
-  Shield,
-  Calendar,
-  FileText,
-  Download,
-  User,
-  Hash,
-  Tag,
-  CheckCircle,
-  AlertCircle
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useLocation } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { FileText, X } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
+import MonthSwitcher from "../../components/common/MonthSwitcher";
+import Table, { ColumnDef } from "../../components/common/Table";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
-
+import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
-import SubmitButton from "../../components/common/SubmitButton";
+import { CARD, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
+import { money, monthLabel } from "./taxTracker";
 import PfReturn from "./PfReturn";
-type StatutoryIdentifier = {
-  id: number;
-  identifierType: string;
-  identifierLabel: string;
-  identifierValue: string;
-  employeeId?: number;
-  employeeName?: string;
-  employeeCode?: string;
-};
+import EsiReturn from "./EsiReturn";
+import ProfessionalTaxRegister from "./ProfessionalTaxRegister";
 
-type IdentifierInput = {
-  identifierType: string;
-  value: string;
-};
-
-type StatutoryComponentForm = {
-  employeeId: number;
-  countryCode: string;
-  pfApplicable: boolean;
-  esiApplicable: boolean;
-  gratuityApplicable: boolean;
-  professionalTaxApplicable: boolean;
-  identifiers: IdentifierInput[];
-};
-
-type MonthlySummary = {
+interface Month {
   month: string;
-  totalEmployees: number;
-  totalPF: number;
-  totalESI: number;
-  totalPT: number;
+  employees: number;
+  awaitingApproval: number;
+  pf: number;
+  esi: number;
+  professionalTax: number;
+  incomeTax: number;
+}
+
+type NumberState = "OK" | "MISSING" | "WRONG";
+
+interface Person {
+  employeeId: number;
+  employeeCode?: string | null;
+  employeeName: string;
+  department?: string | null;
+  pf: boolean;
+  uan: NumberState;
+  pensionMember?: "YES" | "NO" | null;
+  esi: boolean;
+  esiNumber: NumberState;
+  professionalTax: boolean;
+}
+
+type Row = Person & { id: number };
+
+const API = "/v1/api/payroll/statutory";
+
+// The month's files, each in its own window
+const FILES = [
+  { key: "PF", label: "PF return (ECR)", Panel: PfReturn },
+  { key: "ESI", label: "ESI contributions", Panel: EsiReturn },
+  { key: "PT", label: "Professional tax", Panel: ProfessionalTaxRegister },
+] as const;
+
+// The returns are for a month already paid: open on the last one
+const lastMonth = () => {
+  const d = new Date();
+  const m = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`;
 };
 
+const NUMBER: Record<NumberState, { label: string; tone: string }> = {
+  OK: { label: "Entered", tone: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" },
+  MISSING: { label: "Missing", tone: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" },
+  WRONG: { label: "Not valid", tone: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" },
+};
+
+/** Whether the number is there, for someone who needs it. */
+const NumberPill: React.FC<{ state: NumberState; needed: boolean }> = ({ state, needed }) => needed ? (
+  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${NUMBER[state].tone}`}>{t(NUMBER[state].label)}</span>
+) : <span className="text-slate-400">—</span>;
+
+const pension = (p: Person) => (!p.pf ? "" : p.pensionMember === "NO" ? "Not a member" : p.pensionMember === "YES" ? "Yes, until 60 (pension deferred)" : "Yes, until 58");
+const incomplete = (p: Person) => (p.pf && p.uan !== "OK") || (p.esi && p.esiNumber !== "OK");
+
+/**
+ * HRMS → Statutory Compliances (India): what a month's payroll owes EPFO, ESIC, the state and the income tax department,
+ * the PF and ESI return files, the professional tax register, and what applies to each employee.
+ */
 const StatutoryCompliancesPage: React.FC = () => {
-  // Pay set-up (components, pay splits, salary structures, statutory components) is for HR approvers (HRM:APPROVE), as
-  // the payroll service requires: everyone else reads it
-  const { canExport, canApprove } = usePermissions();
-  const canCreate = canApprove;
-  const location = useLocation();
-  const searchParams = new URLSearchParams(location.search);
-
-  const employeeIdFromUrl = searchParams.get('id') || '';
-  const employeeCode = searchParams.get('employeeCode') || '';
-  const employeeName = searchParams.get('employeeName') || '';
-  const designation = searchParams.get('designation') || '';
-  const countryCodeFromUrl = searchParams.get('countryCode') || 'IN';
-
-  const [identifiers, setIdentifiers] = useState<StatutoryIdentifier[]>([]);
-  const [monthlySummary, setMonthlySummary] = useState<MonthlySummary | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [showForm, setShowForm] = useState(false);
-  const [showDownloadModal, setShowDownloadModal] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<{
-    id: string;
-    name: string;
-    code: string;
-  } | null>(null);
-
-  const [form, setForm] = useState<StatutoryComponentForm>({
-    employeeId: parseInt(employeeIdFromUrl) || 0,
-    countryCode: countryCodeFromUrl,
-    pfApplicable: true,
-    esiApplicable: true,
-    gratuityApplicable: true,
-    professionalTaxApplicable: true,
-    identifiers: []
-  });
-
-  const isHR = designation?.toUpperCase() === 'HR';
-  const pageSize = 10;
+  const { canApprove, canExport } = usePermissions();
+  const [params, setParams] = useSearchParams();
+  // From an employee's page: only them
+  const only = Number(params.get("id")) || null;
+  const [month, setMonth] = useState(lastMonth);
+  const [summary, setSummary] = useState<Month | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [peopleError, setPeopleError] = useState<string | null>(null);
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+  const [saving, setSaving] = useState<number | null>(null);
+  const [open, setOpen] = useState<(typeof FILES)[number] | null>(null);
 
   useEffect(() => {
-    fetchStatutoryData();
-    fetchMonthlySummary();
-  }, [employeeIdFromUrl, designation, selectedEmployee]);
+    let current = true;
+    setSummary(null);
+    setSummaryError(null);
+    axios.get<Month>(`${API}/monthly-summary`, { params: { month } })
+      .then((res) => { if (current) setSummary(res.data); })
+      .catch((err) => { if (current) setSummaryError(apiError(err, t("The month's amounts could not be loaded"))); });
+    return () => { current = false; };
+  }, [month]);
 
   useEffect(() => {
-    setForm(prev => ({
-      ...prev,
-      employeeId: parseInt(employeeIdFromUrl) || (selectedEmployee ? parseInt(selectedEmployee.id) : 0),
-      countryCode: countryCodeFromUrl,
-    }));
-  }, [employeeIdFromUrl, countryCodeFromUrl, selectedEmployee]);
+    let current = true;
+    axios.get<Person[]>(`${API}/people`)
+      .then((res) => { if (current) setPeople(res.data); })
+      .catch((err) => { if (current) setPeopleError(apiError(err, t("The employees could not be loaded"))); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, []);
 
-  const fetchStatutoryData = async () => {
-    setLoading(true);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const change = useCallback(async (person: Person, what: "pf" | "professionalTax", on: boolean) => {
     try {
-      let url = '/v1/api/payroll/statutory/components';
-
-      if (isHR && selectedEmployee?.id) {
-        url = `/v1/api/payroll/statutory/employee/${selectedEmployee.id}`;
-      } else if (!isHR && employeeIdFromUrl) {
-        url = `/v1/api/payroll/statutory/employee/${employeeIdFromUrl}`;
-      }
-
-      const res = await axios.get(url);
-
-      // Handle different response structures
-      const data = res.data;
-      if (Array.isArray(data)) {
-        setIdentifiers(data);
-      } else if (data && typeof data === 'object') {
-        // If response is an object, check for common properties
-        if (Array.isArray(data.identifiers)) {
-          setIdentifiers(data.identifiers);
-        } else if (Array.isArray(data.data)) {
-          setIdentifiers(data.data);
-        } else if (Array.isArray(data.items)) {
-          setIdentifiers(data.items);
-        } else {
-          console.warn('Unexpected API response structure:', data);
-          setIdentifiers([]);
-        }
-      } else {
-        console.warn('Invalid API response:', data);
-        setIdentifiers([]);
-      }
-    } catch (error) {
-      console.error("Error fetching statutory data:", error);
-      ToasterService.error("Error fetching statutory data");
-      setIdentifiers([]);
+      setSaving(person.employeeId);
+      const res = await axios.put<Person>(`${API}/components/people/${person.employeeId}`, { [what]: on });
+      setPeople((all) => all.map((p) => (p.employeeId === person.employeeId ? res.data : p)));
+      ToasterService.success(t("Saved. It counts from the next payroll run."));
+    } catch (err) {
+      ToasterService.error(apiError(err, t("The change could not be saved")));
     } finally {
-      setLoading(false);
+      setSaving(null);
     }
-  };
+  }, []);
 
-  const fetchMonthlySummary = async () => {
-    try {
-      const res = await axios.get('/v1/api/payroll/statutory/monthly-summary', {
-        params: { month: selectedMonth }
-      });
+  const rows = useMemo<Row[]>(() => people
+    .filter((p) => (!only || p.employeeId === only) && (!onlyIncomplete || incomplete(p)))
+    .map((p) => ({ ...p, id: p.employeeId })), [people, only, onlyIncomplete]);
+  const missing = useMemo(() => people.filter(incomplete).length, [people]);
 
-      const data = res.data;
-      if (data && typeof data === 'object') {
-        setMonthlySummary(data);
-      } else {
-        console.warn('Invalid monthly summary response:', data);
-        ToasterService.warning("Invalid monthly summary response");
-        setMonthlySummary(null);
-      }
-    } catch (error) {
-      console.error("Error fetching monthly summary:", error);
-      ToasterService.error("Error fetching monthly summary");
-      setMonthlySummary(null);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!form.employeeId) {
-      alert("Please select an employee");
-      return;
-    }
-
-    try {
-      const url = isEditMode
-        ? '/v1/api/payroll/statutory/components/update'
-        : '/v1/api/payroll/statutory/components/create';
-
-      await axios.post(url, form);
-      fetchStatutoryData();
-      closeForm();
-      ToasterService.success("Statutory data submitted successfully");
-    } catch (error) {
-      console.error("Error submitting form:", error);
-      ToasterService.error("Error submitting statutory data");
-    }
-  };
-
-  const closeForm = () => {
-    setShowForm(false);
-    setIsEditMode(false);
-    setForm({
-      employeeId: parseInt(employeeIdFromUrl) || (selectedEmployee ? parseInt(selectedEmployee.id) : 0),
-      countryCode: countryCodeFromUrl,
-      pfApplicable: true,
-      esiApplicable: true,
-      gratuityApplicable: true,
-      professionalTaxApplicable: true,
-      identifiers: []
+  const columns = useMemo<ColumnDef<Row>[]>(() => {
+    const applies = (what: "pf" | "professionalTax", label: string): ColumnDef<Row> => ({
+      minWidth: 90,
+      key: what,
+      label,
+      sortValueGetter: (p) => (p[what] ? 1 : 0),
+      filterValueGetter: (p) => (p[what] ? "Yes" : "No"),
+      filterOptions: [{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }],
+      exportValueGetter: (p) => (p[what] ? "Yes" : "No"),
+      render: (p) => canApprove ? (
+        <input type="checkbox" checked={p[what]} disabled={saving === p.employeeId} aria-label={`${t(label)}: ${p.employeeName}`}
+          className="h-4 w-4 accent-cyan-600" onChange={(e) => change(p, what, e.target.checked)} />
+      ) : t(p[what] ? "Yes" : "No"),
     });
-  };
-
-  const addIdentifier = () => {
-    setForm({
-      ...form,
-      identifiers: [...form.identifiers, { identifierType: "", value: "" }]
+    const number = (key: "uan" | "esiNumber", label: string, needed: (p: Row) => boolean): ColumnDef<Row> => ({
+      key, minWidth: 105,
+      label,
+      filterValueGetter: (p) => (needed(p) ? NUMBER[p[key]].label : ""),
+      filterOptions: Object.values(NUMBER).map((n) => ({ label: n.label, value: n.label })),
+      exportValueGetter: (p) => (needed(p) ? NUMBER[p[key]].label : ""),
+      render: (p) => <NumberPill state={p[key]} needed={needed(p)} />,
     });
-  };
+    return [
+      {
+        key: "employeeName", label: "Employee", minWidth: 190,
+        exportValueGetter: (p) => `${p.employeeName}${p.employeeCode ? ` (${p.employeeCode})` : ""}`,
+        filterValueGetter: (p) => `${p.employeeName} ${p.employeeCode ?? ""}`,
+        render: (p) => (
+          <Link to={`/employee-view/${p.employeeId}`} className="font-medium text-cyan-700 hover:underline dark:text-cyan-300">
+            {p.employeeName}{p.employeeCode && <span className="ml-1 font-normal text-slate-500 dark:text-gray-400">({p.employeeCode})</span>}
+          </Link>
+        ),
+      },
+      { key: "department", label: "Department", minWidth: 110 },
+      applies("pf", "PF"),
+      number("uan", "UAN", (p) => p.pf),
+      { key: "pensionMember", label: "Pension (EPS)", minWidth: 130, filterable: false, exportValueGetter: pension,
+        sortValueGetter: pension, render: (p) => (pension(p) ? t(pension(p)) : <span className="text-slate-400">—</span>) },
+      { key: "esi", label: "ESI", minWidth: 70, sortValueGetter: (p) => (p.esi ? 1 : 0), exportValueGetter: (p) => (p.esi ? "Yes" : "No"),
+        filterValueGetter: (p) => (p.esi ? "Yes" : "No"), filterOptions: [{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }],
+        render: (p) => t(p.esi ? "Yes" : "No") },
+      number("esiNumber", "ESI number", (p) => p.esi),
+      applies("professionalTax", "Professional tax"),
+    ];
+  }, [canApprove, change, saving]);
 
-  const removeIdentifier = (index: number) => {
-    setForm({
-      ...form,
-      identifiers: form.identifiers.filter((_, i) => i !== index)
-    });
-  };
-
-  const updateIdentifier = (index: number, field: 'identifierType' | 'value', value: string) => {
-    const updated = [...form.identifiers];
-    updated[index][field] = value;
-    setForm({ ...form, identifiers: updated });
-  };
-
-  const filtered = useMemo(() => {
-    if (!Array.isArray(identifiers)) {
-      console.error('identifiers is not an array:', identifiers);
-      return [];
-    }
-
-    return identifiers.filter(i => {
-      if (!i || typeof i !== 'object') return false;
-
-      const searchLower = search.toLowerCase();
-      return (
-        (i.identifierType && i.identifierType.toLowerCase().includes(searchLower)) ||
-        (i.identifierValue && i.identifierValue.toLowerCase().includes(searchLower)) ||
-        (i.employeeName && i.employeeName.toLowerCase().includes(searchLower))
-      );
-    });
-  }, [identifiers, search]);
-
-  const totalPages = Math.ceil(filtered.length / pageSize);
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
-
-  const exportExcel = () => {
-    if (!Array.isArray(filtered) || filtered.length === 0) {
-      ToasterService.warning("No data to export");
-      return;
-    }
-
-    const data = filtered.map(i => ({
-      "ID": i.id || 'N/A',
-      "Employee": i.employeeName || 'N/A',
-      "Employee Code": i.employeeCode || 'N/A',
-      "Type": i.identifierType || 'N/A',
-      "Label": i.identifierLabel || 'N/A',
-      "Value": i.identifierValue || 'N/A'
-    }));
-
-    try {
-      const ws = XLSX.utils.json_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Statutory_Compliance");
-      const buf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-      saveAs(new Blob([buf], { type: "application/octet-stream" }), `Statutory_Compliance_${selectedMonth}.xlsx`);
-      ToasterService.success("Data exported successfully");
-    } catch (error) {
-      console.error("Error exporting to Excel:", error);
-      ToasterService.error("Error exporting data");
-    }
-  };
-
-  const getMonthName = (monthString: string) => {
-    try {
-      const [year, month] = monthString.split('-');
-      const date = new Date(parseInt(year), parseInt(month) - 1);
-      return date.toLocaleDateString(dateLocale("en-US"), { month: 'long', year: 'numeric' });
-    } catch (error) {
-      return monthString;
-    }
-  };
+  const cards: [string, string][] = summary ? [
+    ["Employees paid", String(summary.employees)],
+    ["PF", money(summary.pf)],
+    ["ESI", money(summary.esi)],
+    ["Professional tax", money(summary.professionalTax)],
+    ["Income tax (TDS)", money(summary.incomeTax)],
+  ] : [];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <PageMeta title={t("Statutory Compliances")} description="Manage statutory compliance identifiers" />
-
-      {/* Header */}
-      <div className="sticky top-0 z-10 border-b bg-white">
-        <div className="px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <PageBreadcrumb pageTitle="Statutory Compliances" />
-              <h1 className="text-xl font-semibold text-gray-900 mt-1">
-                {t(isHR ? 'Statutory Management' : 'My Statutory Details')}
-              </h1>
-              {!isHR && (employeeName || employeeCode) && (
-                <p className="text-sm text-gray-600 mt-1">
-                  {employeeName} {employeeCode && `(${employeeCode})`}
-                </p>
-              )}
+    <>
+      <PageMeta title={t("Statutory Compliances")} description="PF, ESI and professional tax by month and employee" />
+      <PageBreadcrumb pageTitle="Statutory Compliances" actions={
+        <>
+          <MonthSwitcher value={month} onChange={setMonth} />
+          {canExport && FILES.map((file) => (
+            <button key={file.key} type="button" className={TOOL_BUTTON} onClick={() => setOpen(file)}><FileText className="h-3.5 w-3.5" />{t(file.label)}</button>
+          ))}
+        </>
+      } />
+      <div className={PAGE_BODY}>
+        {summaryError && <p role="alert" className="mb-3 text-sm text-red-600">{summaryError}</p>}
+        <div className="mb-2 grid grid-cols-2 gap-3 md:grid-cols-5">
+          {cards.map(([label, value]) => (
+            <div key={label} className={`${CARD} p-3`}>
+              <div className="text-xs text-slate-500 dark:text-gray-400">{t(label)}</div>
+              <div className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900 dark:text-white">{value}</div>
             </div>
+          ))}
+        </div>
+        <p className="mb-4 text-xs text-slate-500 dark:text-gray-400">
+          {t("PF and ESI are the employees' and the company's shares together.")}
+          {!!summary?.awaitingApproval && <> {t("Salaries waiting for approval, not counted:")} {summary.awaitingApproval}.</>}
+        </p>
 
-            <div className="flex items-center gap-2">
-              {canExport && (<button
-                  onClick={() => setShowDownloadModal(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  <Download size={16} />
-                  {t("ECR Report")}
+        {peopleError ? <p role="alert" className="text-sm text-red-600">{peopleError}</p> : (
+          <>
+            <div className="mb-2 flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-gray-300">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="accent-cyan-600" checked={onlyIncomplete} onChange={(e) => setOnlyIncomplete(e.target.checked)} />
+                {t("Only employees with a number missing or not valid")} ({missing})
+              </label>
+              {only && (
+                <button type="button" className="font-medium text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => setParams({}, { replace: true })}>
+                  {t("Show all employees")}
                 </button>
               )}
-              {canExport && (<button
-                onClick={exportExcel}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                <FileDown size={16} />
-                {t("Export")}
-              </button>)}
-              {canCreate && (<button
-                onClick={() => setShowForm(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors"
-              >
-                <Plus size={16} />
-                {t(isHR ? 'Add Record' : 'Add Identifier')}
-              </button>)}
+            </div>
+            <Table<Row> data={rows} columns={columns} loading={loading} enableRowDetails={false} searchable searchPlaceholder={t("Search employees")} searchFields={["employeeName", "employeeCode", "department"]} />
+            <p className="mt-2 text-xs text-slate-500 dark:text-gray-400">
+              {t("The UAN, the ESI number, ESI itself and pension membership are set on the employee's form: Bank & Salary, Statutory Details.")}
+            </p>
+          </>
+        )}
+      </div>
+
+      {open && (
+        <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div data-overlay-panel role="dialog" aria-modal="true" aria-label={t(open.label)}
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white dark:bg-[#191919]">
+            <div data-overlay-header className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-gray-800">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                {t(open.label)} · {monthLabel(month)}
+              </h3>
+              <button type="button" onClick={() => setOpen(null)} aria-label={t("Close")} className="rounded p-1 hover:bg-slate-100 dark:hover:bg-[#2a2a2a]"><X size={18} /></button>
+            </div>
+            <div className="p-5">
+              <open.Panel month={month} onDownloaded={() => setOpen(null)} />
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="px-4 sm:px-6 lg:px-8 py-6">
-        <div className="max-w-7xl mx-auto">
-          {/* Stats and Filters */}
-          <div className="mb-6">
-            <div className="flex flex-col lg:flex-row gap-4">
-              {/* Month Selection */}
-              <div className="flex-1">
-                <div className="flex items-center gap-4">
-                  <div className="flex-1 max-w-xs">
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                      <input
-                        type="month"
-                        value={selectedMonth}
-                        onChange={(e) => {
-                          setSelectedMonth(e.target.value);
-                          fetchMonthlySummary();
-                        }}
-                        className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* HR Employee Selection */}
-                  {isHR && (
-                    <div className="flex-1 max-w-xs">
-                      <div className="relative">
-                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                        <select
-                          value={selectedEmployee?.id || ''}
-                          onChange={(e) => {
-                            const selected = e.target.value;
-                            if (selected) {
-                              setSelectedEmployee({
-                                id: selected,
-                                name: 'Employee Name',
-                                code: selected
-                              });
-                            } else {
-                              setSelectedEmployee(null);
-                            }
-                          }}
-                          className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
-                        >
-                          <option value="">{t("All Employees")}</option>
-                          <option value="1">{t("EMP001 - John Doe")}</option>
-                          <option value="2">{t("EMP002 - Jane Smith")}</option>
-                        </select>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Search */}
-              <div className="lg:w-64">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                  <input
-                    type="text"
-                    placeholder={t("Search...")}
-                    className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Stats */}
-            {monthlySummary && (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-                <div className="bg-white p-4 rounded-lg border border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">{t("Employees")}</p>
-                      <p className="text-2xl font-semibold text-gray-900">{monthlySummary.totalEmployees || 0}</p>
-                    </div>
-                    <User className="text-gray-400" size={20} />
-                  </div>
-                </div>
-                <div className="bg-white p-4 rounded-lg border border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">{t("Total PF")}</p>
-                      <p className="text-2xl font-semibold text-gray-900">
-                        ₹{((monthlySummary.totalPF || 0) / 1000).toFixed(0)}k
-                      </p>
-                    </div>
-                    <Shield className="text-gray-400" size={20} />
-                  </div>
-                </div>
-                <div className="bg-white p-4 rounded-lg border border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">{t("Total ESI")}</p>
-                      <p className="text-2xl font-semibold text-gray-900">
-                        ₹{((monthlySummary.totalESI || 0) / 1000).toFixed(0)}k
-                      </p>
-                    </div>
-                    <FileText className="text-gray-400" size={20} />
-                  </div>
-                </div>
-                <div className="bg-white p-4 rounded-lg border border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">{t("Total PT")}</p>
-                      <p className="text-2xl font-semibold text-gray-900">
-                        ₹{((monthlySummary.totalPT || 0) / 1000).toFixed(0)}k
-                      </p>
-                    </div>
-                    <Tag className="text-gray-400" size={20} />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Table */}
-          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50">
-                    {isHR && (
-                      <>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          {t("Employee")}
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          {t("Code")}
-                        </th>
-                      </>
-                    )}
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {t("Type")}
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {t("Label")}
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {t("Value")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={isHR ? 5 : 3} className="px-6 py-12 text-center">
-                        <div className="flex flex-col items-center gap-2">
-                          <div className="w-8 h-8 border-4 border-gray-900 border-t-transparent rounded-full animate-spin"></div>
-                          <p className="text-sm text-gray-500">{t("Loading...")}</p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : Array.isArray(paginated) && paginated.length > 0 ? (
-                    paginated.map((identifier, idx) => (
-                      <motion.tr
-                        key={identifier.id || idx}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.05 }}
-                        className="hover:bg-gray-50 transition-colors"
-                      >
-                        {isHR && (
-                          <>
-                            <td className="px-6 py-4">
-                              <div className="text-sm font-medium text-gray-900">
-                                {identifier.employeeName || 'N/A'}
-                              </div>
-                            </td>
-                            <td className="px-6 py-4">
-                              <div className="text-sm text-gray-600">
-                                {identifier.employeeCode || 'N/A'}
-                              </div>
-                            </td>
-                          </>
-                        )}
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                            {identifier.identifierType || 'N/A'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-700">
-                          {identifier.identifierLabel || 'N/A'}
-                        </td>
-                        <td className="px-6 py-4">
-                          <code className="text-sm font-mono text-gray-900 bg-gray-50 px-2 py-1 rounded">
-                            {identifier.identifierValue || 'N/A'}
-                          </code>
-                        </td>
-                      </motion.tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={isHR ? 5 : 3} className="px-6 py-12 text-center">
-                        <div className="flex flex-col items-center gap-2">
-                          <AlertCircle className="text-gray-400" size={24} />
-                          <p className="text-sm text-gray-500">{t("No records found")}</p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-                <div className="text-sm text-gray-600">
-                  {t("Showing")} {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, filtered.length)} of {filtered.length}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setPage(page - 1)}
-                    disabled={page === 1}
-                    className="p-2 text-gray-600 hover:text-gray-900 disabled:text-gray-300 disabled:cursor-not-allowed"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <span className="text-sm text-gray-600">
-                    {t("Page")} {page} of {totalPages}
-                  </span>
-                  <button
-                    onClick={() => setPage(page + 1)}
-                    disabled={page === totalPages}
-                    className="p-2 text-gray-600 hover:text-gray-900 disabled:text-gray-300 disabled:cursor-not-allowed"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Download Modal */}
-      <AnimatePresence>
-        {showDownloadModal && (
-          <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-            <motion.div data-overlay-panel
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-lg w-full max-w-md overflow-hidden"
-            >
-              <div data-overlay-header className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-900">{t("Download ECR Report")}</h3>
-                <button
-                  onClick={() => setShowDownloadModal(false)}
-                  className="p-1 hover:bg-gray-100 rounded"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="p-6 space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t("Select Month")}
-                  </label>
-                  <input
-                    type="month"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
-                  />
-                  <p className="mt-2 text-sm text-gray-500">
-                    {getMonthName(selectedMonth)}
-                  </p>
-                </div>
-
-                <PfReturn month={selectedMonth} onDownloaded={() => setShowDownloadModal(false)} />
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Form Modal */}
-      <AnimatePresence>
-        {showForm && (
-          <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-            <motion.div data-overlay-panel
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
-            >
-              <div data-overlay-header className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    {t(isEditMode ? 'Update' : 'Add')} Statutory Record
-                  </h3>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {t("Configure statutory compliance settings")}
-                  </p>
-                </div>
-                <button
-                  onClick={closeForm}
-                  className="p-1 hover:bg-gray-100 rounded"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6">
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* Employee Selection for HR */}
-                  {isHR && !employeeIdFromUrl && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t("Select Employee")}
-                      </label>
-                      <select
-                        value={form.employeeId || ''}
-                        onChange={(e) => setForm({ ...form, employeeId: parseInt(e.target.value) })}
-                        className="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
-                        required
-                      >
-                        <option value="">{t("Select an employee")}</option>
-                        <option value="1">{t("EMP001 - John Doe")}</option>
-                        <option value="2">{t("EMP002 - Jane Smith")}</option>
-                      </select>
-                    </div>
-                  )}
-
-                  {/* Applicability Settings */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-3">
-                      {t("Applicability")}
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        { key: 'pfApplicable', label: 'PF Applicable', icon: <Shield size={16} /> },
-                        { key: 'esiApplicable', label: 'ESI Applicable', icon: <FileText size={16} /> },
-                        { key: 'gratuityApplicable', label: 'Gratuity Applicable', icon: <CheckCircle size={16} /> },
-                        { key: 'professionalTaxApplicable', label: 'PT Applicable', icon: <Tag size={16} /> }
-                      ].map(({ key, label, icon }) => (
-                        <label
-                          key={key}
-                          className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={form[key as keyof StatutoryComponentForm] as boolean}
-                            onChange={(e) => setForm({ ...form, [key]: e.target.checked })}
-                            className="w-4 h-4 text-gray-900 rounded focus:ring-gray-900"
-                          />
-                          <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                            {icon}
-                            {label}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Identifiers */}
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <label className="block text-sm font-medium text-gray-700">
-                        {t("Identifiers")}
-                      </label>
-                      <button
-                        type="button"
-                        onClick={addIdentifier}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-white bg-gray-900 rounded hover:bg-gray-800 transition-colors"
-                      >
-                        <Plus size={14} />
-                        {t("Add Identifier")}
-                      </button>
-                    </div>
-
-                    <div className="space-y-3">
-                      {form.identifiers.map((identifier, index) => (
-                        <div key={index} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                          <div className="flex-1 space-y-2">
-                            <input
-                              type="text"
-                              placeholder={t("Type (e.g., PAN)")}
-                              className="w-full px-3 py-2 bg-white border border-gray-200 rounded text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none uppercase"
-                              value={identifier.identifierType}
-                              onChange={(e) => updateIdentifier(index, 'identifierType', e.target.value.toUpperCase())}
-                              required
-                            />
-                            <input
-                              type="text"
-                              placeholder={t("Value")}
-                              className="w-full px-3 py-2 bg-white border border-gray-200 rounded text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
-                              value={identifier.value}
-                              onChange={(e) => updateIdentifier(index, 'value', e.target.value)}
-                              required
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeIdentifier(index)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded transition-colors"
-                          >
-                            <X size={18} />
-                          </button>
-                        </div>
-                      ))}
-
-                      {form.identifiers.length === 0 && (
-                        <div className="text-center py-8 bg-gray-50 rounded-lg">
-                          <Hash className="mx-auto text-gray-400 mb-2" size={24} />
-                          <p className="text-sm text-gray-500">{t("No identifiers added")}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </form>
-              </div>
-
-              <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={closeForm}
-                    className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    {t("Cancel")}
-                  </button>
-                  <SubmitButton
-                    onClick={handleSubmit}
-                    className="flex-1 px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {t(isEditMode ? 'Update' : 'Save')}
-                  </SubmitButton>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </div>
+      )}
+    </>
   );
 };
 

@@ -6,7 +6,7 @@ import MenuPagePicker from "./MenuPagePicker";
 import NewTenantWizard from "./NewTenantWizard";
 import DatabaseBadge from "./DatabaseBadge";
 import MoveCompanyDialog from "./MoveCompanyDialog";
-import { CompanyDatabase, companyDatabasesApi } from "../../platform/companyDatabasesApi";
+import { CompanyDatabase, companyDatabasesApi, isMoving } from "../../platform/companyDatabasesApi";
 import { CompanyPlan, EmployeeUsage, Plan, SUBSCRIPTION_TONE, plansApi, subscriptionText } from "../../platform/plansApi";
 import TenantClosureDialog, { TenantClosure, closing, closureApi } from "./TenantClosureDialog";
 import PageMeta from "../../components/common/PageMeta";
@@ -76,16 +76,22 @@ export default function TenantsPage() {
   // Companies with a database of their own (OPS-4); every other company is in the shared database
   const [databases, setDatabases] = useState<Record<string, CompanyDatabase>>({});
   const [moveFor, setMoveFor] = useState<TenantAccess | null>(null);
+  // Whether company databases can be on another server (data residency)
+  const [otherServers, setOtherServers] = useState(false);
+  useEffect(() => {
+    companyDatabasesApi.servers().then((list) => setOtherServers(list.some((s) => s.name))).catch(() => setOtherServers(false));
+  }, []);
   // While a company is being moved, follow it (every 3 seconds) until it is in its own database or the move stopped
-  const moving = Object.values(databases).some((d) => d.status === "MOVING");
+  const moving = Object.values(databases).some(isMoving);
   useEffect(() => {
     if (!moving) return;
     const timer = window.setTimeout(() => {
       companyDatabasesApi.all().then((list) => {
         const next = Object.fromEntries(list.map((d) => [d.tenantId, d]));
         Object.values(next).forEach((d) => {
-          if (databases[d.tenantId]?.status === "MOVING" && d.status === "READY") ToasterService.success(`${d.tenantName ?? d.tenantId}: ${tr("moved to its own database.")}`);
-          if (databases[d.tenantId]?.status === "MOVING" && d.status === "MOVE_FAILED") ToasterService.error(`${d.tenantName ?? d.tenantId}: ${d.error ?? ""}`);
+          if (!isMoving(databases[d.tenantId]) || isMoving(d)) return;
+          if (d.status === "READY" && !d.error) ToasterService.success(`${d.tenantName ?? d.tenantId}: ${tr("moved to its own database.")}`);
+          else ToasterService.error(`${d.tenantName ?? d.tenantId}: ${d.error ?? ""}`);
         });
         setDatabases(next);
       }).catch(() => undefined);
@@ -336,6 +342,10 @@ export default function TenantsPage() {
             <button type="button" title={tr("Move to own database")} aria-label={tr("Move to own database")} className={ROW_ICON_BUTTON}
               onClick={() => setMoveFor(t)}><Database className="h-4 w-4" /></button>
           )}
+          {databases[t.tenantId]?.status === "READY" && (otherServers || !!databases[t.tenantId].server || !!databases[t.tenantId].oldCopies?.length) && (
+            <button type="button" title={tr("Move to another server, or delete the old copy")} aria-label={tr("Move to another server, or delete the old copy")} className={ROW_ICON_BUTTON}
+              onClick={() => setMoveFor(t)}><Database className="h-4 w-4" /></button>
+          )}
             {grafanaUrl && (
               <a href={grafanaLink(grafanaUrl, "mt-company-health", { tenant: t.tenantId })} target="_blank" rel="noreferrer"
                 title={tr("Company health in Grafana")} aria-label={tr("Company health in Grafana")} className={ROW_ICON_BUTTON}><Activity className="h-4 w-4" /></a>
@@ -457,9 +467,9 @@ export default function TenantsPage() {
       )}
 
       {moveFor && (
-        <MoveCompanyDialog tenantId={moveFor.tenantId} tenantName={moveFor.tenantName} lastError={databases[moveFor.tenantId]?.error}
+        <MoveCompanyDialog tenantId={moveFor.tenantId} tenantName={moveFor.tenantName} db={databases[moveFor.tenantId]}
           onClose={() => setMoveFor(null)}
-          onStarted={(db) => {
+          onChanged={(db) => {
             setDatabases((all) => ({ ...all, [db.tenantId]: db }));
             setMoveFor(null);
           }} />

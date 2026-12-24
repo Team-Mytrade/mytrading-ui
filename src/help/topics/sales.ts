@@ -56,6 +56,17 @@ export const SALES_TOPICS: HelpTopic[] = [
       { title: "Record the customer's answer", steps: ["A Sales Manager sets the status to Accepted or Rejected."], who: "Sales Manager" },
       { title: "Turn it into an order", steps: ["On an accepted quotation click Convert to sales order.", "The order opens in Sales Orders as a Draft with the same customer and lines."] },
       {
+        title: "Let accepted quotations become orders by themselves",
+        who: "Sales Manager",
+        steps: [
+          "Click Accept to order. Choose Try, enter the Largest order the rule may make, and Save.",
+          "Take the goods from: leave The one warehouse that has everything, or choose the warehouse the rule always uses.",
+          "For a week or two look at the list: Would make shows the orders it would have made, Left to a person shows the others and why.",
+          "When you agree with it, choose On. From then on an accepted quotation becomes a confirmed order, with its stock reserved, within a few minutes.",
+          "Open To look at now and then, check the orders picked there, and click Looked at.",
+        ],
+      },
+      {
         title: "See stock, promise date and margin as you type",
         steps: [
           "Under each product line: Free (stock not reserved, per warehouse), what is due from purchase orders and inbound shipments with dates, and the promise for the quantity: Can deliver now, Can promise <date>, or Short by.",
@@ -88,6 +99,9 @@ export const SALES_TOPICS: HelpTopic[] = [
     rules: [
       "Only drafts can be edited: change a sent quotation by making a new one.",
       "Accepting or rejecting needs SALES:APPROVE (a Sales Manager).",
+      "Accept to order only takes quotations accepted after it was switched, a couple of minutes after they are accepted, so you can still convert one yourself. It leaves to a person an order over the customer's available credit or the rule's largest order, a customer who isn't active, a quotation out of date or without a delivery address, and goods that no warehouse, or more than one, has in full.",
+      "An order it made is marked Made by the rule in Sales Orders. If the stock went in between, the order stays a Draft and the bell tells the sales approvers. If you cancel an order it made, the rule doesn't make it again.",
+      "Accept to order uses the right of whoever last switched it. If that person may no longer confirm orders, it switches itself off and the people who may are told.",
       "A price typed on a line stays; otherwise the line takes the customer price, the price list price, or the catalogue price.",
       "A product with other units (Products → Units) can be quoted in any of them, e.g. CARTON: the quantity and rate are per carton, the product's usual selling unit comes first, and a list or catalogue price per piece is multiplied by the carton's size.",
       "The chat icon sends the quotation PDF to the customer's WhatsApp, from your company's WhatsApp number (Notification Settings → Alert channels → WhatsApp, with a document template); a draft becomes Sent.",

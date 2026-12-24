@@ -93,6 +93,8 @@ export interface TenantProvisionRequest {
   hiddenPages?: string[];
   /** A plan from the catalogue; its modules replace the ones above. */
   planId?: number;
+  /** The database server its data is kept on, by name; left out: the main one. */
+  databaseServer?: string;
   admin: {
     username: string;
     email: string;

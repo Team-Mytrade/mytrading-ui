@@ -36,6 +36,16 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Let invoices make themselves when goods go out",
+        who: "Finance Manager",
+        steps: [
+          "Click Invoice on dispatch. Choose Try, enter the Largest invoice the rule may make, and Save.",
+          "For a week or two look at the list: Would make shows the invoices it would have made, Left to a person shows the others and why.",
+          "When you agree with it, choose On. From then on a confirmed dispatch is invoiced, issued and emailed with its PDF within a minute or two.",
+          "Open To look at now and then, check the invoices picked there, and click Looked at.",
+        ],
+      },
+      {
         title: "Issue it",
         who: "Finance Manager",
         steps: ["Open the draft and click Issue invoice. It gets its number, the receivable opens and the entry posts to the ledger.", "Where e-invoicing applies (ZATCA, UAE), the e-invoice is made as it is issued; its status shows on the invoice."],
@@ -73,6 +83,9 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Invoices come only from confirmed sales dispatches; each dispatch is invoiced once.",
+      "Invoice on dispatch only takes dispatches confirmed after it was switched. It always leaves to a person a customer's first invoice, a missing tax number, billing address or tax rate, anything above the largest invoice or the day's number, and counter sales. An invoice it made is marked Made by the rule; a mistake is corrected with a credit note, as for any issued invoice.",
+      "The rule uses the right of whoever last switched it. If that person may no longer issue invoices, it switches itself off and the people who may are told.",
+      "Where an invoice must be cleared first (ZATCA) or needs an IRN (India), the email waits for that. Its wording is the template Invoice in Notification Settings.",
       "Only drafts can be edited or deleted (Delete draft: Finance Manager).",
       "India (GST): goods are supplied where they are delivered, services where the registered customer is. Inside your state the tax is CGST and SGST (UTGST in some union territories), otherwise IGST; exports and special economic zones are always IGST. The invoice and its PDF show the place of supply, HSN / SAC codes and the tax by code. Edit changes a draft's place of supply; it is fixed when issued. The total never changes. Without a known state the tax stays undivided and the draft says so.",
       "An invoice in another currency is booked at the rate of its date; the rate shows under the totals.",

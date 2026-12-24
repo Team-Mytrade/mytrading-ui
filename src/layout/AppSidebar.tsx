@@ -421,6 +421,7 @@ export const navItems: NavItem[] = [
       { name: "My Salary", path: "/mySalary", icon: Wallet, section: "Payroll" },
       { name: "Tax Tracker", gulfName: "Pay Tracker", path: "/taxTracker", permission: "HRM:APPROVE", icon: Calculator, section: "Payroll" },
       { name: "Statements", path: "/payrollStatements", permission: "HRM:APPROVE", icon: FileSpreadsheet, section: "Payroll" },
+      { name: "Statutory Compliances", path: "/statutoryCompliances", permission: "HRM:APPROVE", icon: ShieldCheck, section: "Payroll", regions: ["IN"] },
       { name: "Gulf Pay Files", path: "/gulfPayFiles", permission: "HRM:APPROVE", icon: FileSpreadsheet, section: "Payroll", regions: ["GCC"] },
       {
         name: "Payroll Reports",

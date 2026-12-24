@@ -9,11 +9,11 @@ import { money } from "./taxTracker";
 
 type Problem = "NO_UAN" | "WRONG_UAN" | "SAME_UAN" | "NOT_APPROVED" | "GROSS_BELOW_PF_WAGE" | "PENSION_NOT_SAID" | "PENSION_EXPECTED";
 
-interface Finding {
+export interface Finding<P extends string> {
   employeeId: number;
   employeeCode?: string | null;
   employeeName: string;
-  problem: Problem;
+  problem: P;
   blocking: boolean;
 }
 
@@ -25,7 +25,7 @@ interface Check {
   employee: number;
   pension: number;
   employerEpf: number;
-  findings: Finding[];
+  findings: Finding<Problem>[];
 }
 
 const PROBLEM: Record<Problem, string> = {
@@ -40,13 +40,16 @@ const PROBLEM: Record<Problem, string> = {
 
 const API = "/v1/api/payroll/statutory/form/pf-ecr";
 
-const Findings: React.FC<{ title: string; findings: Finding[]; tone: string }> = ({ title, findings, tone }) => findings.length === 0 ? null : (
+/** The employees something is wrong with, for a return's check (PF here, ESI in EsiReturn). */
+export const Findings = <P extends string, F extends Finding<P> = Finding<P>>({ title, findings, messages, tone, detail }: {
+  title: string; findings: F[]; messages: Record<P, string>; tone: string; detail?: (finding: F) => string;
+}) => findings.length === 0 ? null : (
   <div className={`rounded-md border-l-4 p-3 text-xs dark:bg-[#222] dark:text-gray-300 ${tone}`}>
     <div className="font-medium">{title}</div>
     <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">
       {findings.map((f) => (
         <li key={`${f.employeeId}-${f.problem}`}>
-          <span className="font-medium">{f.employeeName}{f.employeeCode ? ` (${f.employeeCode})` : ""}</span>: {t(PROBLEM[f.problem])}
+          <span className="font-medium">{f.employeeName}{f.employeeCode ? ` (${f.employeeCode})` : ""}</span>: {detail?.(f)} {t(messages[f.problem])}
         </li>
       ))}
     </ul>
@@ -113,8 +116,8 @@ const PfReturn: React.FC<{ month: string; onDownloaded?: () => void }> = ({ mont
           </div>
         ))}
       </dl>
-      <Findings title={t("To fix first")} findings={blocking} tone="border-red-500 bg-red-50 text-red-800" />
-      <Findings title={t("To check")} findings={toCheck} tone="border-amber-500 bg-amber-50 text-amber-800" />
+      <Findings title={t("To fix first")} findings={blocking} messages={PROBLEM} tone="border-red-500 bg-red-50 text-red-800" />
+      <Findings title={t("To check")} findings={toCheck} messages={PROBLEM} tone="border-amber-500 bg-amber-50 text-amber-800" />
       {blocking.length > 0 && check.members > 0 && (
         <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-gray-300">
           <input type="checkbox" className="mt-0.5" checked={leaveOut} onChange={(e) => setLeaveOut(e.target.checked)} />

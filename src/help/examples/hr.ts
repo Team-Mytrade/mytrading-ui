@@ -86,6 +86,16 @@ export const HR_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Each employee receives their own payslip; HR can download all as one file.",
   },
+  "statutory-compliances": {
+    story: "HR sends November's ESI on 10 December.",
+    data: [
+      { label: "Insured employees", value: "12" },
+      { label: "Without wages", value: "1 · left on 20 October" },
+      { label: "To fix first", value: "Bilal Khan · No ESI number" },
+      { label: "Due by", value: "15 Dec 2026" },
+    ],
+    result: "HR enters Bilal's ESI number, downloads the sheet and uploads it on ESIC's portal before the 15th.",
+  },
   "payroll-statements": {
     story: "HR checks why deductions rose in November.",
     data: [

@@ -61,6 +61,9 @@ function TemplateEditor({ template, editable, onSaved }: {
   const [body, setBody] = useState(template.body);
   const [busy, setBusy] = useState(false);
   const dirty = subject !== template.subject || body !== template.body;
+  // 8.5.11: Arabic texts are edited right to left
+  const language = template.language === "ar" ? "ar" : "en";
+  const dir = language === "ar" ? "rtl" : "ltr";
 
   useEffect(() => {
     setSubject(template.subject);
@@ -83,7 +86,7 @@ function TemplateEditor({ template, editable, onSaved }: {
     <div className="rounded-lg border border-slate-100 p-3 dark:border-gray-800">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-slate-800 dark:text-gray-100">
-          {template.name}
+          {t(template.name)}
           <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${template.customised ? "bg-cyan-50 text-cyan-700" : "bg-slate-100 text-slate-500"}`}>
             {t(template.customised ? "Your text" : "Built-in text")}
           </span>
@@ -92,25 +95,25 @@ function TemplateEditor({ template, editable, onSaved }: {
           <div className="flex gap-2">
             {template.customised && (
               <button type="button" className={TOOL_BUTTON} disabled={busy}
-                onClick={() => run(() => notificationsApi.resetTemplate(template.code), "Back to the built-in text.")}>
+                onClick={() => run(() => notificationsApi.resetTemplate(template.code, language), "Back to the built-in text.")}>
                 <RotateCcw className="h-3.5 w-3.5" /> {t("Use built-in text")}
               </button>
             )}
             <button type="button" className={`${TOOL_BUTTON} ${ADD_BUTTON_COLORS}`} disabled={busy || !dirty}
-              onClick={() => run(() => notificationsApi.saveTemplate(template.code, subject, body), `${template.name} saved.`)}>
+              onClick={() => run(() => notificationsApi.saveTemplate(template.code, subject, body, language), t("{name} saved.", { name: t(template.name) }))}>
               <Save className="h-3.5 w-3.5" /> {t("Save template")}
             </button>
           </div>
         )}
       </div>
       <label className={LABEL} htmlFor={`tpl-subject-${template.code}`}>{t("Subject")}</label>
-      <input id={`tpl-subject-${template.code}`} className={INPUT} value={subject} maxLength={300} disabled={!editable}
+      <input id={`tpl-subject-${template.code}`} className={INPUT} value={subject} maxLength={300} disabled={!editable} dir={dir}
         onChange={(e) => setSubject(e.target.value)} />
       <label className={`${LABEL} mt-3`} htmlFor={`tpl-body-${template.code}`}>{t("Message")}</label>
-      <textarea id={`tpl-body-${template.code}`} className={`${INPUT} min-h-[150px] font-mono text-xs`} value={body} disabled={!editable}
+      <textarea id={`tpl-body-${template.code}`} className={`${INPUT} min-h-[150px] font-mono text-xs`} value={body} disabled={!editable} dir={dir}
         onChange={(e) => setBody(e.target.value)} />
       <p className={HINT}>
-        {t("You can use:")} {template.placeholders.map((p) => <code key={p} className="mr-1 rounded bg-slate-100 px-1 dark:bg-gray-800">{"${" + p + "}"}</code>)}
+        {t("You can use:")} {template.placeholders.map((p) => <code key={p} dir="ltr" className="mr-1 rounded bg-slate-100 px-1 dark:bg-gray-800">{"${" + p + "}"}</code>)}
       </p>
     </div>
   );
@@ -126,6 +129,8 @@ export default function NotificationSettingsPage() {
   const [saved, setSaved] = useState<NotificationSettings | null>(null);
   const [form, setForm] = useState<NotificationSettings>(DEFAULTS);
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
+  // 8.5.11: which language's texts are shown (customer emails have English and Arabic)
+  const [templateLanguage, setTemplateLanguage] = useState<"en" | "ar">("en");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -140,6 +145,14 @@ export default function NotificationSettingsPage() {
       .catch((err) => ToasterService.error("Notification settings could not be loaded", errorText(err, "Is the notification service running?")))
       .finally(() => setLoading(false));
   }, []);
+
+  const showLanguage = (language: "en" | "ar") => {
+    setTemplateLanguage(language);
+    notificationsApi.templates(language).then(setTemplates)
+      .catch((err) => ToasterService.error("The templates could not be loaded", errorText(err, "Please try again.")));
+  };
+  // In Arabic only the customer emails: those to staff are sent in English
+  const shownTemplates = templateLanguage === "ar" ? templates.filter((x) => x.language === "ar") : templates;
 
   const dirty = useMemo(() => saved !== null && JSON.stringify(saved) !== JSON.stringify(form), [saved, form]);
   const set = <K extends keyof NotificationSettings>(key: K, value: NotificationSettings[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -261,11 +274,21 @@ export default function NotificationSettingsPage() {
         {!loading && templates.length > 0 && (
           <section className={`${CARD} mt-4 p-5`}>
             {sectionTitle(Mail, "Email templates")}
+            <div data-template-language className="mb-3 inline-flex rounded-lg border border-slate-200 p-0.5 text-xs dark:border-gray-700">
+              {([["en", "English"], ["ar", "Arabic"]] as const).map(([code, label]) => (
+                <button key={code} type="button" aria-pressed={templateLanguage === code} onClick={() => showLanguage(code)}
+                  className={`rounded-md px-3 py-1 font-semibold ${templateLanguage === code ? "bg-cyan-600 text-white" : "text-slate-600 dark:text-gray-300"}`}>
+                  {t(label)}
+                </button>
+              ))}
+            </div>
             <p className="mb-3 text-xs text-slate-600 dark:text-gray-300">
-              Write them in your customers' language; blank lines start a new paragraph.
+              {t(templateLanguage === "ar"
+                ? "Customers whose message language is Arabic get these texts. Emails to staff are sent in English only."
+                : "Customers get the text in the message language set on them. Blank lines start a new paragraph.")}
             </p>
             <div className="space-y-3">
-              {templates.map((t) => (
+              {shownTemplates.map((t) => (
                 <TemplateEditor key={t.code} template={t} editable={editable}
                   onSaved={(next) => setTemplates((list) => list.map((x) => (x.code === next.code ? next : x)))} />
               ))}

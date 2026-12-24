@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Database } from "lucide-react";
-import { companyDatabasesApi, CompanyDatabaseProblem } from "../../platform/companyDatabasesApi";
+import { companyDatabasesApi, CompanyDatabaseProblem, DatabaseServer } from "../../platform/companyDatabasesApi";
 import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 
 /*
  * Platform → Monitoring: company databases that need a look (OPS-4 step 5; the CompanyDatabaseNeedsLook alert).
- * Hidden while no company has a database of its own.
+ * Hidden while no company has a database of its own and there is no other database server.
  */
 
 const REASONS: Record<string, string> = {
@@ -25,12 +25,16 @@ export default function CompanyDatabaseHealth({ refreshKey }: { refreshKey?: unk
   const [count, setCount] = useState(0);
   const [problems, setProblems] = useState<CompanyDatabaseProblem[] | null>(null);
 
+  const [servers, setServers] = useState<DatabaseServer[]>([]);
+
   useEffect(() => {
+    companyDatabasesApi.servers().then(setServers).catch(() => setServers([]));
     companyDatabasesApi.all().then((list) => setCount(list.filter((d) => d.status !== "DROPPED").length)).catch(() => setCount(0));
     companyDatabasesApi.health().then(setProblems).catch(() => setProblems(null));
   }, [refreshKey]);
 
-  if (count === 0 && !problems?.length) return null;
+  const others = servers.some((s) => s.name);
+  if (count === 0 && !problems?.length && !others) return null;
 
   return (
     <div className={`${CARD} mt-4 p-4`}>
@@ -61,6 +65,35 @@ export default function CompanyDatabaseHealth({ refreshKey }: { refreshKey?: unk
                   <td className={TD}>{t(REASONS[p.reason] ?? p.reason)}</td>
                   <td className={TD}>{p.services.join(", ")}</td>
                   <td className={`${TD} whitespace-nowrap`}>{p.since ? formatDateTime(p.since) : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {others && (
+        <div className="mt-4 overflow-x-auto">
+          <h4 className="mb-1 text-xs font-semibold text-slate-700 dark:text-gray-200">{t("Database servers")}</h4>
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-gray-700">
+                <th className={TH}>{t("Server")}</th>
+                <th className={TH}>{t("Country")}</th>
+                <th className={TH}>{t("Own databases")}</th>
+                <th className={TH}>{t("One query takes")}</th>
+                <th className={TH}>{t("State")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {servers.map((s) => (
+                <tr key={s.name ?? ""} className="border-b border-slate-100 last:border-0 dark:border-gray-800">
+                  <td className={`${TD} font-medium`}>{s.name ?? t("Main server")}</td>
+                  <td className={TD}>{s.country ? t(s.country) : ""}</td>
+                  <td className={TD}>{s.companies}</td>
+                  <td className={`${TD} whitespace-nowrap`}>{s.milliseconds == null ? "" : `${s.milliseconds} ms`}</td>
+                  <td className={`${TD} ${!s.reachable ? "font-semibold text-red-700 dark:text-red-300" : s.slow ? "text-amber-700 dark:text-amber-300" : ""}`}>
+                    {t(!s.reachable ? "Can't be reached: its companies wait" : s.slow ? "Far away: its companies' pages are slow" : "Answers")}
+                  </td>
                 </tr>
               ))}
             </tbody>

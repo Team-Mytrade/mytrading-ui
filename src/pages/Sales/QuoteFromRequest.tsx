@@ -444,7 +444,7 @@ export default function QuoteFromRequest() {
     setOpening(true);
     try {
       // The order is the customer's yes: a sent quotation is accepted first (a sales order is made only from an accepted one)
-      if (order.needsAccepting) await axios.post(`/v1/api/sales/quotations/${order.quotationId}/accept`, {});
+      if (order.needsAccepting) await axios.post(`/v1/api/sales/quotations/${order.quotationId}/accept?orderByHand=true`, {});
       putOrderFromRequestDraft({
         quotationId: order.quotationId,
         customerReference: reference.trim(),
