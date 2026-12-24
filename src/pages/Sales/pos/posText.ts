@@ -2,6 +2,25 @@ import { language, t } from "../../../i18n/i18n";
 
 // The till's offline and card terminal texts (9.3.8)
 const AR: Record<string, string> = {
+  "Default walk-in customer": "العميل النقدي الافتراضي",
+  "Customer for this sale": "عميل عملية البيع هذه",
+  "The quantities you enter determine the amount. Select {action} to submit the return.": "تحدد الكميات التي تُدخلها المبلغ. اختر «{action}» لتقديم طلب الإرجاع.",
+  "Price excl. tax": "السعر غير شامل الضريبة",
+  "Excl. tax": "غير شامل الضريبة",
+  "Enter the till code.": "أدخل رمز الصندوق.",
+  "Enter the till name.": "أدخل اسم الصندوق.",
+  "Choose a warehouse.": "اختر مستودعًا.",
+  "Choose a walk-in customer.": "اختر عميل البيع المباشر.",
+  "Enter the starting cash (0 if none)": "أدخل النقد في البداية (0 إن لم يوجد)",
+  "Cash counted cannot be negative.": "لا يمكن أن يكون النقد المعدود سالبًا.",
+  "Cash is over by {amount}.": "هناك زيادة نقدية قدرها {amount}.",
+  "Cash is short by {amount}.": "هناك عجز نقدي قدره {amount}.",
+  "This shift has been open since {date}.": "هذه الوردية مفتوحة منذ {date}.",
+  "The card amount {amount} is less than the total {total}.": "مبلغ البطاقة {amount} أقل من الإجمالي {total}.",
+  "The payment is less than the total {total}.": "الدفعة أقل من الإجمالي {total}.",
+  "{product} is out of stock at this till. Remove it from the basket.": "نفد مخزون {product} في هذا الصندوق. أزله من السلة.",
+  "Not enough stock at this till. Reduce the quantity or remove the item.": "المخزون غير كافٍ في هذا الصندوق. قلّل الكمية أو أزل الصنف.",
+  "Stock could not be confirmed at this till.": "تعذّر تأكيد المخزون في هذا الصندوق.",
   "No connection: selling from what this till kept {when}. Sales are kept on this device and sent when it's back.": "لا يوجد اتصال: البيع مما حفظه هذا الصندوق {when}. تُحفظ المبيعات على هذا الجهاز وتُرسل عند عودة الاتصال.",
   "This till can sell without a connection (kept {when}).": "يمكن لهذا الصندوق البيع دون اتصال (حُفظت البيانات {when}).",
   "This device couldn't keep what's needed to sell without a connection (a private window, or no space left).": "تعذّر على هذا الجهاز حفظ ما يلزم للبيع دون اتصال (نافذة خاصة، أو لا توجد مساحة).",
@@ -47,7 +66,7 @@ const AR: Record<string, string> = {
   "Use for this sale": "استخدم لهذا البيع",
   "Given back on the terminal": "رُدّت على الجهاز",
   "Ask again": "اسأل مجددًا",
-  "No terminals yet. Without one, the cashier types the card reference.": "لا توجد أجهزة بعد. دونها يكتب أمين الصندوق مرجع البطاقة.",
+  "No terminals yet. Without one, the cashier types the approval code.": "لا توجد أجهزة بعد. دونها يكتب أمين الصندوق رمز الموافقة.",
   "Add a terminal": "إضافة جهاز",
   "Terminal": "الجهاز",
   "Provider": "المزوّد",
@@ -81,3 +100,18 @@ export const tp = (text: string, vars?: Record<string, string | number>): string
   const own = language() === "ar" ? AR[text] : undefined;
   return own ? (vars ? own.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : own) : t(text, vars);
 };
+
+/** Show the cashier a stock message without exposing the inventory service response. */
+export function posMessage(message: string, products: { id: number; productName?: string; productCode?: string }[] = []) {
+  const missing = /No inventory available for product:\s*(\d+)/i.exec(message);
+  if (missing) {
+    const item = products.find((p) => p.id === Number(missing[1]));
+    const product = item?.productName || item?.productCode;
+    if (product) return tp("{product} is out of stock at this till. Remove it from the basket.", { product });
+  }
+  if (missing || /not enough stock in the chosen warehouse/i.test(message)) {
+    return tp("Not enough stock at this till. Reduce the quantity or remove the item.");
+  }
+  if (/inventory reservation failed|inventoryclient#/i.test(message)) return tp("Stock could not be confirmed at this till.");
+  return tp(message);
+}

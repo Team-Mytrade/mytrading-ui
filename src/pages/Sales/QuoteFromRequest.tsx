@@ -596,10 +596,10 @@ export default function QuoteFromRequest() {
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
               onDrop={(e) => { e.preventDefault(); setDragging(false); choose(e.dataTransfer.files?.[0]); }}
-              className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-4 text-center text-sm ${dragging
+              className={`sales-upload flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm ${dragging
                 ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/20" : "border-slate-200 text-slate-500 dark:border-gray-700 dark:text-gray-400"}`}>
-              <Upload className="h-5 w-5" />
-              <span>{file ? file.name : qt("Drop the PDF or photo here, or choose a file")}</span>
+              <Upload className="h-10 w-10 rounded-xl bg-cyan-100 p-2 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200" />
+              <span className="max-w-full break-words font-semibold">{file ? file.name : qt("Drop the PDF or photo here, or choose a file")}</span>
               <span className="text-xs text-slate-400">{qt("PDF, JPG, PNG or WebP, up to 10 MB")}</span>
               <input type="file" accept={ACCEPT} className="sr-only" disabled={!canCreate} onChange={(e) => choose(e.target.files?.[0])} />
             </label>

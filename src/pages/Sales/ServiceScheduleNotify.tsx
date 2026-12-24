@@ -741,19 +741,20 @@ const ServiceScheduleNotify: React.FC = () => {
       label: "Status",
       sortable: true,
       render: (schedule) => (
-        <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+        <span data-sales-status={schedule.status} className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
           {schedule.status || "N/A"}
         </span>
       ),
     },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (schedule) => (
-        <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {canUpdate && (<button
             type="button"
             onClick={() => openEdit(schedule)}
@@ -766,12 +767,12 @@ const ServiceScheduleNotify: React.FC = () => {
             type="button"
             onClick={() => setDeleteScheduleTarget(schedule)}
             disabled={actionUpdatingId === schedule.id}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            className="sales-delete-action rounded-lg p-1.5 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             title={t("Delete")}
           >
             <TrashIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];

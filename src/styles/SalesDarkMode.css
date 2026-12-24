@@ -1,74 +1,377 @@
 /* Sales pages use several legacy utility combinations without dark variants.
    This scoped layer keeps all readable text, controls, cards and tables coherent. */
-.dark .sales-module { color: #dbe7f5; }
+.dark .sales-module { color: var(--dark-text); }
 
 .dark .sales-module .bg-white,
 .dark .sales-module .bg-gray-50,
 .dark .sales-module .bg-slate-50,
 .dark .sales-module .bg-slate-100,
 .dark .sales-module .bg-white\/90,
-.dark .sales-module .bg-white\/80 { background-color: #172033 !important; }
+.dark .sales-module .bg-white\/80 { background-color: var(--dark-surface) !important; }
 
 .dark .sales-module .bg-gray-100,
 .dark .sales-module .bg-slate-200,
-.dark .sales-module .bg-slate-50\/60 { background-color: #202c40 !important; }
+.dark .sales-module .bg-slate-50\/60 { background-color: var(--dark-raised) !important; }
 
 .dark .sales-module .border-gray-100,
 .dark .sales-module .border-gray-200,
 .dark .sales-module .border-gray-300,
 .dark .sales-module .border-slate-100,
 .dark .sales-module .border-slate-200,
-.dark .sales-module .border-slate-200\/70 { border-color: #334155 !important; }
+.dark .sales-module .border-slate-200\/70 { border-color: var(--dark-border) !important; }
 
 .dark .sales-module .text-black,
 .dark .sales-module .text-gray-900,
 .dark .sales-module .text-slate-900,
-.dark .sales-module .text-slate-800 { color: #f1f5f9 !important; }
+.dark .sales-module .text-slate-800 { color: var(--dark-heading) !important; }
 
 .dark .sales-module .text-gray-800,
 .dark .sales-module .text-gray-700,
 .dark .sales-module .text-slate-700,
-.dark .sales-module .text-slate-600 { color: #d0dbea !important; }
+.dark .sales-module .text-slate-600 { color: var(--dark-text) !important; }
 
 .dark .sales-module .text-gray-600,
 .dark .sales-module .text-gray-500,
 .dark .sales-module .text-slate-500,
-.dark .sales-module .text-slate-400 { color: #aebed1 !important; }
+.dark .sales-module .text-slate-400 { color: var(--dark-muted) !important; }
 
 .dark .sales-module .text-gray-400,
-.dark .sales-module .text-slate-300 { color: #94a3b8 !important; }
+.dark .sales-module .text-slate-300 { color: var(--dark-muted) !important; }
 
 .dark .sales-module .text-cyan-600,
 .dark .sales-module .text-cyan-700,
 .dark .sales-module .text-blue-600 { color: rgb(var(--brand-300, 103 232 249)) !important; }
 .dark .sales-module .text-green-600,
-.dark .sales-module .text-emerald-600 { color: #6ee7b7 !important; }
+.dark .sales-module .text-emerald-600 { color: var(--dark-success) !important; }
 .dark .sales-module .text-red-600,
-.dark .sales-module .text-rose-600 { color: #fda4af !important; }
+.dark .sales-module .text-rose-600 { color: var(--dark-danger) !important; }
 .dark .sales-module .text-amber-700,
-.dark .sales-module .text-orange-600 { color: #fcd34d !important; }
+.dark .sales-module .text-orange-600 { color: var(--dark-warning) !important; }
 .dark .sales-module .text-white { color: #fff !important; }
 
 .dark .sales-module input,
 .dark .sales-module select,
-.dark .sales-module textarea { color: #e5edf8; border-color: #475569; background-color: #172033; }
+.dark .sales-module textarea { color: var(--dark-heading); border-color: var(--dark-control); background-color: var(--dark-field); }
 .dark .sales-module input::placeholder,
-.dark .sales-module textarea::placeholder { color: #94a3b8; }
+.dark .sales-module textarea::placeholder { color: var(--dark-muted); }
 .dark .sales-module input:focus,
 .dark .sales-module select:focus,
 .dark .sales-module textarea:focus { border-color: rgb(var(--brand-400, 34 211 238)); }
 
 .dark .sales-module .hover\:bg-gray-50:hover,
 .dark .sales-module .hover\:bg-slate-50:hover,
-.dark .sales-module .hover\:bg-slate-100:hover { background-color: #26354b !important; }
+.dark .sales-module .hover\:bg-slate-100:hover { background-color: var(--dark-hover) !important; }
 
 /* Standard sales create/edit dialogs are portalled to document.body. */
-.dark .sales-modal > div { background-color: #172033 !important; }
+.dark .sales-modal > div { background-color: var(--dark-surface) !important; }
 .dark .sales-modal .border-gray-100,
-.dark .sales-modal .border-gray-200 { border-color: #334155 !important; }
-.dark .sales-modal .text-gray-900 { color: #f1f5f9 !important; }
+.dark .sales-modal .border-gray-200 { border-color: var(--dark-border) !important; }
+.dark .sales-modal .text-gray-900 { color: var(--dark-heading) !important; }
 .dark .sales-modal .text-gray-500,
-.dark .sales-modal .text-gray-400 { color: #aebed1 !important; }
+.dark .sales-modal .text-gray-400 { color: var(--dark-muted) !important; }
 .dark .sales-modal input,
 .dark .sales-modal select,
-.dark .sales-modal textarea { color: #e5edf8; border-color: #475569; background-color: #172033; }
+.dark .sales-modal textarea { color: var(--dark-heading); border-color: var(--dark-control); background-color: var(--dark-field); }
+
+/* Sales workspaces and the two standalone field screens share a palette. */
+.app-content-tight.sales-module, .sales-phone {
+  --sales-paper: #fff;
+  --sales-edge: #d9e5ea;
+  --sales-actions-line: #82b5c3;
+  --sales-ink: #132e40;
+  --sales-muted: #50687a;
+  --sales-wash: #f0f6f8;
+  --sales-hover: rgb(var(--brand-50, 236 254 255));
+  --sales-shadow: 0 1px 2px #11374908, 0 5px 16px #11374908;
+  --sales-band: linear-gradient(105deg, #10293e 12%, #143c52 60%, rgb(var(--brand-900, 22 78 99)));
+  background: radial-gradient(ellipse at 85% 0, rgb(var(--brand-400, 34 211 238) / .11), transparent 46%), #f4f8fa;
+}
+.app-content-tight.sales-module { padding-block: 10px 18px; }
+
+.dark :is(.app-content-tight.sales-module, .sales-phone) {
+  --sales-paper: var(--dark-surface);
+  --sales-edge: var(--dark-border);
+  --sales-actions-line: #55899a;
+  --sales-ink: var(--dark-heading);
+  --sales-muted: var(--dark-muted);
+  --sales-wash: var(--dark-raised);
+  --sales-hover: var(--dark-hover);
+  --sales-shadow: 0 4px 18px #0002;
+  background-color: var(--dark-page);
+}
+
+/* Contour lines are decorative backgrounds, clear of the navigation and actions. */
+.sales-module .page-breadcrumb, .sales-phone > header {
+  background:
+    linear-gradient(100deg, #10293e 0%, #10293ee6 24%, transparent 66%),
+    repeating-radial-gradient(ellipse 240px 125px at 78% 285%, transparent 0 9px, #a5f3fc20 10px, transparent 11px),
+    var(--sales-band);
+  color: white;
+  box-shadow: 0 4px 12px #0f314318;
+}
+
+.sales-module .page-breadcrumb { border-radius: 14px; padding: 10px 14px; }
+.sales-module .page-breadcrumb :is(.page-breadcrumb__home, .page-breadcrumb__link, .page-breadcrumb__back, svg) { color: #c9e4f1; }
+.sales-module .page-breadcrumb__current { color: white; font-size: 17px; }
+.sales-module .page-breadcrumb__current > svg { color: rgb(var(--brand-300, 103 232 249)); }
+.sales-module .page-breadcrumb__back { background: #ffffff12; width: 34px; height: 34px; border: 1px solid #ffffff26; }
+.sales-module .page-breadcrumb :is(.page-breadcrumb__back, .page-breadcrumb__home, .page-breadcrumb__link):hover { background: #ffffff24; color: white; }
+.sales-module .page-breadcrumb__actions > button { min-height: 34px; padding-inline: 14px; font-weight: 650; }
+.sales-module .page-breadcrumb__actions button svg { color: inherit; }
+.sales-module .page-breadcrumb + * { padding-top: 12px !important; }
+.app-content-tight.sales-module :focus-visible { outline: 2px solid rgb(var(--brand-500, 6 182 212)); outline-offset: 2px; }
+
+/* Keep the existing last-card toolbar in the flex row so it wraps independently. */
+.sales-module .grid:has(> .stats-card) { padding-inline: 0; gap: 6px !important; align-items: center; }
+.sales-module .grid > .stats-card { display: contents; }
+.app-content-tight.sales-module .grid > .stats-card:last-child > .stats-card-actions {
+  position: static;
+  margin: 0;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 2px 4px;
+  background: var(--sales-paper);
+  border: 1px solid var(--sales-edge);
+  border-radius: 10px;
+  box-shadow: var(--sales-shadow);
+}
+.sales-module .stats-card-actions__button:not(:hover) { color: var(--sales-muted); }
+.sales-module .stats-card__content:not(.stats-card__content--collapsed) {
+  flex: none;
+  max-width: 100%;
+  max-height: none;
+  border: 1px solid var(--sales-edge);
+  border-radius: 10px;
+  background: var(--sales-paper);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.sales-module .stats-card__content:is(:hover, :focus-visible) {
+  opacity: 1;
+  border-color: rgb(var(--brand-500, 6 182 212));
+  box-shadow: 0 4px 12px rgb(15 23 42 / 8%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sales-module .stats-card__content[role="button"]:hover { transform: translateY(-1px); }
+}
+.sales-module .stats-card__content[aria-pressed="true"] {
+  background: var(--sales-hover);
+  border-color: rgb(var(--brand-500, 6 182 212));
+}
+.sales-module .stats-card__metric { min-height: 32px; gap: 8px; padding: 4px 8px; padding-inline-start: 4px; }
+.sales-module .stats-card__metric > :first-child { width: 24px; height: 24px; border-radius: 50%; }
+.sales-module .stats-card__icon svg { width: 14px; height: 14px; }
+.sales-module .stats-card__metric .stats-card__label { color: var(--sales-ink); font-size: 12px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.sales-module .stats-card__metric .stats-card__value {
+  min-width: 1.4rem;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--sales-wash);
+  color: var(--sales-ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sales-module .stats-card__content[aria-pressed="true"] .stats-card__value { background: var(--sales-paper); }
+
+/* Keep pinned columns opaque while the body scrolls underneath. */
+.sales-module .common-data-table, .sales-module .dash-layout > .grid > :is(div, section),
+.sales-phone main .rounded-2xl.bg-white {
+  border: 1px solid var(--sales-edge) !important;
+  border-radius: 14px;
+  background: var(--sales-paper) !important;
+  box-shadow: var(--sales-shadow) !important;
+}
+.sales-module .common-data-table__scroll { border-radius: 13px 13px 0 0; }
+.app-content-tight.sales-module .common-data-table :is(tbody, td.common-data-table__sticky-actions) {
+  background: var(--sales-paper) !important;
+}
+.app-content-tight.sales-module .common-data-table :is(thead, thead th) {
+  color: var(--sales-muted) !important;
+  background: var(--sales-wash) !important;
+  letter-spacing: .045em;
+}
+.sales-module .common-data-table :is(tbody, tr, .border-t) { border-color: var(--sales-edge) !important; }
+.sales-module table { font-variant-numeric: tabular-nums; }
+.app-content-tight.sales-module .common-data-table tbody tr:hover,
+.app-content-tight.sales-module .common-data-table tbody tr:hover > td.common-data-table__sticky-actions {
+  background: var(--sales-hover) !important;
+}
+.sales-module .common-data-table tbody tr:hover > td:first-child {
+  background: linear-gradient(rgb(var(--brand-500, 6 182 212)) 0 0) left / 3px 100% no-repeat;
+}
+[dir="rtl"] .sales-module .common-data-table tbody tr:hover > td:first-child { background-position: right; }
+.sales-module .common-data-table__more { background: transparent; }
+/* Draw inside each action cell so sticky backgrounds cannot cover the divider. */
+.sales-action-table > :is(thead, tbody) > tr > :last-child:not([colspan]) {
+  position: relative;
+}
+.sales-module .common-data-table__sticky-actions::before,
+.sales-action-table > :is(thead, tbody) > tr > :last-child:not([colspan])::before {
+  content: "";
+  position: absolute;
+  inset-block: -1px;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--sales-actions-line, #82b5c3);
+  pointer-events: none;
+}
+button.sales-delete-action:not(:hover) { color: #dc2626; }
+.dark button.sales-delete-action:not(:hover) { color: var(--dark-danger) !important; }
+button + .sales-delete-action { position: relative; margin-inline-start: 8px; }
+button + .sales-delete-action::before {
+  content: "";
+  position: absolute;
+  inset-block: 20%;
+  inset-inline-start: -5px;
+  border-inline-start: 1px solid var(--sales-edge, #d9e5ea);
+}
+.dark .table-action-strip { --sales-edge: var(--dark-border); }
+.table-action-strip button.text-slate-400:not(:hover) { color: #50687a; }
+.dark .table-action-strip button.text-slate-400:not(:hover) { color: var(--dark-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .table-action-strip { animation: sales-actions-in 140ms ease-out; }
+}
+@keyframes sales-actions-in {
+  from { opacity: 0; transform: scale(.94); }
+}
+.sales-module .common-data-table__sticky-actions button[title] { border-radius: 8px; }
+.sales-module .common-data-table__sticky-actions button.text-slate-400:not(:hover) { color: var(--sales-muted) !important; }
+.sales-module .common-data-table tbody select { max-width: 100%; min-height: 32px; border-radius: 9px; font-size: 12px; }
+
+/* Keep horizontal navigation beside the full-screen button, clear of the quotation headings. */
+.quotation-list .common-data-table__scroll-wrap:has(> .common-data-table__more) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 36px 48px;
+  grid-template-rows: 44px minmax(0, 1fr);
+}
+.quotation-list .common-data-table__scroll { grid-area: 2 / 1 / 3 / -1; min-width: 0; }
+.quotation-list .common-data-table__more {
+  position: static;
+  grid-row: 1;
+  place-self: center;
+  align-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--sales-edge);
+  border-radius: 8px;
+}
+.quotation-list .common-data-table__more--left { grid-column: 2; }
+.quotation-list .common-data-table__more--right { grid-column: 3; }
+.quotation-list .common-data-table__more:hover { background: var(--sales-hover); }
+@media (max-width: 639px) {
+  .quotation-list .common-data-table__sticky-actions { position: relative; right: auto; }
+}
+
+/* The same status tone follows a record in read-only and editable rows. */
+.sales-module [data-sales-status] { --status-tone: rgb(var(--brand-700, 14 116 144)); }
+.sales-module [data-sales-status="DRAFT"] { --status-tone: #526582; }
+.sales-module :is([data-sales-status="PENDING"], [data-sales-status="REQUESTED"], [data-sales-status="IN_PROGRESS"]) { --status-tone: #a15209; }
+.sales-module :is([data-sales-status="ACCEPTED"], [data-sales-status="APPROVED"], [data-sales-status="CONFIRMED"],
+  [data-sales-status="COMPLETED"], [data-sales-status="PROCESSED"], [data-sales-status="DELIVERED"]) { --status-tone: #047857; }
+.sales-module :is([data-sales-status="REJECTED"], [data-sales-status="CANCELLED"], [data-sales-status="EXPIRED"], [data-sales-status="FAILED"]) { --status-tone: #b42348; }
+.sales-module .common-data-table [data-sales-status] {
+  color: var(--status-tone) !important;
+  background-color: color-mix(in srgb, var(--status-tone) 9%, var(--sales-paper)) !important;
+  border-color: color-mix(in srgb, var(--status-tone) 24%, var(--sales-paper)) !important;
+  font-weight: 600;
+}
+.dark .sales-module .common-data-table [data-sales-status] {
+  color: color-mix(in srgb, var(--status-tone) 45%, white) !important;
+  background-color: color-mix(in srgb, var(--status-tone) 24%, var(--sales-paper)) !important;
+}
+.sales-module [data-sales-status] option { color: var(--sales-ink); background-color: var(--sales-paper); }
+
+/* Standalone cards use the same paper as lists, including the counter and credit desk. */
+html:not(.dark) .app-content-tight.sales-module .page-breadcrumb + div :is(div, section).rounded-xl.border.bg-white.shadow-sm {
+  background-color: var(--sales-paper) !important;
+  border-color: var(--sales-edge) !important;
+  box-shadow: var(--sales-shadow) !important;
+}
+.sales-module .dash-layout { padding-inline: 0; }
+.sales-module .dash-layout > nav { gap: 6px; }
+.sales-module .dash-layout > nav button { min-height: 34px; border-color: var(--sales-edge); border-radius: 10px; }
+.sales-module .dash-layout > nav button:hover { border-color: rgb(var(--brand-500, 6 182 212)); }
+.sales-module .dash-layout > .grid > div:first-child {
+  background: linear-gradient(120deg, var(--sales-paper), var(--sales-hover)) !important;
+}
+.sales-module .dash-body > section > div:first-child { border-color: var(--sales-edge); padding-block: 14px; }
+.sales-module .dash-panel-body:has(> table) { overflow-x: auto; }
+.sales-module .sales-credit-summary > div { min-width: 0; padding: 10px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sales-module .sales-credit-summary > div > div:first-child { font-size: 11px; letter-spacing: .05em; }
+.sales-module .sales-tabs {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  background: var(--sales-wash);
+  border: 1px solid var(--sales-edge);
+  border-radius: 12px;
+}
+.sales-module .sales-tabs button { flex: auto; min-height: 36px; font-size: 13px; }
+.sales-module .sales-tabs button.bg-white:not(:hover) { background: transparent !important; border-color: transparent !important; box-shadow: none; }
+.sales-module .sales-upload:is(:hover, :focus-within) { border-color: rgb(var(--brand-500, 6 182 212)); background: var(--sales-hover); }
+.sales-pos { container-type: inline-size; }
+@container (min-width: 74rem) {
+  .sales-pos .sales-checkout { grid-template-columns: minmax(0, 1fr) minmax(20rem, 30%); }
+}
+.sales-module .sales-checkout > div { min-width: 0; }
+.sales-pos .pos-basket { scroll-padding-inline-end: 9rem; }
+.sales-pos .pos-basket td:first-child { min-inline-size: 9rem; overflow-wrap: anywhere; }
+.sales-pos .pos-line-total {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+  text-align: end;
+  border-inline-start: 1px solid var(--sales-edge);
+  background: var(--sales-paper);
+}
+.sales-pos th.pos-line-total { background: var(--sales-wash); }
+.sales-pos input[type="number"]:not(.pos-quantity) { appearance: textfield; }
+.sales-pos input[type="number"]:not(.pos-quantity)::-webkit-inner-spin-button,
+.sales-pos input[type="number"]:not(.pos-quantity)::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.sales-module .sales-pos [aria-invalid="true"] { border-color: #e11d48 !important; }
+.sales-module .sales-checkout > div:first-child > div:first-child > input { min-height: 44px; font-size: 15px; }
+.sales-module .sales-total {
+  border-radius: 11px;
+  padding: 12px;
+  background: var(--sales-band);
+  color: white;
+  overflow-wrap: anywhere;
+}
+.sales-phone > header { min-height: 68px; }
+.sales-phone > header :is(a, button) { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+.sales-phone > header p:first-child { font-size: 17px; }
+.sales-phone main { font-variant-numeric: tabular-nums; }
+
+/* Sales forms are portalled outside the page container. */
+body:has(.app-content-tight.sales-module) > .sales-modal [data-overlay-header] + div button.rounded-t-lg {
+  border-radius: 9px;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+body:has(.app-content-tight.sales-module) > .sales-modal button.rounded-t-lg.bg-cyan-50 {
+  background: rgb(var(--brand-100, 207 250 254));
+  color: rgb(var(--brand-900, 22 78 99));
+  font-weight: 650;
+}
+body:has(.app-content-tight.sales-module) > .sales-modal .uppercase.tracking-\[0\.1em\] {
+  font-size: 11px;
+  letter-spacing: .055em;
+}
+
+@media (max-width: 700px) {
+  .sales-module .page-breadcrumb { padding: 10px; }
+  .sales-module .page-breadcrumb__trail-wrap,
+  .sales-module .page-breadcrumb__trail :is(ol, li) { gap: 5px; }
+  .sales-module .page-breadcrumb__current { font-size: 14px; white-space: normal; }
+  .sales-module .page-breadcrumb__current .page-breadcrumb__label { white-space: normal; overflow-wrap: anywhere; }
+  .sales-module .page-breadcrumb__trail li.is-current { flex-shrink: 1; min-width: 0; }
+  .sales-module .page-breadcrumb__actions > button { min-height: 40px; }
+  .sales-module .stats-card__metric { min-height: 38px; }
+  .app-content-tight.sales-module .grid > .stats-card:last-child > .stats-card-actions { width: 100%; justify-content: space-evenly; }
+  .sales-module .stats-card-actions__button { width: 36px; height: 36px; }
+  .sales-module .sales-tabs { width: 100%; }
+  .sales-module .sales-tabs button { min-height: 40px; }
+}

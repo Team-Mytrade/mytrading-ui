@@ -389,11 +389,12 @@ const Refunds: React.FC = () => {
       label: "Status",
       sortable: true,
       render: (refund) => !canUpdate ? (
-        <span className="inline-flex h-9 w-[112px] items-center rounded-xl border border-cyan-200 bg-cyan-50 px-3 text-sm font-medium text-cyan-700">
+        <span data-sales-status={refund.status} className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold">
           {refund.status || "--"}
         </span>
       ) : (
         <select
+          data-sales-status={refund.status}
           value={refund.status || ""}
           onChange={(e) => {
             e.stopPropagation();
@@ -414,12 +415,13 @@ const Refunds: React.FC = () => {
     { key: "paymentMethod", label: "Payment Method", sortable: true },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (refund) => (
-        <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {canUpdate && (<button
             type="button"
             onClick={() => openEdit(refund)}
@@ -431,12 +433,12 @@ const Refunds: React.FC = () => {
           {canDelete && (<button
             type="button"
             onClick={() => setDeleteRefund(refund)}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+            className="sales-delete-action rounded-lg p-1.5 transition hover:bg-red-50 hover:text-red-600"
             title={t("Delete")}
           >
             <TrashIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];

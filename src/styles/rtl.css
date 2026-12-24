@@ -28,7 +28,7 @@ input:not([type="number"]):not([type="date"]):not([type="month"]):not([type="tim
 [dir="rtl"] .app-nav__section { letter-spacing: 0; }
 [dir="rtl"] .app-sidebar__rail-tooltip { transform: translate(-100%, -50%); }
 [dir="rtl"] .app-sidebar__rail-tooltip::before { left: auto; right: -4px; }
-.dark[dir="rtl"] .app-sidebar.app-sidebar.bg-white { border-left-color: #292929; box-shadow: -8px 0 24px rgba(0, 0, 0, .32); }
+.dark[dir="rtl"] .app-sidebar.app-sidebar.bg-white { border-left-color: var(--dark-border); box-shadow: -8px 0 24px rgba(0, 0, 0, .32); }
 @media (max-width: 1023px) { [dir="rtl"] .app-sidebar.bg-white { box-shadow: -18px 0 45px rgba(17, 24, 39, .18); } }
 
 /* Arabic is not written in capitals and needs no letter spacing */

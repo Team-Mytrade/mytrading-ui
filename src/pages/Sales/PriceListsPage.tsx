@@ -199,7 +199,7 @@ export default function PriceListsPage() {
         </div>
         <PricingRulesCard />
 
-        <div className="flex gap-2" role="tablist">
+        <div className="sales-tabs flex flex-wrap gap-1" role="tablist">
           {(["lists", "customer", "schemes"] as const).map((key) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={tab === key ? PRIMARY_BUTTON : SECONDARY_BUTTON}>
@@ -225,7 +225,7 @@ export default function PriceListsPage() {
               )}
             </div>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+              <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                 <thead className="bg-slate-50 dark:bg-[#222222]">
                   <tr>
                     <th className={TH}>{t("Name")}</th>
@@ -269,7 +269,7 @@ export default function PriceListsPage() {
                           </button>
                         )}
                         {canDelete && (
-                          <button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Delete")} aria-label={t("Delete")} onClick={() => removeList(list)}>
+                          <button type="button" className={`${ROW_ICON_BUTTON_DANGER} sales-delete-action`} title={t("Delete")} aria-label={t("Delete")} onClick={() => removeList(list)}>
                             <Trash2 className="h-4 w-4" />
                           </button>
                         )}
@@ -333,7 +333,7 @@ export default function PriceListsPage() {
               <p className="mb-2 text-xs text-slate-500">{t("Add a product again with a higher from-quantity for a quantity break (e.g. 1 → 40, 100 → 35).")}</p>
               <p className="mb-2 text-xs text-slate-500">{tu("A price can be for another unit (a CARTON): its from-quantity counts cartons. A carton line with no carton price takes the base price × its size, at the break the pieces reach.")}</p>
               <div className="overflow-x-auto rounded-lg border border-slate-100 dark:border-gray-800">
-                <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+                <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                   <thead className="bg-slate-50 dark:bg-[#222222]">
                     <tr>
                       <th className={TH}>{t("Product")}</th>
@@ -385,7 +385,7 @@ export default function PriceListsPage() {
                           </td>
                           <td className={`${TD} text-slate-500`}>{cataloguePrice(product, item.unitCode) != null ? formatMoney(cataloguePrice(product, item.unitCode) as number) : "—"}</td>
                           <td className={TD}>
-                            <button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Remove")} aria-label={t("Remove")}
+                            <button type="button" className={`${ROW_ICON_BUTTON_DANGER} sales-delete-action`} title={t("Remove")} aria-label={t("Remove")}
                               onClick={() => setForm({ ...form, items: form.items.filter((i) => i.key !== item.key) })}>
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -496,7 +496,7 @@ export default function PriceListsPage() {
               </div>
             )}
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
+              <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                 <thead className="bg-slate-50 dark:bg-[#222222]">
                   <tr>
                     <th className={TH}>{t("Customer")}</th>
@@ -526,7 +526,7 @@ export default function PriceListsPage() {
                           </button>
                         )}
                         {canDelete && (
-                          <button type="button" className={ROW_ICON_BUTTON_DANGER} title={t("Remove")} aria-label={t("Remove")} onClick={() => removePrice(p)}>
+                          <button type="button" className={`${ROW_ICON_BUTTON_DANGER} sales-delete-action`} title={t("Remove")} aria-label={t("Remove")} onClick={() => removePrice(p)}>
                             <Trash2 className="h-4 w-4" />
                           </button>
                         )}

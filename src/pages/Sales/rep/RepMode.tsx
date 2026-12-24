@@ -77,7 +77,7 @@ export default function RepMode() {
   const title = ordering ? t("New order") : collecting ? t("Collect payment") : t("Rep Mode");
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 dark:bg-gray-950 dark:text-gray-100">
+    <div className="sales-phone min-h-screen bg-slate-100 text-slate-800 dark:bg-gray-950 dark:text-gray-100">
       <PageMeta title={t("Rep Mode")} description="Orders and collections at the customer's" />
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-slate-900 px-4 py-3 text-white shadow">
         <div className="flex min-w-0 items-center gap-2">
@@ -213,7 +213,7 @@ function CustomerCard({ customer, tenant, userId, rights, onOrder, onCollect }: 
           <p className="text-xs text-slate-500">{t("Available credit")}</p>
           <p className={`text-lg font-semibold ${limit != null && limit - owed <= 0 ? "text-rose-600" : ""}`}>{limit == null ? t("No limit") : formatMoney(Math.max(0, limit - owed), {})}</p>
         </div>
-        {overdue.length > 0 && <p className="col-span-2 font-medium text-rose-600">{t("{count} overdue invoice(s)", { count: overdue.length })}</p>}
+        {overdue.length > 0 && <p className="col-span-2 font-medium text-rose-600">{t(overdue.length === 1 ? "{count} overdue invoice" : "{count} overdue invoices", { count: overdue.length })}</p>}
       </section>}
 
       {blocked && <Notice tone="red">{t("This customer is {status}: no new orders.", { status: t(formatEnumLabel(customer.status ?? "")) })}</Notice>}

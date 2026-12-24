@@ -44,7 +44,7 @@ export default function CardTerminalSetup({ tills, tillId, onClose, onSaved }: {
   return (
     <div className={`${CARD} space-y-3 p-4`}>
       <h2 className={CARD_TITLE}>{tp("Card terminals")}</h2>
-      {rows?.length === 0 && !form && <p className="text-sm text-slate-500">{tp("No terminals yet. Without one, the cashier types the card reference.")}</p>}
+      {rows?.length === 0 && !form && <p className="text-sm text-slate-500">{tp("No terminals yet. Without one, the cashier types the approval code.")}</p>}
       {(rows ?? []).map((r) => (
         <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700 dark:text-gray-200">
           <span><b>{r.name}</b> · {tp(r.providerName)} · {tills.find((x) => x.id === r.tillId)?.name ?? ""}{r.terminalNumber ? ` · ${r.terminalNumber}` : ""} · {tp(r.connected ? "Connected" : "Typed by the cashier")}

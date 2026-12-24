@@ -1032,7 +1032,7 @@ const AppHeader: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-between lg:justify-start gap-3 sm:gap-4 text-sm w-full lg:w-auto">
+              <div className="flex flex-wrap items-center justify-end gap-2 sm:justify-between sm:gap-4 lg:flex-nowrap lg:justify-start text-sm w-full lg:w-auto">
                 {/* Fullscreen Toggle */}
                 <button
                   onClick={toggleFullscreen}

@@ -1482,8 +1482,7 @@ const Quotations: React.FC = () => {
       key: "quoteNumber",
       label: "Quotation",
       sortable: true,
-      className: "w-[250px] max-w-[250px] !overflow-visible",
-      headerClassName: "w-[250px]",
+      minWidth: 156,
       tooltipContent: (quotation) => quotation.quoteNumber || "Untitled Quotation",
       render: (quotation) => (
         <div className="min-w-0 max-w-full">
@@ -1517,14 +1516,14 @@ const Quotations: React.FC = () => {
                 )}`
               );
             }}
-            className="max-w-[220px] text-left"
+            className="max-w-full text-start"
             title={`${t("View")} ${name}`}
           >
             <div className="truncate text-sm font-semibold text-cyan-700 hover:text-cyan-800 hover:underline dark:text-cyan-400 dark:hover:text-cyan-300">
               {name}
             </div>
             {code && (
-              <div className="text-xs text-slate-500 dark:text-slate-400">{code}</div>
+              <div className="truncate text-xs text-slate-500 dark:text-slate-400">{code}</div>
             )}
           </button>
         );
@@ -1534,6 +1533,7 @@ const Quotations: React.FC = () => {
       key: "salesPerson",
       label: "Sales Person",
       sortable: true,
+      minWidth: 132,
       render: (quotation) => {
         const person = salesPersons.find((sp) => sp.id === quotation.salesPerson?.id);
         const salesPerson = person || quotation.salesPerson;
@@ -1549,7 +1549,7 @@ const Quotations: React.FC = () => {
                 )}`
               );
             }}
-            className="max-w-[180px] truncate text-left text-cyan-700 hover:text-cyan-800 hover:underline dark:text-cyan-400 dark:hover:text-cyan-300"
+            className="max-w-full truncate text-start text-cyan-700 hover:text-cyan-800 hover:underline dark:text-cyan-400 dark:hover:text-cyan-300"
             title={`${t("View")} ${name}`}
           >
             {name}
@@ -1563,6 +1563,7 @@ const Quotations: React.FC = () => {
       key: "quoteDate",
       label: "Quote Date",
       sortable: true,
+      minWidth: 128,
       // 20 Oct 2026; sorting still uses the real date
       render: (quotation) => (quotation.quoteDate ? formatPdfDate(quotation.quoteDate) : "--"),
     },
@@ -1570,11 +1571,12 @@ const Quotations: React.FC = () => {
       key: "quotationType",
       label: "Type",
       sortable: true,
+      minWidth: 100,
       // Products, services, or both on one quotation
       render: (quotation) => {
         const type = quotationTypeOf(quotation);
         return (
-          <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${QUOTATION_TYPE_BADGE[type]}`}>
+          <span className={`inline-block max-w-full rounded-full px-2.5 py-1 text-center text-xs font-semibold ${QUOTATION_TYPE_BADGE[type]}`}>
             {t(QUOTATION_TYPE_LABEL[type])}
           </span>
         );
@@ -1594,7 +1596,7 @@ const Quotations: React.FC = () => {
         // Price approval (8.4.7): waiting or refused, shown by the status
         const approval = quotation.priceApproval === "PENDING" || quotation.priceApproval === "REJECTED" ? (
           <span
-            className={`ms-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            className={`max-w-full rounded-full px-2 py-0.5 text-center text-[11px] font-semibold ${
               quotation.priceApproval === "PENDING"
                 ? "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
                 : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
@@ -1606,8 +1608,8 @@ const Quotations: React.FC = () => {
         ) : null;
         if (approval) {
           return (
-            <span className="inline-flex items-center">
-              <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+            <span className="inline-flex flex-wrap items-center gap-y-1">
+              <span data-sales-status={currentStatus} className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
                 {currentStatus}
               </span>
               {approval}
@@ -1616,13 +1618,14 @@ const Quotations: React.FC = () => {
         }
         if (choices.length <= 1) {
           return (
-            <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
+            <span data-sales-status={currentStatus} className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               {currentStatus}
             </span>
           );
         }
         return (
           <select
+            data-sales-status={apiError ? undefined : currentStatus}
             value={getQuotationStatus(quotation.status) || "DRAFT"}
             onChange={(event) => updateQuotationStatus(quotation, event.target.value)}
             onClick={(event) => event.stopPropagation()}
@@ -1647,8 +1650,9 @@ const Quotations: React.FC = () => {
       key: "grandTotal",
       label: "Grand Total",
       sortable: true,
-      className: "text-right",
-      headerClassName: "text-right",
+      minWidth: 166,
+      className: "text-end tabular-nums",
+      headerClassName: "text-end whitespace-nowrap",
       render: (quotation) => (
         <span className="font-semibold text-slate-900 dark:text-white">
           {formatPrice(Number(quotation.grandTotal || 0), quotation.currencyCode)}
@@ -1657,14 +1661,13 @@ const Quotations: React.FC = () => {
     },
     {
       key: "actions",
+      compactActions: true,
       label: "Actions",
       sortable: false,
-      // Up to six icons (export, print, email, WhatsApp, edit/convert, delete) on one line
-      minWidth: 216,
-      headerClassName: "text-right w-[216px]",
-      className: "text-right",
+      headerClassName: "text-end",
+      className: "text-end",
       render: (quotation) => (
-        <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <>
           {canExport && (<button
             type="button"
             onClick={() => exportQuotationPdf(quotation)}
@@ -1724,12 +1727,12 @@ const Quotations: React.FC = () => {
           {canDelete && (<button
             type="button"
             onClick={() => setDeleteQuotation(quotation)}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            className="sales-delete-action rounded-lg p-1.5 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             title={t("Delete")}
           >
             <TrashIcon className="h-4 w-4" />
           </button>)}
-        </div>
+        </>
       ),
     },
   ];
@@ -1771,18 +1774,18 @@ const Quotations: React.FC = () => {
     <>
       <PageMeta title={t("Quotations")} description="Manage sales quotations" />
       <PageBreadcrumb
-        className="mr-4"
         pageTitle="Quotations"
         actions={
-          canCreate ? <AddButton className="-mr-5" onClick={openCreate} label={t("Add Quotation")} /> : undefined
+          canCreate ? <AddButton onClick={openCreate} label={t("Add Quotation")} /> : undefined
         }
       />
 
       <div className="w-full max-w-none px-0 py-8">
-        <div className="px-3 py-5">
+        <div className="pb-5">
           {/* Click a card to show only its quotations; click it again to show all. */}
           <StatsCardFilter {...cardFilterProps} />
           <ReusableTable
+            className="quotation-list"
             data={filteredRows}
             columns={columns}
             // Toolbar Share: pick one or more quotations to print, download, email or WhatsApp

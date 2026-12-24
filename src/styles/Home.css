@@ -78,12 +78,12 @@
 .cc-snap__card--t4, .cc-snap__card--t5 { border-left:3px solid rgb(var(--brand-300, 77 208 225)); }
 
 /* ---------- Dark mode ---------- */
-.dark .cc-shell { --cc-ink:#edf2fc; --cc-muted:#9aa8c0; --cc-line:#303640; --cc-surface:#1c1f25; }
+.dark .cc-shell { --cc-ink:var(--dark-heading); --cc-muted:var(--dark-muted); --cc-line:var(--dark-border); --cc-surface:var(--dark-surface); }
 .dark .cc-snap__card { box-shadow:none; }
-.dark .cc-bar__logo { color:#93abf2; background:#22304f; }
-.dark .cc-select__menu button:hover,.dark .cc-snap__card:hover { background:#242933; }
-.dark .cc-select__menu button.is-selected { background:#22304f; }
-.dark .cc-snap__badge { color:#a5b8f5; background:#22304f; }
+.dark .cc-bar__logo { color:var(--dark-accent); background:var(--dark-tint); }
+.dark .cc-select__menu button:hover,.dark .cc-snap__card:hover { background:var(--dark-hover); }
+.dark .cc-select__menu button.is-selected { background:var(--dark-tint); }
+.dark .cc-snap__badge { color:var(--dark-accent); background:var(--dark-tint); }
 .dark .cc-panel,.dark .cc-select__menu { box-shadow:none; }
 
 /*
@@ -91,21 +91,21 @@
  * #272727 cards instead of Tailwind's blue-greys, and charts drawn for a dark background. Recharts paints with SVG
  * attributes, which CSS overrides.
  */
-.dark .dash-layout .dash-panel-body :is(table, thead, tbody, tfoot, tr, td, th, ul, li) { border-color:#363636; }
-.dark .dash-layout .dash-panel-body tbody tr:hover { background-color:#303030; }
-.dark .dash-layout .dash-panel-body tfoot { background-color:#2f2f2f; }
-.dark .dash-layout .dash-panel-body .dark\:bg-gray-800\/60 { background-color:#303030; }
-.dark .dash-layout .dash-panel-body .dark\:hover\:bg-gray-800:hover { background-color:#383838; }
-.dark .dash-layout .dash-panel-body .dark\:border-gray-800 { border-color:#3a3a3a; }
-.dark .dash-layout .dash-panel-body .text-gray-500 { color:#a3a3a3; }
-.dark .dash-layout .dash-panel-body .bg-gray-100 { background-color:#3a3a3a; }
-.dark .dash-chart .recharts-cartesian-grid line { stroke:#3a3a3a; }
+.dark .dash-layout .dash-panel-body :is(table, thead, tbody, tfoot, tr, td, th, ul, li) { border-color:var(--dark-border); }
+.dark .dash-layout .dash-panel-body tbody tr:hover { background-color:var(--dark-hover); }
+.dark .dash-layout .dash-panel-body tfoot { background-color:var(--dark-raised); }
+.dark .dash-layout .dash-panel-body .dark\:bg-gray-800\/60 { background-color:var(--dark-raised); }
+.dark .dash-layout .dash-panel-body .dark\:hover\:bg-gray-800:hover { background-color:var(--dark-hover); }
+.dark .dash-layout .dash-panel-body .dark\:border-gray-800 { border-color:var(--dark-control); }
+.dark .dash-layout .dash-panel-body .text-gray-500 { color:var(--dark-muted); }
+.dark .dash-layout .dash-panel-body .bg-gray-100 { background-color:var(--dark-control); }
+.dark .dash-chart .recharts-cartesian-grid line { stroke:var(--dark-control); }
 .dark .dash-chart .recharts-cartesian-axis-tick-value,
-.dark .dash-chart .recharts-label-list text { fill:#a3a3a3; }
-.dark .dash-chart .recharts-tooltip-cursor { fill:rgba(255,255,255,.06); stroke:#4a4a4a; }
-.dark .dash-chart .recharts-pie-sector path { stroke:#272727; }
-.dark .dash-chart .recharts-legend-item-text { color:#d4d4d4 !important; }
-.dark .dash-chart .recharts-default-tooltip { background:#1c1c1c !important; border-color:#3f3f3f !important; color:#e5e5e5; box-shadow:0 10px 24px rgba(0,0,0,.5) !important; }
+.dark .dash-chart .recharts-label-list text { fill:var(--dark-muted); }
+.dark .dash-chart .recharts-tooltip-cursor { fill:rgba(255,255,255,.06); stroke:var(--dark-control); }
+.dark .dash-chart .recharts-pie-sector path { stroke:var(--dark-raised); }
+.dark .dash-chart .recharts-legend-item-text { color:var(--dark-text) !important; }
+.dark .dash-chart .recharts-default-tooltip { background:var(--dark-surface) !important; border-color:var(--dark-control) !important; color:var(--dark-text); box-shadow:0 10px 24px rgba(0,0,0,.5) !important; }
 .dark .dash-chart .recharts-tooltip-label { color:#fafafa; }
 
 @media (max-width:760px) {

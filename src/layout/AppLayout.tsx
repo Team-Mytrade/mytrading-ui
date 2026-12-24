@@ -50,6 +50,7 @@ const LayoutContent: React.FC = () => {
     "/sales-dashboard", "/sales-targets", "/sales-persons", "/sales-orders",
     "/return-requests", "/refunds", "/quotations", "/quote-view", "/quote-from-request", "/credit-limit",
     "/sales-channels", "/service-schedules", "/service-schedule-notify",
+    "/sales-pos", "/sales-price-lists", "/sales-online-stores", "/van-sales",
   ].some((path) => location.pathname.startsWith(path));
 
   useEffect(() => {
