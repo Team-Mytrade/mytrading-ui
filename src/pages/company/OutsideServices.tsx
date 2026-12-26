@@ -4,6 +4,7 @@ import axios from "axios";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { CARD, CARD_TITLE } from "../Payroll/hrmsUi";
+import { OUTSIDE_SERVICE_LABELS } from "./outsideServiceLabels";
 import { t } from "../../i18n/i18n";
 
 /*
@@ -14,18 +15,6 @@ import { t } from "../../i18n/i18n";
 interface OutsideService { service: string; allowed: boolean; changedBy: string | null; changedAt: string | null }
 
 const URL = "/v1/api/user/company/outside-services";
-const LABELS: Record<string, string> = {
-  SMS: "Text messages (SMS)",
-  WHATSAPP: "WhatsApp messages",
-  TEAM_CHAT: "Slack and Microsoft Teams",
-  PUSH: "Phone and browser notifications",
-  WEBHOOKS: "Webhooks to your own systems",
-  PAYMENTS: "Online payment gateways",
-  CARD_TERMINALS: "Card terminals at the till",
-  BANK_FEEDS: "Live bank feeds",
-  STORES: "Online stores and marketplaces",
-  AD_LEADS: "Leads from ads and IndiaMART",
-};
 
 export default function OutsideServices({ editable }: { editable: boolean }) {
   const [list, setList] = useState<OutsideService[] | null>(null);
@@ -56,7 +45,7 @@ export default function OutsideServices({ editable }: { editable: boolean }) {
             <input type="checkbox" className="mt-1" checked={s.allowed} disabled={!editable || saving}
               onChange={(e) => change(s.service, e.target.checked)} />
             <span>
-              {t(LABELS[s.service] ?? s.service)}
+              {t(OUTSIDE_SERVICE_LABELS[s.service] ?? s.service)}
               {!s.allowed && s.changedBy && (
                 <span className="block text-[11px] text-slate-500 dark:text-gray-400">{t("changed by {name}", { name: s.changedBy })}</span>
               )}

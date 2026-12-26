@@ -15,6 +15,7 @@ import { queueSale, readPosPack, savePosPack, sendQueuedSales, useQueuedSales } 
 import { usePwa } from "../../pwa/pwa";
 import { ConnectedPayment } from "./pos/CardTerminalPay";
 import CardTerminalSetup from "./pos/CardTerminalSetup";
+import DiscountBand, { bandHint, bandNoConnection, discountBandLabel, needsSupervisor, readBand } from "./pos/DiscountBand";
 import { QueuedSales, SalesToCheck } from "./pos/OfflineSales";
 import { posMessage, tp } from "./pos/posText";
 import { CardPayment, Terminal, terminalsApi } from "./pos/terminalsApi";
@@ -76,14 +77,14 @@ interface PosReturn {
   id: number; returnNumber: string; saleNumber: string; returnedAt: string; returnedBy: string | null; reason: string | null; restock: boolean; refundMethod: string; refundAmount: number;
   currencyCode: string; creditNoteNumber: string | null; status: string; errorMessage: string | null; taxAmount?: number | null;
   approvedBy?: string | null; rejectedReason?: string | null; creditId?: number | null; exchangeSaleId?: number | null; exchangeSaleNumber?: string | null;
-  lines: { productCode: string | null; productName: string | null; quantity: number; amount: number; taxAmount?: number | null; taxRate?: number | null; batchNumber?: string | null; serialNumbers?: string | null }[];
+  lines: { productId?: number | null; productCode: string | null; productName: string | null; quantity: number; amount: number; taxAmount?: number | null; taxRate?: number | null; batchNumber?: string | null; serialNumbers?: string | null }[];
 }
 type ReturnForm = { number: string; sale: ReturnableSale | null; quantities: Record<number, string>; serials: Record<number, string[]>; reason: string; restock: boolean; method: RefundMethod; reference: string };
 const blankReturn = (number = ""): ReturnForm => ({ number, sale: null, quantities: {}, serials: {}, reason: "", restock: true, method: "CASH", reference: newReference() });
 // A carton of 24 has 24 serial numbers
 const serialsPerUnit = (line?: ReturnableLine) => (line && line.returnable > 0 ? Math.max(1, Math.round((line.serialNumbers?.length ?? 0) / line.returnable)) : 1);
 const methodLabel = (method: string) => (method === "CASH" ? "Cash" : method === "CARD" ? "Card" : "Exchange");
-interface SaleLine { productCode: string | null; productName: string | null; quantity: number; unitCode?: string | null; unitPrice: number; discountAmount: number | null; taxRate: number | null; taxAmount: number | null; lineTotal: number }
+interface SaleLine { productId?: number | null; productCode: string | null; productName: string | null; quantity: number; unitCode?: string | null; unitPrice: number; discountAmount: number | null; taxRate: number | null; taxAmount: number | null; lineTotal: number }
 interface Sale {
   id: number; saleNumber: string; soldAt: string; soldBy: string | null; customerName: string | null; currencyCode: string; invoiceNumber: string | null; status: string; invoiceError: string | null;
   subTotal: number; taxAmount: number; grandTotal: number; cashAmount: number; cardAmount: number; cashTendered: number; changeGiven: number; cardReference: string | null; lines: SaleLine[];
@@ -99,7 +100,7 @@ interface Sale {
 }
 // COM-2: the product's other units (CARTON of 24, own barcode and price); uom is the base unit
 interface ProductUnit { unitCode: string; factor: number; barcode?: string | null; sellingPrice?: number | null }
-interface Product { id: number; productCode?: string; productName?: string; barcode?: string | null; uom?: string | null; units?: ProductUnit[] | null; sellingPrice?: number | null; taxCode?: string | null; stockItem?: boolean; active?: boolean; batchTracking?: boolean; serialTracking?: boolean; expiryTracking?: boolean }
+interface Product { id: number; productCode?: string; productName?: string; nameArabic?: string | null; barcode?: string | null; uom?: string | null; units?: ProductUnit[] | null; sellingPrice?: number | null; taxCode?: string | null; stockItem?: boolean; active?: boolean; batchTracking?: boolean; serialTracking?: boolean; expiryTracking?: boolean }
 interface Named { id: number; name?: string; accountName?: string; customerName?: string; customerCode?: string; active?: boolean }
 // listPrice: the price the till filled in (the customer's, price list's or catalogue's); below it, or a discount, needs a supervisor
 // unitCode: the unit sold (null = the base unit); quantity and price are per it
@@ -202,6 +203,9 @@ export default function PointOfSale() {
   const [cardPayment, setCardPayment] = useState<CardPayment | null>(null);
   const [openPayments, setOpenPayments] = useState<CardPayment[]>([]);
   const [settingUp, setSettingUp] = useState(false);
+  // Short path POS1: how far under the price (%) a cashier may try without the PIN; null = the rule isn't on
+  const [band, setBand] = useState<number | null>(null);
+  const [bandOpen, setBandOpen] = useState(false);
 
   // No answer from the server: on with what this till kept, when it may sell without a connection
   const goOffline = useCallback(async (): Promise<boolean> => {
@@ -234,6 +238,7 @@ export default function PointOfSale() {
     if (offlineFrom != null) return;
     loadTillsNow.current();
     terminalsApi.list().then(setTerminals).catch(() => undefined);
+    void readBand().then(setBand);
     axios.get("/v1/api/common/products").then((r) => setProducts(asArray<Product>(r.data).filter((p) => p.active !== false))).catch(() => undefined);
     axios.get("/v1/api/common/customers").then((r) => setCustomers(asArray<Named>(r.data))).catch(() => setCustomers([]));
     axios.get("/v1/api/inventory/warehouses").then((r) => setWarehouses(asArray<Named>(r.data))).catch(() => setWarehouses([]));
@@ -288,7 +293,7 @@ export default function PointOfSale() {
       const priced = products.map((p): Product => {
         const own = prices[next++];
         return {
-          id: p.id, productCode: p.productCode, productName: p.productName, barcode: p.barcode, uom: p.uom, taxCode: p.taxCode, stockItem: p.stockItem,
+          id: p.id, productCode: p.productCode, productName: p.productName, nameArabic: p.nameArabic, barcode: p.barcode, uom: p.uom, taxCode: p.taxCode, stockItem: p.stockItem,
           batchTracking: p.batchTracking, serialTracking: p.serialTracking, expiryTracking: p.expiryTracking, sellingPrice: own ?? p.sellingPrice ?? null,
           units: (p.units ?? []).map((x) => ({ unitCode: x.unitCode, factor: x.factor, barcode: x.barcode, sellingPrice: prices[next++] ?? x.sellingPrice ?? null })),
         };
@@ -564,8 +569,11 @@ export default function PointOfSale() {
         ToasterService.error(tp("Without a connection only a supervisor can change it"));
         return;
       }
-      await askPin(null, null);
-      return;
+      // With the discount band on, the server says whether this sale needs the PIN
+      if (band == null) {
+        await askPin(null, null);
+        return;
+      }
     }
     const body = {
         approval: approval ?? null,
@@ -598,11 +606,20 @@ export default function PointOfSale() {
       setPinAsk((ask) => (ask ? { ...ask, pin: "" } : ask));
       // No answer: it may have been made. Kept under the same reference, it's sent again and never made twice
       if (noAnswer(err) && till?.offlineSales && tenant) {
+        // A lower price nobody has allowed yet is never kept to be sent later
+        if (lowered.length > 0 && !canApprove && !approval) {
+          ToasterService.error(bandNoConnection());
+          return;
+        }
         if (approval || exchange) ToasterService.error(tp("There's no connection. With a supervisor's PIN or an exchange credit the sale has to wait; try again."));
         else if (await keepSale(body)) await goOffline();
         return;
       }
       const message = apiError(err, "Please try again.");
+      if (!approval && !canApprove && needsSupervisor(message)) {
+        await askPin(null, null);
+        return;
+      }
       const underpaid = /payment is less than the total of ([\d,]+(?:\.\d+)?)/i.exec(message);
       if (underpaid) {
         const total = money(Number(underpaid[1].replace(/,/g, "")));
@@ -638,7 +655,7 @@ export default function PointOfSale() {
       cardReference: cardReference.trim() || null,
       lines: cart.map((l) => {
         const a = lineAmounts(l);
-        return { productCode: l.product.productCode ?? null, productName: l.product.productName ?? null, quantity: Number(l.quantity), unitCode: l.unitCode, unitPrice: Number(l.unitPrice), discountAmount: Number(l.discount) || null, taxRate: a.rate, taxAmount: a.tax, lineTotal: a.total };
+        return { productId: l.product.id, productCode: l.product.productCode ?? null, productName: l.product.productName ?? null, quantity: Number(l.quantity), unitCode: l.unitCode, unitPrice: Number(l.unitPrice), discountAmount: Number(l.discount) || null, taxRate: a.rate, taxAmount: a.tax, lineTotal: a.total };
       }),
     });
     ToasterService.success(tp("{number}: kept on this device; it's sent when the connection is back.", { number }));
@@ -960,6 +977,12 @@ export default function PointOfSale() {
     }
   };
 
+  // COM-1: a line's product, with its name in Arabic under it (the till's own list, so also without a connection)
+  const printedName = (l: { productId?: number | null; productCode: string | null; productName: string | null }) => {
+    const arabic = (l.productId == null ? undefined : products.find((p) => p.id === l.productId))?.nameArabic?.trim();
+    return escapeHtml(l.productName ?? l.productCode) + (arabic && arabic !== (l.productName ?? "").trim() ? `<div dir="rtl" lang="ar">${escapeHtml(arabic)}</div>` : "");
+  };
+
   const printReceipt = async (sale: Sale) => {
     const company = (await loadCompany().catch(() => null)) ?? (packCompany.current as Awaited<ReturnType<typeof loadCompany>>);
     const unsent = sale.status === "OFFLINE";
@@ -978,7 +1001,7 @@ export default function PointOfSale() {
       ${unsent ? "<p>Sold offline. The tax invoice is issued when the till is connected again.</p>" : ""}
       ${sale.offlineNumber && !unsent ? `<p>${escapeHtml(sale.offlineNumber)}</p>` : ""}
       <p>${escapeHtml(unsent ? "" : sale.saleNumber)}${sale.soldBy ? ` · ${escapeHtml(sale.soldBy)}` : ""}</p>
-      <table>${sale.lines.map((l) => `<tr><td colspan="2">${escapeHtml(l.productName ?? l.productCode)}</td></tr>
+      <table>${sale.lines.map((l) => `<tr><td colspan="2">${printedName(l)}</td></tr>
         <tr><td>${Number(l.quantity)}${l.unitCode ? ` ${escapeHtml(l.unitCode)}` : ""} x ${escapeHtml(amount(l.unitPrice))}${Number(l.discountAmount) ? ` - ${escapeHtml(amount(l.discountAmount))}` : ""}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}</td><td class="r">${escapeHtml(amount(l.lineTotal))}</td></tr>`).join("")}</table>
       <table>${line("Subtotal", amount(sale.subTotal), true)}${gstOf(sale.gst, company?.taxRegime, sale.taxAmount).map(([label, value]) => line(label, amount(value))).join("")}${line("Total", amount(sale.grandTotal), true)}
       ${Number(sale.creditAmount) ? line(`Exchange credit ${sale.exchangeReturnNumber ?? ""}`, amount(sale.creditAmount ?? 0)) : ""}
@@ -1017,7 +1040,7 @@ export default function PointOfSale() {
       <p>${escapeHtml(item.creditNoteNumber ?? item.returnNumber)} · ${escapeHtml(formatDateTime(item.returnedAt))}</p>
       <p>${escapeHtml(item.returnNumber)}${item.returnedBy ? ` · ${escapeHtml(item.returnedBy)}` : ""}${item.approvedBy ? ` · approved ${escapeHtml(item.approvedBy)}` : ""}</p>
       <p>Original: ${escapeHtml(sale?.invoiceNumber ?? "")} ${escapeHtml(item.saleNumber)}</p>
-      <table>${item.lines.map((l) => `<tr><td colspan="2">${escapeHtml(l.productName ?? l.productCode)}</td></tr>
+      <table>${item.lines.map((l) => `<tr><td colspan="2">${printedName(l)}</td></tr>
         <tr><td>${Number(l.quantity)}${l.taxRate != null ? ` (${Number(l.taxRate)}%)` : ""}${l.batchNumber ? ` · ${escapeHtml(l.batchNumber)}` : ""}${l.serialNumbers ? ` · ${escapeHtml(l.serialNumbers)}` : ""}</td><td class="r">${escapeHtml(amount(l.amount))}</td></tr>`).join("")}</table>
       <table>${row("Net", amount(Number(item.refundAmount) - tax), true)}${gstOf(item.gst, company?.taxRegime, tax).map(([label, value]) => row(label, amount(value))).join("")}${row("Total", amount(item.refundAmount), true)}
       ${row(paid, amount(item.refundAmount))}</table>
@@ -1065,6 +1088,7 @@ export default function PointOfSale() {
             {hasPermission(access, "SALES:ADMIN") && (tills?.length ?? 0) > 0 && offlineFrom == null && !settingUp && <button type="button" className={SECONDARY_BUTTON} onClick={() => setSettingUp(true)}>{tp("Card terminals")}</button>}
             {canCreate && offlineFrom == null && <button type="button" className={SECONDARY_BUTTON} onClick={() => { setErrors({}); setTillForm(newTillForm()); }}><Plus className="h-4 w-4" /> {t("New till")}</button>}
             {canApprove && offlineFrom == null && myPin === null && <button type="button" className={SECONDARY_BUTTON} onClick={() => { setErrors({}); setMyPin(""); }}>{t("My till PIN")}</button>}
+            {canApprove && offlineFrom == null && <button type="button" className={SECONDARY_BUTTON} onClick={() => setBandOpen(true)}>{discountBandLabel()}</button>}
           </div>
           {showingShift && (
             <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-gray-300">
@@ -1091,6 +1115,7 @@ export default function PointOfSale() {
         )}
         {offlineFrom == null && packAt != null && <p className="px-1 text-xs text-slate-500">{tp("This till can sell without a connection (kept {when}).", { when: formatDateTime(packAt) })}</p>}
         <QueuedSales queued={queued} canDiscard={canApprove} onSend={() => void sendSales()} />
+        {canApprove && <DiscountBand open={bandOpen} canChange={canApprove} onClose={() => { setBandOpen(false); void readBand().then(setBand); }} />}
         {settingUp && <CardTerminalSetup tills={tills ?? []} tillId={tillId} onClose={() => setSettingUp(false)} onSaved={() => void terminalsApi.list().then(setTerminals).catch(() => undefined)} />}
 
         {unposted && (
@@ -1416,12 +1441,12 @@ export default function PointOfSale() {
                               <button type="button" className={ROW_ICON_BUTTON} aria-label={t("More")} onClick={() => setLine(l.key, { quantity: String(Number(l.quantity) + 1) })}><Plus className="h-3.5 w-3.5" /></button>
                             </div>
                           </td>
-                          {/* Below the listed price, or a discount, needs a supervisor (Sales approve) or their PIN; the server checks too */}
+                          {/* Below the listed price, or a discount, needs a supervisor (Sales approve), their PIN or the discount band; the server checks too */}
                           <td className={TD}><input type="number" min="0" step="any" className={`${CELL} w-28`} aria-label={t("Price")}
-                            title={!canApprove && l.listPrice !== "" ? t("Below the price needs a supervisor's PIN") : undefined}
+                            title={!canApprove && l.listPrice !== "" ? (band != null ? bandHint(band) : t("Below the price needs a supervisor's PIN")) : undefined}
                             disabled={offlineFrom != null && !canApprove} value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} /></td>
                           <td className={TD}><input type="number" min="0" step="any" className={`${CELL} w-24`} aria-label={t("Discount")}
-                            title={!canApprove ? t("A discount needs a supervisor's PIN") : undefined}
+                            title={!canApprove ? (band != null ? bandHint(band) : t("A discount needs a supervisor's PIN")) : undefined}
                             disabled={offlineFrom != null && !canApprove} value={l.discount} onChange={(e) => setLine(l.key, { discount: e.target.value })} /></td>
                           <td className={`${TD} whitespace-nowrap text-end`}>{money(a.tax)}<div className="text-xs text-slate-500">{a.rate}%</div></td>
                           <td className={`${TD} pos-line-total whitespace-nowrap font-medium`}>{money(a.total)}</td>

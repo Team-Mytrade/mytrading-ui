@@ -410,6 +410,16 @@ export const REPORT_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Damaged cartons point to the racking; the count differences go back to the store manager.",
   },
+  "count-accuracy": {
+    story: "After three months of cycle counts the owner asks whether the stock figures can be trusted.",
+    data: [
+      { label: "Counted right", value: "94.2% (1,130 of 1,200 counts)" },
+      { label: "By class", value: "A 98.1% · B 95.0% · C 91.3%" },
+      { label: "By warehouse", value: "Jebel Ali 96.8% · Deira 88.4%" },
+      { label: "Net", value: "AED −2,140" },
+    ],
+    result: "Deira's receiving is looked at first; the A items there are counted every 14 days for a while.",
+  },
   "stock-aging": {
     story: "How long stock has been sitting.",
     data: [

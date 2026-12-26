@@ -30,6 +30,7 @@ import {
 } from "./reportKit";
 import { BOOKS_API } from "./booksShared";
 import { t } from "../../../i18n/i18n";
+import VendorStatementMatch from "../../../smartchecks/VendorStatementMatch";
 
 /** One line of a customer's or vendor's ledger, whichever service it came from. */
 interface LedgerLine {
@@ -231,6 +232,10 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
           actions={
             <>
               <ExportButtons modules={MODULES} disabled={loading || !report} report={exportReport} />
+              {party === "vendor" && (
+                <VendorStatementMatch key={partyId} vendorId={partyId} vendorName={partyName} canExport={canExport}
+                  canCompare={access.superAdmin || hasPermission(access, "INVOICE:CREATE")} />
+              )}
               {party === "customer" && canSendStatement && (
                 <button type="button" disabled={loading || !report} onClick={openWhatsApp}
                   className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50">

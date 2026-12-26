@@ -15,6 +15,7 @@ import { todayIso } from "../../utils/localDate";
 import { apiError, beforeJoining, CalendarDay, fetchMonth, monthBeforeJoining, timeOf, useJoiningDate, withBrowserOffset } from './attendanceApi';
 import { leadingDays, weekdayLabels, liveMonthNames, liveWeekdayNames } from "../../company/format";
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
+import { requestApprovedAtOnce } from "./AttendanceRule";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
@@ -252,7 +253,7 @@ const AttendanceRequestsPage: React.FC = () => {
     try {
       const onDuty = form.requestType === 'ON_DUTY';
       const taskId = Number(form.projectTaskId);
-      await axios.post(BASE_REQUESTS_URL, {
+      const res = await axios.post(BASE_REQUESTS_URL, {
         employeeId,
         requestDetails: includedDays.map((d) => ({
           requestType: form.requestType,
@@ -272,7 +273,9 @@ const AttendanceRequestsPage: React.FC = () => {
           projectTaskName: !onDuty ? form.projectTaskName.trim() || null : null,
         })),
       });
-      ToasterService.success(`${TYPE_LABEL[form.requestType]} request for ${includedDays.length} ${includedDays.length === 1 ? 'day' : 'days'} sent for approval.`);
+      const approved = requestApprovedAtOnce(res.data);
+      if (approved) ToasterService.success(approved.title, approved.text);
+      else ToasterService.success(`${TYPE_LABEL[form.requestType]} request for ${includedDays.length} ${includedDays.length === 1 ? 'day' : 'days'} sent for approval.`);
       setForm(emptyForm());
       setReviewDays([]);
       setStep('details');

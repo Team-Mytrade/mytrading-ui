@@ -14,6 +14,8 @@ import GoodsReceiptSyncAction from "../purchase-service/GoodsReceiptSyncAction";
 import RequisitionWorkflowActions from "./RequisitionWorkflowActions";
 import PurchaseOrderDocumentActions from "../purchase-service/PurchaseOrderDocumentActions";
 import VendorAnswerPanel from "../Portal/VendorAnswerPanel";
+import { PurchasePriceCheck } from "../../smartchecks/SmartCheckPanels";
+import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
 import { todayIso } from "../../utils/localDate";
 import { APP_ROUTES, recordLink } from "../../utils/appRoutes";
 import { formatMoney, formatDate, companyCurrency, currencyChoices } from "../../company/format";
@@ -647,7 +649,9 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
   title: "Purchase Orders",
   customRecord: "PURCHASE_ORDER",
   // PUR-1: what the vendor answered in the vendor portal
-  detailsExtra: (row) => <VendorAnswerPanel row={row} />,
+  // ... and what is above the usual price (smart check)
+  detailsExtra: (row) => <>{String(row.status || "DRAFT").toUpperCase() === "DRAFT" && ["PENDING", "IN_REVIEW"].includes(String(row.approvalStatus))
+    && <ApprovalAdvice kind="orders" id={Number(row.id) || null} />}<PurchasePriceCheck orderId={Number(row.id) || null} /><VendorAnswerPanel row={row} /></>,
   description: "Create and update purchase orders with vendor, requisition, terms, and totals.",
   formSubtitle: "Create a purchase order for an approved vendor.",
   formPresentation: "drawer",

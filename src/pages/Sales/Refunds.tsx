@@ -412,7 +412,7 @@ const Refunds: React.FC = () => {
         </select>
       ),
     },
-    { key: "paymentMethod", label: "Payment Method", sortable: true },
+    { key: "paymentMethod", label: "Payment Method", sortable: true, render: (item) => item.paymentMethod || "--" }, // none: only credited
     {
       key: "actions",
       compactActions: true,

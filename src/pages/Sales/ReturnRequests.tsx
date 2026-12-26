@@ -5,6 +5,7 @@ import {
   ArrowUturnLeftIcon,
   BanknotesIcon,
   CalendarDaysIcon,
+  InboxArrowDownIcon,
   PencilSquareIcon,
   ReceiptRefundIcon,
   TrashIcon,
@@ -25,6 +26,10 @@ import {
 import { ToasterService } from "../../Services/ToasterService";
 import { toLocalIsoDate, todayIso } from "../../utils/localDate";
 import { usePermissions } from "../../access/usePermissions";
+import ShortPathMenu from "../../shortpaths/ShortPathMenu";
+import ReturnAutoApprove, {
+  GoodsReceivedPopup, RULE_USER, ReturnApprovedByRule, ReturnRuleResult, goodsReceivedLabel, goodsReceivedMessage, returnAutoApproveLabel, returnRuleMessage,
+} from "./ReturnAutoApprove";
 import { formatAmount, formatDate, getRegional } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -67,6 +72,9 @@ type ReturnRequest = {
   // REFUND (default) or EXCHANGE: the same items are sent again instead of a refund
   resolution?: Resolution;
   completedAt?: string;
+  approvedBy?: string | null;
+  // Only in the answer to saving a new one: what the rule made of it
+  autoApproval?: ReturnRuleResult | null;
 };
 
 type Resolution = "REFUND" | "EXCHANGE";
@@ -263,7 +271,10 @@ function scheduleItemLabel(
 }
 
 const ReturnRequests: React.FC = () => {
-  const { canCreate, canUpdate, canDelete } = usePermissions();
+  const { canCreate, canUpdate, canDelete, canApprove } = usePermissions();
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const [receiving, setReceiving] = useState<ReturnRequest | null>(null);
+  const [receivingId, setReceivingId] = useState<number | null>(null);
   const token = localStorage.getItem("accessToken");
   const headers = useMemo(
     () => (token ? { Authorization: `Bearer ${token}` } : undefined),
@@ -459,7 +470,9 @@ const ReturnRequests: React.FC = () => {
         ? await axios.put<ReturnRequest>(`${API_URL}/${editingId}`, payload, { headers })
         : await axios.post<ReturnRequest>(API_URL, payload, { headers });
       upsertReturn(res.data);
-      ToasterService.success(editingId ? "Return request updated" : "Return request created");
+      const byRule = editingId ? null : returnRuleMessage(res.data?.autoApproval);
+      if (byRule) ToasterService.success(byRule.title, byRule.text);
+      else ToasterService.success(editingId ? "Return request updated" : "Return request created");
       closeForm();
     } catch (error) {
       ToasterService.error("Failed to save return request", getErrorMessage(error, "Please try again."));
@@ -497,6 +510,20 @@ const ReturnRequests: React.FC = () => {
       ToasterService.error("Failed to update status", getErrorMessage(error, "Please try again."));
     } finally {
       setStatusUpdatingId(null);
+    }
+  };
+
+  const goodsReceived = async (request: ReturnRequest) => {
+    try {
+      setReceivingId(request.id);
+      const res = await axios.post<ReturnRequest>(`${API_URL}/${request.id}/received`, {}, { headers });
+      upsertReturn(res.data);
+      const news = goodsReceivedMessage(res.data.refund?.creditNoteNumbers);
+      ToasterService.success(news.title, news.text);
+    } catch (error) {
+      ToasterService.error(goodsReceivedLabel(), getErrorMessage(error, "Please try again."));
+    } finally {
+      setReceivingId(null);
     }
   };
 
@@ -744,6 +771,8 @@ const ReturnRequests: React.FC = () => {
         <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">
           {item.status === "COMPLETED" ? "Exchanged" : "Exchange"}
         </span>
+      ) : item.approvedBy === RULE_USER && !item.refund && item.status === "APPROVED" ? (
+        <ReturnApprovedByRule />
       ) : item.refund ? (
         <div className="leading-tight">
           <div>{`${money(item.refund.amount)} (${item.refund.status})`}</div>
@@ -776,6 +805,18 @@ const ReturnRequests: React.FC = () => {
           {canCreate && !item.refund && item.status === "APPROVED" && item.resolution !== "EXCHANGE" && (
             <button
               type="button"
+              disabled={receivingId !== null}
+              onClick={() => setReceiving(item)}
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-cyan-50 hover:text-cyan-600 disabled:opacity-50"
+              title={goodsReceivedLabel()}
+              aria-label={goodsReceivedLabel()}
+            >
+              <InboxArrowDownIcon className="h-4 w-4" />
+            </button>
+          )}
+          {canCreate && !item.refund && item.status === "APPROVED" && item.resolution !== "EXCHANGE" && (
+            <button
+              type="button"
               onClick={() => openRefundModal(item)}
               className="rounded-lg p-1.5 text-slate-400 transition hover:bg-green-50 hover:text-green-600"
               title={t("Refund")}
@@ -801,7 +842,19 @@ const ReturnRequests: React.FC = () => {
       <PageMeta title={t("Return Requests")} description="Manage sales return requests" />
       <PageBreadcrumb
         pageTitle="Return Requests"
-        actions={<AddButton onClick={openCreate} label={t("Add Return Request")} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ShortPathMenu items={[{ label: returnAutoApproveLabel(), onClick: () => setRuleOpen(true) }]} />
+            <AddButton onClick={openCreate} label={t("Add Return Request")} />
+          </div>
+        }
+      />
+      <ReturnAutoApprove open={ruleOpen} canChange={canApprove} onClose={() => setRuleOpen(false)} />
+      <GoodsReceivedPopup
+        number={receiving ? receiving.returnNumber || `#${receiving.id}` : null}
+        amount={money((receiving?.items || []).reduce((sum, item) => sum + Number(item.refundAmount || 0), 0))}
+        onYes={() => receiving && void goodsReceived(receiving)}
+        onClose={() => setReceiving(null)}
       />
 
       <div className="w-full max-w-none px-0 py-8">

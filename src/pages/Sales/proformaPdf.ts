@@ -5,11 +5,13 @@ import { CompanyProfile, companyAddressLines, loadCompanyLogo } from "../../comp
 import { fitLogo } from "../../components/common/export";
 import { brandShade } from "../../company/brand";
 import { companyCurrency, formatDate } from "../../company/format";
+import { arabicNameFinder, withArabic } from "../../names/arabicNames";
 import { gstPlaceOfSale, gstRows, placeLabel } from "../../utils/indiaGst";
 
 /** What a proforma needs from a sales order (the Sales Orders page's order). */
 export interface ProformaOrder {
   orderNumber: string;
+  customerId?: number | null;
   orderDate?: string;
   proformaNumber?: string | null;
   proformaIssuedAt?: string | null;
@@ -27,7 +29,7 @@ export interface ProformaOrder {
   shippingAddress?: ProformaOrder["billingAddress"];
   // The customer's GSTIN (India)
   customerTaxNumber?: string | null;
-  items?: { itemType?: string; productName?: string; productCode?: string; description?: string; uom?: string; unitCode?: string | null; quantity?: number; unitPrice?: number;
+  items?: { itemType?: string; productId?: number | null; productName?: string; productCode?: string; description?: string; uom?: string; unitCode?: string | null; quantity?: number; unitPrice?: number;
     discountPercentage?: number; taxRate?: number; taxAmount?: number; lineTotal?: number }[];
 }
 
@@ -46,7 +48,8 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   const gstAt = gstPlaceOfSale(company, { shipping: order.shippingAddress, billing: order.billingAddress, gstin: order.customerTaxNumber,
     servicesOnly: lines.length > 0 && lines.every((l) => l.itemType && l.itemType !== "PRODUCT") });
   const taxRows = gstRows(gstAt, Number(order.taxAmount || 0), lines.map((l) => Number(l.taxAmount || 0)));
-  const logo = await loadCompanyLogo();
+  // COM-1: the names in Arabic, under the usual ones
+  const [logo, arabic] = await Promise.all([loadCompanyLogo(), arabicNameFinder()]);
   // On the company's document template for proformas, when one is finalized
   const frame = await openDocumentPdf("PROFORMA");
   const { doc } = frame;
@@ -96,7 +99,7 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
     [`Email: ${company?.email || "-"}   Phone: ${company?.phone || "-"}`], [`Tax number: ${company?.gstin || "-"}`]] });
   const sellerEnd = tableEnd();
   autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["BILL TO"]],
-    body: [[customerName], [address(order.billingAddress)]] });
+    body: [[withArabic(customerName, arabic.customer(order.customerId, customerName))], [address(order.billingAddress)]] });
   let y = Math.max(sellerEnd, tableEnd(), frame.top + 33) + 5;
   autoTable(doc, { ...table, startY: y, head: [["DETAILS", "", "", ""]], body: [
     ["Proforma date", formatDate(order.proformaIssuedAt || undefined) || "-", "Currency", currency],
@@ -109,7 +112,7 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   autoTable(doc, { ...table, startY: y, head: [["#", "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "TAX", "AMOUNT"]],
     body: (order.items || []).map((item, index) => [
       String(index + 1),
-      [item.productName || item.description || "Item", [item.productCode, item.unitCode || item.uom].filter(Boolean).join(" | "),
+      [withArabic(item.productName || item.description || "Item", arabic.product(item.productId, item.productName)), [item.productCode, item.unitCode || item.uom].filter(Boolean).join(" | "),
         item.description && item.description !== item.productName ? item.description : ""].filter(Boolean).join("\n"),
       String(item.quantity ?? 0), `${currency} ${amount(item.unitPrice)}`, `${Number(item.discountPercentage || 0)}%`,
       `${Number(item.taxRate || 0)}%`, `${currency} ${amount(item.lineTotal)}`,

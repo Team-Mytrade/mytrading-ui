@@ -54,7 +54,7 @@ export const HOME_TOPICS: HelpTopic[] = [
     route: "/approvals",
     module: "Home",
     title: "Approvals",
-    summary: "Everything waiting for your decision on one page, made for a phone: credit holds, quotation prices, purchase orders and requisitions, vendor payments, leave and attendance requests.",
+    summary: "Everything waiting for your decision on one page, made for a phone: credit holds, quotation prices, purchase orders and requisitions, vendor payments, stock count differences, leave and attendance requests.",
     who: [{ role: "Anyone who approves something", can: "Decide what their rights cover. The same rules apply as on each thing's own page." }],
     tasks: [
       {
@@ -70,6 +70,7 @@ export const HOME_TOPICS: HelpTopic[] = [
       "What you raised yourself is marked as yours: someone else decides it. A large purchase order still needs its second person.",
       "Without a connection nothing can be decided. If an answer doesn't come back the list is read again: what's gone from it went through.",
       "Resignations and payroll are decided on their own pages, since they need more than yes or no.",
+      "With the Approval helper switched on (Company → Smart checks), a suggestion with its reasons stands beside each one except attendance corrections, on-duty, comp-off and cancellations. The decision stays yours.",
     ],
     related: [
       { route: "/", label: "Command Center" },
@@ -1710,6 +1711,36 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "count-accuracy",
+    route: "/reports/count-accuracy",
+    module: "Reports",
+    title: "Count Accuracy",
+    summary: "How often the cycle counts of a period matched the books, and what the differences were worth, by warehouse, class (A, B, C) and month.",
+    who: [{ role: "Anyone who may approve in Inventory", can: "Read the report: it shows what the books say, which whoever counts doesn't see. Excel, PDF and Print need the Inventory export right." }],
+    tasks: [
+      {
+        title: "See how right the books are",
+        steps: [
+          "Choose the period (this month at first) and, if you need to, one warehouse.",
+          "The cards show the share Counted right, the Stock short, the Stock over, the Net, and the items Not counted in time.",
+          "Click Warehouse, Class or Month to compare them; the table below lists every item that differed, who counted it and what became of it.",
+        ],
+      },
+      { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+    ],
+    rules: [
+      "Each line of a cycle count list counts once, on the day of the list; a recount replaces the count before it. Counts entered on Stock Count are not in it.",
+      "Right: the count matched the books, or the difference was rejected because the count was wrong. A difference waiting for approval counts as wrong until it is rejected.",
+      "Values are at the average cost when the item was counted. Differences without a cost count with no value, and the report says how many.",
+      "Not counted in time: items left on a list when it closed. They don't change the percentage.",
+      "The class is the one the item had when the list was made.",
+    ],
+    related: [
+      { route: "/cycle-counts", label: "Cycle Counts" },
+      { route: "/reports/stock-loss", label: "Stock Loss" },
+    ],
+  },
+  {
     id: "stock-aging",
     route: "/reports/stock-aging",
     module: "Reports",
@@ -1767,6 +1798,15 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Choose the Period (it opens on this year).",
           "The cards show each class's cost of sales and share, and the stock held of products with No sales.",
           "The table lists each product with its class, quantity sold, cost of sales, share, cumulative share and the stock held.",
+        ],
+      },
+      {
+        title: "Decide how to stock each class",
+        steps: [
+          "Switch on Stock classes under Company → Smart checks (a company administrator does this).",
+          "Under the cards, the rows A, B and C stand for value and the columns X, Y and Z for how steadily the items sell.",
+          "Click a class: it says how to stock it and lists its items, the most money in stock first, with how many weeks the stock lasts.",
+          "Look first at Z items with stock for many weeks, and at A items that last only a few days.",
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
@@ -2082,6 +2122,16 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Edit the role and open Page access.",
           "Open a module and untick what the role may not do on a page; untick View to hide the page from the menu.",
           "Save. People with the role get the change at their next sign-in.",
+        ],
+      },
+      {
+        title: "Review who has too many rights",
+        steps: [
+          "Switch on Role review under Company → Smart checks (a company administrator does this).",
+          "Click Show in the Role review box above the roles.",
+          "Unused logins: click the name and deactivate the login if the person no longer needs it.",
+          "Rights that are safer with two people: give one of the two roles to somebody else. In a small company that can't, let the owner look over the payments instead.",
+          "Unused rights: ask the person, then give them a smaller role or edit the role itself.",
         ],
       },
     ],
@@ -2544,9 +2594,51 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         title: "Find a change",
         steps: ["Choose From and To, the module, action and user, and search (invoice no., name…).", "Click Details for the fields that changed: Before and After."],
       },
+      {
+        title: "Look into unusual sign-ins",
+        steps: [
+          "Switch on Unusual sign-ins under Company → Smart checks.",
+          "Click Show at the top of the log, then a person's name for all their sign-ins.",
+          "Ask them. If it was not them, change their password and turn on two-step sign-in.",
+        ],
+      },
     ],
     rules: ["Entries are kept for the retention set in Company Settings."],
     related: [{ route: "/company-settings", label: "Company Settings" }],
+  },
+  {
+    id: "data-location",
+    route: "/data-location",
+    module: "Settings",
+    title: "Data location",
+    summary: "Where each kind of your company's data is kept, what always stays on the main server, what is sent outside MyTrade, and copies left by a move.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "See where your data is",
+        steps: [
+          "Your business data shows the country of your records, custom field values, stored files and exports. (main server) after a country means they are on the server every company uses.",
+          "Always on the main server lists what stays there even when your business data is in another country.",
+        ],
+      },
+      {
+        title: "Answer a customer or an auditor",
+        steps: [
+          "Read both lists, then Sent outside MyTrade for the services your company allows. Click Change in Company Settings to switch one off.",
+          "Under Copies and backups see whether an old copy is still kept somewhere, and until when. Moves so far has the dates.",
+        ],
+      },
+    ],
+    rules: [
+      "The page shows where the data is now, not what was agreed: files that couldn't move with the records are shown where they still are.",
+      "After a move the old copy is kept for 30 days, unless your provider deletes it sooner. Backups made before the move last until they expire.",
+      "Only your provider can move the company to another country. During a move everyone can look, but nobody can change anything.",
+      "Whether this meets the law of your country is for a lawyer to say.",
+    ],
+    related: [
+      { route: "/company-settings", label: "Company Settings", why: "Outside services, AI and data export" },
+      { route: "/audit-log", label: "Audit Log", why: "Who started a move" },
+    ],
   },
   {
     id: "my-customers",
@@ -2689,6 +2781,8 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Duplicate vendor payment: a bill paid beyond its total (high), or the same vendor paid the same amount in the same currency twice within 7 days (medium).",
       "Manual journal to cash or bank (medium): a journal typed in by hand that moves a cash or bank account, by someone who posted no such journal in the half year before while others did.",
       "Till difference: a shift closed with cash over or short by more than 50 (medium; high from five times that). Till often short (medium): one cashier's shifts closed short 3 times in 30 days.",
+      "Quick cash refunds of own sales (medium): in 30 days a cashier paid cash back on 3 or more of their own sales within an hour of selling. A till sale is never voided, only returned, so this is where a void would show. The finding says how many no other person approved.",
+      "More refunds, or more discounts, than other cashiers (medium): in 30 days a cashier made 5 or more counter refunds, or sold 5 or more lines below the price, and at least 3 times the other cashiers' share. Cashiers are compared only when they and the others sold enough; exchanges don't count as refunds. A finding may only mean that this person handles the returns.",
       "Stock shrinkage: in a warehouse, a product's stock written off as lost or damaged in the last 30 days is at least 2% of what was sold or issued, and worth at least 500 (high from three times the share, or when nothing went out).",
       "Unusual overtime (medium): in last month's payroll, a person's overtime pay is at least twice both their own average of the six months before and the median of others in their department.",
       "Open Rules and limits to turn a rule off or change its numbers and the working hours; amounts are in the company currency. Changes count from the next check and are in the audit log.",
@@ -2703,11 +2797,70 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "smart-checks",
+    route: "/smart-checks",
+    module: "Settings",
+    title: "Smart checks",
+    summary: "Checks that point at what is worth a second look before you confirm, award, issue, close or approve. All are off until you switch them on.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "Switch a check on",
+        steps: [
+          "Open Company → Smart checks and tick the ones you want. Each says what it looks at and where its result shows.",
+          "Change the limits if you like: how many times the usual makes an order unusual (5 at first), and how far above the usual a price is flagged (10% at first).",
+          "Click Save. The change reaches every page within half a minute.",
+        ],
+      },
+      {
+        title: "Book a missing cost at month end",
+        steps: [
+          "Switch on Accrual suggestions, then open Month Close for the month.",
+          "Under the steps, find the bills and expenses that usually come and aren't in yet.",
+          "Click Open as journal entry: the date, amount and reversal are filled in. Check the accounts and save it. Nothing is posted before that.",
+        ],
+      },
+    ],
+    rules: [
+      "Lead scoring: on Leads, a grade A, B or C and a score out of 100 for each open lead, with the reasons. Source, country, expected value and company name count by how often such leads were won in your last two years (fixed starter points under 20 won or lost leads); status, recent contact, an open deal, quiet time and contact details count fixed points. A from 70, B from 45.",
+      "Margin guard: the lines of a sales order below the margin floor, shown when you confirm it, with the price that keeps the floor. Set the floor in Pricing rules. Only people who may see cost see it.",
+      "Unusual order check: a quantity or total many times the customer's usual, an item or address they haven't had, or much shorter notice. It needs at least 3 earlier orders in the last twelve months.",
+      "Vendor scorecard: shown on a request for quotation. The score counts on-time delivery for 50, goods not rejected or sent back for 30 and the price trend for 20. A from 85, B from 70, C from 50, else D; no grade under 3 receipts.",
+      "Price variance alert: a purchase order line against the middle price of the same item in the last twelve months (at least 2 purchases), and a bill without a goods receipt against the vendor's earlier ones (at least 3).",
+      "Stock count picks: on Stock Count, what to count next in the warehouse. Items that make up the first 80% of its stock value are due every 30 days, the next 15% every 90, the rest every 180; half that after a difference in the last year. Stock below zero is always listed first; then value, past differences, movement and time since the last count decide. The stock on hand isn't shown, so the count isn't led by it.",
+      "Data quality score: on Products, Customers and Vendors, how complete the records in use are; 100% only when nothing is missing. Tax codes, HS codes and tax numbers are asked for only when your company's country has VAT or GST, and a tax number only from customers and vendors in that country. Retail customers who pay cash and leads are left out. A vendor that isn't registered for tax stays below 100%.",
+      "Duplicate masters: on Products, Customers and Vendors, active records that look entered twice: the same tax number, barcode, name, phone or email, or a name a letter or two apart (for products only the same words in another order). Two with different tax numbers or barcodes are listed only when the name is the same. The fuller record is proposed to keep, or the one entered first. It merges nothing: documents, balances and stock stay with the record they were made on. Choose Not the same and the pair isn't shown again.",
+      "Coding suggestions: on a new bill, the cost centre, tax rate, reverse charge and credit days of the vendor's last 12 bills without a goods receipt; on a new expense or income, the category and account of entries with a like description in the last two years. Offered when at least 2 and 6 out of 10 had the same. Nothing is filled in until you click it.",
+      "Vendor statement match: on the Vendor Ledger, choose the vendor and click Compare with their statement. Choose the Excel or CSV file, check which column is which, then Compare. Lines are matched by document number, then by the same amount near the date (a payment may reach them up to 45 days later). The list shows what is not in your books, not on their statement, or has another amount. It needs the right to create invoices; the file is not kept and nothing is posted.",
+      "Expected payment date: the middle of the customer's own payments in the last year (at least 3), counting only payments at least as late as the invoice already is. A promise to pay logged in CRM comes first; with little history, all customers' payments are used. Accounts Receivable says how close the dates have been. The cash-flow forecast uses them too, but never earlier than the due date.",
+      "Collector call list: on Collections, who to call first. A larger amount counts more, but ten times the money only about three times as much. A broken promise or payment plan, a credit grade of D or E, no reminder left to send, more than 60 days late and later than the customer's habit move a customer up. Still within their usual lateness, or called in the last 3 days, moves them down. A running promise, a payment plan or a call today leaves them out. The best time comes from at least 3 calls logged in CRM in the last 180 days.",
+      "Accrual suggestions: what came in at least 4 of the 6 months before and isn't in for this one. Goods received and not billed are in the books already, so they are not listed.",
+      "Tax code check: a draft invoice against the items' own tax codes, the kind of supply, the customer and the place of supply; a saved bill against your rates and the vendor's registration.",
+      "Pay run check: flags in the payroll review for each part of the pay that is new, missing or far from the person's last six months.",
+      "Items sold together: under the lines of a quotation, or of a sales order without one. It offers products that were on at least 5 orders of the last twelve months with one on the form, on 20% or more of that product's orders, and more often than chance; drafts and cancelled orders don't count, and products out of stock are left out. When a product lacks free stock it offers others of the same category and unit, priced within 30% of it, with enough stock. Check that a similar product fits what the customer needs.",
+      "Cut plan: at the top of Batches. It never joins a length from two drums, leaves out expired batches, and uses only the free quantity. An end shorter than the length you enter counts as a short end.",
+      "Unusual sign-ins: at the top of the Audit Log. It reads the last 30 days of sign-ins, and the 90 days before to know each person's usual networks. A network is new when neither the person nor a colleague used it before; people known for less than two weeks and people who use many networks are left out. Addresses from which 3 or more people normally sign in count as an office. It can't tell the country of an address.",
+      "Warranty claim check: on a service ticket for a complaint, repair or return that has a serial number. The warranty is judged on the day the ticket was opened, not today. Three or more earlier claims by the customer on the same product within a year are pointed out.",
+      "Unusual punches: on Offline Punches, under Punches to check. It reads the punches people made themselves in the last 7, 14 or 31 days: places at least 10 km apart that need more than 150 km/h (900 km/h from 300 km on, for flights), more than 18 hours between a check-in and its check-out, and one device used by several people on the same day. Crew punches by a supervisor are fine, and a device of 5 or more people is taken as a shared terminal.",
+      "Load plan: on Delivery Runs, above the runs. It takes the open orders due by the day (up to 200) and the vehicles in use that have a capacity and no run that day, puts near orders together, and uses as few vehicles as it can. It keeps to each vehicle's kg and, where entered, its load space, to 60 stops and to the longest run you give. Weights come from the products; when one is missing it says so and never guesses. Weights of packages from the pick lists are not used.",
+      "Stock classes: on ABC Analysis, always over the last 52 weeks. A, B and C are the report's own classes; X, Y and Z say how far sales in each 4 weeks lie from their average: up to 50% X, up to 100% Y, more Z. What sold is counted as in the demand forecast, less customer returns. An item with fewer than 12 weeks in stock records gets no letter yet. An item that sells only in its season comes out as Z, though the demand forecast may foresee it well. It changes no reorder setting.",
+      "Role review: on Roles & Permissions, for administrators only. From up to 90 days of the audit log it lists logins with no sign-in and no recorded work, and modules in which someone may create, edit, delete or approve but no recorded work was seen. Rights to view and export, Attendance, and logins or logs younger than 30 days are never judged. It also lists people who hold two rights that are safer apart, whether or not they used them; a role's page limits aren't taken into account. Company administrators are only counted. It takes no right away.",
+      "Leave cover: where a leave request is decided, it warns on working days when, with this leave, half or more of the team (the same manager), the department or the work location would be away, or everyone with the same job in the department. The leave alone never sets it off: somebody else must be away too. Only approved leave counts; a half day counts as away; working elsewhere doesn't. Colleagues are named for the team only. It offers the nearest dates before and after, up to four weeks away, but not for sick leave or leave that has begun.",
+      "Approval helper: on Approvals, and where a credit hold, quotation prices, a purchase order or leave is decided, a suggestion to approve, look closer or hold, with its reasons. One serious point (a sale below cost, a bill already paid, a badly paying customer on credit hold, too little leave) means hold; one open point means look. The margin shows only to people who may see cost, and who else is away only to whoever decides the leave.",
+      "The checks only warn: none stops, changes or posts anything in your books. They follow fixed rules and send nothing to an AI.",
+      "Each person sees a result only where they may open the record it is about. Changes on this page are in the audit log.",
+    ],
+    related: [
+      { route: "/risk-findings", label: "Risk & fraud", why: "What looked unusual afterwards, from the audit log" },
+      { route: "/monthClose", label: "Month Close", why: "Where accrual suggestions show" },
+    ],
+  },
+  {
     id: "sync",
     route: "/sync",
     module: "Settings",
     title: "Sync",
-    summary: "Everything this device still has to send (goods receipts, counter sales, site moves, van collections, Rep Mode), what is downloaded for offline, and which devices have been out of reach.",
+    summary: "Everything this device still has to send (goods receipts, counter sales, site moves, van collections, item counts, Rep Mode), what is downloaded for offline, and which devices have been out of reach.",
     who: TENANT_ADMIN,
     tasks: [
       {
@@ -2906,7 +3059,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         steps: [
           "The order desk (SALES:UPDATE) and the customer's sales person get a bell alert: Customer placed order SO-… in the portal.",
           "The order is in Sales Orders as a Draft marked Portal, priced and with trade schemes applied as if you had entered it.",
-          "Check it, change it if needed, and Confirm it as usual. The alert clears when the order is confirmed or cancelled.",
+          "Check it, change it if needed, and Confirm it as usual. The alert clears when the order is confirmed or cancelled. Confirm portal orders in Sales Orders can confirm ordinary ones by rule.",
           "To see only these orders, pick From the customer portal or From the portal, to confirm above the list in Sales Orders. The alert opens the list that way.",
           "Dispatch it as usual from Sales Orders. The carrier, tracking number and vehicle you enter on the dispatch are what the customer sees and what the dispatch email says.",
         ],

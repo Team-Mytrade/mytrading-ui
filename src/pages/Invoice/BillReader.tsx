@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, CheckCircle2, FileScan, Sparkles, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileScan, Sparkles, Upload, Zap } from "lucide-react";
+import AutoBill, { autoBillLabel } from "./AutoBill";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
@@ -80,6 +81,7 @@ export default function BillReader() {
   const navigate = useNavigate();
   const { access } = useContext(AuthContext);
   const canCreate = hasPermission(access, "INVOICE:CREATE");
+  const [ruleOpen, setRuleOpen] = useState(false);
   const [params] = useSearchParams();
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [upload, setUpload] = useState<Upload | null>(null);
@@ -299,6 +301,12 @@ export default function BillReader() {
               : t(status.message ?? "AI bill reading isn't available.")}
           </div>
         )}
+
+        <div className="flex justify-end">
+          <button type="button" className={SECONDARY_BUTTON} onClick={() => setRuleOpen(true)}><Zap className="h-4 w-4" /> {autoBillLabel()}</button>
+        </div>
+        <AutoBill open={ruleOpen} canChange={hasPermission(access, "INVOICE:APPROVE")} onClose={() => { setRuleOpen(false); loadUploads(); }}
+          onOpenBill={() => navigate("/purchaseInvoices")} />
 
         {uploads.length > 0 && (
           <section className={`${CARD} space-y-2 p-4`}>

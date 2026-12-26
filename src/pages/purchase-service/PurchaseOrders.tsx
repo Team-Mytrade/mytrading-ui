@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { CheckBadgeIcon } from "@heroicons/react/24/outline";
 import PurchaseResourcePage, { PurchaseResourceConfig } from "../Purchase/PurchaseResourcePage";
 import { purchaseOrderConfig } from "../Purchase/purchaseResourceConfigs";
 import { ToasterService } from "../../Services/ToasterService";
+import { usePermissions } from "../../access/usePermissions";
+import OrderFromRequisition, { ApprovedByRule, FromRequisitionResult, fromRequisitionLabel, fromRequisitionMessage } from "./OrderFromRequisition";
 
 const PURCHASE = "/v1/api/purchase";
 
@@ -45,6 +48,9 @@ const todayLocal = () => {
 export default function PurchaseOrders() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { canApprove } = usePermissions("PURCHASE");
+  // Short path P2: the rule that approves an order with its requisition
+  const [showRule, setShowRule] = useState(false);
 
   const [config, setConfig] = useState<PurchaseResourceConfig>(purchaseOrderConfig);
 
@@ -142,5 +148,40 @@ export default function PurchaseOrders() {
     };
   }, [location, navigate]);
 
-  return <PurchaseResourcePage config={config} />;
+  const shown = useMemo<PurchaseResourceConfig>(() => ({
+    ...config,
+    renderHeaderActions: () => (
+      <button type="button" onClick={() => setShowRule(true)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        <CheckBadgeIcon className="h-4 w-4 text-cyan-600" /> {fromRequisitionLabel()}
+      </button>
+    ),
+    columns: config.columns.map((column) => column.key !== "status" ? column : {
+      ...column,
+      render: (row) => (
+        <div className="flex flex-col items-start gap-1 [&>span:last-child]:whitespace-nowrap">
+          {column.render?.(row)}
+          <ApprovedByRule approvedBy={row.approvedBy} />
+        </div>
+      ),
+    }),
+    afterSubmit: async (context) => {
+      await config.afterSubmit?.(context);
+      const result = context.isCreate ? fromRequisitionMessage(context.savedRow.fromRequisition as FromRequisitionResult | undefined) : null;
+      if (result) ToasterService.info(result.title, result.text);
+    },
+  }), [config]);
+
+  return (
+    <>
+      <PurchaseResourcePage config={shown} />
+      {showRule && (
+        <OrderFromRequisition open canChange={canApprove} onClose={() => setShowRule(false)}
+          onOpenOrder={(id, number) => {
+            setShowRule(false);
+            navigate(`${location.pathname}?purchaseOrderId=${id}&poNumber=${encodeURIComponent(number)}`);
+          }} />
+      )}
+    </>
+  );
 }

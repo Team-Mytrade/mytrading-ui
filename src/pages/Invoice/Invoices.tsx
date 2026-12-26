@@ -53,6 +53,7 @@ import { t } from "../../i18n/i18n";
 import { GstHsnTable, GstLine, GstNeedsState, GstPlace, GstTotals, PlaceOfSupplyField, type GstSummary } from "./gst";
 import { EwayBillPanel } from "./ewayBill";
 import { IndiaEInvoicePanel } from "./indiaEInvoice";
+import { InvoiceTaxCheck } from "../../smartchecks/SmartCheckPanels";
 import { ProofOfDelivery } from "../Delivery/proofOfDelivery";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 const API_URL = `${INVOICE_API}/invoices`;
@@ -862,6 +863,7 @@ const Invoices: React.FC = () => {
                 </ul>
               </div>
             )}
+            {selected.status === "DRAFT" && <InvoiceTaxCheck invoiceId={selected.id} version={`${selected.grandTotal}-${selected.taxAmount}-${selected.supplyType ?? ""}`} />}
             {selected.status !== "DRAFT" && (selected.gst || selected.gstNeedsState) && (
               <IndiaEInvoicePanel invoiceId={selected.id} lines={selected.items ?? []} version={`${selected.status}-${creditNotes.filter((n) => n.status === "ISSUED").length}`} canEdit={canCreate} canExport={canExport}
                 eligible={!["CANCELLED", "VOID"].includes(selected.status) && (/^\d{2}[A-Z0-9]{13}$/i.test((selected.customerTaxNumber ?? "").trim()) || (selected.supplyType ?? "DOMESTIC") !== "DOMESTIC")} />

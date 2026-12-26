@@ -20,6 +20,8 @@ const text = (value: unknown): string | null => {
 import { currentCompanyCountry } from "../../company/companyApi";
 import NameWithArabic from "../../names/NameWithArabic";
 import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
+import DataQuality from "../../smartchecks/DataQuality";
+import DuplicateMasters from "../../smartchecks/DuplicateMasters";
 import { findCountry } from "../../company/regional";
 import { UAE_EMIRATES, SAUDI_REGIONS } from "../../company/regionalAddress";
 
@@ -276,6 +278,7 @@ const vendorConfig: PurchaseResourceConfig = {
   },
 
   afterSubmit: () => forgetArabicNames(),
+  renderAboveList: () => <><DataQuality kind="vendors" /><DuplicateMasters kind="vendors" /></>,
 
   // The drawer is titled with the vendor and labels its fields the way the vendor's country does
   detailsTitle: (row) => String(row.name || row.vendorCode || "Vendor"),

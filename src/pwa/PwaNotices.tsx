@@ -8,6 +8,7 @@ import { useQueuedSales } from "../offline/posQueue";
 import { useQueuedMoves } from "../offline/siteMoves";
 import { useQueuedCollections } from "../offline/vanCollect";
 import { useQueuedPunches } from "../offline/punchQueue";
+import { useQueuedCounts } from "../offline/countQueue";
 import { offlineOwner } from "../offline/store";
 import { applyUpdate, usePwa } from "./pwa";
 
@@ -30,15 +31,16 @@ const PwaNotices: React.FC = () => {
   const moves = useQueuedMoves(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
   const collections = useQueuedCollections(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
   const punches = useQueuedPunches(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
+  const counts = useQueuedCounts(isLoggedIn && tenant ? offlineOwner(tenant, String(user?.userId || user?.id || "")) : null);
   const [later, setLater] = useState(false);
   const [hidden, setHidden] = useState(0);
   // Receive Goods says itself that it's offline and what waits
   const path = useLocation().pathname;
-  const receiving = path === RECEIVE || path === TILL || path === SITE || path === SYNC || path === PUNCH || path === "/van-collect";
+  const receiving = path === RECEIVE || path === TILL || path === SITE || path === SYNC || path === PUNCH || path === "/van-collect" || path === "/cycle-counts";
   // LEAD-13: more than one kind waits, or site moves / punches (LEAD-14): the Sync page shows them all
-  const kinds = [queued.length, sales.length, moves.length, punches.length, collections.length].filter((n) => n > 0).length;
-  const unsent = queued.length + sales.length + moves.length + punches.length + collections.length;
-  const openAt = kinds > 1 || moves.length > 0 || punches.length > 0 || collections.length > 0 ? SYNC : sales.length > 0 ? TILL : RECEIVE;
+  const kinds = [queued.length, sales.length, moves.length, punches.length, collections.length, counts.length].filter((n) => n > 0).length;
+  const unsent = queued.length + sales.length + moves.length + punches.length + collections.length + counts.length;
+  const openAt = kinds > 1 || moves.length > 0 || punches.length > 0 || collections.length > 0 || counts.length > 0 ? SYNC : sales.length > 0 ? TILL : RECEIVE;
   const showOffline = offline && !receiving;
   const showUpdate = updateReady && !later && !offline;
   const showQueued = unsent > hidden && !offline && !showUpdate && !receiving;
@@ -52,7 +54,7 @@ const PwaNotices: React.FC = () => {
             ? t("You're offline, or MyTrade can't be reached. Only what was made ready for offline works until it's back.")
             : showUpdate
               ? t("A new version is ready. Reload when you've saved what you're doing.")
-              : kinds > 1 || moves.length > 0 || punches.length > 0 || collections.length > 0 ? t("{count} item(s) on this device haven't been sent.", { count: unsent })
+              : kinds > 1 || moves.length > 0 || punches.length > 0 || collections.length > 0 || counts.length > 0 ? t("{count} item(s) on this device haven't been sent.", { count: unsent })
               : sales.length > 0 ? t("{count} counter sale(s) on this device haven't been sent.", { count: sales.length })
               : t("{count} goods receipt(s) on this device haven't been sent.", { count: queued.length })}
         </span>

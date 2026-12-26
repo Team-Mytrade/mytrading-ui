@@ -5,6 +5,7 @@ import { QueuedSale, queuedSales, retrySale, sendQueuedSales, useQueuedSales } f
 import { QueuedMove, queuedMoves, retryMove, sendQueuedMoves, useQueuedMoves } from "./siteMoves";
 import { QueuedPunch, queuedPunches, retryPunch, sendQueuedPunches, useQueuedPunches } from "./punchQueue";
 import { QueuedCollection, queuedCollections, retryCollection, sendQueuedCollections, useQueuedCollections } from "./vanCollect";
+import { QueuedCount, queuedCounts, retryCount, sendQueuedCounts, useQueuedCounts } from "./countQueue";
 import { getItem, keysUnder, Pack } from "./store";
 import { newReference, readStored, writeStored } from "./sendOnce";
 
@@ -15,7 +16,7 @@ import { newReference, readStored, writeStored } from "./sendOnce";
  * administrators see devices that haven't been in reach.
  */
 
-export type SyncKind = "receipts" | "sales" | "moves" | "rep" | "punches" | "collections";
+export type SyncKind = "receipts" | "sales" | "moves" | "rep" | "punches" | "collections" | "counts";
 
 export interface SyncItem {
   kind: SyncKind;
@@ -35,6 +36,7 @@ export const SYNC_PAGES: Record<SyncKind, string> = {
   rep: "/sales-rep",
   punches: "/att_punch",
   collections: "/van-collect",
+  counts: "/cycle-counts",
 };
 
 const DEVICE_KEY = "mytrade-device-id";
@@ -75,6 +77,9 @@ const fromPunch = (q: QueuedPunch): SyncItem => ({
 // LEAD-13 step 3: money a van's rep took offline
 const fromCollection = (q: QueuedCollection): SyncItem => ({ kind: "collections", reference: q.reference, title: q.title, at: q.at, tries: q.tries, refused: q.refused });
 
+// INV-2 step 3: items counted on a cycle count list
+const fromCount = (q: QueuedCount): SyncItem => ({ kind: "counts", reference: q.reference, title: q.title, at: q.at, tries: q.tries, refused: q.refused });
+
 /** Rep Mode's orders and collections sent without an answer: kept in this browser until Rep Mode settles them. */
 export const repUnsure = (tenant: string, userId: string): SyncItem[] => {
   const out: SyncItem[] = [];
@@ -96,7 +101,7 @@ export const syncItemsNow = async (owner: string, tenant: string, userId: string
   const [receipts, sales, moves, punches, collections] = await Promise.all([queuedReceipts(owner), queuedSales(owner), queuedMoves(owner),
     queuedPunches(owner), queuedCollections(owner)]);
   return [...receipts.map(fromReceipt), ...sales.map(fromSale), ...moves.map(fromMove), ...punches.map(fromPunch), ...collections.map(fromCollection),
-    ...repUnsure(tenant, userId)];
+    ...(await queuedCounts(owner)).map(fromCount), ...repUnsure(tenant, userId)];
 };
 
 /** Everything this device keeps to send for the person, kept current. */
@@ -106,6 +111,7 @@ export const useSyncItems = (owner: string | null, tenant: string, userId: strin
   const moves = useQueuedMoves(owner);
   const punches = useQueuedPunches(owner);
   const collections = useQueuedCollections(owner);
+  const counts = useQueuedCounts(owner);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const again = () => setTick((n) => n + 1);
@@ -118,7 +124,7 @@ export const useSyncItems = (owner: string | null, tenant: string, userId: strin
   }, []);
   const rep = owner && tenant && userId ? repUnsure(tenant, userId) : [];
   void tick;
-  return [...receipts.map(fromReceipt), ...sales.map(fromSale), ...moves.map(fromMove), ...punches.map(fromPunch), ...collections.map(fromCollection), ...rep];
+  return [...receipts.map(fromReceipt), ...sales.map(fromSale), ...moves.map(fromMove), ...punches.map(fromPunch), ...collections.map(fromCollection), ...counts.map(fromCount), ...rep];
 };
 
 export interface PackInfo { name: string; at: number }
@@ -156,12 +162,15 @@ export const retryItem = async (owner: string, item: SyncItem): Promise<void> =>
   } else if (item.kind === "collections") {
     const entry = (await queuedCollections(owner)).find((q) => q.reference === item.reference);
     if (entry) await retryCollection(entry);
+  } else if (item.kind === "counts") {
+    const entry = (await queuedCounts(owner)).find((q) => q.reference === item.reference);
+    if (entry) await retryCount(entry);
   }
 };
 
 /** Sends every queue (each one at a time and only once across tabs); remembers when something went. */
 export const sendEverything = async (owner: string): Promise<number> => {
-  const results = await Promise.allSettled([sendQueued(owner), sendQueuedSales(owner), sendQueuedMoves(owner), sendQueuedPunches(owner), sendQueuedCollections(owner)]);
+  const results = await Promise.allSettled([sendQueued(owner), sendQueuedSales(owner), sendQueuedMoves(owner), sendQueuedPunches(owner), sendQueuedCollections(owner), sendQueuedCounts(owner)]);
   const sent = results.reduce((n, r) => n + (r.status === "fulfilled" ? (Array.isArray(r.value) ? r.value.length : Number(r.value) || 0) : 0), 0);
   if (sent > 0) writeStored(sentKey(owner), Date.now());
   return sent;

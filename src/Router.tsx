@@ -60,6 +60,7 @@ const InventoryReport = lazy(() => import("./pages/reports/inventory-report"));
 const StockAdjustment = lazy(() => import("./pages/Inventory/stock-adjustment"));
 const StockCount = lazy(() => import("./pages/Inventory/StockCount"));
 const ReceiveGoods = lazy(() => import("./pages/purchase-service/receive/ReceiveGoods"));
+const CycleCounts = lazy(() => import("./pages/Inventory/CycleCounts"));
 const SiteMoves = lazy(() => import("./pages/Inventory/site/SiteMoves"));
 const VanCollect = lazy(() => import("./pages/Sales/van/VanCollect"));
 const RepMode = lazy(() => import("./pages/Sales/rep/RepMode"));
@@ -215,6 +216,7 @@ const PlansPage = lazy(() => import("./pages/Platform/PlansPage"));
 const MonitoringPage = lazy(() => import("./pages/Platform/MonitoringPage"));
 const AdoptionPage = lazy(() => import("./pages/company/AdoptionPage"));
 const RiskFindingsPage = lazy(() => import("./pages/company/RiskFindingsPage"));
+const SmartChecksPage = lazy(() => import("./smartchecks/SmartChecksPage"));
 const SyncPage = lazy(() => import("./pages/Sync/SyncPage"));
 const CompanyGroupsPage = lazy(() => import("./pages/Platform/CompanyGroupsPage"));
 const PartnersPage = lazy(() => import("./pages/Platform/PartnersPage"));
@@ -228,6 +230,7 @@ const CompanySettingsPage = lazy(() => import("./pages/company/CompanySettingsPa
 const DocumentTemplatesPage = lazy(() => import("./pages/company/documentTemplates/DocumentTemplatesPage"));
 const MyPreferences = lazy(() => import("./pages/profile/MyPreferences"));
 const NotificationSettingsPage = lazy(() => import("./pages/company/NotificationSettingsPage"));
+const DataLocationPage = lazy(() => import("./pages/company/DataLocationPage"));
 const AuditLogPage = lazy(() => import("./pages/company/AuditLogPage"));
 const PrivacyRequestsPage = lazy(() => import("./pages/company/PrivacyRequestsPage"));
 const ComplianceUpdatesPage = lazy(() => import("./pages/company/ComplianceUpdatesPage"));
@@ -339,6 +342,7 @@ const NearExpiryReport = lazy(() => import("./pages/reports/center/NearExpiry"))
 const StockLossReport = lazy(() => import("./pages/reports/center/StockLoss"));
 const TillReport = lazy(() => import("./pages/reports/center/TillReport"));
 const OvertimeAbsenceReport = lazy(() => import("./pages/reports/center/OvertimeAbsence"));
+const CountAccuracyReport = lazy(() => import("./pages/reports/center/CountAccuracy"));
 const AbcAnalysisReport = lazy(() => import("./pages/reports/center/AbcAnalysis"));
 const CrmForecastReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmForecast })));
 const CrmByOwnerReport = lazy(() => import("./pages/reports/center/CrmTeamReports").then((m) => ({ default: m.CrmByOwner })));
@@ -438,8 +442,10 @@ export default function AppRouter() {
           <Route path="/add-ons" element={<AddOnsPage />} />
           <Route path="/my-add-ons" element={<MyAddOnsPage />} />
           <Route path="/risk-findings" element={<RiskFindingsPage />} />
+          <Route path="/smart-checks" element={<SmartChecksPage />} />
           <Route path="/sync" element={<SyncPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
+          <Route path="/data-location" element={<DataLocationPage />} />
           <Route path="/privacy-requests" element={<PrivacyRequestsPage />} />
           <Route path="/compliance-updates" element={<ComplianceUpdatesPage />} />
           <Route path="/system-health" element={<SystemHealthPage />} />
@@ -489,6 +495,7 @@ export default function AppRouter() {
           <Route path="/stock-level" element={<StockLevel />} />
           <Route path="/stock-adjustment" element={<StockAdjustment />} />
           <Route path="/stock-count" element={<StockCount />} />
+          <Route path="/cycle-counts" element={<CycleCounts />} />
           <Route path="/approvals" element={<Approvals />} />
           <Route path="/serial-number" element={<SerialNumber />} />
           <Route path="/demand-forecast" element={<DemandForecast />} />
@@ -647,6 +654,7 @@ export default function AppRouter() {
           <Route path="/reports/stock-loss" element={<StockLossReport />} />
           <Route path="/reports/till-report" element={<TillReport />} />
           <Route path="/reports/overtime-absence" element={<OvertimeAbsenceReport />} />
+          <Route path="/reports/count-accuracy" element={<CountAccuracyReport />} />
           <Route path="/reports/abc-analysis" element={<AbcAnalysisReport />} />
 
           <Route path="/deliveryOrder" element={<DeliveryOrderPage />} />

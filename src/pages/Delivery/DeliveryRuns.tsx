@@ -15,6 +15,7 @@ import { todayIso } from "../../utils/localDate";
 import { DELIVERY_API, apiError, useDeliveryLookups } from "./deliveryShared";
 import RunPerformance from "./RunPerformance";
 import RunCo2 from "./RunCo2";
+import LoadPlan from "../../smartchecks/LoadPlan";
 
 /**
  * Delivery runs (LEAD-12 step 1): a vehicle's delivery orders for a day, put in order with a planned arrival at each.
@@ -333,6 +334,8 @@ export default function DeliveryRuns() {
           </div>
         </div>
       )}
+
+      {date >= todayIso() && <LoadPlan date={date} canCreate={canCreate} onMade={load} />}
 
       <div className="grid gap-4 xl:grid-cols-[18rem_1fr]">
         <div className={`${CARD} p-3`}>

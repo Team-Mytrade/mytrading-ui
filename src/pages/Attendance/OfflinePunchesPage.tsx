@@ -11,6 +11,7 @@ import { formatDate, formatDateTime } from "../../company/format";
 import { offlineOwner } from "../../offline/store";
 import { newReference } from "../../offline/sendOnce";
 import { deviceId } from "../../offline/sync";
+import PunchChecks from "../../smartchecks/PunchChecks";
 import {
   CrewMember, discardPunch, fetchCrew, queuePunch, readCrewPack, retryPunch, saveCrewPack, sendQueuedPunches, SentPunch, shrinkPhoto,
   useQueuedPunches,
@@ -52,7 +53,7 @@ export default function OfflinePunchesPage() {
         ))}
       </div>
       {tab === "crew" ? <CrewPunch owner={owner} tenant={tenant} offline={offline} canPunch={canCreate} />
-        : <ToCheck offline={offline} canDecide={canUpdate} />}
+        : <><ToCheck offline={offline} canDecide={canUpdate} />{!offline && <PunchChecks />}</>}
     </div>
   );
 }

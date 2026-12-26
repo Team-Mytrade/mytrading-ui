@@ -118,6 +118,8 @@ export const useTextMatch = (typed: string): Matcher => {
 };
 
 export interface ArabicNameFinder {
+  /** For a document that knows the customer only by name; "" when two customers share it. */
+  customerCalled: (name?: string | null) => string;
   customer: (id: unknown, name?: string | null) => string;
   vendor: (id: unknown, name?: string | null) => string;
   product: (id: unknown, name?: string | null) => string;
@@ -132,10 +134,16 @@ const finder = (records: Named[]) => {
   };
 };
 
+const byName = (records: Named[]) => (name?: string | null) => {
+  const wanted = (name ?? "").trim();
+  const found = wanted ? records.filter((record) => (record.name ?? "").trim() === wanted) : [];
+  return found.length === 1 && found[0].nameArabic.trim() !== wanted ? found[0].nameArabic.trim() : "";
+};
+
 /** For documents made in the browser: the Arabic name to print under a name, or "" when there is none. */
 export const arabicNameFinder = async (): Promise<ArabicNameFinder> => {
   const names = await loadArabicNames();
-  return { customer: finder(names.customers), vendor: finder(names.vendors), product: finder(names.products) };
+  return { customerCalled: byName(names.customers), customer: finder(names.customers), vendor: finder(names.vendors), product: finder(names.products) };
 };
 
 /** A name with the Arabic one on the line under it. */

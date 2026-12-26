@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { AdjustmentsHorizontalIcon, ArrowUpTrayIcon, BanknotesIcon, LinkIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { AdjustmentsHorizontalIcon, ArrowUpTrayIcon, BanknotesIcon, BoltIcon, LinkIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import BankRulesDialog from "./BankRulesDialog";
 import BankFeedPanel from "./BankFeedPanel";
+import AutoReceipt, { autoReceiptLabel } from "./AutoReceipt";
 import BankPayoutsDialog, { payoutDays } from "./BankPayoutsDialog";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -85,7 +86,8 @@ const days = (s: MatchSuggestion) => (s.from === s.to ? dateLabel(s.from) : `${d
 /** One account's bank statement against its ledger account: import, match, post what only the bank did. */
 const BankReconciliation: React.FC = () => {
   const { id } = useParams();
-  const { canCreate, canUpdate, canDelete } = usePermissions();
+  const navigate = useNavigate();
+  const { canCreate, canUpdate, canDelete, canApprove } = usePermissions();
   const [asOf, setAsOf] = useState(todayInput);
   const [data, setData] = useState<Reconciliation | null>(null);
   const [loading, setLoading] = useState(false);
@@ -102,6 +104,7 @@ const BankReconciliation: React.FC = () => {
   const [importing, setImporting] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [payoutsOpen, setPayoutsOpen] = useState(false);
+  const [ruleOpen, setRuleOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -348,6 +351,10 @@ const BankReconciliation: React.FC = () => {
             <button type="button" onClick={() => setRulesOpen(true)} disabled={busy}
               className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
               <AdjustmentsHorizontalIcon className="h-4 w-4" /> {t("Bank rules")}
+            </button>
+            <button type="button" onClick={() => setRuleOpen(true)} disabled={busy}
+              className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+              <BoltIcon className="h-4 w-4" /> {autoReceiptLabel()}
             </button>
             {account?.kind === "BANK" && (
               <button type="button" onClick={() => setPayoutsOpen(true)} disabled={busy}
@@ -657,6 +664,10 @@ const BankReconciliation: React.FC = () => {
           bankLedgerId={account?.generalAccountId} currency={currency} ledgerAccounts={ledgerAccounts}
           canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} onClose={() => setRulesOpen(false)} onChanged={load} />
       )}
+
+      {/* The rule may have recorded something meanwhile */}
+      <AutoReceipt open={ruleOpen} canChange={canApprove} onClose={() => { setRuleOpen(false); void load(); }}
+        onOpenReceipt={(receipt) => navigate(`/paymentReceipts?receipt=${receipt}`)} />
 
       {payoutsOpen && id && (
         <BankPayoutsDialog bankAccountId={id} bankAccountName={account ? bankAccountLabel(account) : undefined} currency={currency}

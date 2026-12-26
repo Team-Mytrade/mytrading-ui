@@ -28,6 +28,8 @@ export interface CatalogueProduct {
   availability: "IN_STOCK" | "LOW" | "OUT" | "COMING" | null; expectedDate: string | null; offers: string[];
   /** Step 2: the product has a picture (fetched with the sign-in token). */
   picture?: boolean;
+  /** COM-1: shown under the usual name; the search finds it too. */
+  nameArabic?: string | null;
 }
 export interface Catalogue {
   enabled: boolean; canOrder: boolean; blockedReason: string | null; customerName: string | null; currency: string;
@@ -293,6 +295,7 @@ export function PortalOrdering({ initial, onPlaced, prefill, onWaiting }: { init
                         {pictures && <div className="hidden sm:block"><Thumb product={p} /></div>}
                         <div className="min-w-0">
                           <div className="font-medium text-slate-800 dark:text-white">{p.name}</div>
+                          {p.nameArabic && <div dir="rtl" lang="ar" className="w-fit text-sm text-slate-600 dark:text-gray-300">{p.nameArabic}</div>}
                           <div className="text-xs text-slate-500">{[p.code, p.brand].filter(Boolean).join(" · ")}</div>
                           {/* Phones: the stock label under the name, so the quantity fits on screen */}
                           {catalogue.stockShown && p.availability && <div className="mt-1 sm:hidden"><Stock product={p} /></div>}

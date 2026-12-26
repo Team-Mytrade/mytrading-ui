@@ -4,6 +4,7 @@ import { approvalReasonText } from "../../components/quoting/PriceApprovalPanel"
 import { formatDate, formatMoney, formatNumber } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { quoteCheckApi } from "../../sales/quoteCheckApi";
+import type { AdviceKind } from "../../smartchecks/ApprovalAdvice";
 import { APPROVAL_CONFIG, ApprovalKind } from "../Attendance/approvalDeskConfig";
 
 /**
@@ -20,6 +21,8 @@ export interface ApprovalCard {
   details: string[];
   /** Only someone else may decide it. */
   mine?: boolean;
+  /** Where it is decided, when the id alone doesn't say. */
+  path?: string;
 }
 
 export interface ApprovalQueue {
@@ -36,6 +39,8 @@ export interface ApprovalQueue {
   /** Whether a reason must be given / can be given. */
   approveReason: "required" | "optional" | "none";
   rejectReason: "required" | "none";
+  /** The approval helper (a smart check) has something to say on these. */
+  advice?: AdviceKind;
 }
 
 type Row = Record<string, unknown>;
@@ -83,7 +88,7 @@ const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
       mine: !!userId && text(o.createdBy) === userId,
     })),
     approve: (card, remarks) => axios.post(`/v1/api/sales/sales-orders/${card.id}/release-credit`, { reason: remarks }, QUIET),
-    approveLabel: "Release hold", approveReason: "required", rejectReason: "none",
+    approveLabel: "Release hold", approveReason: "required", rejectReason: "none", advice: "credit",
   },
   {
     key: "prices", label: "Quotation prices", module: "SALES", page: "/quotations",
@@ -94,7 +99,7 @@ const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
     })),
     approve: (card, remarks) => quoteCheckApi.approve(card.id, remarks),
     reject: (card, remarks) => quoteCheckApi.reject(card.id, remarks),
-    approveLabel: "Approve prices", approveReason: "required", rejectReason: "required",
+    approveLabel: "Approve prices", approveReason: "required", rejectReason: "required", advice: "prices",
   },
   {
     key: "orders", label: "Purchase orders", module: "PURCHASE", page: "/purchase-service/orders",
@@ -109,7 +114,7 @@ const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
       })),
     approve: (card) => axios.put(`/v1/api/purchase/approval-status/${card.id}/APPROVED`, undefined, QUIET),
     reject: (card) => axios.put(`/v1/api/purchase/approval-status/${card.id}/REJECTED`, undefined, QUIET),
-    approveReason: "none", rejectReason: "none",
+    approveReason: "none", rejectReason: "none", advice: "orders",
   },
   {
     key: "requisitions", label: "Purchase requisitions", module: "PURCHASE", page: "/purchase-service/requisitions",
@@ -120,7 +125,7 @@ const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
     })),
     approve: (card) => axios.post(`/v1/api/purchase/purchase-requisitions/${card.id}/approve`, undefined, QUIET),
     reject: (card, remarks) => axios.post(`/v1/api/purchase/purchase-requisitions/${card.id}/reject`, null, { params: { reason: remarks }, ...QUIET }),
-    approveReason: "none", rejectReason: "required",
+    approveReason: "none", rejectReason: "required", advice: "requisitions",
   },
   {
     key: "payments", label: "Vendor payments", module: "INVOICE", page: "/vendorPayments",
@@ -135,9 +140,27 @@ const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
     }),
     approve: (card) => axios.post(`/v1/api/invoice/vendor-payments/${card.id}/approve`, undefined, QUIET),
     reject: (card, remarks) => axios.post(`/v1/api/invoice/vendor-payments/${card.id}/reject`, { reason: remarks }, QUIET),
-    approveLabel: "Approve and pay", approveReason: "none", rejectReason: "required",
+    approveLabel: "Approve and pay", approveReason: "none", rejectReason: "required", advice: "payments",
   },
-  attendance("leave", "leave", "Leave", employeeId),
+  {
+    // INV-2: counted, and further from the books than the count plan books by itself
+    key: "counts", label: "Stock count differences", module: "INVENTORY", page: "/cycle-counts",
+    load: async () => (await rows("/v1/api/inventory/cycle-counts/waiting")).map((c) => ({
+      id: Number(c.itemId), title: text(c.productName) || `#${text(c.productId)}`, who: text(c.warehouseName),
+      amount: c.differenceValue == null ? undefined : money(c.differenceValue),
+      details: compact([
+        t("Counted {counted}, {expected} in the books ({difference})", { counted: formatNumber(c.counted, 0), expected: formatNumber(c.expected, 0), difference: `\u2066${Number(c.difference) > 0 ? "+" : ""}${formatNumber(c.difference, 0)}\u2069` }),
+        c.batchNumber ? `${t("Batch")} ${text(c.batchNumber)}` : null,
+        Array.isArray(c.missingSerials) && c.missingSerials.length > 0 && `${t("Missing serial numbers")}: ${c.missingSerials.join(", ")}`,
+        Array.isArray(c.extraSerials) && c.extraSerials.length > 0 && `${t("Serial numbers not in the books here")}: ${c.extraSerials.join(", ")}`,
+        `${text(c.countedByName)}, ${formatDate(c.countedAt)}`, text(c.note)]),
+      mine: c.mine === true, path: `/v1/api/inventory/cycle-counts/${text(c.listId)}/items/${text(c.itemId)}`,
+    })),
+    approve: (card, remarks) => axios.post(`${card.path}/approve`, { note: remarks }, QUIET),
+    reject: (card, remarks) => axios.post(`${card.path}/reject`, { note: remarks }, QUIET),
+    approveLabel: "Approve and change the stock", approveReason: "optional", rejectReason: "required",
+  },
+  { ...attendance("leave", "leave", "Leave", employeeId), advice: "leave" },
   attendance("corrections", "regularization", "Attendance corrections", employeeId),
   attendance("requests", "request", "On duty and work from home", employeeId),
   attendance("compoff", "compoff", "Comp off", employeeId),

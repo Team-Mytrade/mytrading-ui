@@ -205,6 +205,8 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
 
   ["/warehouse", "INVENTORY"],
   ["/bins", "INVENTORY"],
+  // INV-2: the count plan and its daily lists
+  ["/cycle-counts", "INVENTORY"],
   ["/pick-pack", "INVENTORY"],
   ["/assembly", "INVENTORY"],
   ["/consignment", "INVENTORY"],
@@ -431,6 +433,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/templates", "CRM:ADMIN|USERS:ADMIN"],
   // Privacy requests (8.5.2): company administrators
   ["/privacy-requests", "USERS:ADMIN"],
+  // Where the company's data is kept (data residency step 4)
+  ["/data-location", "USERS:ADMIN"],
   // Compliance updates (LEAD-19): company administrators and the tax / payroll approvers
   ["/compliance-updates", "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE"],
   // Adoption score (9.1.23): company administrators
@@ -441,6 +445,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/add-ons", "USERS:ADMIN"],
   // Risk & fraud (LEAD-7): as the audit log
   ["/risk-findings", "USERS:ADMIN"],
+  // Smart checks: each company switches its own on
+  ["/smart-checks", "USERS:ADMIN"],
   // Custom fields (7.1.8): company administrators design them
   ["/customFields", "USERS:ADMIN"],
   // Vendor portal accounts (PUR-1): purchasing, or user administrators
@@ -468,6 +474,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/reports/stock-aging", "INVENTORY:VIEW"],
   ["/reports/near-expiry", "INVENTORY:VIEW"],
   ["/reports/stock-loss", "INVENTORY:VIEW"],
+  // Shows what the books say, which whoever counts must not see
+  ["/reports/count-accuracy", "INVENTORY:APPROVE"],
   ["/reports/abc-analysis", "INVENTORY:VIEW"],
   // Everyone's employee records and the department list: HR and approvers (common-service shows Staff only their own)
   ["/employeeRecords", "HRM:APPROVE|HRM:ADMIN|ATTENDANCE:APPROVE"],

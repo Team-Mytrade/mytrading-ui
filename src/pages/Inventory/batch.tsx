@@ -30,6 +30,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import CutPlan from "../../smartchecks/CutPlan";
 /**
  * =====================================================================================
  * CORRECTIONS MADE — checked against the confirmed batches-controller Swagger
@@ -919,6 +920,10 @@ const BatchManagement: React.FC = () => {
       />
 
       <div className="w-full max-w-none px-0 py-8">
+        <CutPlan
+          products={products.map((p) => ({ id: p.productId ?? p.id, name: [p.productCode ?? p.code ?? p.sku, p.productName ?? p.name].filter(Boolean).join(" - ") || `#${p.id}` }))}
+          warehouses={warehouses.map((w) => ({ id: w.id, name: w.name || w.code || `#${w.id}` }))}
+        />
         {isBatchScoped && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900 dark:border-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200">
             <div className="flex items-center gap-2">

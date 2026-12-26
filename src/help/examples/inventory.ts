@@ -63,6 +63,16 @@ export const INVENTORY_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Post differences books two physical-count adjustments dated that day; the other items are left as they are.",
   },
+  "cycle-counts": {
+    story: "The Jebel Ali store counts 20 items every morning instead of closing for a day at the end of the month.",
+    data: [
+      { label: "Plan", value: "A every 30 days · B every 90 · C every 365 · 20 a day · Monday to Friday" },
+      { label: "Today's list", value: "20 items, from bin JAFZ-A-01-01 to JAFZ-C-04-02" },
+      { label: "Counted", value: "Anker 65W charger: 1 carton of 24 + 5 = 29" },
+      { label: "The supervisor sees", value: "Books 30 · difference −1, over 2%: approves it or asks for a recount" },
+    ],
+    result: "The A items are each counted about once a month, and the store never closes for a count.",
+  },
   "site-moves": {
     story: "The Marina Tower site store has no signal in the basement; the storekeeper issues cement for the level 3 slab offline.",
     data: [

@@ -11,6 +11,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from ".
 import { INVOICE_API, apiError } from "./invoiceShared";
 import { Action, Mode, NEXT_LABEL, Plan, Row, Settings, Worklist, tc } from "./collectionsShared";
 import { PlanForm, PlansCard } from "./CollectionsPlans";
+import CallList from "../../smartchecks/CallList";
 
 const API = `${INVOICE_API}/collections`;
 const INPUT =
@@ -178,6 +179,8 @@ const Collections: React.FC = () => {
             </p>
           )}
         </div>
+
+        <CallList refresh={data} canLog={canWork} onLogged={load} />
 
         {promise && (
           <div className={`${CARD} space-y-3 p-4`}>
