@@ -24,6 +24,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { t } from "../../i18n/i18n";
 import { tr } from "../reports/center/deliveryReports";
 import { FUEL_TYPES, FuelType, fuelTypeLabel, tf, unitLabel, unitOf } from "./fuelShared";
+import { st } from "../../smartchecks/smartCheckWords";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 // Matches the confirmed API schema exactly:
@@ -35,6 +36,7 @@ interface Vehicle {
   model: string;
   type: string;
   capacityKg: number;
+  capacityM3?: number | string | null; // load space, for the load plan
   owner: string;
   status: string;
   active?: boolean; // returned by GET, never sent on POST/PUT
@@ -155,6 +157,7 @@ const VehiclePage: React.FC = () => {
       model:        form.model,
       type:         form.type,
       capacityKg:   Number(form.capacityKg) || 0,
+      capacityM3:   Number(form.capacityM3) || null,
       owner:        form.owner,
       status:       form.status,
       costCentreId: form.costCentreId ?? null,
@@ -506,6 +509,14 @@ const VehiclePage: React.FC = () => {
                       />
                       <span className="absolute right-3 top-3.5 text-xs text-gray-400 pointer-events-none">{t("kg")}</span>
                     </div>
+
+                    <FloatingInput
+                      label={st("Load space (m³)")}
+                      name="capacityM3"
+                      type="number"
+                      value={form.capacityM3 ?? ""}
+                      onChange={(e) => handleChange("capacityM3", e.target.value)}
+                    />
 
                     <FloatingInput
                       label={t("Owner")}

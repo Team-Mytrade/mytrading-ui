@@ -11,6 +11,10 @@ import { useCurrentEmployee } from '../../access/useCurrentEmployee';
 import { apiError } from './attendanceApi';
 import { APPROVAL_CONFIG, ApprovalKind, ApprovalRow, Tab } from './approvalDeskConfig';
 import SubmitButton from '../../components/common/SubmitButton';
+import ApprovalAdvice from '../../smartchecks/ApprovalAdvice';
+import LeaveCover from '../../smartchecks/LeaveCover';
+import { ApprovedByLeaveRule } from './LeaveRule';
+import { ApprovedByAttendanceRule } from './AttendanceRule';
 
 /** One approval desk for leave, regularization, on-duty / work-from-home and comp-off requests (approvalDeskConfig.ts). */
 const statusClass = (status: string) =>
@@ -143,8 +147,12 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
       label: 'Status',
       sortable: true,
       render: (row) => (
-        <span title={row.remarks} className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${statusClass(row.status)}`}>
-          {String(row.status || '').replace(/_/g, ' ')}
+        <span className="flex flex-wrap items-center gap-1">
+          <span title={row.remarks} className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${statusClass(row.status)}`}>
+            {String(row.status || '').replace(/_/g, ' ')}
+          </span>
+          {kind === 'leave' && <ApprovedByLeaveRule decidedBy={row.decidedBy} />}
+          {(kind === 'regularization' || kind === 'request') && row.status === 'APPROVED' && <ApprovedByAttendanceRule decidedBy={row.decidedBy} remarks={row.remarks} />}
         </span>
       ),
     },
@@ -257,6 +265,8 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
                 </div>
               )}
             </div>
+
+            {kind === 'leave' && activeTab === 'pending' && canApprove && !isOwn(selected) && <><ApprovalAdvice kind="leave" id={selected.id} /><LeaveCover id={selected.id} /></>}
 
             {action === 'view' ? (
               <div className="flex justify-end">

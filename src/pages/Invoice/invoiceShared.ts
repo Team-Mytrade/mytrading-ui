@@ -144,7 +144,7 @@ export const PAYMENT_METHOD_OPTIONS: Option[] = [
 ];
 
 export const paymentMethodLabel = (method?: string | null) =>
-  method === "FINANCE_PARTNER" ? "Finance partner" : PAYMENT_METHOD_OPTIONS.find((option) => option.id === method)?.name ?? labelOf(method);
+  method === "FINANCE_PARTNER" ? "Finance partner" : method === "SMALL_DIFFERENCE" ? "Small difference" : PAYMENT_METHOD_OPTIONS.find((option) => option.id === method)?.name ?? labelOf(method);
 
 // Post-dated cheques: received ones are in hand, deposited, cleared or bounced; issued ones issued, cleared or cancelled
 const CHEQUE_STATUS_LABELS: Record<string, string> = {

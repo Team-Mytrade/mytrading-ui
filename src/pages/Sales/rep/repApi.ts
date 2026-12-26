@@ -36,6 +36,8 @@ export interface RepProduct extends ScanProduct {
 }
 export interface RepOrderSummary { id: number; orderNumber: string; orderDate: string; status: string; grandTotal: number; currencyCode?: string; creditHold?: boolean }
 export interface SavedOrder extends RepOrderSummary {
+  /** Short path S1: DONE when it was confirmed as it was saved. */
+  quickOrder?: { outcome: string } | null;
   creditShortfall?: number | null; taxAmount?: number; subTotal?: number; discountAmount?: number;
   items: { id: number; productName?: string; quantity: number; unitCode?: string | null; lineTotal: number; schemeCode?: string | null }[];
 }
@@ -92,8 +94,8 @@ export const repApi = {
   /** What trade schemes will add or take off when the order is saved. */
   schemes: async (customerId: number, currencyCode: string, quoteDate: string, items: unknown[]) =>
     (await axios.post<{ applied?: { code: string; name: string; effect: string }[] }>("/v1/api/sales/schemes/preview", { customerId, currencyCode, quoteDate, items }, QUIET)).data?.applied ?? [],
-  availableCredit: async (tenantId: string, customerId: number, orderAmount: number) =>
-    (await axios.post<{ sufficient: boolean; availableCredit: number | null }>("/v1/api/sales/credit/check", { tenantId, customerId, orderAmount }, QUIET)).data,
+  availableCredit: async (tenantId: string, customerId: number, orderAmount: number, currencyCode: string) =>
+    (await axios.post<{ sufficient: boolean; availableCredit: number | null }>("/v1/api/sales/credit/check", { tenantId, customerId, orderAmount, currencyCode }, QUIET)).data,
 };
 
 /** One customer's unfinished order or unanswered save on this device, the person's own. */

@@ -6,6 +6,7 @@ import { formatMoney, companyCurrency, moneyDecimals, roundMoney } from "../../c
 import { PriceSource, pricingApi } from "../../sales/pricingApi";
 import { LineCheck } from "../../sales/quoteCheckApi";
 import { LineInsight } from "../../components/quoting/LineInsight";
+import ItemSuggestions from "../../smartchecks/ItemSuggestions";
 
 import { t } from "../../i18n/i18n";
 /** One quotation line as edited on screen. Discount is a % of the line value, tax a % of what is left. */
@@ -248,6 +249,31 @@ export default function QuotationItemsEditor({
     update(index, { ...productLinePatch(product, lines[index].taxRate), ...category, priceAuto: !!product, priceSource: "CATALOGUE", priceListName: undefined });
     if (product) reprice([lines[index].key]);
   };
+
+  /** A suggested product as a line of its own, priced like a picked one. */
+  const addSuggested = (productId: number) => {
+    const product = products.find((item) => Number(item.id) === productId);
+    if (!product) return;
+    const line: QuotationLine = { ...blankLine("PRODUCT"), ...productLinePatch(product), priceAuto: true, priceSource: "CATALOGUE" };
+    change([...lines, line]);
+    reprice([line.key]);
+  };
+
+  /** Another product in a line's place: the same quantity, in base units as the two may be packed differently. */
+  const replaceWith = (productId: number, otherId: number) => {
+    const product = products.find((item) => Number(item.id) === otherId);
+    const index = lines.findIndex((line) => line.itemType === "PRODUCT" && Number(line.productId) === productId);
+    if (!product || index < 0) return;
+    const line = lines[index];
+    const size = unitSize(products.find((item) => Number(item.id) === productId), line.uom);
+    update(index, {
+      ...productLinePatch(product, line.taxRate), uom: product.uom ?? "", unitPrice: unitPrice(product, product.uom), quantity: num(line.quantity) * size,
+      schemeCode: undefined, priceAuto: true, priceSource: "CATALOGUE", priceListName: undefined,
+    });
+    reprice([line.key]);
+  };
+
+  const suggestFor = useMemo(() => lines.map((line) => ({ productId: line.itemType === "PRODUCT" ? line.productId : null, quantity: line.quantity, unit: line.uom })), [lines]);
 
   // The categories the catalogue's products are in (the line keeps the product's own category when saved)
   const categoryOf = (product: QuotationProduct) => product.category?.id ?? product.categoryId;
@@ -520,6 +546,10 @@ export default function QuotationItemsEditor({
           })}
         </ul>
       )}
+
+      <div className="px-3 pb-3 empty:hidden">
+        <ItemSuggestions lines={suggestFor} onAdd={addSuggested} onReplace={replaceWith} />
+      </div>
 
       {/* Totals, worked out the same way the server does */}
       <div className="flex justify-end border-t border-slate-200 px-4 py-3 dark:border-gray-700">

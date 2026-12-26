@@ -203,6 +203,8 @@ export type PurchaseResourceConfig = {
   renderSearchExtras?: () => React.ReactNode;
 
   renderHeaderActions?: () => React.ReactNode;
+  /** Above the cards and the list (not while the form is open). */
+  renderAboveList?: () => React.ReactNode;
   getListParams?: () => Record<string, string | number | boolean>;
   getRequestParams?: () => Record<string, string | number | boolean>;
   allowInlineActiveToggle?: boolean;
@@ -1523,6 +1525,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         {isScoped && config.scope && <div className="mx-3 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900 dark:border-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-100"><span>{t("Showing")} {config.scope.label.toLowerCase()}: <strong>{scopeName}</strong></span><button type="button" onClick={() => navigate(location.pathname)} className="font-semibold text-cyan-700 hover:text-cyan-900 hover:underline dark:text-cyan-300 dark:hover:text-cyan-200">{t("View all")} {config.scope.label.toLowerCase()}s</button></div>}
 
         <div className="py-5 px-3">
+          {config.renderAboveList?.()}
           {/* Click a card to show only its rows; click it again to show all. */}
           <StatsCardFilter {...cardFilterProps} />
           <div className="">

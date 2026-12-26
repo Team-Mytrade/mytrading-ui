@@ -10,6 +10,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { AppModule, MODULE_LABELS, PERMISSION_ACTIONS } from "../../access/access";
 import { PageLimit, RoleAccess, errorText, userAdminApi } from "../../access/accessApi";
 import PageAccessEditor from "./PageAccessEditor";
+import RoleReview from "../../smartchecks/RoleReview";
 import {
   CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON, STATS_ROW,
 } from "../Payroll/hrmsUi";
@@ -153,6 +154,8 @@ export default function RolesPage() {
           <StatsCard label={t("Custom roles")} value={stats.custom} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<SlidersHorizontal />} loading={loading} />
           <StatsCard label={t("Not assigned")} value={stats.unused} gradient="from-amber-50 to-yellow-50" borderColor="border-amber-100" labelColor="text-amber-600" icon={<ShieldOff />} loading={loading} />
         </div>
+
+        <RoleReview onRole={editing ? undefined : setSelectedId} />
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
           {/* The role list scrolls on its own so the page fits the screen (breadcrumb + stat row ≈ 108px) */}

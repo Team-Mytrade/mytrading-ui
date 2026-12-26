@@ -9,6 +9,7 @@ import { fitLogo } from "../../components/common/export";
 
 import { brandShade } from "../../company/brand";
 import axios from "axios";
+import { arabicNameFinder, withArabic } from "../../names/arabicNames";
 import { GstAddress, gstPlaceOfSale, gstRows, placeLabel } from "../../utils/indiaGst";
 import { DeliveryProof, PROOF_API, imageDataUrl, officeFileUrl } from "./proofOfDelivery";
 
@@ -113,7 +114,9 @@ const LINE: [number, number, number] = [226, 232, 240];
 
 /** Builds the challan and opens it in a new tab to print (downloads it when pop-ups are blocked). */
 export async function printDeliveryChallan(data: ChallanData): Promise<void> {
-  const [company, logo] = await Promise.all([loadCompany(), loadCompanyLogo()]);
+  // COM-1: the names in Arabic, under the usual ones
+  const [company, logo, arabic] = await Promise.all([loadCompany(), loadCompanyLogo(), arabicNameFinder()]);
+  const itemName = (line: ChallanLine) => withArabic(line.productName, arabic.product(line.productId, line.productName));
   // India: value and tax of what is delivered, at the order's prices
   const [order, eway] = company?.taxRegime === "GST" ? await Promise.all([orderValues(data.salesOrderId), ewayBillNo(data.deliveryNoteId)]) : [null, ""];
   const values = order ? data.lines.map((line) => {
@@ -181,7 +184,7 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
   ] });
   const fromEnd = tableEnd();
   autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["DELIVER TO"]], body: [
-    [t(data.customerName + (data.customerCode ? ` (${data.customerCode})` : ""))],
+    [t(withArabic(data.customerName + (data.customerCode ? ` (${data.customerCode})` : ""), arabic.customerCalled(data.customerName)))],
     [t(data.deliveryAddress || "Address as on the sales order")],
   ] });
   let y = Math.max(fromEnd, tableEnd()) + 5;
@@ -204,7 +207,7 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
       startY: y,
       head: [["#", "ITEM", "HSN", "ORDERED", "DELIVERED", ...(valued ? ["GST", "TAXABLE"] : []), "RECEIVED OK"]],
       body: data.lines.map((line, i) => [
-        String(i + 1), t(line.productName), t(line.hsCode), formatNumber(line.orderedQty, 3), formatNumber(line.deliveredQty ?? line.orderedQty, 3),
+        String(i + 1), t(itemName(line)), t(line.hsCode), formatNumber(line.orderedQty, 3), formatNumber(line.deliveredQty ?? line.orderedQty, 3),
         ...(valued ? [`${values[i]!.rate}%`, formatAmount(values[i]!.taxable, order?.currencyCode)] : []), "",
       ]),
       foot: [["", `${data.lines.length} item(s)`, "", end(formatNumber(totalOrdered, 3)), end(formatNumber(totalDelivered, 3)),
@@ -231,7 +234,7 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
     startY: y,
     head: [["#", "ITEM", "QTY ORDERED", "QTY DELIVERED", "RECEIVED OK"]],
     body: data.lines.map((line, i) => [
-      String(i + 1), t(line.productName), formatNumber(line.orderedQty, 3),
+      String(i + 1), t(itemName(line)), formatNumber(line.orderedQty, 3),
       formatNumber(line.deliveredQty ?? line.orderedQty, 3), "",
     ]),
     foot: [["", `${data.lines.length} item(s)`, formatNumber(totalOrdered, 3), formatNumber(totalDelivered, 3), ""]],

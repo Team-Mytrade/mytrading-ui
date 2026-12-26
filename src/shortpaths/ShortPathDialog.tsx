@@ -14,10 +14,10 @@ const PAGE = 10;
 
 export type Mode = "OFF" | "TRY" | "ON";
 export interface ShortPathSettings {
-  mode: Mode; maxValue: number | null; maxPerDay: number; sampleEvery: number; ownerName: string | null; stoppedReason: string | null; currency?: string | null;
+  mode: Mode; maxValue?: number | null; maxPerDay: number; sampleEvery: number; ownerName: string | null; stoppedReason: string | null; currency?: string | null;
 }
 export interface ShortPathRun {
-  id: number; customerName: string | null; amount: number | null; currency: string | null; outcome: "WOULD" | "DONE" | "LEFT" | "WAITING";
+  id: number; customerName: string | null; amount?: number | null; currency?: string | null; outcome: "WOULD" | "DONE" | "LEFT" | "WAITING";
   reason: string | null; decidedAt: string; toCheck: boolean; checkedBy: string | null;
 }
 interface Runs<R> { would: number; done: number; left: number; waiting: number; toCheck: number; total: number; rows: R[] }
@@ -46,6 +46,19 @@ const AR: Record<string, string> = {
   "Looked at by {name}": "راجعها {name}",
   "Previous": "السابق",
   "Next": "التالي",
+  // Sales orders (S1, S2)
+  "Take the goods from": "تؤخذ البضاعة من",
+  "The one warehouse that has everything": "المستودع الوحيد الذي لديه كل شيء",
+  "No warehouse has all of it": "لا يوجد مستودع لديه كل البضاعة",
+  "Several warehouses have all of it, so someone chooses": "لدى عدة مستودعات كل البضاعة، فيختار شخص",
+  "The rule's warehouse doesn't have all of it": "ليست كل البضاعة في مستودع القاعدة",
+  "Above the rule's largest order": "أكبر من الحد الأقصى للقاعدة",
+  "The customer isn't active, or is blocked or on credit hold": "العميل غير نشط أو محظور أو موقوف ائتمانيًا",
+  "Over the customer's available credit": "يتجاوز الائتمان المتاح للعميل",
+  "The customer's credit limit is in another currency": "حد ائتمان العميل بعملة أخرى",
+  "The order would be for nothing": "ستكون قيمة الأمر صفرًا",
+  "Someone took the order over before it was confirmed": "تولّى شخص الأمر قبل تأكيده",
+  "Someone deleted the order before it was confirmed": "حذف شخص الأمر قبل تأكيده",
 };
 
 /** The words of a path: its own Arabic first, then the shared one, then the app's dictionary. */
@@ -72,7 +85,12 @@ export const RuleMark = ({ label }: { label: string }) => (
 
 /** English texts, shown through the path's words. */
 export interface PathTexts {
-  title: string; intro: string; modes: Record<Mode, string>; max: string; perDay: string; always: string; noRight: string; empty: string;
+  title: string; intro: string; modes: Record<Mode, string>;
+  /** Left out by a path whose documents have no amount (deliveries). */
+  max?: string;
+  perDay: string; always: string; noRight: string; empty: string;
+  /** Other words for "Would make" and "Made". */
+  outcomes?: Partial<Record<ShortPathRun["outcome"], string>>;
   /** Asked before switching on; {amount}: the largest document. */
   confirm: string;
 }
@@ -116,12 +134,12 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
 
   const currency = saved?.currency || companyCurrency();
   const save = async () => {
-    if (form.mode === "ON" && saved?.mode !== "ON" && Number(form.maxValue) > 0
+    if (form.mode === "ON" && saved?.mode !== "ON" && (!texts.max || Number(form.maxValue) > 0)
       && !window.confirm(td(texts.confirm, { amount: money(form.maxValue, currency) }))) return;
     setBusy(true);
     try {
       const { data } = await axios.put<S>(`${api}/settings`, {
-        mode: form.mode, maxValue: form.maxValue === "" ? null : Number(form.maxValue), maxPerDay: Number(form.maxPerDay), sampleEvery: Number(form.sampleEvery), ...extraBody(),
+        mode: form.mode, ...(texts.max ? { maxValue: form.maxValue === "" ? null : Number(form.maxValue) } : {}), maxPerDay: Number(form.maxPerDay), sampleEvery: Number(form.sampleEvery), ...extraBody(),
       });
       show(data);
       ToasterService.success(td("Saved."));
@@ -145,9 +163,10 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
     }
   };
 
+  const name = (outcome: ShortPathRun["outcome"]) => texts.outcomes?.[outcome] ?? OUTCOMES[outcome].label;
   const chips: [string, string, number | null][] = [
-    ["", "All", null], ["WOULD", "Would make", runs?.would ?? 0], ["DONE", "Made", runs?.done ?? 0], ["LEFT", "Left to a person", runs?.left ?? 0],
-    ["WAITING", "Trying again", runs?.waiting ?? 0], ["CHECK", "To look at", runs?.toCheck ?? 0],
+    ["", "All", null], ["WOULD", name("WOULD"), runs?.would ?? 0], ["DONE", name("DONE"), runs?.done ?? 0], ["LEFT", name("LEFT"), runs?.left ?? 0],
+    ["WAITING", name("WAITING"), runs?.waiting ?? 0], ["CHECK", "To look at", runs?.toCheck ?? 0],
   ];
   const editable = canChange && saved !== null;
 
@@ -167,9 +186,9 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="text-xs text-slate-600">{td(texts.max, { currency })}
+          {texts.max && <label className="text-xs text-slate-600">{td(texts.max, { currency })}
             <input type="number" min={0} step="any" className={PATH_INPUT} value={form.maxValue} disabled={!editable} onChange={(e) => setForm({ ...form, maxValue: e.target.value })} />
-          </label>
+          </label>}
           <label className="text-xs text-slate-600">{td(texts.perDay)}
             <input type="number" min={1} max={1000} className={PATH_INPUT} value={form.maxPerDay} disabled={!editable} onChange={(e) => setForm({ ...form, maxPerDay: e.target.value })} />
           </label>
@@ -206,7 +225,7 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
                 const notes = [formatDateTime(r.decidedAt), r.reason && td(r.reason), ...about.notes, r.checkedBy && td("Looked at by {name}", { name: r.checkedBy })];
                 return (
                   <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${OUTCOMES[r.outcome].tone}`}>{td(OUTCOMES[r.outcome].label)}</span>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${OUTCOMES[r.outcome].tone}`}>{td(name(r.outcome))}</span>
                     <span className="min-w-0 flex-1">
                       <span className="font-medium text-slate-800">{about.source ?? "—"}</span>
                       <span className="text-slate-600"> · {r.customerName ?? "—"}</span>
@@ -215,7 +234,7 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
                       )}
                       <span className="block text-xs text-slate-500">{notes.filter(Boolean).join(" · ")}</span>
                     </span>
-                    <span className="font-medium text-slate-800">{r.amount == null ? "" : money(r.amount, r.currency)}</span>
+                    <span className="font-medium text-slate-800">{r.amount == null ? "" : money(r.amount, r.currency ?? null)}</span>
                     {r.toCheck && !r.checkedBy && canChange && <ActionButton icon={CheckIcon} label={td("Looked at")} disabled={busy} onClick={() => void checked(r.id)} />}
                   </li>
                 );

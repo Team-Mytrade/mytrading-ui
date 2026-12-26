@@ -24,6 +24,7 @@ import {
   PrinterIcon } from "lucide-react";
 import { challanProof, printDeliveryChallan } from "./deliveryChallan";
 import { ProofOfDelivery } from "./proofOfDelivery";
+import DeliveryOnProof, { ConfirmedByRule, deliveryOnProofLabel, noteNotListed } from "./DeliveryOnProof";
 import { EwayBillPanel } from "../Invoice/ewayBill";
 import { todayIso } from "../../utils/localDate";
 import {
@@ -73,6 +74,7 @@ interface DeliveryNoteRecord {
   deliveryOrderNumber?: string | null;
   // Set when confirmed: the sales dispatch was confirmed (stock out, invoiceable)
   confirmedAt?: string | null;
+  confirmedBy?: string | null;
   salesDispatchNumber?: string | null;
   status: DeliveryStatus;
   createdDate?: string;
@@ -110,7 +112,7 @@ const emptyForm = (): NoteForm => ({
 const optionalId = (value: string) => (value ? Number(value) : undefined);
 
 const DeliveryNote: React.FC = () => {
-  const { canCreate, canDelete, canUpdate } = usePermissions();
+  const { canApprove, canCreate, canDelete, canUpdate } = usePermissions();
   const lookups = useDeliveryLookups(["customers", "products", "salesOrders"]);
 
   const [notes, setNotes] = useState<DeliveryNoteRecord[]>([]);
@@ -129,6 +131,8 @@ const DeliveryNote: React.FC = () => {
   const [selected, setSelected] = useState<DeliveryNoteRecord | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  // Short path D1: the rule that confirms notes on proof of delivery
+  const [showOnProof, setShowOnProof] = useState(false);
 
   const fetchNotes = async () => {
     setLoading(true);
@@ -430,7 +434,12 @@ const DeliveryNote: React.FC = () => {
       sortable: true,
       headerClassName: "w-[14%] text-left",
       className: "w-[14%]",
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => (
+        <div className="flex flex-col items-start gap-1 [&>span:last-child]:whitespace-nowrap">
+          <StatusBadge status={row.status} />
+          <ConfirmedByRule confirmedBy={row.confirmedBy} />
+        </div>
+      ),
     },
     {
       key: "items",
@@ -491,7 +500,11 @@ const DeliveryNote: React.FC = () => {
       <PageBreadcrumb pageTitle="Delivery Notes" />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
+        <div className="mb-6 flex flex-wrap items-center justify-start gap-2 sm:justify-end lg:-mt-[134px]">
+          <button type="button" onClick={() => setShowOnProof(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <BadgeCheckIcon className="h-4 w-4 text-cyan-600" />
+            {deliveryOnProofLabel()}
+          </button>
           <AddButton onClick={openCreate} label={t("Add Delivery Note")} />
         </div>
 
@@ -563,6 +576,14 @@ const DeliveryNote: React.FC = () => {
             </div>
           }
         />
+
+        {showOnProof && <DeliveryOnProof open canChange={canApprove} onClose={() => { setShowOnProof(false); void fetchNotes(); }}
+          onOpenNote={(id) => {
+            const note = notes.find((n) => n.id === id);
+            if (!note) return void toast.info(noteNotListed());
+            setShowOnProof(false);
+            openView(note);
+          }} />}
 
         {/* ================= CREATE / EDIT MODAL ================= */}
         {showFormModal && (
@@ -705,7 +726,7 @@ const DeliveryNote: React.FC = () => {
                     <NotebookTextIcon className="h-6 w-6 text-cyan-600" />
                     {selected.deliveryNo}
                   </h2>
-                  <div className="mt-2"><StatusBadge status={selected.status} /></div>
+                  <div className="mt-2 flex flex-wrap gap-2"><StatusBadge status={selected.status} /><ConfirmedByRule confirmedBy={selected.confirmedBy} /></div>
                 </div>
                 <button onClick={() => setShowDetailModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg">
                   <XMarkIcon className="h-5 w-5 text-gray-500" />

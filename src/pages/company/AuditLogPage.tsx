@@ -8,6 +8,7 @@ import { errorText } from "../../access/accessApi";
 import { AuditFilters, AuditQuery, AuditRow, actionLabel, auditApi, fieldLabel, moduleLabel } from "../../audit/auditApi";
 import { formatAmountsInText, formatDateTime, todayIso } from "../../company/format";
 import { CARD, PAGE_BODY, TOOL_BUTTON } from "../Payroll/hrmsUi";
+import SignInSignals from "../../smartchecks/SignInSignals";
 
 import { t } from "../../i18n/i18n";
 const INPUT =
@@ -84,6 +85,14 @@ export default function AuditLogPage() {
     setQuery({ from: form.from, to: form.to, module: form.module, action: form.action, userId: form.userId, q: form.q.trim() });
   };
 
+  // From the unusual sign-ins: this person's sign-ins of the last 30 days
+  const signInsOf = (userId: string) => {
+    const next = { from: daysAgo(today, 30), to: today, module: "SIGN_IN", action: "", userId, q: "" };
+    setForm(next);
+    setPage(0);
+    setQuery(next);
+  };
+
   const toggle = (id: number) => setOpen((s) => {
     const next = new Set(s);
     if (next.has(id)) next.delete(id);
@@ -143,6 +152,7 @@ export default function AuditLogPage() {
         )}
       />
       <div className={`${PAGE_BODY} space-y-4`}>
+        <SignInSignals onPerson={signInsOf} />
         <form onSubmit={search} className={`${CARD} grid gap-3 p-4 md:grid-cols-3 xl:grid-cols-7`}>
           <div>
             <label className={LABEL} htmlFor="audit-from">{t("From")}</label>

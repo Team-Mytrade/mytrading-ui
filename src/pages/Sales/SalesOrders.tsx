@@ -47,7 +47,18 @@ import { ShieldCheckIcon as ProofIcon } from "lucide-react";
 import { ProofOfDelivery, tp } from "../Delivery/proofOfDelivery";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import ConfirmWarehousePicker from "./ConfirmWarehousePicker";
+import { OrderChecks } from "../../smartchecks/SmartCheckPanels";
+import ItemSuggestions from "../../smartchecks/ItemSuggestions";
+import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
 import { OrderMadeByRule } from "./AcceptToOrder";
+import QuickOrder, { ConfirmedByRule, QuickOrderResult, quickOrderLabel, quickOrderMessage } from "./QuickOrder";
+import ConfirmDispatch, { ConfirmDispatchResult, SendNow, SendNowChoice, confirmAndSendLabel, confirmDispatchLabel, showConfirmDispatchResult } from "./ConfirmDispatch";
+import ConfirmOnPayment, { ConfirmedOnPayment, confirmOnPaymentLabel } from "./ConfirmOnPayment";
+import HoldRelease, { HoldReleasedByRule, holdReleaseLabel } from "./HoldRelease";
+import ShortPathMenu from "../../shortpaths/ShortPathMenu";
+import PortalAutoConfirm, { PortalConfirmedByRule, portalAutoConfirmLabel } from "./PortalAutoConfirm";
+import DirectOrderItems, { CatalogueProduct, directWords, priceKey } from "./DirectOrderItems";
+import { taxRateFromCode } from "../Purchase/LineItemsEditor";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
 type Address = {
@@ -153,6 +164,8 @@ type SalesOrder = {
   closeReason?: string | null;
   // Over the customer's available credit: not confirmable until an approver (not its creator) releases it
   createdBy?: string | null;
+  confirmedBy?: string | null;
+  quickOrder?: QuickOrderResult | null;
   creditHold?: boolean;
   creditShortfall?: number;
   creditReleasedBy?: string | null;
@@ -712,7 +725,11 @@ const SalesOrders: React.FC = () => {
   const [editingId, setEditingId] = useState<number | null>(null);
   // An order from the customer portal, the website or a message came without a quotation: it is edited without one
   const [cameWithoutQuotation, setCameWithoutQuotation] = useState(false);
-  const withoutQuotation = editingId != null && cameWithoutQuotation && !isPositiveNumber(form.quotationId);
+  // Short path S1, on or being tried: a new order may be made without a quotation, from the catalogue at the price list
+  const [directAllowed, setDirectAllowed] = useState(false);
+  const [pricedFor, setPricedFor] = useState("");
+  const directOrder = editingId == null && directAllowed && !isPositiveNumber(form.quotationId);
+  const withoutQuotation = directOrder || (editingId != null && cameWithoutQuotation && !isPositiveNumber(form.quotationId));
   const [showFormModal, setShowFormModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -780,10 +797,19 @@ const SalesOrders: React.FC = () => {
   // Orders customers sent from the customer portal (8.7.1 step 2); ?source=portal (the bell alert's link) opens with it
   const [sourceFilter, setSourceFilter] = useState<"" | "PORTAL" | "PORTAL_DRAFT">(
     () => (new URLSearchParams(location.search).get("source") === "portal" ? "PORTAL_DRAFT" : ""));
+  // Short path S1: its dialog, and the order opened from its list
+  const [quickOrderOpen, setQuickOrderOpen] = useState(false);
+  const [onPaymentOpen, setOnPaymentOpen] = useState(false);
+  const [holdReleaseOpen, setHoldReleaseOpen] = useState(false);
+  const [confirmDispatchOpen, setConfirmDispatchOpen] = useState(false);
+  // S4: the order being confirmed is sent out too
+  const [sendNow, setSendNow] = useState<SendNow | null>(null);
+  const [portalConfirmOpen, setPortalConfirmOpen] = useState(false);
+  const [onlyOrderId, setOnlyOrderId] = useState<number | null>(null);
   const displayedOrders = useMemo(
-    () => (convertedQuotationId ? orders.filter((order) => Number(order.quotationId) === convertedQuotationId) : orders)
+    () => (onlyOrderId ? orders.filter((order) => order.id === onlyOrderId) : convertedQuotationId ? orders.filter((order) => Number(order.quotationId) === convertedQuotationId) : orders)
       .filter((order) => !sourceFilter || (order.source === "PORTAL" && (sourceFilter === "PORTAL" || order.status === "DRAFT"))),
-    [convertedQuotationId, orders, sourceFilter]
+    [convertedQuotationId, onlyOrderId, orders, sourceFilter]
   );
 
   useEffect(() => {
@@ -875,7 +901,7 @@ const SalesOrders: React.FC = () => {
       try {
         const res = await axios.post<{ sufficient: boolean; availableCredit: number | null }>(
           "/v1/api/sales/credit/check",
-          { tenantId: getStoredTenantId(), customerId, orderAmount },
+          { tenantId: getStoredTenantId(), customerId, orderAmount, currencyCode: form.currencyCode || null, orderId: editingId },
           // A check, nothing saved: no "Saved successfully" (AuthContext)
           { headers, quiet: true } as object
         );
@@ -892,7 +918,7 @@ const SalesOrders: React.FC = () => {
     }, 500);
 
     return () => clearTimeout(timeoutId);
-  }, [form.customerId, form.grandTotal, headers]);
+  }, [form.customerId, form.grandTotal, form.currencyCode, editingId, headers]);
 
   const upsertOrder = (order: SalesOrder) => {
     setOrders((current) => {
@@ -989,6 +1015,8 @@ const SalesOrders: React.FC = () => {
       // Exports, re-exports and designated-zone sales carry no VAT (the server drops it too)
       if (name === "supplyType" && value !== "DOMESTIC") {
         next.items = current.items.map((item) => ({ ...item, taxRate: "0" }));
+      } else if (name === "supplyType" && directOrder) {
+        next.items = current.items.map((item) => ({ ...item, taxRate: String(taxRateFromCode(item.taxCode) ?? 0) }));
       }
 
       if (name === "quotationId") {
@@ -1099,6 +1127,25 @@ const SalesOrders: React.FC = () => {
       updateItemField(index, { [name]: value } as Partial<OrderItemForm>);
     };
 
+  /** A product put on an order without a quotation; one that is on it already gets one more. */
+  const addDirect = (product: CatalogueProduct, unit: string) => setForm((current) => {
+    const at = current.items.findIndex((i) => i.productId === String(product.id) && i.uom === unit);
+    return { ...current, items: at >= 0
+      ? current.items.map((i, n) => (n === at ? { ...i, quantity: String((Number(i.quantity) || 0) + 1) } : i))
+      : [...current.items, {
+        ...itemFromOrderItem({ productId: product.id, productCode: product.productCode ?? "", productName: product.productName ?? "", uom: unit, taxCode: product.taxCode ?? "",
+          taxRate: current.supplyType === "DOMESTIC" ? taxRateFromCode(product.taxCode) ?? 0 : 0 } as SalesOrderItem),
+        // Empty: all of it is pending when it is saved
+        pendingQuantity: "",
+      }] };
+  });
+  const addSuggested = (productId: number) => {
+    axios.get<CatalogueProduct>(`/v1/api/common/products/${productId}`)
+      .then(({ data }) => addDirect(data, data.salesUnit && data.units?.some((u) => u.unitCode === data.salesUnit) ? data.salesUnit : data.uom ?? ""))
+      .catch((error) => ToasterService.error(t("Please try again."), getErrorMessage(error, "")));
+  };
+  const suggestFor = useMemo(() => form.items.map((i) => ({ productId: i.productId, quantity: i.quantity, unit: i.uom })), [form.items]);
+
   const removeItem = (index: number) => {
     setForm((current) => ({
       ...current,
@@ -1176,10 +1223,16 @@ const SalesOrders: React.FC = () => {
       return;
     }
 
+    if (directOrder && form.items.length > 0 && pricedFor !== priceKey(form.customerId, form.currencyCode, form.orderDate, form.items)) {
+      const words = directWords.notPriced();
+      ToasterService.error(words.title, words.text);
+      return;
+    }
+
     if (form.items.length === 0) {
       ToasterService.error(
         "At least one item required",
-        "Pick a quotation that has line items, or add items before submitting."
+        directOrder ? "Add a product under Items." : "Pick a quotation that has line items, or add items before submitting."
       );
       return;
     }
@@ -1225,7 +1278,9 @@ const SalesOrders: React.FC = () => {
         ToasterService.success(t(editingId ? "Sales order updated, on credit hold" : "Sales order saved on credit hold"),
           `${res.data.creditShortfall == null ? t("It is over the customer's available credit") : `${t("It is over the customer's available credit by")} ${money(res.data.creditShortfall)}`}. ${t("Someone with approval rights, other than you, must release the hold before it can be confirmed.")}`);
       } else {
-        ToasterService.success(editingId ? "Sales order updated" : "Sales order created");
+        const quick = editingId ? null : quickOrderMessage(res.data?.quickOrder);
+        if (quick) ToasterService.success(quick.title, quick.text);
+        else ToasterService.success(editingId ? "Sales order updated" : "Sales order created");
       }
       closeForm();
     } catch (error) {
@@ -1241,8 +1296,13 @@ const SalesOrders: React.FC = () => {
   const openCreate = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setPricedFor("");
     setCustomerOrders([]);
     setShowFormModal(true);
+    // Not known (an older server, or no right): a quotation is asked for, as before
+    axios.get<{ mode: string }>("/v1/api/sales/sales-orders/quick-order/settings", { headers })
+      .then((r) => setDirectAllowed(r.data?.mode === "TRY" || r.data?.mode === "ON"))
+      .catch(() => setDirectAllowed(false));
   };
 
   const populateOrderForm = (order: SalesOrder) => {
@@ -1322,6 +1382,7 @@ const SalesOrders: React.FC = () => {
 
   const openConfirm = async (order: SalesOrder) => {
     setConfirmOrder(order);
+    setSendNow(null);
     setConfirmWarehouseId("");
     setConfirmReady(false);
     if (!needsWarehouse(order)) return;
@@ -1364,6 +1425,19 @@ const SalesOrders: React.FC = () => {
 
     try {
       setConfirming(true);
+      if (sendNow && warehouseNeeded) {
+        const { data } = await axios.post<ConfirmDispatchResult<SalesOrder>>(
+          `${API_URL}/${confirmOrder.id}/confirm-dispatch`,
+          { warehouseId: toNumber(confirmWarehouseId), ...sendNow },
+          { headers }
+        );
+        upsertOrder(data.order);
+        setConfirmOrder(null);
+        setConfirmWarehouseId("");
+        // Not sent: the dispatch popup shows the draft to confirm again, or lets one be made
+        if (!showConfirmDispatchResult(data)) void openDispatch(data.order);
+        return;
+      }
       const response = await axios.post<SalesOrder>(
         `${API_URL}/${confirmOrder.id}/confirm`,
         { warehouseId: warehouseNeeded ? toNumber(confirmWarehouseId) : null },
@@ -1661,6 +1735,10 @@ const SalesOrders: React.FC = () => {
             {order.subject || order.quotationNumber || "No subject"}
           </div>
           <OrderMadeByRule createdBy={order.createdBy} />
+          <ConfirmedByRule confirmedBy={order.confirmedBy} />
+          <ConfirmedOnPayment confirmedBy={order.confirmedBy} />
+          <PortalConfirmedByRule confirmedBy={order.confirmedBy} />
+          <HoldReleasedByRule releasedBy={order.creditReleasedBy} />
         </div>
       ),
     },
@@ -1890,8 +1968,28 @@ const SalesOrders: React.FC = () => {
       <PageMeta title={t("Sales Orders")} description="Manage sales orders" />
       <PageBreadcrumb
         pageTitle="Sales Orders"
-        actions={<AddButton onClick={openCreate} label={t("Add Order")} />}
+        actions={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <ShortPathMenu items={[
+              { label: quickOrderLabel(), onClick: () => setQuickOrderOpen(true) },
+              { label: confirmOnPaymentLabel(), onClick: () => setOnPaymentOpen(true) },
+              { label: holdReleaseLabel(), onClick: () => setHoldReleaseOpen(true) },
+              { label: portalAutoConfirmLabel(), onClick: () => setPortalConfirmOpen(true) },
+              { label: confirmDispatchLabel(), onClick: () => setConfirmDispatchOpen(true) },
+            ]} />
+            <AddButton onClick={openCreate} label={t("Add Order")} />
+          </div>
+        }
       />
+      <QuickOrder open={quickOrderOpen} canChange={canApprove} onClose={() => setQuickOrderOpen(false)}
+        onOpenOrder={(id) => { setQuickOrderOpen(false); setOnlyOrderId(id); }} />
+      <ConfirmDispatch open={confirmDispatchOpen} canChange={canApprove} onClose={() => setConfirmDispatchOpen(false)} />
+      <ConfirmOnPayment open={onPaymentOpen} canChange={canApprove} onClose={() => setOnPaymentOpen(false)}
+        onOpenOrder={(id) => { setOnPaymentOpen(false); setOnlyOrderId(id); }} />
+      <HoldRelease open={holdReleaseOpen} canChange={canApprove} onClose={() => setHoldReleaseOpen(false)}
+        onOpenOrder={(id) => { setHoldReleaseOpen(false); setOnlyOrderId(id); }} />
+      <PortalAutoConfirm open={portalConfirmOpen} canChange={canApprove} onClose={() => setPortalConfirmOpen(false)}
+        onOpenOrder={(id) => { setPortalConfirmOpen(false); setOnlyOrderId(id); }} />
 
       <div className="w-full max-w-none space-y-6 px-0 py-8">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -1922,7 +2020,13 @@ const SalesOrders: React.FC = () => {
           />
         </div>
 
-        {convertedQuotationId > 0 && (
+        {onlyOrderId !== null && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-800 dark:border-cyan-900/70 dark:bg-cyan-950/30 dark:text-cyan-200">
+            <span>{orders.find((order) => order.id === onlyOrderId)?.orderNumber ?? t("No sales orders found")}</span>
+            <button type="button" onClick={() => setOnlyOrderId(null)} className="font-semibold underline underline-offset-2">{t("Show all orders")}</button>
+          </div>
+        )}
+        {onlyOrderId === null && convertedQuotationId > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-200">
             <span>{t("Showing the sales order created from quotation")} {convertedQuotationNumber || `#${convertedQuotationId}`}.</span>
             <button type="button" onClick={() => navigate("/sales-orders")} className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900 dark:text-emerald-300 dark:hover:text-emerald-100">
@@ -2053,6 +2157,9 @@ const SalesOrders: React.FC = () => {
                 }))}
                 required
               />,
+              ...(directOrder
+                ? [<p key="directHint" className="md:col-span-2 -mt-2 text-xs text-slate-500 dark:text-slate-400">{directWords.hint()}</p>]
+                : []),
               <CustomerStandingWarning key="customerStanding" customerId={form.customerId} className="md:col-span-2 -mt-2" />,
               <CreditGradeWarning key="creditGrade" customerId={form.customerId} className="md:col-span-2 -mt-2" />,
               ...(isPositiveNumber(form.quotationId)
@@ -2226,7 +2333,16 @@ const SalesOrders: React.FC = () => {
             label: "Items",
             fields: [
               <div key="itemsList" className="md:col-span-2 space-y-3">
-                {form.items.length === 0 ? (
+                {directOrder && (
+                  <DirectOrderItems customerId={form.customerId} currency={form.currencyCode} date={form.orderDate} lines={form.items} pricedFor={pricedFor}
+                    onAdd={addDirect}
+                    onPrices={(prices, key) => {
+                      setForm((current) => ({ ...current, items: current.items.map((i) => (i.key in prices ? { ...i, unitPrice: String(prices[i.key] ?? 0) } : i)) }));
+                      setPricedFor(key);
+                    }} />
+                )}
+                {directOrder && form.customerId && <ItemSuggestions lines={suggestFor} onAdd={addSuggested} />}
+                {form.items.length === 0 ? directOrder ? null : (
                   <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
                     {t("Select a quotation on the Quotation tab to load its items here. Items are inherited from the quotation and cannot be swapped out — change the quotation instead.")}
                   </div>
@@ -2243,9 +2359,11 @@ const SalesOrders: React.FC = () => {
                             <span className="text-sm font-semibold text-slate-900 dark:text-white">
                               {t("Item")} {index + 1}
                             </span>
-                            <span className="text-xs text-slate-500 dark:text-slate-400">
-                              {t("Quotation item #")}{item.quotationItemId}
-                            </span>
+                            {!directOrder && (
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
+                                {t("Quotation item #")}{item.quotationItemId}
+                              </span>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -2288,7 +2406,7 @@ const SalesOrders: React.FC = () => {
                           </div>
                           <div>
                             <label className={miniLabelClass}>
-                              {t("Unit Price (from quotation)")}
+                              {directOrder ? directWords.unitPrice() : t("Unit Price (from quotation)")}
                             </label>
                             <input className={readOnlyClass} value={item.unitPrice} readOnly />
                           </div>
@@ -2401,9 +2519,11 @@ const SalesOrders: React.FC = () => {
                   })
                 )}
 
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {t("Items are inherited from the selected quotation. To change which products appear on this order, change the quotation — not the rows below.")}
-                </p>
+                {!directOrder && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t("Items are inherited from the selected quotation. To change which products appear on this order, change the quotation — not the rows below.")}
+                  </p>
+                )}
               </div>,
 
               <div
@@ -2771,6 +2891,7 @@ const SalesOrders: React.FC = () => {
           title={t("Release credit hold")}
           subtitle={`${releasingOrder.orderNumber} ${t("would go over the customer's available credit by")} ${money(releasingOrder.creditShortfall)}. ${t("Releasing lets the order be confirmed; it is recorded with your reason.")}`}
           submitLabel={t("Release hold")}
+          note={<ApprovalAdvice kind="credit" id={releasingOrder.id} />}
           onSubmit={releaseCredit}
           onClose={() => setReleasingOrder(null)}
         />
@@ -2787,7 +2908,7 @@ const SalesOrders: React.FC = () => {
           setConfirmWarehouseId("");
         }}
         onSubmit={confirmSalesOrder}
-        submitLabel={t("Confirm Order")}
+        submitLabel={sendNow ? confirmAndSendLabel() : t("Confirm Order")}
         submitting={confirming}
         canSubmit={!needsWarehouse(confirmOrder) || confirmReady}
         maxWidthClassName="max-w-lg"
@@ -2795,6 +2916,7 @@ const SalesOrders: React.FC = () => {
           <p key="no-warehouse" className="text-sm text-gray-600 dark:text-gray-300">
             {t("This order has only services, so no stock is reserved and no warehouse is needed.")}
           </p>,
+          ...(confirmOrder ? [<div key="checks" className="col-span-full"><OrderChecks orderId={confirmOrder.id} /></div>] : []),
         ] : [
           // col-span-full: a global popup rule narrows md:col-span-2 wrappers holding one input
           <div key="warehouseId" className="col-span-full">
@@ -2807,6 +2929,8 @@ const SalesOrders: React.FC = () => {
               onReadyChange={setConfirmReady}
             />
           </div>,
+          <div key="sendNow" className="col-span-full"><SendNowChoice orderId={confirmOrder!.id} value={sendNow} onChange={setSendNow} /></div>,
+          <div key="checks" className="col-span-full"><OrderChecks orderId={confirmOrder!.id} /></div>,
         ]}
       />
 

@@ -33,7 +33,8 @@ import RecurringJournals from "./RecurringJournals";
 import SpreadSchedules from "./SpreadSchedules";
 import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
 import { markOneOff } from "./oneOff";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type { AccrualDraft } from "../../smartchecks/SmartCheckPanels";
 
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/journal-entries`;
@@ -145,6 +146,37 @@ const JournalEntries: React.FC = () => {
     setLines([blankLine(), blankLine()]);
     setFormOpen(true);
   };
+
+  // An accrual suggestion opened from Month Close (smart check): filled in here, posted only when saved
+  const location = useLocation();
+  const navigate = useNavigate();
+  const accrual = (location.state as { accrual?: AccrualDraft } | null)?.accrual;
+  useEffect(() => {
+    if (!accrual || !canCreate) return;
+    const account = (accountId: number | null) => (accountId != null ? String(accountId) : "");
+    setEditing(null);
+    setForm({ ...emptyForm(), entryDate: accrual.entryDate, reverseOn: accrual.reverseOn, description: accrual.description });
+    setLines([
+      { ...blankLine(), generalAccountId: account(accrual.expenseAccountId), debit: String(accrual.amount) },
+      { ...blankLine(), generalAccountId: account(accrual.liabilityAccountId), credit: String(accrual.amount) },
+    ]);
+    setFormOpen(true);
+    // Once: going back to the page doesn't open it again
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [accrual, canCreate, navigate, location.pathname, location.search]);
+
+  // ?entry=<id>: a page links to one entry; shown once, then the link is an ordinary one
+  const asked = params.get("entry");
+  useEffect(() => {
+    const entry = asked ? entries.find((e) => String(e.id) === asked) : undefined;
+    if (!entry) return;
+    setViewing(entry);
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("entry");
+      return next;
+    }, { replace: true });
+  }, [asked, entries, setParams]);
 
   const openEdit = (entry: JournalEntry) => {
     // Lines from older servers carry only the account code

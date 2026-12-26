@@ -8,6 +8,7 @@ import { matchScan, useBarcodeScanner } from "../../../scan/scan";
 import { pricingApi } from "../../../sales/pricingApi";
 import { taxRateFromCode } from "../../Purchase/LineItemsEditor";
 import { t } from "../../../i18n/i18n";
+import { quickOrderSaved } from "../QuickOrder";
 import { customerCurrency, customerName, QUIET, RepCustomer, repApi, repKey, RepProduct, SavedOrder } from "./repApi";
 import { readStored, useSendOnce, writeStored } from "../../../offline/sendOnce";
 import Unsure from "../../../offline/Unsure";
@@ -164,7 +165,7 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
           const taxable = roundMoney(i.quantity * Number(i.unitPrice ?? 0), currency);
           return sum + taxable + roundMoney((taxable * i.taxRate) / 100, currency);
         }, 0);
-        repApi.availableCredit(tenant, customer.id, roundMoney(value, currency))
+        repApi.availableCredit(tenant, customer.id, roundMoney(value, currency), currency)
           .then((c) => live && setOver(c.sufficient ? null : c.availableCredit != null ? roundMoney(value - Number(c.availableCredit), currency) : "some"))
           .catch(() => live && setOver(null));
       } catch {
@@ -216,7 +217,9 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
         <div className={`${PHONE_CARD} text-center`}>
           <CheckCircleIcon className="mx-auto h-12 w-12 text-emerald-500" />
           <p className="mt-2 text-lg font-semibold">{saved.orderNumber}</p>
-          <p className="text-sm text-slate-600 dark:text-gray-300">{t("Order saved for {customer}. The office confirms it.", { customer: customerName(customer) })}</p>
+          <p className="text-sm text-slate-600 dark:text-gray-300">{saved.quickOrder?.outcome === "DONE"
+            ? quickOrderSaved(customerName(customer))
+            : t("Order saved for {customer}. The office confirms it.", { customer: customerName(customer) })}</p>
           <p className="mt-2 text-2xl font-bold">{formatMoney(saved.grandTotal, { currency: saved.currencyCode || currency })}</p>
         </div>
         {saved.creditHold && (

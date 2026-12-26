@@ -22,8 +22,10 @@ import { usePermissions } from "../../access/usePermissions";
 import { CostCentre, INVOICE_API, apiError, costCentreLabel, dateLabel, labelOf, money, todayInput } from "./invoiceShared";
 import { ActionButton, DialogFooter } from "./invoiceUi";
 import BillFromGrnDialog from "./BillFromGrnDialog";
+import { BillChecks, BillCoding, CodingField } from "../../smartchecks/SmartCheckPanels";
 import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
 import { markOneOff } from "./oneOff";
+import { BilledByRule } from "./AutoBill";
 import { companyCurrency } from "../../company/format";
 import { useCompany } from "../../company/companyApi";
 import { BillGst, BillGstField, BillGstLine, billTg } from "./billGst";
@@ -54,6 +56,7 @@ interface PurchaseInvoice {
   // Bills made from a goods receipt; their amount follows the receipt (corrections are debit notes)
   grnId?: number | null;
   grnNumber?: string | null;
+  createdBy?: string | null;
   poNumber?: string | null;
   landedCostReference?: string | null;
   consignmentReference?: string | null;
@@ -275,6 +278,27 @@ const PurchaseInvoices: React.FC = () => {
     }
   };
 
+  // Coding suggestions (smart check) on a new bill: what the vendor's earlier bills had
+  const datePlus = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+  const taxAt = (rate: number) => {
+    const total = Number(form.totalAmount ?? 0);
+    return String(Math.round((form.reverseCharge ? (total * rate) / 100 : (total * rate) / (100 + rate)) * 100) / 100);
+  };
+  const isCoded = (f: CodingField) => {
+    if (f.field === "COST_CENTRE") return String(form.costCentreId ?? "") === f.value;
+    if (f.field === "REVERSE_CHARGE") return Boolean(form.reverseCharge);
+    // Offered once there is an amount, or a date, to work it out from
+    if (f.field === "TAX_RATE") return !(Number(form.totalAmount ?? 0) > 0) || Number(form.taxAmount || 0) === Number(taxAt(Number(f.value)));
+    if (f.field === "CREDIT_DAYS") return !form.invoiceDate || form.dueDate === datePlus(form.invoiceDate, Number(f.value));
+    return true;
+  };
+  const useCoding = (f: CodingField) => {
+    if (f.field === "COST_CENTRE") setForm({ ...form, costCentreId: f.value });
+    if (f.field === "REVERSE_CHARGE") setForm({ ...form, reverseCharge: true });
+    if (f.field === "TAX_RATE") setForm({ ...form, taxAmount: Number(taxAt(Number(f.value))) });
+    if (f.field === "CREDIT_DAYS" && form.invoiceDate) setForm({ ...form, dueDate: datePlus(form.invoiceDate, Number(f.value)) });
+  };
+
   const handleEdit = (invoice: PurchaseInvoice) => {
     setForm({ ...invoice, vendorId: invoice.vendor?.id ? String(invoice.vendor.id) : "" });
     setEditingId(invoice.id);
@@ -369,6 +393,7 @@ const PurchaseInvoices: React.FC = () => {
             {invoice.grnNumber && (
               <span className="block text-xs font-normal text-slate-400">{t("from")} {invoice.grnNumber}{invoice.poNumber ? ` · ${invoice.poNumber}` : ""}</span>
             )}
+            {invoice.createdBy && <span className="mt-0.5 block [&>span]:px-1.5"><BilledByRule createdBy={invoice.createdBy} /></span>}
           </span>
         </div>
       ),
@@ -600,6 +625,7 @@ const PurchaseInvoices: React.FC = () => {
             {
               label: "Basic Info",
               fields: [
+                ...(editingId !== null ? [<div key="checks" className="col-span-full empty:hidden"><BillChecks billId={editingId} /></div>] : []),
                 <FloatingSelect
                   key="vendorId"
                   label={t("Vendor")}
@@ -616,6 +642,7 @@ const PurchaseInvoices: React.FC = () => {
                       </p>,
                     ]
                   : []),
+                ...(editingId === null ? [<div key="coding" className="col-span-full empty:hidden"><BillCoding vendorId={form.vendorId} isSet={isCoded} use={useCoding} /></div>] : []),
                 <FloatingInput
                   key="invoiceNumber"
                   label={t("Vendor's invoice number")}

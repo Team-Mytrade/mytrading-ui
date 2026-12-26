@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Bot, ChevronDown, ChevronRight, Play } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
@@ -7,6 +7,7 @@ import { apiError } from "../../utils/apiError";
 import { formatMoney, formatNumber } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
+import ReorderAutoApprove, { agentReason, reorderRuleLabel } from "./ReorderAutoApprove";
 
 /**
  * The auto-reorder agent (LEAD-1 step 2) on the Reorder Suggestions page: its settings (changed by approvers), Run now
@@ -31,7 +32,7 @@ interface RunLine {
 }
 interface Run {
   id: number; ranAt: string; trigger: "SCHEDULE" | "MANUAL"; mode: Mode; ranBy: string | null; status: "DONE" | "NOTHING" | "FAILED";
-  message: string | null; dueProducts: number; raisedLines: number; heldLines: number; ordersRaised: number; totalValue: number | null;
+  message: string | null; dueProducts: number; raisedLines: number; heldLines: number; ordersRaised: number; approvedOrders?: number | null; totalValue: number | null;
   currency: string | null; poNumbers: string[]; lines: RunLine[];
 }
 interface Form {
@@ -43,8 +44,8 @@ const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
 const AGENT_AR: Record<string, string> = {
   "Reorder agent": "وكيل إعادة الطلب",
-  "Works out the reorder suggestions on its own on the days you choose and either tells the buyers or raises draft purchase orders. Drafts wait for approval as any other order; it never approves or sends anything.":
-    "يحسب اقتراحات إعادة الطلب بنفسه في الأيام التي تختارها، ثم يُبلغ المشترين أو ينشئ مسودات أوامر شراء. تنتظر المسودات الاعتماد مثل أي أمر آخر؛ ولا يعتمد أو يرسل أي شيء.",
+  "Works out the reorder suggestions on its own on the days you choose and either tells the buyers or raises draft purchase orders. Drafts wait for approval as any other order, unless you switch on the rule that approves ordinary ones.":
+    "يحسب اقتراحات إعادة الطلب بنفسه في الأيام التي تختارها، ثم يُبلغ المشترين أو ينشئ مسودات أوامر شراء. تنتظر المسودات الاعتماد مثل أي أمر آخر، ما لم تشغّل القاعدة التي تعتمد المعتاد منها.",
   "Off": "متوقف",
   "Suggest only": "اقتراح فقط",
   "Raise drafts": "إنشاء مسودات",
@@ -74,6 +75,7 @@ const AGENT_AR: Record<string, string> = {
   "Nothing needed ordering.": "لا شيء يحتاج إلى طلب.",
   "Failed: {message}": "فشل: {message}",
   "{n} product(s) in {orders} draft order(s), waiting for approval": "{n} منتج في {orders} مسودة أمر، بانتظار الاعتماد",
+  "{n} product(s) in {orders} order(s), {approved} approved by the rule": "{n} منتج في {orders} أمر، اعتمدت القاعدة {approved} منها",
   "{n} product(s) to order in {orders} order(s); nothing raised": "{n} منتج للطلب في {orders} أمر؛ لم يُنشأ شيء",
   "{n} held back": "{n} محجوز",
   "about {value}": "حوالي {value}",
@@ -130,8 +132,9 @@ const toForm = (s: Settings): Form => ({
 function runSummary(r: Run): string {
   if (r.status === "FAILED") return at("Failed: {message}", { message: r.message ?? "" });
   if (r.status === "NOTHING") return at("Nothing needed ordering.");
-  const parts = [r.mode === "DRAFTS"
-    ? at("{n} product(s) in {orders} draft order(s), waiting for approval", { n: r.raisedLines, orders: r.ordersRaised })
+  const parts = [r.mode === "DRAFTS" && r.approvedOrders
+    ? at("{n} product(s) in {orders} order(s), {approved} approved by the rule", { n: r.raisedLines, orders: r.ordersRaised, approved: r.approvedOrders })
+    : r.mode === "DRAFTS" ? at("{n} product(s) in {orders} draft order(s), waiting for approval", { n: r.raisedLines, orders: r.ordersRaised })
     : at("{n} product(s) to order in {orders} order(s); nothing raised", { n: r.raisedLines, orders: r.ordersRaised })];
   if (r.totalValue != null) parts.push(at("about {value}", { value: formatMoney(r.totalValue, r.currency ?? undefined) }));
   if (r.heldLines > 0) parts.push(at("{n} held back", { n: r.heldLines }));
@@ -148,6 +151,8 @@ export default function ReorderAgentPanel({ canApprove, canCreate, openRuns, onR
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState<number | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const navigate = useNavigate();
 
   const load = useCallback(() => {
     axios.get<Settings>(`${BASE}/settings`).then((r) => { setSettings(r.data); setForm(toForm(r.data)); }).catch(() => setSettings(null));
@@ -212,7 +217,7 @@ export default function ReorderAgentPanel({ canApprove, canCreate, openRuns, onR
       {open && (
         <div className="mt-3 space-y-4">
           <p className="text-sm text-slate-600 dark:text-gray-300">
-            {at("Works out the reorder suggestions on its own on the days you choose and either tells the buyers or raises draft purchase orders. Drafts wait for approval as any other order; it never approves or sends anything.")}
+            {at("Works out the reorder suggestions on its own on the days you choose and either tells the buyers or raises draft purchase orders. Drafts wait for approval as any other order, unless you switch on the rule that approves ordinary ones.")}
           </p>
           <fieldset disabled={!canApprove || busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className={LABEL}>{at("How it works")}
@@ -281,6 +286,7 @@ export default function ReorderAgentPanel({ canApprove, canCreate, openRuns, onR
                 <Play className="h-4 w-4" /> {at("Run now")}
               </button>
             )}
+            <button type="button" className={SECONDARY_BUTTON} onClick={() => setRuleOpen(true)}>{reorderRuleLabel()}</button>
             {!canApprove && <span className="text-xs text-slate-400">{at("Only approvers can change these settings.")}</span>}
             <span className="text-xs text-slate-400">
               {settings.lastRunDate ? at("Last ran {date}.", { date: settings.lastRunDate }) + " " : ""}
@@ -340,7 +346,7 @@ export default function ReorderAgentPanel({ canApprove, canCreate, openRuns, onR
                                   <td className="py-1">
                                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${OUTCOME[l.outcome].tone}`}>{at(OUTCOME[l.outcome].label)}</span>
                                     {l.poNumber && <span className="ms-1 font-mono" dir="ltr">{l.poNumber}</span>}
-                                    {l.reason && <span className="mt-0.5 block text-slate-500">{l.reason}</span>}
+                                    {l.reason && <span className="mt-0.5 block text-slate-500">{agentReason(l.reason)}</span>}
                                   </td>
                                 </tr>
                               ))}
@@ -356,6 +362,8 @@ export default function ReorderAgentPanel({ canApprove, canCreate, openRuns, onR
           </div>
         </div>
       )}
+      <ReorderAutoApprove open={ruleOpen} canChange={canApprove} emailed={settings.emailVendor} onClose={() => setRuleOpen(false)}
+        onOpenOrder={(number) => navigate(`/purchase-service/orders?poNumber=${encodeURIComponent(number)}`)} />
     </section>
   );
 }

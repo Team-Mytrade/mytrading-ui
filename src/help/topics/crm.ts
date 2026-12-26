@@ -80,6 +80,14 @@ export const CRM_TOPICS: HelpTopic[] = [
           "The new owner gets one alert for all of them, and the audit log has an entry for each.",
         ],
       },
+      {
+        title: "See which leads to call first",
+        steps: [
+          "A company administrator switches on Lead scoring under Company → Smart checks.",
+          "The Score column then shows each open lead's grade (A, B or C) and score out of 100. Sort by it to put the best leads first.",
+          "Click a lead's row: Lead score lists what raised or lowered it, for example \"Source Referral: 80% of such leads became customers (10)\" or \"Quiet for 45 days\".",
+        ],
+      },
     ],
     fields: [
       { name: "Lead name", meaning: "The person or company; required." },
@@ -102,6 +110,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "The cards count the leads in the list (all of them, or only yours under My leads) and those New, Contacted and Qualified.",
       "Next step suggests one thing to do per lead: an overdue task first, then a planned one; a lead nobody has contacted yet gets Call today; a qualified lead without a deal gets Make a deal; one with nothing done for your idle days gets Follow up. The red dot is urgent. Open the lead to act on it with one click.",
       "When CRM Settings shows sales people only their own, you see the leads you own and the unassigned ones; CRM admins see all.",
+      "Lead score starts every open lead at 50. Source, country, expected value and company name add or take away points according to how often such leads became customers in your company's leads won or lost in the last two years. With fewer than 20 of those, fixed starter points are used. Status, tasks done and messages in the last 30 days, an open deal, how long it has been quiet and whether it has an email and a phone always add fixed points. A is 70 or more, B 45 to 69, C below 45. It follows fixed rules and sends nothing to an AI. The panel says how the points did on your newest closed leads.",
       "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
       "Before a lead is saved, other leads and customers are checked for the same email or the same phone (compared by its digits, so +971 50 123 4567 and 050 1234567 match), including leads you can't open.",
       "A lead that is set back from Lost loses its lost reason.",
@@ -622,6 +631,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Subject and the customer or lead are required.",
       "Tickets are never deleted: a ticket opened by mistake is closed.",
       "When CRM Settings has service levels, the Service level column shows the clock that matters now: the first answer until someone answers, then resolving (On track, At risk once 80% of the time is used, Paused while waiting on the customer, Missed, Met). The ticket shows both clocks. The person working on it is alerted when time runs short; the CRM admins too when it runs out.",
+      "With the Warranty claim check on (Company → Smart checks), a complaint, repair or return with a serial number is held against the sale, the warranty dates on the day it was opened, and earlier claims; what doesn't fit is listed on the ticket.",
       "A ticket with a serial number shows its warranty: In warranty, Out of warranty or Warranty not known. The serial's own warranty dates in inventory win; otherwise it runs from the date of the invoice that sold the serial, for the months in CRM Settings → Warranty terms. When the ticket names no product or invoice, they are filled in from that sale. Opening the ticket checks again; it also warns when the serial was sold to another customer.",
       "Every change, move and comment is kept in the history with who did it and when.",
       "The person a ticket is given to gets a bell alert. It clears when the ticket is resolved, closed or given to someone else.",

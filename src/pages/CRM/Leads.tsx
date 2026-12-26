@@ -56,6 +56,7 @@ import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
 import { NextStepCell, useNextActions } from "./nextAction";
+import { LeadGradeCell, LeadScorePanel, ls, useLeadScores } from "./leadScore";
 import { countries } from "../../company/regional";
 import { addressStyle } from "../../company/regionalAddress";
 import { OnboardingCheck, OnboardingCheckPanel, useDebouncedCheck } from "./CrmOnboarding";
@@ -303,6 +304,8 @@ const Leads: React.FC = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
   // 8.6.5: the next best action per lead
   const nextSteps = useNextActions("leads", leads);
+  // Smart check crm.lead-scoring: grade and score per open lead (nothing while it is off)
+  const leadScores = useLeadScores(leads);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [search] = useState("");
   const [selectedStatus] = useState<string>("");
@@ -852,6 +855,17 @@ const Leads: React.FC = () => {
       sortValueGetter: (l) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 } as Record<string, number>)[nextSteps[l.id as number]?.priority ?? "LOW"] ?? 3,
       render: (l) => <NextStepCell s={nextSteps[l.id as number]} />,
     } as ColumnDef<Lead>,
+    ...(leadScores.on
+      ? [{
+          key: "leadScore",
+          label: ls("Score"),
+          sortable: true,
+          sortValueGetter: (l) => leadScores.scores[l.id as number]?.score ?? -1,
+          filterValueGetter: (l) => leadScores.scores[l.id as number]?.grade ?? "",
+          filterOptions: ["A", "B", "C"].map((g) => ({ label: g, value: g })),
+          render: (l) => <LeadGradeCell s={leadScores.scores[l.id as number]} lead={l} />,
+        } as ColumnDef<Lead>]
+      : []),
     {
       key: "status",
       label: "Status",
@@ -1124,6 +1138,7 @@ const Leads: React.FC = () => {
             // 8.4.5: the lead's notes; 8.4.3: its documents (they move to its customer when it converts)
             rowDetailsExtra={(l) => (
               <>
+                <LeadScorePanel data={leadScores} lead={l} />
                 <SendMessage record="LEAD" id={l.id} />
                 <WhatsAppChat record="LEAD" id={l.id} />
                 <EmailChat record="LEAD" id={l.id} />

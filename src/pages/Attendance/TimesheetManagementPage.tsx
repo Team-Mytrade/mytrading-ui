@@ -10,6 +10,7 @@ import { todayIso } from '../../utils/localDate';
 import { apiError, beforeJoining, CalendarDay, DAY_KIND_LABEL, dayKind, fetchMonth, hoursOf, monthBeforeJoining, timeOf, useJoiningDate, withBrowserOffset } from './attendanceApi';
 import { leadingDays, weekdayLabels, liveMonthNames } from "../../company/format";
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
+import { correctionsApprovedAtOnce } from "./AttendanceRule";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
@@ -258,9 +259,10 @@ const TimesheetManagementPage: React.FC = () => {
     setIsSubmitting(true);
     const failed: DateRequestCardState[] = [];
     let sent = 0;
+    let approved = 0;
     for (const card of selectedCards) {
       try {
-        await axios.post(REGULARIZATION_URL, {
+        const res = await axios.post(REGULARIZATION_URL, {
           employeedId: onBehalf ? currentUser.id : undefined,
           attendanceDate: card.date,
           // Typed in the browser's time zone; the offset lets the server store the right moment
@@ -269,11 +271,17 @@ const TimesheetManagementPage: React.FC = () => {
           attendanceMode: 'OFFICE',
           reason: `${REASON_LABEL[card.reasonType]}: ${card.reason.trim()}`,
         });
-        sent++;
+        // The company's rule may approve it at once
+        if (res.data?.status === 'APPROVED') approved++;
+        else sent++;
       } catch (err) {
         failed.push(card);
         ToasterService.error(`${displayDate(card.date)}: ${apiError(err, 'could not be submitted')}`);
       }
+    }
+    if (approved) {
+      const done = correctionsApprovedAtOnce(approved);
+      ToasterService.success(done.title, done.text);
     }
     if (sent) ToasterService.success(`${sent} regularization request(s) sent for approval.`);
     setSelectedCards(failed);

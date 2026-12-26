@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowUturnLeftIcon, BanknotesIcon, EyeIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { ArrowUturnLeftIcon, BanknotesIcon, BoltIcon, EyeIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -27,6 +27,8 @@ import {
 import { ActionButton, DialogFooter, StatusBadge } from "./invoiceUi";
 import { bankAccountName, defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
+import { RecordedByRule } from "./AutoReceipt";
+import SmallDifferences, { WrittenOffByRule, smallDifferencesLabel } from "./SmallDifferences";
 import PaymentAdviceReader, { AdviceDraft } from "./PaymentAdviceReader";
 import { companyCurrency } from "../../company/format";
 
@@ -102,7 +104,9 @@ const emptyForm = () => ({
 const PaymentReceipts: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { canCreate } = usePermissions();
+  const { canCreate, canApprove } = usePermissions();
+  // Short path R2: small differences written off by rule
+  const [ruleOpen, setRuleOpen] = useState(false);
 
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -196,6 +200,15 @@ const PaymentReceipts: React.FC = () => {
     await loadOutstanding(String(draft.customerId));
     setAllocations(Object.fromEntries(Object.entries(draft.allocations).map(([id, value]) => [Number(id), String(Math.round(value * 100) / 100)])));
   };
+
+  // From the list of a rule: ?receipt= opens that receipt
+  useEffect(() => {
+    const wanted = Number(searchParams.get("receipt"));
+    const found = wanted ? receipts.find((receipt) => receipt.id === wanted) : undefined;
+    if (!found) return;
+    setSelected(found);
+    setSearchParams({}, { replace: true });
+  }, [receipts, searchParams, setSearchParams]);
 
   // From an invoice: ?customerId=&invoiceId= opens the form for that invoice; from a proforma invoice also
   // &amount=&currency=&reference=&notes= (an advance, kept as the customer's credit)
@@ -324,7 +337,9 @@ const PaymentReceipts: React.FC = () => {
       key: "receiptNumber",
       label: "Receipt",
       sortable: true,
-      render: (receipt) => <span className="text-sm font-semibold text-slate-900">{receipt.receiptNumber}</span>,
+      render: (receipt) => (
+        <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">{receipt.receiptNumber}<RecordedByRule receivedBy={receipt.receivedBy} /><WrittenOffByRule receivedBy={receipt.receivedBy} /></span>
+      ),
     },
     { key: "paymentDate", label: "Date", sortable: true, render: (receipt) => <span className="text-sm text-slate-600">{dateLabel(receipt.paymentDate)}</span> },
     {
@@ -402,7 +417,11 @@ const PaymentReceipts: React.FC = () => {
     <>
       <PageMeta title={t("Payment Receipts")} description="Customer payments and how they settle invoices" />
       <PageBreadcrumb pageTitle="Payment Receipts" actions={canCreate ? (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setRuleOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
+            <BoltIcon className="h-4 w-4" /> {smallDifferencesLabel()}
+          </button>
           <button type="button" onClick={() => setShowAdvice(true)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
             <SparklesIcon className="h-4 w-4" /> {t("Read payment advice")}
@@ -410,6 +429,8 @@ const PaymentReceipts: React.FC = () => {
           <AddButton onClick={() => openForm()} label={t("Record payment")} />
         </div>
       ) : undefined} />
+      <SmallDifferences open={ruleOpen} canChange={canApprove && canCreate} onClose={() => setRuleOpen(false)}
+        onOpenReceipt={(id) => { const made = receipts.find((r) => r.id === id); if (made) { setRuleOpen(false); setSelected(made); } }} />
       <PaymentAdviceReader isOpen={showAdvice} onClose={() => setShowAdvice(false)} customers={customers} onOpen={openFromAdvice} />
 
       <div className="w-full max-w-none space-y-4 py-4">
@@ -594,7 +615,7 @@ const PaymentReceipts: React.FC = () => {
                   {bankAccountName(bankAccounts, selected.bankAccountId) && (
                     <div><dt className="text-xs text-slate-500">{t("Deposited to")}</dt><dd className="text-slate-800">{bankAccountName(bankAccounts, selected.bankAccountId)}</dd></div>
                   )}
-                  <div><dt className="text-xs text-slate-500">{t("Status")}</dt><dd><StatusBadge status={selected.status} tones={RECEIPT_STATUS_TONES} /></dd></div>
+                  <div><dt className="text-xs text-slate-500">{t("Status")}</dt><dd className="flex flex-wrap items-center gap-2"><StatusBadge status={selected.status} tones={RECEIPT_STATUS_TONES} /><RecordedByRule receivedBy={selected.receivedBy} /><WrittenOffByRule receivedBy={selected.receivedBy} /></dd></div>
                 </dl>
                 <div className="rounded-xl border border-slate-200">
                   <div className="border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{t("Allocated to")}</div>

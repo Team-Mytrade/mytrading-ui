@@ -17,6 +17,7 @@ import {
   apiError, CalendarDay, DAY_KIND_BADGE, dayKind, fetchLeaveBalances, fetchMonth, formatDays, freeDays,
   hoursOf, LeaveBalance, leaveTypeLabel, monthBeforeJoining, punch, timeOf, useJoiningDate,
 } from "./attendanceApi";
+import { approvedAtOnce } from './LeaveRule';
 import { formatTime, leadingDays, weekdayLabels, liveMonthNames } from "../../company/format";
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
 import CompOffRequestModal from "./CompOffRequestModal";
@@ -388,7 +389,9 @@ const EmployeeSelfServicePage: React.FC = () => {
         halfDay: false,
         reason: leaveForm.reason.trim(),
       });
-      ToasterService.success(`Leave request for ${formatDays(res.data?.totalDays)} day(s) sent for approval.`);
+      const approved = approvedAtOnce(res.data);
+      if (approved) ToasterService.success(approved.title, approved.text);
+      else ToasterService.success(`Leave request for ${formatDays(res.data?.totalDays)} day(s) sent for approval.`);
       setIsApplyLeaveModalOpen(false);
       setLeaveForm({
         leaveType: balances[0]?.leaveType || 'CASUAL',

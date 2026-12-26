@@ -38,6 +38,25 @@ export const COMMON_TOPICS: HelpTopic[] = [
         steps: ["Open the customer's row menu and choose Add Communication.", "Enter the subject and notes.", "Save: it appears under CRM → Interactions."],
       },
       {
+        title: "Complete the records with gaps",
+        steps: [
+          "Switch on Data quality score under Company → Smart checks (a company administrator does this).",
+          "Click Show what to fix in the Data quality line above the list; choose a gap to see only the records that have it.",
+          "Click a customer to open its form, fill in what is missing and save.",
+          "Click Check again to see the new score.",
+        ],
+      },
+      {
+        title: "Clear up a record entered twice",
+        steps: [
+          "Switch on Duplicate masters under Company → Smart checks (a company administrator does this).",
+          "Click Show duplicates above the list. Each pair says why it looks the same, which one to keep and what to copy to it.",
+          "Open the one to keep, fill in what it lacks and save.",
+          "Settle the other one's open quotations, orders and invoices, then set it Inactive.",
+          "If they are two different records, click Not the same: the pair isn't shown again.",
+        ],
+      },
+      {
         title: "Add a customer to a segment",
         steps: ["Open the row menu and choose Add to Segment.", "Pick the segment.", "Save."],
       },
@@ -65,6 +84,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
     ],
     fields: [
       { name: "Customer name / Trade name", meaning: "The legal name (on invoices) and the name the customer trades under, if different." },
+      { name: "Name in Arabic", meaning: "Gulf companies: printed under the name on quotations, invoices, delivery challans and other documents, and found by every search. Saudi tax invoices need it: the ZATCA file sends it as the buyer's name. An issued invoice keeps the name it had." },
       { name: "Customer type", meaning: "Wholesale, Retail, Distributor, Corporate, Government, Non-profit or Other. Used in reports and price lists." },
       { name: "GSTIN / VAT TRN", meaning: "The customer's tax registration. A registered buyer gets a full tax invoice; without it a Saudi invoice is a simplified one." },
       { name: "Payment terms", meaning: "How many days the customer has to pay. Sets the due date on invoices." },
@@ -115,10 +135,30 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "Save.",
         ],
       },
+      {
+        title: "Complete the records with gaps",
+        steps: [
+          "Switch on Data quality score under Company → Smart checks (a company administrator does this).",
+          "Click Show what to fix in the Data quality line above the list; choose a gap to see only the records that have it.",
+          "Click a vendor to show only that one in the list, then edit it, fill in what is missing and save.",
+          "Click Check again to see the new score.",
+        ],
+      },
+      {
+        title: "Clear up a record entered twice",
+        steps: [
+          "Switch on Duplicate masters under Company → Smart checks (a company administrator does this).",
+          "Click Show duplicates above the list. Each pair says why it looks the same, which one to keep and what to copy to it.",
+          "Open the one to keep, fill in what it lacks and save.",
+          "Finish the other one's open orders, bills and payments, then set it Inactive.",
+          "If they are two different records, click Not the same: the pair isn't shown again.",
+        ],
+      },
       { title: "Stop using a vendor", steps: ["Open the vendor and choose Edit.", "Set it Inactive.", "Save: it no longer appears on new orders."] },
     ],
     fields: [
       { name: "Vendor code", meaning: "Your short code for the vendor, unique within your company." },
+      { name: "Name in Arabic", meaning: "Gulf companies: printed under the vendor's name on purchase orders and quotation requests, and found by every search." },
       { name: "Currency", meaning: "The currency the vendor quotes and bills in. Bills in another currency are converted at the day's exchange rate." },
       { name: "Payment terms", meaning: "Days you have to pay the vendor; sets the due date on bills." },
       { name: "GSTIN / VAT TRN", meaning: "The vendor's tax registration, needed to reclaim input tax." },
@@ -187,6 +227,25 @@ export const COMMON_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Complete the records with gaps",
+        steps: [
+          "Switch on Data quality score under Company → Smart checks (a company administrator does this).",
+          "Click Show what to fix in the Data quality line above the list; choose a gap to see only the records that have it.",
+          "Click a product to show only that one in the list, then edit it, fill in what is missing and save.",
+          "Click Check again to see the new score.",
+        ],
+      },
+      {
+        title: "Clear up a record entered twice",
+        steps: [
+          "Switch on Duplicate masters under Company → Smart checks (a company administrator does this).",
+          "Click Show duplicates above the list. Each pair says why it looks the same, which one to keep and what to copy to it.",
+          "Open the one to keep, fill in what it lacks and save.",
+          "Bring the other one's stock to zero and finish its open orders, then set it Inactive.",
+          "If they are two different records, click Not the same: the pair isn't shown again.",
+        ],
+      },
+      {
         title: "Add a product picture",
         steps: ["Open the product and upload a PNG, JPEG or WebP image of up to 5 MB.", "Or choose Use Initial for a picture made from the name."],
       },
@@ -203,9 +262,11 @@ export const COMMON_TOPICS: HelpTopic[] = [
     ],
     fields: [
       { name: "UOM", meaning: "The base unit: stock, costs and stock levels are always kept in it." },
+      { name: "Weight / Volume per unit", meaning: "Of one base unit, in kg and cubic metres. The load plan on Delivery Runs uses them; leave them empty if you don't deliver." },
       { name: "Other units", meaning: "Cartons, packs, drums… each holding a number of the base unit, with its own barcode and price." },
       { name: "Tax code", meaning: "The tax applied when it is sold or bought (rate in Tax Types). Empty for companies that don't charge tax." },
       { name: "HS code / SAC", meaning: "Customs code for goods, service code for services; printed on export and GST invoices." },
+      { name: "Name in Arabic", meaning: "Gulf companies: printed under the product name on documents, till receipts and return slips, shown to customers ordering in the portal, sent to ZATCA and found by every search." },
       { name: "Barcode", meaning: "EAN/UPC, 8 to 14 digits; the Point of Sale finds the product by it." },
       { name: "Stock item / Service item", meaning: "Stock items need stock to be dispatched; service items are invoiced without stock." },
       { name: "Batch / Expiry / Serial tracking", meaning: "Receipts and dispatches then ask for batch numbers, expiry dates or serials. Expiry tracking needs batch tracking." },

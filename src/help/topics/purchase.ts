@@ -36,6 +36,18 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       },
       { title: "Submit it", steps: ["Click Submit on the draft. It is now Pending Approval."] },
       { title: "Approve or reject it", steps: ["Click Approve, or Reject with a reason (shown on the requisition)."], who: "Purchase Manager" },
+      {
+        title: "Approve small requisitions by rule",
+        steps: [
+          "Click Approve small requisitions above the list. Off: every requisition waits for an approver. Try: the list shows which ones the rule would have approved. On: they are approved as they are submitted.",
+          "Set the largest requisition, the most one department may ask for in a month (the same for every department), and how many a day.",
+          "The rule approves only products bought in the last 12 months, for a requester who has a department on their employee record. It uses the last price or the requester's estimate, whichever is higher.",
+          "The same person asking for the same product again within 7 days waits for an approver. So does a product rejected for them in the last 30 days.",
+          "Anything else waits for an approver, and the requester is told why. Requisitions the rule approved are marked Approved by the rule, and their purchase orders always wait for a person.",
+          "Look at the ones under To look at: the first, and then one in so many. Someone else looks at your own.",
+        ],
+        who: "Purchase Manager",
+      },
       { title: "Order the goods", steps: ["On an approved requisition click Create Purchase Order: a new order opens with its items.", "Or, to compare vendors first, start a Request for Quotation from the requisition."] },
     ],
     statuses: [
@@ -117,6 +129,17 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         ],
         who: "Purchase Manager",
       },
+      {
+        title: "Approve orders with their requisition",
+        steps: [
+          "Click Approve with requisition above the list. Off: every order waits for an approver. Try: the list shows which orders the rule would have approved. On: they are approved as they are saved.",
+          "Set the largest order, how many a day, and how far a price may be from the last one (5% unless you change it).",
+          "The rule approves an order only when its products are on the approved requisition, all the requisition's orders together stay within its quantities, the prices are close to the last ones a person approved, and the total is under the approval limits.",
+          "Anything else waits for an approver as before, and the list says why. Orders the rule approved are marked Approved by the rule.",
+          "Look at the ones under To look at: the first, and then one in so many.",
+        ],
+        who: "Purchase Manager",
+      },
       { title: "Send it to the vendor", steps: ["Print purchase order, or email it, from the row's document actions. An unapproved order prints marked NOT APPROVED."] },
       {
         title: "Stop an order",
@@ -192,6 +215,16 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Last 7 days in the agent's panel counts its orders raised, approved, rejected and waiting. On Mondays the morning summary carries the same line.",
         ],
       },
+      {
+        title: "Let a rule approve the agent's ordinary orders",
+        steps: [
+          "Set the preferred vendor of each product it may order on its own: open its row and click Set preference. Without one, its order waits for an approver.",
+          "In the agent's panel click Approve its orders by rule. Choose Try first: nothing is approved, and the list shows which orders would have been.",
+          "Enter the largest order, the most the rule may approve in a month, how far a price may be from the last one, and how many orders a day.",
+          "When the list looks right, choose On and Save. Orders that fit are approved as the agent raises them and are marked Approved by the rule; the others wait for an approver and the run says why.",
+          "Look at the orders under To look at (the first one, then one in every so many) and click Looked at.",
+        ],
+      },
     ],
     fields: [
       { name: "Reorder point", meaning: "Demand over the lead time + safety stock, or the product's reorder level when one is set." },
@@ -208,8 +241,10 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       "Setting a preference needs the right to edit purchases.",
       "The reorder agent runs once a day at most, on its days from its hour. It takes the products to order now with the vendor, quantity and price the suggestions chose. Products without a vendor or price are held for you to order by hand.",
       "Lines go together per vendor and currency, the soonest to run out first. An order under the least value is held; so is whatever would take the run past its most value or most orders. Limits are in the company's currency at today's exchange rate.",
-      "The agent's drafts say Raised by the reorder agent and wait for approval like any other order. It never approves or sends anything. Each run leaves one bell item for the buyers, replaced by the next run's, and is written to the audit log.",
-      "Changing the agent's settings needs the right to approve purchases; Run now needs the right to raise them.",
+      "The agent's drafts say Raised by the reorder agent and wait for approval like any other order, unless the rule approves them. Each run leaves one bell item for the buyers, replaced by the next run's, and is written to the audit log.",
+      "The rule approves an order of the agent only when every product goes to its preferred vendor, the vendor had an order before, each price is close to the last one a person approved in the last 12 months, and the order fits the rule's largest order, its amount for the month and the company's approval limits. A product on an order of the agent that an approver rejected waits for a person for 30 days.",
+      "With both the rule and Email each order to its vendor once it is approved switched on, an order can reach the vendor without anyone having looked at it.",
+      "Changing the agent's settings or the rule needs the right to approve purchases; Run now needs the right to raise them. The rule switches itself off when whoever switched it on loses that right.",
       "The agent's email has no PDF (the PDF is made in your browser); send the PDF from the order if the vendor needs it. Only the agent's own orders are emailed, never orders people raised.",
       "A product with a year of sales or more uses the Demand Forecast instead of the average: the demand over its lead time and cover is the forecast's for those very days, so a season such as Ramadan coming within the lead time is ordered for. The row says seasonal and names the season, with short when stock and orders won't last to its end. It also counts for a product that sold nothing lately but sells in a season.",
       "Each morning the buyers get one bell item per coming season (once a year) when it starts within a product's lead time plus 14 days and some products won't last to its end, the worst five named.",

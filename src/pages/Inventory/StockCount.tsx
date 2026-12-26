@@ -18,6 +18,7 @@ import { formatDateTime } from "../../company/format";
 import { getSelectedTenant } from "../../access/access";
 import { CameraScanButton } from "../../scan/CameraScan";
 import { t } from "../../i18n/i18n";
+import CountPicks from "../../smartchecks/CountPicks";
 
 type Product = PackProduct;
 type OnHand = PackOnHand;
@@ -256,6 +257,7 @@ const StockCount: React.FC = () => {
   }, [lines, expected, stamp, baseOf]);
   const totals = useMemo(() => totalsWith(onHand), [totalsWith, onHand]);
   const differences = totals.filter((row) => row.difference);
+  const countedIds = useMemo(() => new Set(lines.map((line) => line.productId)), [lines]);
   const ready = !!onHand && totals.length > 0 && totals.every((row) => row.counted !== null && !row.moved);
 
   // Against the stock as it is at this moment, not as it was when the page was opened
@@ -340,6 +342,8 @@ const StockCount: React.FC = () => {
         <p className="text-xs text-slate-500 dark:text-gray-400">
           {t("Each scan adds one of what was scanned: a carton's own barcode adds a carton. Change a quantity by typing it. The count is kept on this device until it's posted.")}
         </p>
+
+        <CountPicks warehouseId={warehouseId} counted={countedIds} refresh={onHand} />
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-gray-800">
           <table className="w-full min-w-[560px] text-sm">

@@ -30,6 +30,7 @@ import BankAccountField from "./BankAccountField";
 import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
 import { markOneOff } from "./oneOff";
 import { useMyBranches } from "../../company/branchesApi";
+import { CodingField, ExpenseCoding } from "../../smartchecks/SmartCheckPanels";
 
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/expenses-revenue`;
@@ -142,6 +143,10 @@ const ExpenseRevenue: React.FC = () => {
     setForm({ ...fresh, bankAccountId: bankAccounts ? defaultBankAccountId(bankAccounts, fresh.paymentMethod) : "" });
     setFormOpen(true);
   };
+
+  // Coding suggestions (smart check) on a new entry: what entries with a like description had
+  const isCoded = (f: CodingField) => (f.field === "CATEGORY" ? form.revenueExpenseCategory : form.generalAccountId) === f.value;
+  const useCoding = (f: CodingField) => setForm((current) => (f.field === "CATEGORY" ? { ...current, revenueExpenseCategory: f.value } : { ...current, generalAccountId: f.value }));
 
   const openEdit = (item: Item) => {
     setEditing(item);
@@ -395,6 +400,11 @@ const ExpenseRevenue: React.FC = () => {
                 <FloatingInput label={t("Description")} name="description" required value={form.description}
                   onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
               </div>
+              {!editing && (
+                <div className="empty:hidden sm:col-span-2">
+                  <ExpenseCoding type={form.revenueExpenseType} description={form.description} isSet={isCoded} use={useCoding} label={(f) => t(labelOf(f.value))} />
+                </div>
+              )}
               <FloatingInput label={t("Amount")} name="amount" type="number" required value={form.amount}
                 onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} />
               <FloatingInput label={t("Date")} name="transactionDate" type="date" value={form.transactionDate}

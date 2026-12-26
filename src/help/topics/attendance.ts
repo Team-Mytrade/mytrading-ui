@@ -156,6 +156,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     rules: [
       "Working days only: weekly offs and holidays are not counted. A half day counts 0.5.",
       "Your leave policy must cover the dates; no leave before your joining date.",
+      "Your company may let a rule approve short leave: then your request is approved as soon as you submit it.",
       MONTH_LOCK_RULE,
       "A cancellation that is approved gives the days back; a rejected one keeps the leave, with the approver's reason.",
     ],
@@ -294,9 +295,28 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
           "Approve cancels the leave and gives the days back; Reject keeps the leave and tells the employee why.",
         ],
       },
+      {
+        title: "See whether enough people stay",
+        steps: [
+          "Switch on Leave cover under Company → Smart checks (a company administrator does this).",
+          "Open a pending request. A green box means enough people stay; an amber one names the group that is short, and the days.",
+          "Others who asked for the same days and still wait are named too, so you can decide them together.",
+          "If other dates are offered, reject with a reason that names them, and the employee can ask again. Or approve as it is: the check stops nothing.",
+        ],
+      },
+      {
+        title: "Let a rule approve short leave",
+        steps: [
+          "Click Leave rule (attendance administrators only). It is off until someone switches it on.",
+          "Choose the leave types, the most working days of one leave, how many days ahead it must be asked for, and how much of the team may be away on one day.",
+          "Start with Try: nothing is approved by the rule, and the list shows which leave it would have approved. Then switch it to On.",
+          "With On, leave that keeps to the limits is approved as it is asked for. The manager is told, and Approved shows it as Approved by the rule. Other leave waits, and the list says why.",
+          "Now and then the rule picks an approved leave To look at: check it and click Looked at.",
+        ],
+      },
     ],
     statuses: APPROVAL_STATUSES,
-    rules: [...APPROVAL_RULES, "Approved leave comes off the employee's balance.", "The approver of the leave also decides its cancellation."],
+    rules: [...APPROVAL_RULES, "The leave rule never approves unpaid leave, leave with a document, days that were rejected before, or more days than the employee has left. It switches itself off when the person who switched it on is no longer an attendance administrator.", "Approved leave comes off the employee's balance.", "The approver of the leave also decides its cancellation."],
     related: [
       { route: "/att_leaveManagerDashboard", label: "Manager Leave Dashboard" },
       { route: "/att_leaveRequest", label: "Leave Requests" },
@@ -309,9 +329,21 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     title: "Regularization Approvals",
     summary: "Corrections to missed or wrong punches waiting for a decision.",
     who: APPROVER_WHO,
-    tasks: approvalTasks("regularization requests"),
+    tasks: [
+      ...approvalTasks("regularization requests"),
+      {
+        title: "Let a rule approve forgotten punches",
+        steps: [
+          "Click Attendance rule (attendance administrators only). It is off until someone switches it on.",
+          "Set the most corrections a person may have in a month, and how many days ago the day may be.",
+          "Start with Try: nothing is approved by the rule, and the list shows which corrections it would have approved. Then switch it to On.",
+          "With On, a missing check-in or check-out on a day the person punched themselves is filled in as they ask for it. The manager is told, and Approved shows it as Approved by the rule. Other corrections wait, and the list says why.",
+          "Now and then the rule picks an approved correction To look at: check it and click Looked at.",
+        ],
+      },
+    ],
     statuses: APPROVAL_STATUSES,
-    rules: [...APPROVAL_RULES, "Approving replaces the day's first check-in and last check-out with the requested times."],
+    rules: [...APPROVAL_RULES, "The attendance rule never changes a time that was punched, and never sets a time outside the shift, so nobody gains overtime by it. It switches itself off when the person who switched it on is no longer an attendance administrator.", "Approving replaces the day's first check-in and last check-out with the requested times."],
     related: [{ route: "/att_timesheetManagement", label: "Attendance Regularization" }],
   },
   {
@@ -321,9 +353,21 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     title: "On-Duty Approvals",
     summary: "On-duty visits and work-from-home requests waiting for a decision.",
     who: APPROVER_WHO,
-    tasks: approvalTasks("on-duty and work-from-home requests"),
+    tasks: [
+      ...approvalTasks("on-duty and work-from-home requests"),
+      {
+        title: "Let a rule approve work from home and on duty",
+        steps: [
+          "Click Attendance rule (attendance administrators only). It is off until someone switches it on.",
+          "Choose work from home, on duty or both, the most days a person may have in a month, and how many days ahead they must ask.",
+          "Start with Try: nothing is approved by the rule, and the list shows which requests it would have approved. Then switch it to On.",
+          "With On, a request that keeps to the limits is approved as it is asked for. The manager is told, and Approved shows it as Approved by the rule. Other requests wait, and the list says why.",
+          "Now and then the rule picks an approved request To look at: check it and click Looked at.",
+        ],
+      },
+    ],
     statuses: APPROVAL_STATUSES,
-    rules: [...APPROVAL_RULES, "Approving a request here approves every day in it.",
+    rules: [...APPROVAL_RULES, "The attendance rule never approves days that have begun or days that were rejected before. It switches itself off when the person who switched it on is no longer an attendance administrator.", "Approving a request here approves every day in it.",
       "From the approval email you can decide some days: the page lists each day; untick any to leave for later, then Approve selected, or Reject selected with the reason. The rest still wait.",
       "When the attendance policy allows it, employees can ask to cancel approved days still to come: Cancellation requests lists them; approving puts those days back to normal attendance."],
     related: [{ route: "/att_requests", label: "On-Duty Requests" }],
@@ -374,6 +418,14 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
         steps: [
           "Open Punches to check: each punch shows the person, the time taken, the photo and why it was kept.",
           "Click Accept to count it, or write a note and click Refuse.",
+        ],
+      },
+      {
+        title: "Look into unusual punches",
+        steps: [
+          "Switch on Unusual punches under Company → Smart checks (a company administrator does this).",
+          "Open Punches to check and look under Unusual punches: places too far apart, very long stretches, and one device for several people.",
+          "Ask the person first. If the day is wrong, correct it with a regularization.",
         ],
       },
     ],

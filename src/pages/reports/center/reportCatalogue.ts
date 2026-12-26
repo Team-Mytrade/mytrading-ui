@@ -396,6 +396,13 @@ export const REPORTS: ReportEntry[] = [
     center: true,
   },
   {
+    path: "/reports/count-accuracy",
+    title: "Count Accuracy",
+    description: "How often cycle counts matched the books, and what the differences were worth, by warehouse, class and month.",
+    module: "inventory",
+    center: true,
+  },
+  {
     path: "/reports/abc-analysis",
     title: "ABC Analysis",
     description: "Products ranked A, B and C by what their sales cost, with the stock held.",

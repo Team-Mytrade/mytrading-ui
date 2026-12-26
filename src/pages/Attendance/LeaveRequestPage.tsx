@@ -15,6 +15,7 @@ import {
 } from "./attendanceApi";
 import { leadingDays, weekdayLabels, liveMonthNames } from "../../company/format";
 import HijriMonthCaption from "../../components/common/HijriMonthCaption";
+import { approvedAtOnce } from "./LeaveRule";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
@@ -174,7 +175,9 @@ const LeaveRequestPage: React.FC = () => {
         halfDaySession: DAY_TYPES.find((t) => t.label === dayType)?.session ?? null,
         reason: comments.trim(),
       });
-      ToasterService.success(`Leave request for ${formatDays(res.data?.totalDays)} day(s) sent for approval.`);
+      const approved = approvedAtOnce(res.data);
+      if (approved) ToasterService.success(approved.title, approved.text);
+      else ToasterService.success(`Leave request for ${formatDays(res.data?.totalDays)} day(s) sent for approval.`);
       setComments("");
       loadMyLeaves();
       loadLeaveBalances();

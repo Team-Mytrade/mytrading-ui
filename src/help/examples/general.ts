@@ -143,6 +143,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Eight people get a short training and the delivery team starts using delivery notes.",
   },
+  "smart-checks": {
+    story: "A clerk types 100 pumps instead of 10 for a customer who always orders about 10.",
+    data: [
+      { label: "Check", value: "Unusual order check · on" },
+      { label: "On confirming", value: "Pump: 100 ordered, usually 10 (base units)" },
+      { label: "Margin guard", value: "Every line keeps the margin floor of 15%" },
+    ],
+    result: "The clerk sees the warning in the confirm window, goes back and corrects the quantity before any stock is reserved.",
+  },
   "risk-findings": {
     story: "On Saturday night someone changes Gulf Steel's bank account; on Tuesday a vendor payment of AED 48,000 goes to it.",
     data: [
@@ -170,6 +179,16 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
       { label: "Change", value: "Credit limit 50,000 → 80,000" },
     ],
     result: "The record shows exactly who changed what and when.",
+  },
+  "data-location": {
+    story: "A customer in Riyadh asks where their orders and invoices are kept.",
+    data: [
+      { label: "Business records", value: "Saudi Arabia" },
+      { label: "Stored files", value: "Saudi Arabia" },
+      { label: "Audit log", value: "India (main server)" },
+      { label: "Old copy", value: "Deleted after 24 Jan 2027" },
+    ],
+    result: "The administrator can say what is in Saudi Arabia, what isn't, and when the old copy goes.",
   },
   "api-keys": {
     story: "IT connects the company website to MyTrading to read stock levels.",

@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, ReactNode, useState } from "react";
 import PaginatedPopup from "./unpopup";
 import { ToasterService } from "../../Services/ToasterService";
 import { t } from "../../i18n/i18n";
@@ -8,12 +8,15 @@ export default function CloseOrderDialog({
   title,
   subtitle,
   submitLabel,
+  note,
   onSubmit,
   onClose,
 }: {
   title: string;
   subtitle: string;
   submitLabel: string;
+  /** Shown above the reason. */
+  note?: ReactNode;
   onSubmit: (reason: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -45,6 +48,7 @@ export default function CloseOrderDialog({
       submitting={saving}
       maxWidthClassName="max-w-md"
       fields={[
+        ...(note ? [<div key="note" className="col-span-full">{note}</div>] : []),
         <label key="reason" className="col-span-full block">
           <span className="mb-1 block text-xs font-medium text-slate-600 dark:text-gray-300">{t("Reason")} *</span>
           <textarea

@@ -46,6 +46,14 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Offer what goes with it",
+        steps: [
+          "Switch on Items sold together under Company → Smart checks (a company administrator does this).",
+          "Add a product: under the lines you see what is often ordered with it, and similar products when it is short of stock.",
+          "Click Add to put one on the quotation, or Use instead to put it in the place of the one that is short. The customer's price is filled in.",
+        ],
+      },
+      {
         title: "Send it to the customer",
         steps: [
           "Click Email quotation to the customer: the PDF goes with the email, and a draft becomes Sent.",
@@ -267,6 +275,54 @@ export const SALES_TOPICS: HelpTopic[] = [
         who: "Sales Manager",
       },
       {
+        title: "Have ordinary repeat orders confirmed as they are saved",
+        steps: [
+          "Click Rules, then Quick order. Choose Try, enter the Largest order the rule may confirm, and Save.",
+          "In Add Order leave Quotation empty, choose the customer, and add the products under Items. Prices come from the price list.",
+          "After some days look at the list: what the rule would have confirmed, and what it left to a person and why.",
+          "Switch it to On. An order that meets the rule is confirmed and its stock reserved at once; any other stays a draft, with the reason.",
+        ],
+        who: "Sales Manager",
+      },
+      {
+        title: "Have orders confirmed once they are paid in advance",
+        steps: [
+          "Click Rules, then Confirm on payment. Choose Try, enter the Largest order the rule may confirm, and Save.",
+          "On the draft order open Proforma invoice, issue it and send it to the customer.",
+          "When the money comes, click Record advance there. The receipt must name the proforma number (PF-2026-00001) in its reference or notes; Record advance fills it in.",
+          "After some days look at the list, then switch it to On. An order paid in full is confirmed within a few minutes and its stock reserved; one paid in part waits for the rest.",
+        ],
+        who: "Sales Manager",
+      },
+      {
+        title: "Have credit holds released once the customer pays",
+        steps: [
+          "Click Rules, then Hold released on payment. Choose Try, enter the Largest order, and Save.",
+          "When a customer with an order on credit hold pays, record it in Payment Receipts as usual.",
+          "After some days look at the list, then switch it to On. The hold goes a minute or two after a payment that brings the customer back within the limit; the order stays a draft for someone to confirm.",
+        ],
+        who: "Sales Manager",
+      },
+      {
+        title: "Have portal orders confirmed by rule",
+        steps: [
+          "Click Rules, then Confirm portal orders. Choose Try, enter the Largest order the rule may confirm, and Save.",
+          "After some days look at the list: what the rule would have confirmed, and what it left to a person and why.",
+          "Switch it to On. An order placed in the portal is confirmed about 10 minutes later, its stock reserved, and the customer gets the confirmation email. Until then the customer can still cancel it.",
+        ],
+        who: "Sales Manager",
+      },
+      {
+        title: "Confirm an order and send its goods in one step",
+        steps: [
+          "Once for the company: click Rules, then Confirm and dispatch. Tick Offer it in Confirm Order and Save.",
+          "On the draft order click Confirm order (reserve stock) and choose the warehouse.",
+          "Tick Send the goods now, and choose whether the customer collects them or they go on your own vehicle.",
+          "Click Confirm and send. The order is confirmed, all its goods leave the stock, and the dispatch can be invoiced.",
+        ],
+        who: "Sales Manager",
+      },
+      {
         title: "Dispatch the goods",
         steps: [
           "On a confirmed order click Dispatch goods.",
@@ -300,7 +356,16 @@ export const SALES_TOPICS: HelpTopic[] = [
     rules: [
       "Only drafts can be edited; only drafts and cancelled orders can be deleted.",
       "An order the customer sent from the portal, or one made from their message, has no quotation: its draft can be edited without one, and without a sales channel or sales person.",
+      "Quick order looks only at orders saved without a quotation, Rep Mode's too. It leaves to a person a customer who hasn't ordered in the last 12 months or isn't active, an order over the customer's available credit or the rule's largest order, a price below the price list that isn't known to be over the company's margin floor, and goods that no warehouse, or more than one, has in full.",
+      "Confirm on payment counts only money recorded after it was switched on that isn't used on an invoice yet; a post-dated cheque counts once it has cleared. It releases a credit hold only when this order alone caused it. It leaves to a person a customer's first order, a customer over their limit without this order, an ordinary cheque, money in another currency, and a receipt that names several proformas. Online payment links are for invoices, so they don't pay a proforma.",
+      "Confirm on payment uses the right of whoever last switched it, and switches itself off if that person may no longer confirm orders.",
+      "Hold released on payment adds up the customer's open invoices, their other orders not invoiced yet and this order, less money not used yet. A cheque that may not have cleared counts as not paid, and one payment never frees two orders that only fit alone.",
+      "Hold released on payment leaves to a person a customer's first order, a customer who isn't active, and an order raised by whoever switched the rule on. It switches itself off if that person may no longer release holds.",
+      "Confirm portal orders waits until nobody has changed the order for 10 minutes. It leaves to a person a customer's first order, a customer who isn't active or is over their credit limit, an order above the rule's largest, one with a note from the customer, a proforma invoice or a wanted-by date more than 30 days ahead, one the office made cheaper than the portal sells it for, and goods that no warehouse, or more than one, has in full.",
+      "Confirm portal orders uses the right of whoever last switched it, and switches itself off if that person may no longer confirm orders.",
+      "Quick order uses the right of whoever last switched it. If that person may no longer confirm orders, it switches itself off and the people who may are told.",
       "Dispatch goods only from this page. A draft dispatch doesn't count as delivered until it is confirmed.",
+      "Send the goods now is offered only when everything on the order is goods, some of it kept in stock and none by batch or serial number. If the goods can't be sent, the order stays confirmed with a draft dispatch: confirm that draft instead of making a new one.",
       "Services are dispatched too (as delivered), without stock.",
       "Batch-tracked goods leave from the first-expiring batches of the order's warehouse; Dispatch Goods shows which ones (B-1 × 30, expires in 9 days). Expired batches never go out.",
       "A line sold in a larger unit (CARTON of 24) keeps that unit from its quotation: the order, dispatch and invoice count cartons at the carton price, while stock is reserved and taken out in pieces (2 cartons = 48 pieces).",
@@ -348,6 +413,16 @@ export const SALES_TOPICS: HelpTopic[] = [
       },
       { title: "Approve a return", steps: ["Open the till's shift: returns over the limit show Awaiting a supervisor.", "Click Approve to pay it back and put the goods into stock, or Reject with a reason."], who: "Sales Manager" },
       { title: "Approve at the cashier's till", steps: ["Once, the supervisor clicks My till PIN and sets 6 to 8 digits.", "At the till, the cashier clicks Approve with PIN on the waiting return.", "Choose the supervisor; they type their PIN. Five wrong tries lock it for 15 minutes."], who: "Sales Manager" },
+      {
+        title: "Let cashiers give a small discount without the PIN",
+        steps: [
+          "First set the company's margin floor on the Price Lists page: the rule never goes under it.",
+          "Click Discount band. Choose Try, enter the most taken off one sale, the most such sales a day for each cashier and how far under the price an item may go, and Save.",
+          "With Try the PIN is still asked for. After a few days look at the list: Would allow are the sales the rule would have let go, and Needed the PIN says why not.",
+          "Choose On and Save. The first sale and then one in so many is under To look at: click Looked at on each.",
+        ],
+        who: "Sales Manager",
+      },
       { title: "Exchange an item", steps: ["Make the return with Refund by Exchange: the credit appears on the sale panel.", "Scan the new items (worth at least the credit) and take any difference in cash or card.", "Complete the sale. An unused credit can be paid out in cash or to the card; credits from other tills and shifts are under Unused exchange credits from other shifts."] },
       {
         title: "Sell without a connection",
@@ -388,7 +463,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       { name: "Not finished", meaning: "Finance or stock couldn't be reached: click Retry the return; nothing is done twice." },
     ],
     rules: [
-      "Selling below the price or giving a discount needs a supervisor: signed in, or with their PIN at the till when the sale is completed.",
+      "Selling below the price or giving a discount needs a supervisor: signed in, or with their PIN at the till when the sale is completed. With the Discount band on, a sale within the band and over the margin floor goes without the PIN; when one item is over it, the whole sale needs the PIN.",
       "Money goes back the way it came: no more in cash than the sale took in cash, no more to a card than by card.",
       "Returned goods go back into the till's warehouse, into the same batch and serial numbers.",
       "If the cash difference couldn't be posted, the page shows it with Post it now.",
@@ -590,7 +665,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       },
     ],
     rules: [
-      "Prices are the customer's own, their price list's or the catalogue's, and can't be typed here. The order is a draft the office confirms; over the customer's credit it waits on credit hold.",
+      "Prices are the customer's own, their price list's or the catalogue's, and can't be typed here. The order is a draft the office confirms, unless the company's Quick order rule confirms it as it is saved; over the customer's credit it waits on credit hold.",
       "An order not sent yet stays on the phone, for you only, until you send it.",
       "The order is yours (your sales person record), else the customer's sales person's. Money goes to the company's default cash box or bank account for the method.",
       "Blocked and inactive customers get no new orders; payments can still be taken.",
@@ -690,10 +765,11 @@ export const SALES_TOPICS: HelpTopic[] = [
     fields: [
       { name: "Credit Limit", meaning: "Set on the customer. Empty means no limit." },
       { name: "Outstanding", meaning: "What the customer owes on unpaid invoices." },
-      { name: "Available", meaning: "Credit limit minus outstanding." },
+      { name: "Available", meaning: "Credit limit minus outstanding, orders not invoiced yet and post-dated cheques that haven't cleared, plus money received and not used yet." },
     ],
     rules: [
       "An order over the available credit is put on Credit hold in Sales Orders until a Sales Manager releases it.",
+      "Available is the same figure the order form and the credit hold use. A draft on Credit hold doesn't count until it is released, unless it has a proforma. If finance can't be reached, every order not marked paid counts, so more orders are held.",
       "Outstanding follows the invoices and payments; Add / Clear Outstanding are manual corrections.",
     ],
     related: [
@@ -722,6 +798,23 @@ export const SALES_TOPICS: HelpTopic[] = [
       },
       { title: "Approve or reject it", steps: ["Change the status in the row to Approved or Rejected."] },
       {
+        title: "Take the goods in when the customer hasn't paid yet",
+        steps: [
+          "When all the goods of an approved return are back, click Goods received in its row.",
+          "Confirm. Finance raises a credit note on the order's invoice, the goods go back into stock (not when damaged) and the return is Completed.",
+          "If the customer has already paid, it is refused: use Refund instead, as money has to go back.",
+        ],
+      },
+      {
+        title: "Let ordinary returns be approved by rule",
+        steps: [
+          "Click Rules, then Return auto-approve. Choose Try, enter the Largest return, the most days since the goods were sent and the most other returns a customer may have made, tick the reasons, and Save.",
+          "Look at the list for a while: it shows which returns the rule would have approved, and why others are left to a person.",
+          "When you agree with it, choose On and Save. Look at the ones picked under To look at.",
+        ],
+        who: "Sales Manager",
+      },
+      {
         title: "Refund the customer",
         steps: [
           "On an approved refund return click Refund.",
@@ -737,13 +830,16 @@ export const SALES_TOPICS: HelpTopic[] = [
     ],
     statuses: [
       { name: "Pending", meaning: "New; waiting for a decision." },
-      { name: "Approved", meaning: "Accepted: refund it or complete the exchange." },
+      { name: "Approved", meaning: "Accepted: when the goods are back click Goods received, refund it, or complete the exchange." },
+      { name: "Approved by rule", meaning: "Return auto-approve approved it as it was saved; nobody looked at it first." },
       { name: "Rejected", meaning: "Not accepted." },
-      { name: "Completed", meaning: "Done. Set automatically once the refund is processed." },
+      { name: "Completed", meaning: "Done. Set automatically once the goods are received or the refund is processed." },
     ],
     rules: [
       "Only goods that were delivered can come back.",
       "One refund per return.",
+      "Return auto-approve leaves to a person an exchange, a return with the reason Other or one you didn't tick, one above the largest or sent out too long ago (goods sent in parts count from the first part), a customer with too many other returns in 12 months, goods that aren't invoiced yet, and a return entered with its refund.",
+      "Return auto-approve never moves goods or pays money back. It uses the right of whoever last switched it, and switches itself off if that person may no longer approve.",
       "Completed and rejected returns can't be edited; only open or rejected returns without a processed refund can be deleted.",
     ],
     related: [

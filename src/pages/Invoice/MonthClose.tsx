@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
-import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Check as CheckIcon, CheckCircle2, CircleDashed, ExternalLink, Lock, MinusCircle, RefreshCw, Undo2, UserCheck } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { AlertTriangle, Check as CheckIcon, CheckCircle2, CircleDashed, ExternalLink, Lock, MinusCircle, RefreshCw, Undo2, UserCheck, Zap } from "lucide-react";
 import { formatDateTime } from "../../company/format";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -11,6 +11,8 @@ import { hasPermission } from "../../access/access";
 import { INVOICE_API, apiError, dateLabel } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { AccrualSuggestions } from "../../smartchecks/SmartCheckPanels";
+import MonthEndAccruals, { PostedAccruals, monthEndAccrualsLabel } from "./MonthEndAccruals";
 
 type Status = "DONE" | "TO_DO" | "WARN" | "CHECK" | "NOT_NEEDED";
 
@@ -83,6 +85,7 @@ const PAGE_NAME: Record<string, string> = {
   "/purchase-service/goods-receipt-notes": "Goods Receipts (GRN)",
   "/reports/dispatched-not-invoiced": "Dispatched Not Invoiced",
   "/payrollRuns": "Payroll Runs",
+  "/invoices": "Invoices",
 };
 
 const monthLabel = (month: string) => {
@@ -109,6 +112,10 @@ export default function MonthClose() {
   const [ticking, setTicking] = useState<string | null>(null);
   const [tickNote, setTickNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // Counts the checks, so the accrual suggestions are read again with them
+  const [checked, setChecked] = useState(0);
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const navigate = useNavigate();
 
   const show = (data: MonthClose) => {
     setClose(data);
@@ -123,6 +130,7 @@ export default function MonthClose() {
       const { data } = await axios.get<MonthClose>(API, { params: wanted ? { month: wanted } : {} });
       setClose(data);
       setMonth(data.month);
+      setChecked((n) => n + 1);
       // What is left opens by itself
       setOpen(Object.fromEntries(data.checks.map((c) => [c.key, c.status === "TO_DO" && c.items.length > 0])));
     } catch (err) {
@@ -206,7 +214,8 @@ export default function MonthClose() {
               {t("Each step is checked against the books. Fix what is left on its page, tick what only you can confirm, then sign the month off.")}
             </p>
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2">
+            <button type="button" className={SECONDARY_BUTTON} onClick={() => setRuleOpen(true)}><Zap className="h-4 w-4" /> {monthEndAccrualsLabel()}</button>
             <label className="text-xs font-semibold text-slate-600 dark:text-gray-300">
               {t("Month")}
               <input type="month" className={`${INPUT} mt-1 block`} value={month}
@@ -342,6 +351,13 @@ export default function MonthClose() {
             })}
           </ol>
         )}
+        {close && (
+          <PostedAccruals month={close.month} version={checked} canTakeBack={!close.locked && hasPermission(access, "INVOICE:APPROVE") && hasPermission(access, "INVOICE:CREATE")}
+            onTakenBack={() => void load(close.month)} onOpenEntry={(id) => navigate(`/journalEntries?entry=${id}`)} />
+        )}
+        {close && !closed && <AccrualSuggestions month={close.month} version={checked} canCreate={hasPermission(access, "INVOICE:CREATE")} />}
+        <MonthEndAccruals open={ruleOpen} canChange={hasPermission(access, "INVOICE:APPROVE") && hasPermission(access, "INVOICE:CREATE")} onClose={() => setRuleOpen(false)}
+          onOpenEntry={(id) => navigate(`/journalEntries?entry=${id}`)} />
         {close && !admin && canSignOff && (
           <p className="text-xs text-slate-500">{t("Only a finance administrator can sign off the month and lock the books.")}</p>
         )}

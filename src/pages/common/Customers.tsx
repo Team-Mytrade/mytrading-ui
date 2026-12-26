@@ -26,6 +26,8 @@ import DynamicPopup from "../../components/common/Popup";
 import { todayIso } from "../../utils/localDate";
 import { COMMUNICATION_TYPE_OPTIONS, apiError, toDateTimeInput, toLocalDateTime, nowDateTimeInput, withZoneOffset } from "../CRM/crmShared";
 import { usePermissions } from "../../access/usePermissions";
+import DataQuality from "../../smartchecks/DataQuality";
+import DuplicateMasters from "../../smartchecks/DuplicateMasters";
 import { BULK_MAX, SegmentBulkBar } from "../CRM/crmBulk";
 
 import { t } from "../../i18n/i18n";
@@ -534,6 +536,8 @@ const Customers: React.FC = () => {
 
       <div className="min-w-0 w-full max-w-full px-3 py-8 ">
         {isCustomerScoped && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900"><span>{segmentId ? <>Showing customers in segment: <strong>{segmentName}</strong></> : <>Showing customer: <strong>{customers.length === 1 ? customers[0].customerName : customerName}</strong></>}</span><button type="button" onClick={() => navigate("/customer-management")} className="font-semibold text-cyan-700 hover:text-cyan-900 hover:underline">{t("View all customers")}</button></div>}
+        <DataQuality kind="customers" />
+        <DuplicateMasters kind="customers" />
         <div className="my-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatsCard
             label={t("Total Customers")}

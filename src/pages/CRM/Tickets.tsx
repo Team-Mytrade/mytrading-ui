@@ -18,6 +18,7 @@ import { apiError, contactsOfCustomers, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
 import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
 import { CoverageBadge, TicketWarranty } from "./warranty";
+import WarrantyClaim from "../../smartchecks/WarrantyClaim";
 
 // CRM → Service tickets (backlog 8.5.7): complaints, repairs and questions after the sale. Staff open them (step 1), or
 // they come from a mailbox that opens tickets, from an email or WhatsApp conversation, or from the customer portal
@@ -304,6 +305,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
         {ticket.closedAt && row("Closed", formatDateTime(ticket.closedAt))}
       </dl>
       {ticket.serialNumber && ticket.coverage !== "AMC" && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
+      {ticket.serialNumber && <WarrantyClaim ticketId={ticket.id} />}
       {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{ticket.description}</p>}
       {ticket.resolution && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">

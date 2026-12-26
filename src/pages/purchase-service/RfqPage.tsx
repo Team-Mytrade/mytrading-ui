@@ -13,6 +13,7 @@ import { currencies } from "../../company/regional";
 import { RFQ_BASE, Rfq, RfqVendor, rfqApi } from "../../purchase/rfqApi";
 import { VendorRecord } from "./purchaseOrderPdf";
 import { printRfq, rfqPdf } from "./rfqPdf";
+import { VendorScorecards } from "../../smartchecks/SmartCheckPanels";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
@@ -511,6 +512,8 @@ export default function RfqPage() {
                 </div>
               </div>
             )}
+
+            <VendorScorecards rfqId={shown.id} vendors={shown.vendors} />
 
             <div className={`${CARD} overflow-hidden`}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-gray-800">

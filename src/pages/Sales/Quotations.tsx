@@ -5,6 +5,7 @@ import { printPdfBlob } from "../../utils/pdfDocument";
 import { openDocumentPdf, type DocumentFrame } from "../../documents/documentPdf";
 import { drawQuotationLetter, letterDate } from "../../documents/quotationLetter";
 import autoTable from "jspdf-autotable";
+import { arabicNameFinder, withArabic, type ArabicNameFinder } from "../../names/arabicNames";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   DocumentTextIcon,
@@ -420,7 +421,8 @@ const drawQuotationPdf = (
   quotation: Quotation,
   sellerProfile: SellerProfile,
   customer: Customer | null | undefined,
-  logo: QuotationPdfLogo
+  logo: QuotationPdfLogo,
+  arabic: ArabicNameFinder
 ) => {
   const { doc } = frame;
   const firstPage = doc.getNumberOfPages();
@@ -444,6 +446,9 @@ const drawQuotationPdf = (
   const gstAt = quotationGst(sellerProfile.gst, quotation);
   const taxRows = gstRows(gstAt, resolvedTotals.taxAmount, (quotation.items || []).map(quotationLineTax));
   const reportCustomerName = customer?.customerName || quotation.billingAddress?.customerName || `Customer #${quotation.customerId}`;
+  // COM-1: the names in Arabic, under the usual ones
+  const customerArabic = arabic.customer(quotation.customerId, reportCustomerName);
+  const itemName = (item: QuotationItem, fallback: string) => withArabic(item.productName || item.description || fallback, arabic.product(item.productId, item.productName));
   const tableEnd = () => (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 0;
 
   // The company's template lays quotations out as a letter (Document Templates → Quotation layout)
@@ -471,7 +476,7 @@ const drawQuotationPdf = (
       currency: reportCurrency,
       customer: {
         name: reportCustomerName,
-        lines: [billing?.addressLine1 || "", [billing?.city, billing?.country].filter(Boolean).join(", ")],
+        lines: [customerArabic, billing?.addressLine1 || "", [billing?.city, billing?.country].filter(Boolean).join(", ")],
         attention: contact ? [contact.fullName, contact.role].filter(Boolean).join(", ") : undefined,
       },
       reference: quotation.customerReference
@@ -479,7 +484,7 @@ const drawQuotationPdf = (
         : undefined,
       subject: quotation.subject,
       lines: items.map((item) => ({
-        name: item.productName || item.description || "Item",
+        name: itemName(item, "Item"),
         detail: [item.description && item.description !== item.productName ? item.description : "", item.remarks].filter(Boolean).join("\n"),
         quantity: Number(item.quantity || 0),
         unit: item.unitCode || item.uom || undefined,
@@ -551,7 +556,7 @@ const drawQuotationPdf = (
   drawReportHeader();
   autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, tableWidth: 87, head: [["SELLER"]], body: [[sellerProfile.legalName || sellerProfile.companyName || "My Trading"], [sellerProfile.addressLines.join(", ")], [`Email: ${sellerProfile.contactEmail || "-"}`], [[`Phone: ${sellerProfile.contactPhone || "-"}`, sellerProfile.taxLine].filter(Boolean).join("   ")]] });
   const sellerTableEnd = tableEnd();
-  autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, margin: { ...reportTableOptions.margin, left: 109 }, tableWidth: 87, head: [["CUSTOMER"]], body: [[reportCustomerName], [`Code: ${customer?.customerCode || quotation.billingAddress?.customerCode || "-"}   Type: ${customer?.customerType || "-"}`], [`Email: ${quotation.email || customer?.email || "-"}`], [`Phone: ${customer?.phone || "-"}`]] });
+  autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, margin: { ...reportTableOptions.margin, left: 109 }, tableWidth: 87, head: [["CUSTOMER"]], body: [[withArabic(reportCustomerName, customerArabic)], [`Code: ${customer?.customerCode || quotation.billingAddress?.customerCode || "-"}   Type: ${customer?.customerType || "-"}`], [`Email: ${quotation.email || customer?.email || "-"}`], [`Phone: ${customer?.phone || "-"}`]] });
   let reportY = Math.max(sellerTableEnd, tableEnd(), frame.top + 42) + 5;
   autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["QUOTE DETAILS", "", "COMMERCIAL DETAILS", ""]], body: [
     ["Quote date", formatPdfDate(quotation.quoteDate), "Customer reference", quotation.customerReference || "-"],
@@ -573,7 +578,7 @@ const drawQuotationPdf = (
   reportY = Math.max(subjectTableEnd, tableEnd()) + 6;
   autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["#", "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "ADD. DISC.", "TAX", "AMOUNT"]], body: (quotation.items || []).map((item, index) => [
     String(index + 1),
-    [item.productName || item.description || "Quotation item", [item.productCode, item.categoryName, item.unitCode || item.uom].filter(Boolean).join(" | "), item.description && item.description !== item.productName ? item.description : "", item.remarks ? `Remarks: ${item.remarks}` : ""].filter(Boolean).join("\n"),
+    [itemName(item, "Quotation item"), [item.productCode, item.categoryName, item.unitCode || item.uom].filter(Boolean).join(" | "), item.description && item.description !== item.productName ? item.description : "", item.remarks ? `Remarks: ${item.remarks}` : ""].filter(Boolean).join("\n"),
     String(item.quantity || 0), `${reportCurrency} ${money(item.unitPrice)}`, `${Number(item.discountPercentage || 0)}%`, `${reportCurrency} ${money(item.additionalDiscount)}`, `${Number(item.taxRate || 0)}%`, `${reportCurrency} ${money(quotationItemAmount(item))}`
   ]), columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 55 }, 2: { cellWidth: 11, halign: "right" }, 3: { cellWidth: 22, halign: "right" }, 4: { cellWidth: 13, halign: "right" }, 5: { cellWidth: 20, halign: "right" }, 6: { cellWidth: 11, halign: "right" }, 7: { cellWidth: 27, halign: "right" } }, didDrawPage: drawReportHeader });
   reportY = tableEnd() + 6;
@@ -601,12 +606,12 @@ const createQuotationsPdfBlob = async (
   entries: { quotation: Quotation; customer?: Customer | null }[],
   sellerProfile: SellerProfile
 ): Promise<Blob> => {
-  const logo = await loadQuotationPdfLogo();
+  const [logo, arabic] = await Promise.all([loadQuotationPdfLogo(), arabicNameFinder()]);
   // On the company's document template for quotations, when one is finalized
   const frame = await openDocumentPdf("QUOTATION");
   entries.forEach(({ quotation, customer }, index) => {
     if (index > 0) frame.doc.addPage();
-    drawQuotationPdf(frame, quotation, sellerProfile, customer, logo);
+    drawQuotationPdf(frame, quotation, sellerProfile, customer, logo, arabic);
   });
   return frame.doc.output("blob");
 };

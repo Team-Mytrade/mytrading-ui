@@ -106,6 +106,10 @@ const RISK_AR: Record<string, string> = {
   MANUAL_JOURNAL_CASH: "قيد يدوي على النقد أو البنك",
   TILL_DIFFERENCE: "فرق في الصندوق",
   TILL_SHORT_OFTEN: "عجز متكرر في الصندوق",
+  TILL_QUICK_REFUNDS: "رد نقدي سريع لمبيعاته",
+  TILL_REFUNDS_HIGH: "مرتجعات أكثر من الآخرين",
+  TILL_DISCOUNTS_HIGH: "خصومات أكثر من الآخرين",
+  "Open the till report": "افتح تقرير الصناديق",
   SHRINKAGE: "فاقد المخزون",
   OVERTIME_OUTLIER: "عمل إضافي غير معتاد",
   "Rules and limits": "القواعد والحدود",
@@ -140,6 +144,9 @@ const RULE_NAME: Record<string, string> = {
   MANUAL_JOURNAL_CASH: "Manual journal to cash or bank",
   TILL_DIFFERENCE: "Till difference",
   TILL_SHORT_OFTEN: "Till often short",
+  TILL_QUICK_REFUNDS: "Quick cash refunds of own sales",
+  TILL_REFUNDS_HIGH: "More refunds than other cashiers",
+  TILL_DISCOUNTS_HIGH: "More discounts than other cashiers",
   SHRINKAGE: "Stock shrinkage",
   OVERTIME_OUTLIER: "Unusual overtime",
 };
@@ -199,7 +206,9 @@ function FindingDetail({ finding, onChanged }: { finding: Finding; onChanged: (f
       <div>
         <div className="mb-1 flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-600 dark:text-gray-300">{rt("What the audit log shows")}</span>
-          <Link to="/audit-log" className="text-xs text-cyan-700 hover:underline dark:text-cyan-400">{rt("Open the audit log")}</Link>
+          {finding.rule.startsWith("TILL_")
+            ? <Link to="/reports/till-report" className="text-xs text-cyan-700 hover:underline dark:text-cyan-400">{rt("Open the till report")}</Link>
+            : <Link to="/audit-log" className="text-xs text-cyan-700 hover:underline dark:text-cyan-400">{rt("Open the audit log")}</Link>}
         </div>
         {events !== null && events.length === 0 ? (
           <p className="text-xs text-slate-500">{rt("From the module records, not the audit log.")}</p>

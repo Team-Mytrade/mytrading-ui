@@ -6,6 +6,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { formatDateTime } from "../../company/format";
 import { PriceApprovalInfo, quoteCheckApi } from "../../sales/quoteCheckApi";
 import { t } from "../../i18n/i18n";
+import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
 
 /** The server's reason sentences, in the reader's language. */
 export const approvalReasonText = (reason: string): string => {
@@ -92,6 +93,7 @@ export default function PriceApprovalPanel({ quotation, onDecided }: { quotation
           {status === "PENDING" && mine && (
             <div className="text-xs opacity-80">{t("You saved these prices, so another sales approver must decide.")}</div>
           )}
+          {canDecide && <ApprovalAdvice kind="prices" id={quotation.id} />}
           {canDecide && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <input

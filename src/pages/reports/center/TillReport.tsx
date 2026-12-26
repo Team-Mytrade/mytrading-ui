@@ -7,6 +7,7 @@ import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../../components/common/Table";
 import { ToasterService } from "../../../Services/ToasterService";
 import { apiError, money } from "../../Invoice/invoiceShared";
+import { BAND_USER, bandApproverLabel } from "../../Sales/pos/DiscountBand";
 import { ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { useUserDirectory } from "../../../access/useUserDirectory";
 import { language, t } from "../../../i18n/i18n";
@@ -193,6 +194,7 @@ const TillReport: React.FC = () => {
 
   const person = useCallback((name?: string | null) => {
     if (!name) return "—";
+    if (name === BAND_USER) return bandApproverLabel();
     const u = users.find((x) => x.username === name || x.userId === name);
     return u?.fullName || name;
   }, [users]);

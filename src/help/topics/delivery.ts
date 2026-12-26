@@ -143,6 +143,15 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
         title: "Raise a goods issue",
         steps: ["Click Issue goods: a draft goods issue for everything still open on the note.", "Post it on the Goods Issue page."],
       },
+      {
+        title: "Let the driver's proof confirm the note",
+        steps: [
+          "Click Confirm on proof. Choose Try and Save (you need the right to approve in delivery).",
+          "For a week or two look at the list: Would confirm shows the notes it would have confirmed, Waiting shows deliveries that have no note yet, Left to a person shows the others and why.",
+          "When you agree with it, choose On. From then on a note is confirmed by itself when the driver marks its order delivered in full, with the receiver's signature or code.",
+          "Open To look at now and then, compare the notes picked there with their proof, and click Looked at. Those notes are marked Confirmed by the rule.",
+        ],
+      },
     ],
     fields: [
       { name: "Ordered quantity", meaning: "What the delivery order sent." },
@@ -158,6 +167,8 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
     rules: [
       "Delivered and Partially Delivered are set only by Confirm delivery, never by editing the note.",
       "A confirmed note can't be edited or deleted: the goods have left the warehouse.",
+      "Confirm on proof takes deliveries made after it was switched on. A part delivery, a second visit, several notes for one order and a note whose quantities aren't the order's are left to a person. Without a note it looks again every half hour, for 7 days.",
+      "The rule uses the right of the person who switched it on. When they may no longer approve in delivery it switches itself off and tells the people who may.",
       "A note whose delivery order has no sales order is only marked delivered when confirmed; no stock moves.",
       "To change the lines or delete the note after goods were issued against it, cancel the goods issue first.",
     ],
@@ -355,6 +366,16 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
           "Click Optimise to put the stops in the shortest order that keeps to the delivery windows.",
         ],
       },
+      {
+        title: "Fit the day's orders into the vehicles",
+        steps: [
+          "Switch on Load plan under Company → Smart checks (a company administrator does this).",
+          "Enter Weight per unit (kg) on the products, and Capacity (Kg) and, if you like, Load space (m³) on the vehicles.",
+          "Pick the Day, when the vehicles leave and the Longest run (hours), and click Suggest loads.",
+          "Look at how full each vehicle is, the stops in order, and what is Not on a vehicle and why.",
+          "Click Make this run, or Make all runs. They can still be changed like any other run.",
+        ],
+      },
       { title: "Change the order", steps: ["Use the up and down arrows on a stop; arrival times are worked out again."] },
       { title: "Pin an address", steps: ["Click Set pin on a stop without one, then click the map where the customer is."] },
       { title: "Set a delivery window", steps: ["Click the clock on a stop and enter From and To."] },
@@ -492,7 +513,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
     tasks: [
       {
         title: "Add a vehicle",
-        steps: ["Click Add Vehicle.", "Enter the License Plate, Model, Vehicle Type, Capacity (Kg) and Owner; Status Active.", "Choose the Fuel type and enter the tank size and the expected use per 100 km.", "Save."],
+        steps: ["Click Add Vehicle.", "Enter the License Plate, Model, Vehicle Type, Capacity (Kg), Load space (m³) if you know it, and Owner; Status Active.", "Choose the Fuel type and enter the tank size and the expected use per 100 km.", "Save."],
       },
       { title: "Take it off the road", steps: ["Edit it and set the Status to Maintenance or Inactive."] },
     ],

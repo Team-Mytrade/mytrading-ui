@@ -11,6 +11,8 @@ import { ToasterService } from "../../Services/ToasterService";
 import { CUSTOMER_FINANCIAL_API, INVOICE_API, apiError, dateLabel, daysOverdue, labelOf, money } from "./invoiceShared";
 import { ArStatusBadge } from "./invoiceUi";
 import BalanceCheckDialog from "./BalanceCheckDialog";
+import { ExpectedPayDate, PayDateAccuracy, usePayDates } from "../../smartchecks/SmartCheckPanels";
+import { st } from "../../smartchecks/smartCheckWords";
 
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/accounts-receivable`;
@@ -29,6 +31,7 @@ interface Receivable {
   dueDate?: string;
   lastPaymentDate?: string;
   status: string;
+  expectedDate?: string;
 }
 
 interface Aging {
@@ -84,6 +87,8 @@ const AccountsReceivable: React.FC = () => {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [statement, setStatement] = useState<Statement | null>(null);
   const [checking, setChecking] = useState(false);
+  // Smart check: when each open invoice will probably be paid; null when it is off
+  const payDates = usePayDates();
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -119,10 +124,11 @@ const AccountsReceivable: React.FC = () => {
   };
 
   const filtered = useMemo(() => {
-    if (statusFilter === "ALL") return rows;
-    if (statusFilter === "OPEN_ONLY") return rows.filter((row) => Number(row.balanceAmount) > 0 && row.status !== "CANCELLED");
-    return rows.filter((row) => row.status === statusFilter);
-  }, [rows, statusFilter]);
+    const dated = payDates ? rows.map((row) => ({ ...row, expectedDate: payDates.byInvoice.get(row.invoiceId)?.expected })) : rows;
+    if (statusFilter === "ALL") return dated;
+    if (statusFilter === "OPEN_ONLY") return dated.filter((row) => Number(row.balanceAmount) > 0 && row.status !== "CANCELLED");
+    return dated.filter((row) => row.status === statusFilter);
+  }, [rows, statusFilter, payDates]);
 
   const columns: ColumnDef<Receivable>[] = [
     {
@@ -151,6 +157,7 @@ const AccountsReceivable: React.FC = () => {
         );
       },
     },
+    ...(payDates ? [{ key: "expectedDate", label: st("Expected"), sortable: true, render: (row: Receivable) => <ExpectedPayDate date={payDates.byInvoice.get(row.invoiceId)} /> } as ColumnDef<Receivable>] : []),
     { key: "originalAmount", label: "Amount", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm">{money(row.originalAmount)}</span> },
     { key: "amountPaid", label: "Paid", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm text-slate-600">{money(row.amountPaid)}</span> },
     { key: "balanceAmount", label: "Balance", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm font-semibold text-slate-900">{money(row.balanceAmount)}</span> },
@@ -211,6 +218,8 @@ const AccountsReceivable: React.FC = () => {
             {t("Check balances")}
           </button>
         </div>
+
+        {payDates && <PayDateAccuracy accuracy={payDates.accuracy} />}
 
         <ReusableTable
           data={filtered}

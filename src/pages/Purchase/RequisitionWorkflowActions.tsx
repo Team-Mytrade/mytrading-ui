@@ -6,6 +6,7 @@ import CloseButton from "../../components/common/CloseButton";
 import { ToasterService } from "../../Services/ToasterService";
 import { t } from "../../i18n/i18n";
 import {usePermissions} from "../../access/usePermissions"
+import { submittedMessage } from "../purchase-service/RequisitionAutoApprove";
 
 const BASE = "/v1/api/purchase/purchase-requisitions";
 
@@ -91,10 +92,14 @@ export default function RequisitionWorkflowActions({
     if (!action) return;
     setBusy(true);
     try {
-      await axios.post(`${BASE}/${row.id}/${key}`, null, {
+      const { data: saved } = await axios.post(`${BASE}/${row.id}/${key}`, null, {
         params: reasonText ? { reason: reasonText } : undefined,
       });
-      ToasterService.success(`${prName} ${action.done}`);
+      // A rule may approve a small one at once, or say why an approver has to (short path P1)
+      const byRule = key === "submit" ? submittedMessage(prName, saved?.byRule) : null;
+      if (!byRule) ToasterService.success(`${prName} ${action.done}`);
+      else if (byRule.done) ToasterService.success(byRule.title, byRule.text, 5000);
+      else ToasterService.info(byRule.title, byRule.text, 5000);
       setConfirm(null);
       setReason("");
       await refreshRows();

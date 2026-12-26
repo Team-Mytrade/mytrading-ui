@@ -31,6 +31,8 @@ const SYNC_AR: Record<string, string> = {
   "Counter sales": "مبيعات نقطة البيع",
   "Site moves": "حركات مخزن الموقع",
   "Van collections": "تحصيلات الشاحنة",
+  "Item counts": "عمليات الجرد الدوري",
+  "Cycle Counts": "الجرد الدوري",
   "Van Collect": "تحصيل الشاحنة",
   "Attendance punches": "بصمات الحضور",
   "Rep Mode": "وضع المندوب",
@@ -73,7 +75,7 @@ const st = (text: string, vars?: Record<string, string | number>): string => {
   return vars ? own.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : own;
 };
 
-const KIND_NAME: Record<SyncKind, string> = { receipts: "Goods receipts", sales: "Counter sales", moves: "Site moves", rep: "Rep Mode", punches: "Attendance punches", collections: "Van collections" };
+const KIND_NAME: Record<SyncKind, string> = { receipts: "Goods receipts", sales: "Counter sales", moves: "Site moves", rep: "Rep Mode", punches: "Attendance punches", collections: "Van collections", counts: "Item counts" };
 
 interface MoveLine { id: number; productCode?: string; productName?: string; quantity: number; movementId?: number | null; error?: string | null }
 interface Move { id: number; moveNumber: string; kind: string; costCode?: string | null; madeAt: string; madeBy?: string; reviewNote?: string | null; lines: MoveLine[] }
@@ -87,10 +89,11 @@ const packName = (name: string): string => {
   if (name === "site-moves") return st("Site Store");
   if (name.startsWith("pos:")) return st("Till {id}", { id: name.slice(4) });
   if (name.startsWith("van:")) return st("Van Collect");
+  if (name.startsWith("cycle-count:")) return st("Cycle Counts");
   return st("Stock Count");
 };
 const packPage = (name: string) => (name === "receive" ? "/purchase-service/receive" : name === "site-moves" ? "/site-moves" : name.startsWith("van:") ? "/van-collect"
-  : name.startsWith("pos:") ? "/sales-pos" : "/stock-count");
+  : name.startsWith("pos:") ? "/sales-pos" : name.startsWith("cycle-count:") ? "/cycle-counts" : "/stock-count");
 
 /**
  * Sync (backlog 10.15 LEAD-13 step 2): everything this device keeps to send, of every kind, with why something was

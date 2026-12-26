@@ -9,6 +9,7 @@ import { ToasterService } from "../../../Services/ToasterService";
 import { apiError, money } from "../../Invoice/invoiceShared";
 import { ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, count, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { t } from "../../../i18n/i18n";
+import StockClasses from "../../../smartchecks/StockClasses";
 
 interface AbcRow {
   productId: number;
@@ -155,6 +156,8 @@ const AbcAnalysis: React.FC = () => {
         <p className="text-xs text-slate-500">
           {t("Products ranked by the cost of what they sold in the period (sales at cost, less customer returns). Class A makes up the first 80% of that, B the next 15%, C the rest. Products held in stock that didn't sell are listed last.")}
         </p>
+
+        <StockClasses />
 
         <ReusableTable
           data={rows}

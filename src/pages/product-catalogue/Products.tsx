@@ -16,6 +16,9 @@ import { t } from "../../i18n/i18n";
 import { currentCompanyCountry } from "../../company/companyApi";
 import NameWithArabic from "../../names/NameWithArabic";
 import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
+import DataQuality from "../../smartchecks/DataQuality";
+import DuplicateMasters from "../../smartchecks/DuplicateMasters";
+import { st } from "../../smartchecks/smartCheckWords";
 import { ProductUnitRow, ProductUnitsEditor, tu, unitsError, unitsPayload, unitsSummary } from "./productUnits";
 /* ------------------------------------------------------------------ */
 /* Endpoints & constants                                               */
@@ -705,6 +708,17 @@ const baseProductConfig: PurchaseResourceConfig = {
     { name: "serialTracking", section: "Inventory Tracking", label: "Serial Tracking", type: "checkbox", defaultValue: false },
     { name: "batchTracking", section: "Inventory Tracking", label: "Batch Tracking", type: "checkbox", defaultValue: false },
     { name: "expiryTracking", section: "Inventory Tracking", label: "Expiry Tracking (needs Batch Tracking)", type: "checkbox", defaultValue: false },
+    // One base unit, for loading delivery vehicles (the load plan)
+    {
+      name: "weightKg", section: "Inventory Tracking", type: "number",
+      get label() { return st("Weight per unit (kg)"); },
+      validate: (value) => (String(value ?? "").trim() === "" || Number(value) >= 0 ? null : "Must be zero or more"),
+    },
+    {
+      name: "volumeM3", section: "Inventory Tracking", type: "number",
+      get label() { return st("Volume per unit (m³)"); },
+      validate: (value) => (String(value ?? "").trim() === "" || Number(value) >= 0 ? null : "Must be zero or more"),
+    },
     // Status is changed here (create and edit).
     { name: "active", section: "Inventory Tracking", label: "Active", type: "checkbox", defaultValue: true },
     // Other units it is bought and sold in (COM-2); the UOM above is the base unit stock is kept in
@@ -745,6 +759,8 @@ const baseProductConfig: PurchaseResourceConfig = {
     batchTracking: false,
     expiryTracking: false,
     active: true,
+    weightKg: "",
+    volumeM3: "",
     units: [],
   },
 
@@ -786,6 +802,9 @@ const baseProductConfig: PurchaseResourceConfig = {
       batchTracking,
       expiryTracking: batchTracking && Boolean(form.expiryTracking),
       active: Boolean(form.active),
+      // Blank is sent as 0, which clears it
+      weightKg: stockItem ? toAmount(form.weightKg) : 0,
+      volumeM3: stockItem ? toAmount(form.volumeM3) : 0,
       units: unitsPayload(form.units),
     };
   },
@@ -856,6 +875,7 @@ export default function Products() {
       setCreatedProduct(savedRow);
       setPostCreateImageFile(null);
     },
+    renderAboveList: () => <><DataQuality kind="products" /><DuplicateMasters kind="products" /></>,
     renderSearchExtras: () => (
       <button
         type="button"

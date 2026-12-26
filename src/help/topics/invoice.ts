@@ -176,6 +176,17 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         title: "Undo a payment",
         steps: ["Open the receipt and click Reverse payment, with the reason. For a bounced cheque or a payment recorded by mistake: the invoices it paid become due again and any advance it created is cancelled."],
       },
+      {
+        title: "Let small differences be written off by themselves",
+        who: "Finance Manager",
+        steps: [
+          "Click Small differences. Choose Try, enter the Largest write-off, and check the percent of the invoice (1) and the Days to wait after the payment (3). Save.",
+          "Once those days have passed, Would write off lists what the rule would have written off. For example, a bank kept 3.50 of a transfer for an invoice of 1,000: the customer paid 996.50.",
+          "Once you agree with it, choose On. The rest is then written off and the invoice is paid.",
+          "Open To look at now and then, check what was picked there and click Looked at.",
+          "Do you want the money after all? Open the receipt marked Written off by the rule and click Reverse payment: the rest is owed again, and the rule leaves that invoice alone.",
+        ],
+      },
     ],
     statuses: [
       { name: "Posted", meaning: "Counted against the invoices." },
@@ -184,6 +195,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     rules: [
       "The allocations can't add up to more than the amount received, nor more than an invoice's balance.",
       "An advance is customer credit: use it with Apply credit on a later invoice.",
+      "A small difference written off shows as a receipt without money: it isn't in a bank account, and neither the morning summary's money received nor commission counts it. It goes to the account Small payment differences, and the invoice's VAT or GST stays as it was. Reversing the customer's payment brings it back too.",
+      "The rule leaves to a person: a customer with unused credit or 3 write-offs in 12 months already, an invoice with a finance partner, and in rupees what may be TDS. What a customer paid too much stays their credit.",
       "Tax the customer kept back must be less than the money received. It counts as paid on the customer's statement, and reversing the receipt reverses it too.",
     ],
     related: [
@@ -241,6 +254,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       {
         title: "Log a promise to pay",
         steps: ["Click the coins button on the row, enter the Amount and the day (By), and click Log a promise. Reminders to that customer wait until three days after that day."],
+      },
+      {
+        title: "Work through the call list",
+        steps: [
+          "Switch on Collector call list under Company → Smart checks (a company administrator does this). Who to call first then shows above the table.",
+          "Start at the top: each customer shows why they are there, the phone and, when enough calls are logged, the best time to call.",
+          "After the call click Log the call, write what was said, and add the amount and day if they promised to pay. The customer then leaves today's list.",
+        ],
       },
       {
         title: "Agree a payment plan",
@@ -461,8 +482,20 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Click Create the bill. When a goods receipt matches, Bill goods receipt bills it from the receipt instead.",
         ],
       },
+      {
+        title: "Let bills make themselves",
+        who: "Finance Manager",
+        steps: [
+          "Click Bills from vendors' invoices. Choose Try, enter the Largest bill the rule may make, and Save.",
+          "For a week or two look at the list: Would make shows the bills it would have made and their goods receipts, Waiting shows invoices whose goods aren't received yet, Left to a person shows the others and why.",
+          "When you agree with it, choose On. From then on an invoice a vendor sends in the vendor portal becomes a bill when its purchase order, the goods received and its total agree; the vendor sees it billed.",
+          "Open To look at now and then, compare the bills picked there with the vendor's file, and click Looked at. Those bills are marked Made by the rule on Purchase Invoices.",
+        ],
+      },
     ],
     rules: [
+      "Bills from vendors' invoices compares what the vendor typed in the portal; it doesn't read the file. The bill is worth what was received, at the order's prices; a total more than 1 away is left to a person. So are an invoice without a purchase order number, a number already in the books and a vendor's first bill.",
+      "It takes invoices sent after it was switched on. While the goods aren't received it looks again every half hour, for 30 days.",
       "AI must be switched on for the company in Company Settings, and there is a monthly allowance of readings.",
       "The file is sent to Anthropic to be read and isn't kept in MyTrade.",
       "It warns when a bill with the same number from this vendor is already in the books.",
@@ -597,6 +630,17 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Let receipts record themselves",
+        who: "Finance Manager",
+        steps: [
+          "On Reconcile, click Receipts from bank lines. Choose Try, enter the Largest receipt the rule may record, and Save.",
+          "For a week or two look at the list: Would record shows the receipts it would have recorded and the invoices they pay, Left to a person shows the others and why.",
+          "When you agree with it, choose On. From then on money in that names a customer's invoices, and is exactly what they still owe, is recorded and matched within a minute or two of the import.",
+          "Open To look at now and then, check the receipts picked there, and click Looked at. Those receipts are marked Recorded by the rule on Payment Receipts.",
+          "One is wrong? Unmatch the line, then reverse the receipt on Payment Receipts. The rule doesn't take that line again.",
+        ],
+      },
+      {
         title: "Connect the account to its bank",
         who: "Finance Manager",
         steps: [
@@ -630,6 +674,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A bank rule posts lines whose text has all its words, in any order, with an amount in its range; Auto-match applies the rules to lines nothing in the books matches, the rule with the most words first. Rules can't post to receivables, payables, inventory or other accounts kept by documents.",
       "A line naming an open invoice's or bill's number, or the customer's or vendor's name, is offered as a receipt or payment: the named documents first, then their other open ones oldest due first, the rest as their credit or an advance. Only documents in the bank account's currency count.",
       "Recording from a line needs the right to record receipts or vendor payments. A payment over the approval limit, or one tax would be deducted from, is recorded on Vendor Payments and then matched here.",
+      "Receipts from bank lines works for all accounts, on money in imported after it was switched on that Auto-match left open. It leaves a line to a person when it names no invoice number or invoices of several customers, when the amount differs at all, when the money may already be in the books, or when an invoice is with a finance partner.",
+      "That rule uses the right of whoever last switched it. If that person may no longer approve in finance, it switches itself off and the people who may are told.",
       "Settlement report lines paid together (the same payout reference, else the same payout date) are one payout. It is matched when the card receipts (online receipts, for a gateway) of its days come to its takings, the refunds it lists are in the books, and one bank line of the net arrived; its fees post to Card fees (5640).",
       "A marketplace payout (Amazon, noon) is matched to its bank line when it is posted, or by Auto-match once the statement has the line. One not posted yet shows on a bank line of its amount.",
       "Statement lines neither matched nor posted 7 days after their date raise one bell alert per account for finance and are counted in Monday's morning summary. Bank & Cash shows how much of each statement is matched.",
@@ -1368,7 +1414,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Open Month Close: it shows the last month that has ended. Choose another under Month.",
           "Work down the list. A step marked To do shows what is left (click Show); Go to opens the page that fixes it.",
           "Click Check again after fixing something.",
-          "File the VAT return is marked You confirm: only you know it was filed. Click Mark as done, add a note if you like (e.g. filed on 20 Dec) and Confirm.",
+          "File the VAT return ticks itself once the return is marked as filed on Government Filings (in India GSTR-1 and GSTR-3B both). Until then it is marked You confirm: if you don't use that page, click Mark as done, add a note if you like (e.g. filed on 20 Dec) and Confirm.",
           "A step marked Look at it can be marked as done the same way once you have looked. Undo takes the tick back. A To do step can't be ticked: fix it on its page.",
         ],
       },
@@ -1382,6 +1428,26 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Let steady costs be accrued by themselves",
+        who: "Finance Manager",
+        steps: [
+          "Click Month-end accruals. Choose Try, enter the Largest accrual the rule may post, check the Account credited (your accrued expenses account) and Save.",
+          "Some days after the month ends (3 unless you change it), look at the list: Would post shows what it would have accrued, Left to a person shows the rest with the reason. For example, rent of 20,000 paid in each of the last six months with no bill this month.",
+          "Once you agree with it, choose On. From then on the accrual is posted on the month's last day and reverses itself on the first of the next month.",
+          "Open To look at now and then, check the entries picked there and click Looked at. Click an entry's number to open it in Journal Entries.",
+        ],
+      },
+      {
+        title: "Follow the accruals the rule posted",
+        who: "Finance Manager",
+        steps: [
+          "Accruals by the rule, under the checklist, lists what was posted for the month: the accrued amount, the real bill or expense once it is in, and the difference.",
+          "A bill dated in the accrued month that comes in later takes its accrual back within a few minutes, by itself. For example, 20,000 rent accrued for November and a bill of 20,500 dated 28 November: the accrual goes and November has 20,500.",
+          "A bill dated in the next month needs nothing: the accrual's reversal on the first offsets it. It shows as Next one.",
+          "Don't agree with an accrual? Click Take back. The month then has no cost for it until its bill comes in.",
+        ],
+      },
+      {
         title: "The reminder",
         steps: [
           "From the 5th of a month, if last month had entries in the books and isn't locked, finance administrators get one reminder in the bell. It opens the checklist for that month and goes away once the month is locked.",
@@ -1390,7 +1456,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
     fields: [
       { name: "Close the tills", meaning: "Till shifts opened up to the month's end still open, or closed with a cash difference that didn't reach the books." },
-      { name: "Bill the goods received", meaning: "Goods receipts up to the month's end that no bill covers yet: enter the bills, or accrue the cost." },
+      { name: "Bill the goods received", meaning: "Goods receipts up to the month's end that no bill covers yet: enter the bills. Their cost is in the books since they were received, so don't accrue it: it would count twice." },
       { name: "Get received goods into stock", meaning: "Goods receipts whose goods didn't reach stock (Retry posting to Inventory), or are still waiting." },
       { name: "Invoice the goods dispatched", meaning: "Confirmed dispatches up to the month's end that no issued invoice bills (a draft invoice still counts)." },
       { name: "Put payroll in the books", meaning: "The month's payroll runs: approved, in the books and the salary payment recorded." },
@@ -1406,10 +1472,22 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { name: "Done", meaning: "Nothing left." },
       { name: "To do", meaning: "Something must be done before the month is right." },
       { name: "Look at it", meaning: "Worth a look (e.g. a statement imported only part of the month, or a check that couldn't run); doesn't hold up the close." },
-      { name: "You confirm", meaning: "Only a person can say, like the VAT return being filed." },
+      { name: "Issue the draft invoices", meaning: "Drafts dated up to the month's end that come from no dispatch, such as service and recurring invoices. They aren't in the books until they are issued." },
+      { name: "You confirm", meaning: "Only a person can say, like the VAT return being filed when it isn't marked as filed." },
       { name: "Not needed", meaning: "The company has nothing of that kind (no fixed assets, no cheques…)." },
     ],
-    rules: ["The page only reads the books; each step is done on its own page.", "A month can be locked only once it has ended."],
+    rules: [
+      "The page only reads the books; each step is done on its own page. Only the Month-end accruals rule posts, when it is On.",
+      "A month can be locked only once it has ended.",
+      "Month-end accruals takes a cost that came in at least 5 of the 6 months before, the last one included, each within 10% of the usual amount (you can set 0 to 25%). It leaves a cost to a person when a bill, an expense or a journal entry of the month may hold it already, when its expense account isn't known, when the vendor isn't active, or when the month is locked.",
+      "The rule starts with the month it was switched on in; months that had ended before are never touched. Each cost is taken once a month.",
+      "Taking an accrual back posts a counter entry on the month's last day and one on the first of the next month, so neither month has it any more. The entries stay to be seen in Journal Entries.",
+      "The rule looks for late bills every few minutes, for 13 months, also after it was switched off. It counts a vendor's bills that aren't for goods received and aren't one-off, and expenses on the same account. When what came in differs from the accrual by more than the percentage you allow, it is put under To look at: it may be only part of the cost.",
+      "Once the month is locked nothing is taken back. If its bill is already in, the list says that the cost is there twice: open the month in Posting Accounts, and lock it again afterwards.",
+      "Once a month, people who may approve in finance get one bell item that says how many accruals the rule posted and how many it left to a person.",
+      "Goods received and not billed are never accrued: their cost is in the books since they were received.",
+      "Switching the rule needs the right to approve in finance and to make journal entries. It uses the right of whoever last switched it: if that person may no longer approve, it switches itself off and the people who may are told.",
+    ],
     related: [
       { route: "/postingAccounts", label: "Posting Accounts", why: "Lock the books, revalue foreign currency." },
       { route: "/financialStatements", label: "Financial Statements" },

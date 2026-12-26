@@ -135,6 +135,7 @@ export const SOURCES: Source[] = [
       text("customerCode", "Code"), text("customerName", "Customer"), words("customerType", "Type"), words("status", "Status"),
       text("salesPersonName", "Sales person"), text("paymentTerms", "Payment terms"), text("currencyCode", "Currency"),
       money("creditLimit", "Credit limit", "currencyCode"), money("outstandingBalance", "Outstanding"), date("createdDate", "Added"),
+      text("nameArabic", "Name in Arabic"),
     ],
   },
   {
@@ -142,7 +143,7 @@ export const SOURCES: Source[] = [
     record: "VENDOR", idOf: (r) => Number(r.id),
     columns: [
       text("vendorCode", "Code"), text("name", "Vendor"), text("category", "Category"), text("city", "City"), text("country", "Country"),
-      text("paymentTerms", "Payment terms"), text("currency", "Currency"), yesNo("active", "Active"),
+      text("paymentTerms", "Payment terms"), text("currency", "Currency"), yesNo("active", "Active"), text("nameArabic", "Name in Arabic"),
     ],
   },
   {
@@ -151,6 +152,7 @@ export const SOURCES: Source[] = [
     columns: [
       text("productCode", "Code"), text("productName", "Product"), text("categoryName", "Category"), text("brand", "Brand"),
       text("hsCode", "HS code"), money("sellingPrice", "Selling price"), yesNo("stockItem", "Kept in stock"), yesNo("active", "Active"),
+      text("nameArabic", "Name in Arabic"),
     ],
   },
 ];

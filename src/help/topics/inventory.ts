@@ -74,6 +74,14 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Count what is due",
+        steps: [
+          "Switch on Stock count picks under Company → Smart checks (a company administrator does this). What to count next then shows once you choose the Warehouse, with the reasons.",
+          "Count the items from the top. Each is ticked once it is in your count.",
+          "Click Post differences, also when nothing differs: that records that the items were counted, and they leave the list until they are due again.",
+        ],
+      },
+      {
         title: "Count without a connection",
         steps: [
           "While connected, choose the warehouse and click Get ready for offline, just before you go out of reach.",
@@ -98,6 +106,77 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     related: [
       { route: "/stock-adjustment", label: "Stock Adjustments" },
       { route: "/inventory", label: "Stock on Hand" },
+    ],
+  },
+  {
+    id: "cycle-counts",
+    route: "/cycle-counts",
+    module: "Inventory",
+    title: "Cycle Counts",
+    summary: "Count a warehouse a little every day: a list each morning of the items due, the most important ones most often.",
+    who: INVENTORY_WHO,
+    tasks: [
+      {
+        title: "Switch on the count plan",
+        steps: [
+          "Choose the Warehouse and open Count plan (this needs the right to approve in Inventory).",
+          "Tick Count this warehouse a little every day.",
+          "Set how often A, B and C items are counted, the items a day at most, and the days of the week.",
+          "Set up to which percent and value a difference changes the stock without asking. 0 in either sends every difference to an approver.",
+          "Click Save the plan. The first list is made the next morning; click Make today's list on Count list to start now.",
+        ],
+      },
+      {
+        title: "Count today's list",
+        steps: [
+          "Choose the Warehouse. The newest list opens, in the order of the bins.",
+          "Scan an item, or click Count beside it.",
+          "Enter what is there, in pieces, cartons or both; each scan adds one. Enter 0 when there is none.",
+          "For an item kept by serial number, scan every serial number you find.",
+          "Click Save the count and go on to the next item.",
+        ],
+      },
+      {
+        title: "Decide on the differences",
+        steps: [
+          "Open the list with the right to approve in Inventory.",
+          "Each counted item shows what the books had when it was counted, the difference and its value; items by serial number show which are missing and which aren't in the books here.",
+          "Click Decide beside one that is waiting for approval: Approve and change the stock, Ask for a recount, or Reject with a reason. They are on the Approvals page too, for all warehouses.",
+        ],
+      },
+      {
+        title: "Count without a connection",
+        steps: [
+          "With a connection, choose the Warehouse and click Get ready for offline. The newest list is kept on this device for 7 days, and refreshed each time you open it in reach.",
+          "Out of reach, open Cycle Counts and count as usual. Each item shows Counted, waiting to be sent.",
+          "Back in reach the counts go by themselves; Send now sends them at once.",
+          "If a count is refused, the reason is shown at the top: count the item again, or click Send again or Discard.",
+        ],
+      },
+    ],
+    rules: [
+      "A items make up the first 80% of the cost of sales of the last 12 months, B items the next 15%; C is the rest and what didn't sell. This is the ABC Analysis report's rule.",
+      "A items due come first, then B, then C; in each, what was never counted comes first, then what waited longest.",
+      "Whoever counts doesn't see what the books say, before or after. Only the right to approve in Inventory shows it.",
+      "The difference is worked out when the count is saved, so goods sold or received later don't change it. Save each item as soon as you have counted it.",
+      "A difference within the plan's limits (2% and 100 in the company currency until you change them) is booked at once as a physical count adjustment. A larger one waits for someone with the right to approve who didn't count it.",
+      "Differences in serial numbers, and of items without a cost, always wait. So does a recount of an item that was over the limits before.",
+      "Stock reserved for orders can't be counted away: release or dispatch those orders first.",
+      "If the item's stock was adjusted by hand after the count, the difference can't be approved, so it isn't booked twice; ask for a recount or reject it.",
+      "A serial number that is missing leaves the stock when approved. One found that the books don't know is added; one that is in another warehouse or was sold must first be transferred or taken back.",
+      "An item isn't put on a new list while its difference waits. Once booked or rejected, a count can't be changed; enter a correction on Stock Adjustments.",
+      "What wasn't counted when the next list is made comes back on that list; the old one closes and can't be counted any more.",
+      "An item counted on Stock Count, or adjusted there or on Stock Adjustments as a physical count, isn't due again until its days have passed.",
+      "An item kept in batches has a line for each batch with stock. A batch that isn't on the list is entered on Stock Adjustments.",
+      "Consignment stock of a vendor isn't on the lists; it is settled on the Consignment page.",
+      "Counting needs the right to add in Inventory.",
+      "A count sent later is refused when the item's stock moved after it was counted, when the item was counted again or a recount was asked for since, when a newer list was made, or when it is more than 7 days old. Count the item again.",
+      "The bell tells those with the right to approve in Inventory when differences wait, once until all are decided, and when a list closes with items left, once until a list of that warehouse is finished.",
+    ],
+    related: [
+      { route: "/reports/count-accuracy", label: "Count Accuracy" },
+      { route: "/stock-count", label: "Stock Count" },
+      { route: "/bins", label: "Bins & Putaway" },
     ],
   },
   {
@@ -368,6 +447,14 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     who: INVENTORY_WHO,
     tasks: [
       { title: "Add a batch", steps: ["Click Add Batch.", "Enter the batch number, product, warehouse, supplier, manufacturing and expiry dates, and quantity.", "Save."] },
+      {
+        title: "Plan cuts from cable drums",
+        steps: [
+          "Switch on Cut plan under Company → Smart checks, and give every drum its own batch number.",
+          "Click Show beside Cut plan, choose the product and warehouse, and type the lengths, such as 3 × 45, 2 × 20.5.",
+          "Click Plan the cuts: each drum with what to cut from it and what is left.",
+        ],
+      },
     ],
     fields: [{ name: "FIFO / FEFO Rank", meaning: "The order batches are used in: first in, or first to expire." }],
     statuses: [
