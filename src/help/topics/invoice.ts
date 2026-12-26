@@ -554,6 +554,17 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         who: "Finance Manager",
         steps: ["A payment over the approval limit shows Awaiting approval. Someone with approval rights, other than the person who recorded it, clicks Approve payment; only then is the bill paid.", "Reject payment, with the reason, leaves it on the list as rejected."],
       },
+      {
+        title: "Pay the week's bills with one approval",
+        who: "Finance Manager",
+        steps: [
+          "Click Payment run. Choose Try, the Day of the week, how many days ahead bills may be due, the account they are Paid from and the most for one vendor. Save.",
+          "On that day, from 6 in the morning, the rule makes a run. For example, Monday's run holds 34 matched bills of 12 vendors, and lists 3 bills left to a person with the reason.",
+          "Once you agree with what it lists, choose On. Each week's run then shows at the top of this page and in the bell. Click Review.",
+          "Untick a vendor you don't want to pay now, then click Approve and record. Every bill is looked at again first: one paid or changed meanwhile is left out.",
+          "Click List for the bank and send the money from your bank: the app records payments, it doesn't move money.",
+        ],
+      },
     ],
     statuses: [
       { name: "Awaiting approval", meaning: "Over the limit; the bill isn't paid yet." },
@@ -565,6 +576,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A post-dated cheque pays bills only, not an advance.",
       "Take off this bill moves a payment off a bill: the bill is due again.",
       "An advance can be deleted only while none of it is used.",
+      "A payment run holds only bills made from a goods receipt. It leaves out a vendor whose bank details are new or changed in the last 30 days, or who has an advance; and a bill over the approval limit, overdue for more than 90 days, with a letter of credit, or with a payment already waiting.",
+      "A run nobody approves is replaced by the next week's. Approving needs the right to approve in finance and to work in every branch.",
     ],
     related: [
       { route: "/purchaseInvoices", label: "Purchase Invoices" },
@@ -1114,6 +1127,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Check a manual entry before it is posted",
+        steps: [
+          "An administrator switches on Journal review under Company → Smart checks.",
+          "Click Post entry as usual: if anything is unusual against your hand-made entries of the last year, Before you post lists it first.",
+          "It flags an account documents post (correct the invoice or receipt instead), an account never used by hand, a round or very large sum, a day your company doesn't post on, an old or future date, no description, a copy of a recent entry, and one account on both sides.",
+          "Change the entry and post, or click Post anyway. Fixed rules; nothing is sent to an AI.",
+        ],
+      },
+      {
         title: "Accrue a cost that reverses itself",
         steps: [
           "In the entry, set Reverse on (e.g. the 1st of next month).",
@@ -1589,6 +1611,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "To show a file is the one you gave, compare its SHA-256 (Get-FileHash -Algorithm SHA256 on Windows, sha256sum elsewhere) with the one listed.",
         ],
       },
+      {
+        title: "Pick samples to check first",
+        steps: [
+          "Switch on Samples to check first under Company → Smart checks.",
+          "Choose the period at the top, how many documents, and click Pick samples. Each says why it is there.",
+          "Export the list to work through it or to give it to your auditor.",
+        ],
+      },
     ],
     fields: [
       { name: "Cover", meaning: "Company, tax number, period, who prepared it and when, how far the books are locked, ledger totals, whether the trial balance agrees, net VAT due." },
@@ -1710,6 +1740,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See the forecast cost at completion",
+        steps: [
+          "Switch on Cost at completion under Company → Smart checks.",
+          "On the project's Costs tab click Show beside Cost at completion: each cost code's forecast final cost against its budget, and the profit that leaves.",
+          "The forecast follows the work done in the latest progress claim. Without claims it uses the share of the planned time gone; without dates each code is expected to cost its budget.",
+          "It changes nothing in the books. Costs not yet posted or agreed with a subcontractor are not in it.",
+        ],
+      },
+      {
         title: "Put material and hours on it",
         steps: [
           "On Stock Movements add an issue and choose the cost code under Project or cost centre. A return with the cost code takes the cost off again.",
@@ -1750,6 +1789,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Bill by milestone",
+        steps: [
+          "On the Billing tab click New milestone: its Title, when it is Due, and how much of each bill line you may claim once it is reached, as a quantity or a percent.",
+          "When the work is finished click Mark as done. Once the customer accepts it click Sign off and enter who signed, when, and their certificate. Signing off needs the approval right in finance.",
+          "New progress claim then starts with everything signed off so far.",
+          "To have the claim drafted for you, click Claim on milestone and choose Try, which only lists, or On. Check the draft, then click Make invoice.",
+        ],
+      },
+      {
         title: "Change the contract",
         steps: [
           "Click New variation and add its lines; give work that is left out a negative rate. You can add its cost to a cost code's budget.",
@@ -1770,6 +1818,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "One claim of each kind is open at a time. Once work is claimed the bill changes by variation orders only, and no line can be claimed beyond its quantity.",
       "Deleting a draft invoice opens its claim again; cancelling an issued one cancels the claim. Only the last progress claim can be cancelled, and not once its retention was released or the advance recovered.",
       "A credit note on a project invoice lowers the project's income but not its claims.",
+      "Milestones together never go beyond a bill line's quantity. The number under Claim is the claim that bills the milestone; a sign-off can be taken back while there is none.",
+      "Claim on milestone only drafts. While a claim isn't issued, milestones signed off meanwhile wait for it and are then claimed together. A draft you delete isn't made again unless the milestone is signed off again.",
       "Issued stock reaches the project within minutes, at its average cost, on Project materials. Hours go to Project labour and are offset on Labour charged to projects, so salaries aren't counted twice.",
       "A subcontractor's work counts as cost in full; what is kept back is in Retention payable. Work can't be billed beyond the agreed value. A wrong bill is cancelled on Vendor Bills, not changed.",
       "Earned is the contract's share by cost: cost so far of expected cost. It is a report; nothing is posted.",
@@ -1798,6 +1848,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Compare with the actual", steps: ["Open Budget against actual, choose From and To: Budget, Actual and Better / worse per account, and the net profit."] },
+      {
+        title: "See where spending runs ahead of budget",
+        steps: [
+          "An administrator switches on Budget overrun under Company → Smart checks.",
+          "Running ahead of budget, above the list, shows each budget running this month with the expense accounts ahead of plan so far, already above this month's plan, or spent with no plan.",
+          "Open an account for the pace to the year's end, the month furthest over and the largest postings; click an entry number to open it in Journal Entries.",
+        ],
+      },
     ],
     related: [
       { route: "/financialStatements", label: "Financial Statements" },
@@ -2051,7 +2109,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
     ],
-    rules: ["The zatca.secret setting must be set on the invoice service before certificates can be stored.", "Each invoice shows its ZATCA status; Send now retries one ZATCA couldn't be reached for."],
+    rules: ["The zatca.secret setting must be set on the invoice service before certificates can be stored.", "Each invoice shows its ZATCA status; Send now retries one ZATCA couldn't be reached for.", "ZATCA wants tax invoices in Arabic: the e-invoice carries the company's, the customer's and the products' names in Arabic when they are on file, and the company's and the customer's address (the customer's when the invoice has one of the addresses on their record). Fill in the company's under Company Settings; this page says when they are missing."],
     related: [
       { route: "/invoices", label: "Invoices" },
       { route: "/company-settings", label: "Company Settings" },

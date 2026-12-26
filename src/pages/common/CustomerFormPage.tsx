@@ -41,7 +41,7 @@ import { CUSTOMER_TYPE_OPTIONS, apiError } from "../CRM/crmShared";
 import { formatMoney } from "../Dashboard/dashboardKit";
 import { companyCurrency, currencyChoices } from "../../company/format";
 import { useCompany } from "../../company/companyApi";
-import { addressStyle, regionalAddressErrors, regionalAddressLines } from "../../company/regionalAddress";
+import { ARABIC_ADDRESS_LABELS, addressStyle, arabicAddressLine, regionalAddressErrors, regionalAddressLines } from "../../company/regionalAddress";
 import RegionalAddressFields from "../../components/common/RegionalAddressFields";
 import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 
@@ -115,7 +115,14 @@ interface Address {
   country: string;
   postalCode: string;
   defaultAddress: boolean;
+  // COM-1c: printed under the address, and sent first in Saudi e-invoices
+  addressLine1Arabic: string;
+  addressLine2Arabic: string;
+  cityArabic: string;
+  stateArabic: string;
 }
+
+const ARABIC_ADDRESS_FIELDS = ["addressLine1Arabic", "addressLine2Arabic", "cityArabic", "stateArabic"] as const;
 
 interface CustomerForm {
   customerName: string;
@@ -200,6 +207,10 @@ const EMPTY_ADDRESS: Address = {
   country: "India",
   postalCode: "",
   defaultAddress: false,
+  addressLine1Arabic: "",
+  addressLine2Arabic: "",
+  cityArabic: "",
+  stateArabic: "",
 };
 
 // 8.5.11: the languages messages to a customer can be written in (blank = the company's language)
@@ -511,6 +522,10 @@ const CustomerFormPage: React.FC = () => {
             addressLine2: a.addressLine2 ?? "",
             postalCode: a.postalCode ?? "",
             defaultAddress: Boolean(a.defaultAddress),
+            addressLine1Arabic: a.addressLine1Arabic ?? "",
+            addressLine2Arabic: a.addressLine2Arabic ?? "",
+            cityArabic: a.cityArabic ?? "",
+            stateArabic: a.stateArabic ?? "",
           })),
         };
         setForm(loaded);
@@ -735,6 +750,7 @@ const CustomerFormPage: React.FC = () => {
     state: checkAddress?.state ?? null,
     postalCode: checkAddress?.postalCode ?? null,
     country: checkAddress?.country ?? null,
+    addressLine1Arabic: asksArabicNames(company?.country) ? checkAddress?.addressLine1Arabic ?? "" : null,
   });
   const countryOptions = formOptions.countries.map((c) => ({ id: c.code, name: c.code === "OTHER" ? "Other country" : c.name }));
   const currencySelectOptions = useMemo(() => currencyOptions(form.currencyCode), [form.currencyCode]);
@@ -1008,6 +1024,25 @@ const CustomerFormPage: React.FC = () => {
                           />
                         </>
                       )}
+                      {(asksArabicNames(company?.country) || ARABIC_ADDRESS_FIELDS.some((key) => addressDraft.value[key])) && (
+                        <div className="grid gap-x-4 md:col-span-2 md:grid-cols-2">
+                          {ARABIC_ADDRESS_FIELDS.map((key, i) => (
+                            <FloatingInput
+                              key={key}
+                              label={t(ARABIC_ADDRESS_LABELS[addressStyle(addressDraft.value.country)][i])}
+                              name={key}
+                              dir="rtl"
+                              lang="ar"
+                              value={addressDraft.value[key]}
+                              maxLength={i < 2 ? 200 : 100}
+                              onChange={(e) => setAddressDraft({ ...addressDraft, value: { ...addressDraft.value, [key]: e.target.value } })}
+                            />
+                          ))}
+                          <p className="mb-3 text-xs text-gray-500 dark:text-gray-400 md:col-span-2">
+                            {t("Printed under this address on quotations, invoices and other documents. The numbers and the postal code are taken from the address above.")}
+                          </p>
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -1118,6 +1153,9 @@ const CustomerFormPage: React.FC = () => {
                               </p>
                               <p className="text-sm text-gray-600 dark:text-gray-400">{address.country}</p>
                             </>
+                          )}
+                          {arabicAddressLine(address) && (
+                            <p dir="rtl" lang="ar" className="mt-1 text-sm text-gray-600 dark:text-gray-400">{arabicAddressLine(address)}</p>
                           )}
                         </div>
                       );

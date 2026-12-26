@@ -289,6 +289,7 @@ export const navItems: NavItem[] = [
     subItems: [
       { name: "Purchase Requisitions", path: "/purchase-service/requisitions", icon: ClipboardList, section: "Buying" },
       { name: "Requests for Quotation", path: "/purchase-service/rfqs", icon: Scale, section: "Buying" },
+      { name: "Rate Contracts", path: "/purchase-service/rate-contracts", icon: ScrollText, section: "Buying" },
       { name: "Purchase Orders", path: "/purchase-service/orders", icon: ShoppingBag, section: "Buying" },
       { name: "Reorder Suggestions", path: "/purchase-service/reorder", icon: PackageSearch, section: "Buying" },
       { name: "Inbound Shipments", path: "/purchase-service/shipments", icon: Container, section: "Receiving" },

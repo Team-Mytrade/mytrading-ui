@@ -13,7 +13,7 @@ import { ActionButton } from "../Invoice/invoiceUi";
 const API = "/v1/api/sales/sales-orders";
 
 interface Settings { on: boolean; changedBy: string | null; changedAt: string | null }
-type Reason = "SERVICES" | "NO_STOCK" | "TRACKED" | "UNKNOWN";
+type Reason = "SERVICES" | "NO_STOCK" | "TRACKED" | "WAREHOUSE" | "UNKNOWN";
 interface Offer { on: boolean; reason: Reason | null }
 export type Handover = "COLLECTED" | "OWN_VEHICLE";
 /** What is sent with the confirm; null: only confirm. */
@@ -26,8 +26,8 @@ const AR: Record<string, string> = {
   "For goods that leave straight away: collected by the customer, or on your own vehicle. Confirm Order gets a tick, Send the goods now, that confirms the order and sends all its goods with one click.":
     "للبضاعة التي تخرج فورًا: يستلمها العميل بنفسه أو تُنقل بمركبتكم. يظهر في «تأكيد الطلب» خيار «إرسال البضاعة الآن» الذي يؤكد الأمر ويرسل كل بضاعته بنقرة واحدة.",
   "Offer it in Confirm Order": "إتاحته في تأكيد الطلب",
-  "Someone ticks it each time; nothing is sent by itself. All the usual checks on credit and stock still apply. Orders with services, and goods kept by batch or serial number, are confirmed first and dispatched after, as today.":
-    "يختاره شخص في كل مرة، ولا يُرسل شيء من تلقاء نفسه. وتبقى كل فحوص الائتمان والمخزون المعتادة سارية. أما الأوامر التي فيها خدمات والبضاعة المتابَعة بالدفعة أو الرقم التسلسلي فتُؤكَّد أولًا ثم تُرسل، كما هو الحال اليوم.",
+  "Someone ticks it each time; nothing is sent by itself. All the usual checks on credit and stock still apply. Orders with services, goods with serial numbers and goods in batches a person must choose from are confirmed first and dispatched after, as today.":
+    "يختاره شخص في كل مرة، ولا يُرسل شيء من تلقاء نفسه. وتبقى كل فحوص الائتمان والمخزون المعتادة سارية. أما الأوامر التي فيها خدمات، والبضاعة ذات الأرقام التسلسلية، والبضاعة التي يجب أن يختار شخص دفعتها، فتُؤكَّد أولًا ثم تُرسل، كما هو الحال اليوم.",
   "Only people who may confirm sales orders can change this.": "لا يغيّر هذا إلا من يحق له تأكيد أوامر البيع.",
   "Last changed by {name}, {when}.": "آخر تغيير: {name}، {when}.",
   "Send the goods now": "إرسال البضاعة الآن",
@@ -39,7 +39,8 @@ const AR: Record<string, string> = {
   "Confirm and send": "تأكيد وإرسال",
   "Sending the goods now isn't possible: the order has services on it.": "لا يمكن إرسال البضاعة الآن: في الأمر خدمات.",
   "Sending the goods now isn't possible: nothing on the order is kept in stock.": "لا يمكن إرسال البضاعة الآن: لا شيء في الأمر محفوظ في المخزون.",
-  "Sending the goods now isn't possible: some goods are kept by batch or serial number.": "لا يمكن إرسال البضاعة الآن: بعض البضاعة متابَعة بالدفعة أو الرقم التسلسلي.",
+  "Sending the goods now isn't possible: some goods have serial numbers, or batches a person must choose from.": "لا يمكن إرسال البضاعة الآن: لبعض البضاعة أرقام تسلسلية أو دفعات يجب أن يختار شخص منها.",
+  "Some goods are kept in batches: choose the warehouse to see whether they can be sent now.": "بعض البضاعة متابَعة بالدفعات: اختر المستودع لمعرفة هل يمكن إرسالها الآن.",
   "Sending the goods now isn't possible: the products couldn't be read just now.": "لا يمكن إرسال البضاعة الآن: تعذّرت قراءة المنتجات.",
   "Order confirmed and goods sent": "أُكِّد الأمر وأُرسلت البضاعة",
   "Dispatch {number}; it can now be invoiced.": "الإرسال {number}؛ يمكن الآن فوترته.",
@@ -51,7 +52,8 @@ const td = pathWords(AR);
 const WHY_NOT: Record<Reason, string> = {
   SERVICES: "Sending the goods now isn't possible: the order has services on it.",
   NO_STOCK: "Sending the goods now isn't possible: nothing on the order is kept in stock.",
-  TRACKED: "Sending the goods now isn't possible: some goods are kept by batch or serial number.",
+  TRACKED: "Sending the goods now isn't possible: some goods have serial numbers, or batches a person must choose from.",
+  WAREHOUSE: "Some goods are kept in batches: choose the warehouse to see whether they can be sent now.",
   UNKNOWN: "Sending the goods now isn't possible: the products couldn't be read just now.",
 };
 
@@ -71,16 +73,20 @@ export const showConfirmDispatchResult = (result: ConfirmDispatchResult<unknown>
 };
 
 /** The tick in Confirm Order; nothing at all when the company doesn't use it. */
-export function SendNowChoice({ orderId, value, onChange }: { orderId: number; value: SendNow | null; onChange: (value: SendNow | null) => void }) {
-  const [offer, setOffer] = useState<Offer | null>(null);
+export function SendNowChoice({ orderId, warehouseId, value, onChange }: { orderId: number; warehouseId: number | null; value: SendNow | null; onChange: (value: SendNow | null) => void }) {
+  const [read, setRead] = useState<{ orderId: number; offer: Offer } | null>(null);
   useEffect(() => {
     let current = true;
-    setOffer(null);
-    axios.get<Offer>(`${API}/${orderId}/confirm-dispatch`).then((r) => { if (current) setOffer(r.data); })
-      .catch(() => undefined); // an older server doesn't have it: the order is confirmed as before
+    axios.get<Offer>(`${API}/${orderId}/confirm-dispatch`, { params: warehouseId ? { warehouseId } : {} }).then((r) => {
+      if (!current) return;
+      setRead({ orderId, offer: r.data });
+      // Ticked for one warehouse, not possible from the other
+      if (r.data.reason) onChange(null);
+    }).catch(() => undefined); // an older server doesn't have it: the order is confirmed as before
     return () => { current = false; };
-  }, [orderId]);
+  }, [orderId, warehouseId, onChange]);
 
+  const offer = read?.orderId === orderId ? read.offer : null;
   if (!offer?.on) return null;
   if (offer.reason) return <p className="text-xs text-slate-500 dark:text-slate-400">{td(WHY_NOT[offer.reason] ?? WHY_NOT.UNKNOWN)}</p>;
   return (
@@ -152,7 +158,7 @@ export default function ConfirmDispatch({ open, canChange, onClose }: { open: bo
           {canChange && <ActionButton tone="primary" icon={CheckIcon} label={td("Save")} disabled={busy || !saved || saved.on === on} onClick={() => void save()} />}
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          {td("Someone ticks it each time; nothing is sent by itself. All the usual checks on credit and stock still apply. Orders with services, and goods kept by batch or serial number, are confirmed first and dispatched after, as today.")}{" "}
+          {td("Someone ticks it each time; nothing is sent by itself. All the usual checks on credit and stock still apply. Orders with services, goods with serial numbers and goods in batches a person must choose from are confirmed first and dispatched after, as today.")}{" "}
           {saved?.changedBy && saved.changedAt && td("Last changed by {name}, {when}.", { name: saved.changedBy, when: formatDateTime(saved.changedAt) })}{" "}
           {!canChange && td("Only people who may confirm sales orders can change this.")}
         </p>

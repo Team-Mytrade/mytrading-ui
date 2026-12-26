@@ -95,3 +95,38 @@ export const regionalAddressLines = (value: AddressValue & { country?: string | 
       : [value.addressLine1, value.addressLine2, [value.city, value.state].filter(Boolean).join(", ") + (value.postalCode ? ` - ${value.postalCode}` : ""), country];
   return lines.map((line) => String(line ?? "").trim().replace(/^- /, "")).filter(Boolean);
 };
+
+/** Labels of the Arabic address fields (line 1, line 2, city, state), the way the country writes its addresses. */
+export const ARABIC_ADDRESS_LABELS: Record<AddressStyle, [string, string, string, string]> = {
+  SA: ["Street in Arabic", "District in Arabic", "City in Arabic", "Region in Arabic"],
+  AE: ["Building and street in Arabic", "Area in Arabic", "City in Arabic", "Emirate in Arabic"],
+  OTHER: ["Address line 1 in Arabic", "Address line 2 in Arabic", "City in Arabic", "Region in Arabic"],
+};
+
+export interface ArabicAddress {
+  addressLine1Arabic?: string | null;
+  addressLine2Arabic?: string | null;
+  cityArabic?: string | null;
+  stateArabic?: string | null;
+}
+
+/** The address in Arabic on one line, to print under the usual one; "" when no part of it was given in Arabic. */
+export const arabicAddressLine = (
+  a: (ArabicAddress & { addressLine1?: string | null; addressLine2?: string | null; postalCode?: string | null; country?: string | null }) | null | undefined,
+): string => {
+  const own = (value?: string | null) => value?.trim() ?? "";
+  let line1 = own(a?.addressLine1Arabic);
+  let line2 = own(a?.addressLine2Arabic);
+  const city = own(a?.cityArabic);
+  const state = own(a?.stateArabic);
+  if (!a || !(line1 || line2 || city || state)) return "";
+  if (addressStyle(a.country) === "SA") {
+    // The national address: its numbers are written once, with the usual address
+    const { buildingNumber, additionalNumber } = saudiParts(a.addressLine1, a.addressLine2);
+    if (line1) line1 = `${buildingNumber} ${saudiParts(line1).street}`.trim();
+    if (line2 && additionalNumber) line2 = `${line2}، الرقم الإضافي ${additionalNumber}`;
+  }
+  const iso = findCountry(a.country)?.isoCode;
+  const country = iso ? new Intl.DisplayNames(["ar"], { type: "region" }).of(iso) : "";
+  return [line1, line2, city && [city, own(a.postalCode)].filter(Boolean).join(" "), state, country].filter(Boolean).join("، ");
+};

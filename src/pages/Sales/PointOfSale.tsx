@@ -7,7 +7,7 @@ import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
-import { companyAddressLines, loadCompany } from "../../company/companyApi";
+import { companyAddressArabic, companyAddressLines, companyNameArabic, loadCompany } from "../../company/companyApi";
 import { getSelectedTenant, hasPermission } from "../../access/access";
 import { AuthContext } from "../../context/AuthContext";
 import { noAnswer, offlineOwner } from "../../offline/store";
@@ -22,7 +22,7 @@ import { CardPayment, Terminal, terminalsApi } from "./pos/terminalsApi";
 import { companyCurrency, formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { currencies } from "../../company/regional";
 import { pricingApi } from "../../sales/pricingApi";
-import { batchApi } from "../../sales/batchSuggestApi";
+import { batchApi, tb } from "../../sales/batchSuggestApi";
 import { taxRateFromCode } from "../Purchase/LineItemsEditor";
 import { tu } from "../product-catalogue/productUnits";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
@@ -31,6 +31,7 @@ import { t } from "../../i18n/i18n";
 import { apiError, apiFieldErrors } from "../../utils/apiError";
 import { vanMessage } from "../../sales/vanText";
 import { useTextMatch } from "../../names/arabicNames";
+import BasketHints from "../../smartchecks/BasketHints";
 
 const POS = "/v1/api/sales/pos";
 const INPUT =
@@ -104,7 +105,9 @@ interface Product { id: number; productCode?: string; productName?: string; name
 interface Named { id: number; name?: string; accountName?: string; customerName?: string; customerCode?: string; active?: boolean }
 // listPrice: the price the till filled in (the customer's, price list's or catalogue's); below it, or a discount, needs a supervisor
 // unitCode: the unit sold (null = the base unit); quantity and price are per it
-type CartLine = { key: string; product: Product; unitCode: string | null; quantity: string; unitPrice: string; listPrice: string; discount: string; batchNumber: string; serials: string };
+type CartLine = { key: string; product: Product; unitCode: string | null; quantity: string; unitPrice: string; listPrice: string; discount: string; batchNumber: string; serials: string;
+  /** I1: the only batch in the till's warehouse, used without asking; gone once the cashier changes it. */
+  onlyBatch?: { number: string; available: number } };
 type TillForm = { id: number | null; code: string; name: string; warehouseId: string; walkInCustomerId: string; currencyCode: string; cashAccountId: string; cardAccountId: string; active: boolean; pricesIncludeTax: boolean; returnApprovalLimit: string; offlineSales: boolean };
 
 let seq = 0;
@@ -417,7 +420,10 @@ export default function PointOfSale() {
     // INV-3: a batch-tracked product starts on its first-expiring batch in the till's warehouse (the cashier can change it)
     if ((product.batchTracking || product.expiryTracking) && till?.warehouseId) {
       void batchApi.first(till.warehouseId, product.id, Number(unit?.factor ?? 1), Number(customerId) || null)
-        .then((batch) => { if (batch) setCart((c) => c.map((l) => (l.key === key && !l.batchNumber ? { ...l, batchNumber: batch } : l))); });
+        .then((batch) => {
+          if (batch) setCart((c) => c.map((l) => (l.key === key && !l.batchNumber
+            ? { ...l, batchNumber: batch.number, onlyBatch: batch.only ? { number: batch.number, available: batch.available } : undefined } : l)));
+        });
     }
     // The customer's or price list's price, when there is one
     const customer = Number(customerId) || till?.walkInCustomerId || null;
@@ -994,7 +1000,9 @@ export default function PointOfSale() {
       table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:1px 0;vertical-align:top}.r{text-align:right;white-space:nowrap}.b td{font-weight:bold;border-top:1px dashed #000}
       @media print{@page{margin:0;size:80mm auto}}</style></head><body>
       <h1>${escapeHtml(company?.legalName || company?.companyName || "")}</h1>
+      ${companyNameArabic(company) ? `<h1 dir="rtl" lang="ar">${escapeHtml(companyNameArabic(company))}</h1>` : ""}
       <p>${escapeHtml(company ? companyAddressLines(company).join(", ") : "")}</p>
+      ${companyAddressArabic(company) ? `<p dir="rtl" lang="ar">${escapeHtml(companyAddressArabic(company))}</p>` : ""}
       ${taxNumber ? `<p>${company?.taxRegime === "VAT" ? "TRN" : company?.taxRegime === "TIN" ? "TIN" : "GSTIN"}: ${escapeHtml(taxNumber)}</p>` : ""}
       <p><b>${company?.taxRegime === "VAT" && !unsent ? "SIMPLIFIED TAX INVOICE" : "RECEIPT"}</b></p>
       <p>${escapeHtml(sale.invoiceNumber ?? sale.saleNumber)} · ${escapeHtml(formatDateTime(sale.soldAt))}</p>
@@ -1034,7 +1042,9 @@ export default function PointOfSale() {
       table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:1px 0;vertical-align:top}.r{text-align:right;white-space:nowrap}.b td{font-weight:bold;border-top:1px dashed #000}
       @media print{@page{margin:0;size:80mm auto}}</style></head><body>
       <h1>${escapeHtml(company?.legalName || company?.companyName || "")}</h1>
+      ${companyNameArabic(company) ? `<h1 dir="rtl" lang="ar">${escapeHtml(companyNameArabic(company))}</h1>` : ""}
       <p>${escapeHtml(company ? companyAddressLines(company).join(", ") : "")}</p>
+      ${companyAddressArabic(company) ? `<p dir="rtl" lang="ar">${escapeHtml(companyAddressArabic(company))}</p>` : ""}
       ${taxNumber ? `<p>${vat ? "TRN" : company?.taxRegime === "TIN" ? "TIN" : "GSTIN"}: ${escapeHtml(taxNumber)}</p>` : ""}
       <p><b>${vat ? "CREDIT NOTE · إشعار دائن" : "RETURN SLIP"}</b></p>
       <p>${escapeHtml(item.creditNoteNumber ?? item.returnNumber)} · ${escapeHtml(formatDateTime(item.returnedAt))}</p>
@@ -1399,6 +1409,7 @@ export default function PointOfSale() {
                   </ul>
                 )}
               </div>
+              {offlineFrom == null && <BasketHints productIds={cart.map((l) => l.product.id)} warehouseId={till?.warehouseId} products={products} onAdd={(p) => void addProduct(p)} />}
               <div className="pos-basket overflow-x-auto">
                 <table className="sales-action-table min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                   <thead className="bg-slate-50 dark:bg-[#222222]">
@@ -1416,6 +1427,9 @@ export default function PointOfSale() {
                     {cart.length === 0 && <tr><td colSpan={7} className="px-3 py-10 text-center text-sm text-slate-400">{t("Scan or search for the first item.")}</td></tr>}
                     {cart.map((l) => {
                       const a = lineAmounts(l);
+                      // I1: nothing to choose while the only batch covers all of the product on the sale
+                      const only = l.onlyBatch;
+                      const enough = !!only && cart.reduce((sum, x) => sum + (x.product.id === l.product.id ? (Number(x.quantity) || 0) * sizeOf(x) : 0), 0) <= only.available;
                       return (
                         <tr key={l.key}>
                           <td className={TD}>
@@ -1427,9 +1441,17 @@ export default function PointOfSale() {
                                 {(l.product.units ?? []).map((u) => <option key={u.unitCode} value={u.unitCode}>{u.unitCode} ({tu("{count} each", { count: Number(u.factor) })})</option>)}
                               </select>
                             )}
-                            {(l.product.batchTracking || l.product.expiryTracking) && (
-                              <input className={`${INPUT} mt-1`} placeholder={t("Batch number")} aria-label={t("Batch number")} value={l.batchNumber} onChange={(e) => setLine(l.key, { batchNumber: e.target.value })} />
-                            )}
+                            {(l.product.batchTracking || l.product.expiryTracking) && (only && enough ? (
+                              <div className="mt-1 text-xs text-slate-500">
+                                {tb("Batch {number}: the only one here", { number: only.number })}{" "}
+                                <button type="button" className="font-medium text-cyan-700 hover:underline dark:text-cyan-400" onClick={() => setLine(l.key, { onlyBatch: undefined })}>{tb("Change")}</button>
+                              </div>
+                            ) : (
+                              <>
+                                <input className={`${INPUT} mt-1`} placeholder={t("Batch number")} aria-label={t("Batch number")} value={l.batchNumber} onChange={(e) => setLine(l.key, { batchNumber: e.target.value })} />
+                                {only && l.batchNumber.trim() === only.number && <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{tb("Batch {number} has only {count} here.", { number: only.number, count: only.available })}</p>}
+                              </>
+                            ))}
                             {l.product.serialTracking && (
                               <input className={`${INPUT} mt-1`} placeholder={t("Serial numbers, separated by spaces")} aria-label={t("Serial numbers")} value={l.serials} onChange={(e) => setLine(l.key, { serials: e.target.value })} />
                             )}

@@ -68,6 +68,8 @@ export interface CheckResult {
   stockKnown: boolean;
   marginPercent: number | null;
   needsApproval: boolean;
+  /** Under the price list but within this person's discount band (its %), so nobody has to approve (S3). */
+  withinBand?: number | null;
   reasons: string[];
   lines: LineCheck[];
 }

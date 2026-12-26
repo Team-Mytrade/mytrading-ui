@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import { ArrowLeft, LifeBuoy, Plus, Send } from "lucide-react";
+import { ArrowLeft, Check, LifeBuoy, Plus, Send } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { formatDate, formatDateTime } from "../../company/format";
@@ -23,6 +23,8 @@ interface PortalTicket {
   id: number; ticketNumber: string; subject: string; description: string | null; status: string; category: string; channel: string;
   productName: string | null; serialNumber: string | null; invoiceNumber: string | null; createdDate: string | null;
   resolvedAt: string | null; closedAt: string | null; resolution: string | null; events: PortalEvent[] | null;
+  // Resolved, and the company lets its customers close such a request themselves (short path C4)
+  canConfirm?: boolean;
 }
 interface Draft { subject: string; description: string; category: string; productName: string; serialNumber: string; invoiceNumber: string }
 
@@ -127,6 +129,18 @@ function RequestDetail({ ticket, onBack, onChanged }: { ticket: PortalTicket; on
       setBusy(false);
     }
   };
+  const solved = async () => {
+    try {
+      setBusy(true);
+      const { data } = await axios.post<PortalTicket>(`${API}/${ticket.id}/solved`, {});
+      onChanged(data);
+      ToasterService.success(t("Thank you. The request is closed."));
+    } catch (err) {
+      ToasterService.error(t("The request could not be closed"), said(err, "Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
   const row = (name: string, value: string | null) => value ? <div><dt className="text-xs text-slate-500">{t(name)}</dt><dd className="text-sm text-slate-800 dark:text-gray-100" dir="auto">{value}</dd></div> : null;
   return (
     <div className={`${CARD} space-y-4 p-4`} data-portal-ticket={ticket.ticketNumber}>
@@ -150,6 +164,12 @@ function RequestDetail({ ticket, onBack, onChanged }: { ticket: PortalTicket; on
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
           <div className="text-xs font-semibold">{t("How it was resolved")}</div>
           <div className="whitespace-pre-wrap" dir="auto">{ticket.resolution}</div>
+        </div>
+      )}
+      {ticket.canConfirm && (
+        <div className="flex flex-wrap items-center gap-3" data-portal-confirm>
+          <span className="text-sm text-slate-700 dark:text-gray-200">{t("Did this solve it? If not, write to us below.")}</span>
+          <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={solved}><Check className="h-4 w-4" /> {t("It's solved")}</button>
         </div>
       )}
       <ol className="space-y-2" data-portal-events>

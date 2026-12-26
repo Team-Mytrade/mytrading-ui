@@ -4,13 +4,13 @@ import axios from "axios";
 import { jsPDF } from "jspdf";
 import { openDocumentPdf } from "../../documents/documentPdf";
 import autoTable from "jspdf-autotable";
-import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company/companyApi";
+import { companyAddressArabic, companyAddressLines, companyNameArabic, loadCompany, loadCompanyLogo } from "../../company/companyApi";
 import { formatAmount, formatDate, formatDateHijri, formatMoney, formatNumber, pdfText } from "../../company/format";
 import { gstPlaceOfPurchase, gstRows } from "../../utils/indiaGst";
 import { fitLogo } from "../../components/common/export";
 
 import { brandShade } from "../../company/brand";
-import { arabicNameFinder } from "../../names/arabicNames";
+import { arabicNameFinder, withArabic } from "../../names/arabicNames";
 const PURCHASE = "/v1/api/purchase";
 
 export interface PurchaseOrderLine {
@@ -162,8 +162,8 @@ export async function purchaseOrderPdf({ po, vendor, terms }: PurchaseOrderDoc):
 
   header();
   autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["BUYER"]], body: [
-    [t(buyerName)],
-    [t(companyAddressLines(company).join(", "))],
+    [t(withArabic(buyerName, companyNameArabic(company)))],
+    [t(withArabic(companyAddressLines(company).join(", "), companyAddressArabic(company)))],
     [t([company?.phone ? `Phone: ${company.phone}` : "", company?.email ? `Email: ${company.email}` : ""].filter(Boolean).join("   "))],
     ...(buyerTax ? [[t(buyerTax)]] : []),
   ] });

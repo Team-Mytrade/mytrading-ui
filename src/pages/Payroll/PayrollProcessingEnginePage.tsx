@@ -21,6 +21,7 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
 import { ReusableTable, ColumnDef } from "../../components/common/Table";
 import PayrollRunReviewDialog from "./PayrollRunReviewDialog";
+import SteadyPayroll, { steadyPayrollLabel } from "./SteadyPayroll";
 import PayrollMonthCloseCard, { closedMonthNote, usePayrollMonths } from "./PayrollMonthCloseCard";
 import { usePermissions } from "../../access/usePermissions";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -118,6 +119,8 @@ const PayrollProcessingEnginePage: React.FC = () => {
     // Approval (maker-checker): the company's setting and the run open for review
     const [approvalSettings, setApprovalSettings] = useState<{ approvalRequired: boolean; varianceThresholdPercent: number } | null>(null);
     const [reviewingRef, setReviewingRef] = useState<string | null>(null);
+    // Short path H5: runs like last month's released by rule
+    const [steadyOpen, setSteadyOpen] = useState(false);
     // Months a Super Admin closed: nothing changes their payroll (the server refuses it too)
     const payrollMonths = usePayrollMonths(canApprove);
     const monthClosed = payrollMonths.isClosed(salaryMonth);
@@ -814,6 +817,11 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                                         %
                                                     </label>
                                                 )}
+                                                {approvalSettings.approvalRequired && (
+                                                    <button type="button" onClick={() => setSteadyOpen(true)} className="font-semibold text-cyan-700 hover:underline dark:text-cyan-400">
+                                                        {steadyPayrollLabel()}
+                                                    </button>
+                                                )}
                                             </div>
                                         )}
                                         {canApprove && overtime && (
@@ -1000,6 +1008,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                         </div>
                                     }
                                 />
+                                {canApprove && <SteadyPayroll open={steadyOpen} canChange={canApprove} onClose={() => setSteadyOpen(false)} onOpenRun={setReviewingRef} />}
                                 {reviewingRef && (
                                     <PayrollRunReviewDialog reference={reviewingRef} onClose={() => setReviewingRef(null)}
                                         onDecided={() => { setReviewingRef(null); fetchBatchInfo(); }} />

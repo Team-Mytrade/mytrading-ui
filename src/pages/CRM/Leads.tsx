@@ -1,5 +1,5 @@
 import React, {
-  useState,
+  useContext, useState,
   useEffect,
   FormEvent,
   useMemo,
@@ -43,6 +43,9 @@ import {
   fieldErrorOf,
 } from "./crmShared";
 import { usePermissions } from "../../access/usePermissions";
+import { hasPermission } from "../../access/access";
+import { AuthContext } from "../../context/AuthContext";
+import LeadFast, { leadFastLabel } from "./LeadFast";
 import { CrmDocuments } from "./crmDocuments";
 import { CrmNotes } from "./crmNotes";
 import ContactConsent from "../../consent/ContactConsent";
@@ -85,6 +88,8 @@ interface Lead {
   // 8.3.2: who they are, where they came from and what they want
   companyName: string;
   jobTitle: string;
+  // TRN, VAT number or GSTIN, from their enquiry or typed: the customer's on convert
+  taxNumber: string;
   source: string;
   country: string;
   city: string;
@@ -186,6 +191,7 @@ const normalizeLead = (
     territoryId: lead.territoryId == null ? null : Number(lead.territoryId),
     companyName: text(lead.companyName),
     jobTitle: text(lead.jobTitle),
+    taxNumber: text(lead.taxNumber),
     source: text(lead.source),
     country: text(lead.country),
     city: text(lead.city),
@@ -246,6 +252,7 @@ const emptyForm = (owner: string): LeadForm => ({
   owner,
   companyName: "",
   jobTitle: "",
+  taxNumber: "",
   source: "",
   country: "",
   city: "",
@@ -266,6 +273,7 @@ const formOf = (lead: Lead): LeadForm => ({
   owner: lead.owner,
   companyName: lead.companyName,
   jobTitle: lead.jobTitle,
+  taxNumber: lead.taxNumber,
   source: lead.source,
   country: lead.country,
   city: lead.city,
@@ -291,6 +299,8 @@ const Leads: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const { access } = useContext(AuthContext);
+  const [fastOpen, setFastOpen] = useState(false);
   const me = useMyUsername();
   const { users: directoryUsers } = useUserDirectory();
   const { settings: crmSettings } = useCrmSettings();
@@ -525,6 +535,7 @@ const Leads: React.FC = () => {
         // Optional fields left blank go as null, not ""
         companyName: orNull(formData.companyName),
         jobTitle: orNull(formData.jobTitle),
+        taxNumber: orNull(formData.taxNumber),
         source: orNull(formData.source),
         country: orNull(formData.country),
         city: orNull(formData.city),
@@ -563,7 +574,7 @@ const Leads: React.FC = () => {
       const message = apiError(err, "Failed to save lead");
       // A field the service refused is shown under that field
       const onField = fieldErrorOf(message);
-      const shown = ["name", "email", "phone", "lostReason", "expectedValue", "companyName", "jobTitle", "city", "interest", "campaign", "notes"];
+      const shown = ["name", "email", "phone", "lostReason", "expectedValue", "companyName", "jobTitle", "taxNumber", "city", "interest", "campaign", "notes"];
       if (Object.keys(onField).some((f) => shown.includes(f))) setFormErrors((prev) => ({ ...prev, ...onField }));
       else ToasterService.error(Object.values(onField)[0] || message);
     } finally {
@@ -611,7 +622,7 @@ const Leads: React.FC = () => {
     setConvertForm({
       customerName: lead.companyName || lead.name,
       customerType: "WHOLESALE",
-      taxNumber: "",
+      taxNumber: lead.taxNumber,
       addressLine1: "",
       addressLine2: "",
       city: lead.city,
@@ -1059,7 +1070,11 @@ const Leads: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Leads")} description="Manage your sales leads" />
-      <PageBreadcrumb pageTitle="Leads" showAddButton addButtonLabel="Add Lead" onAddClick={() => { resetForm(); setShowModal(true); }} />
+      <PageBreadcrumb pageTitle="Leads" showAddButton addButtonLabel="Add Lead" onAddClick={() => { resetForm(); setShowModal(true); }}
+        actions={hasPermission(access, "CRM:ADMIN") && (
+          <button type="button" onClick={() => setFastOpen(true)} className="h-9 rounded-lg border border-gray-300 bg-white px-4 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">{leadFastLabel()}</button>
+        )} />
+      {fastOpen && <LeadFast onClose={() => { setFastOpen(false); fetchData(); }} onOpenLead={(id) => { setFastOpen(false); navigate(`/leads?leadId=${id}`); }} />}
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8">
         {isLeadScoped && <div className="mb-4 mx-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900"><span>{t("Showing lead:")} <strong>{scopedLeadName}</strong></span><button type="button" onClick={() => navigate("/leads")} className="font-semibold text-cyan-700 hover:text-cyan-900 hover:underline">{t("View all leads")}</button></div>}
@@ -1148,7 +1163,7 @@ const Leads: React.FC = () => {
                 <ContactConsent name={l.name} emails={[l.email]} phones={[l.phone]} record={{ place: "leads", id: l.id }} />
               </>
             )}
-            detailLabels={{ consent: t("Consent"), consentNotice: t("What they agreed to") }}
+            detailLabels={{ consent: t("Consent"), consentNotice: t("What they agreed to"), taxNumber: t("Tax number") }}
            hiddenDetailKeys={[
               "id",
               "territoryId",
@@ -1431,6 +1446,14 @@ const Leads: React.FC = () => {
                 onChange={(e) => editField("currencyCode", e.target.value)}
                 options={currencyChoices(formData.currencyCode || undefined).map((c) => ({ id: c, name: c }))}
                 includeEmptyOption={false}
+              />,
+              <FloatingInput
+                key="taxNumber"
+                label={t(taxLabelFor(formData.country))}
+                name="taxNumber"
+                value={formData.taxNumber}
+                onChange={(e) => editField("taxNumber", e.target.value)}
+                error={formErrors.taxNumber}
               />,
               <div key="interest" className="md:col-span-2">
                 <FloatingInput

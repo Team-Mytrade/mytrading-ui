@@ -18,8 +18,9 @@ import {
 import { ADD_BUTTON_COLORS } from "../../components/common/AddButton";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, TOOL_BUTTON } from "../Payroll/hrmsUi";
 import { formatDate, formatDateTime, formatHijri, liveMonthNames } from "../../company/format";
-import { addressStyle, regionalAddressErrors } from "../../company/regionalAddress";
+import { ARABIC_ADDRESS_LABELS, addressStyle, regionalAddressErrors } from "../../company/regionalAddress";
 import RegionalAddressFields from "../../components/common/RegionalAddressFields";
+import { asksArabicNames } from "../../names/arabicNames";
 import YourPartner from "./YourPartner";
 import OutsideServices from "./OutsideServices";
 
@@ -66,11 +67,14 @@ const toForm = (p: CompanyProfile): Form => ({
   tradeLicenseNumber: p.tradeLicenseNumber ?? "",
   licenseAuthority: p.licenseAuthority ?? "",
   establishmentCardNumber: p.establishmentCardNumber ?? "",
+  legalNameArabic: p.legalNameArabic ?? "", addressLine1Arabic: p.addressLine1Arabic ?? "", addressLine2Arabic: p.addressLine2Arabic ?? "",
+  cityArabic: p.cityArabic ?? "", stateArabic: p.stateArabic ?? "",
   brandColor: p.brandColor ?? "",
 });
 
 const isQatar = (country?: string | null) => findCountry(country)?.isoCode === "QA";
 
+// COM-1b: what the address is called in Arabic, by how the country writes it (line 1, line 2, city, state)
 const validate = (f: Form): Record<string, string> => {
   const errors: Record<string, string | null> = {};
   const india = (f.country || "India").toLowerCase() === "india";
@@ -274,6 +278,12 @@ export default function CompanySettingsPage() {
     </div>
   );
 
+  // Gulf companies; a value already on file is always shown
+  const arabicAddress = ARABIC_ADDRESS_LABELS[addressStyle(form?.country)];
+  const asksArabic = asksArabicNames(form?.country)
+    || [form?.legalNameArabic, form?.addressLine1Arabic, form?.addressLine2Arabic, form?.cityArabic, form?.stateArabic].some(Boolean);
+  const arabicField = (key: keyof Form, label: string, maxLength: number) => field(key, label, { maxLength, dir: "rtl", lang: "ar" });
+
   return (
     <>
       <PageMeta title={t("Company Settings")} description="Company details used on documents" />
@@ -312,6 +322,7 @@ export default function CompanySettingsPage() {
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {field("companyName", "Company name *", { maxLength: 255 })}
                     {field("legalName", "Registered (legal) name", { maxLength: 200, placeholder: india ? "As on the GST certificate" : "As on the trade licence" })}
+                    {asksArabic && arabicField("legalNameArabic", "Registered name in Arabic", 200)}
                     {/* VAT companies print their TRN on tax invoices and file VAT returns; GST companies use the GSTIN */}
                     <div>
                       <label className={LABEL} htmlFor="company-taxRegime">{t("Tax registration")}</label>
@@ -411,6 +422,21 @@ export default function CompanySettingsPage() {
                       {fieldError("country")}
                     </div>
                   </div>
+                  )}
+                  {asksArabic && (
+                    <div className="mt-4 border-t border-slate-100 pt-3 dark:border-gray-800">
+                      <p className="mb-3 text-xs text-slate-500 dark:text-gray-400">
+                        {t(addressStyle(form.country) === "SA"
+                          ? "Saudi tax invoices must be in Arabic: the registered name and this address go on invoices and in the ZATCA file. The numbers and the postal code are taken from the address above."
+                          : "Printed with the registered name in Arabic under the usual ones on documents. The postal code is taken from the address above.")}
+                      </p>
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        {arabicField("addressLine1Arabic", arabicAddress[0], 200)}
+                        {arabicField("addressLine2Arabic", arabicAddress[1], 200)}
+                        {arabicField("cityArabic", arabicAddress[2], 100)}
+                        {arabicField("stateArabic", arabicAddress[3], 100)}
+                      </div>
+                    </div>
                   )}
                 </section>
 

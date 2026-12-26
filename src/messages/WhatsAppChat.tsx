@@ -11,6 +11,7 @@ import { apiError } from "../utils/apiError";
 import { crmDateTime } from "../pages/CRM/crmShared";
 import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
 import { MESSAGES_API, MessageRecord, canMakeOrder, canSendMessages, confirmationSentApi } from "./messagesApi";
+import AiReply from "./AiReply";
 import ChatOrders from "./ChatOrders";
 import { INPUT, MAIN, NOTE } from "./messageUi";
 
@@ -65,6 +66,7 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
   const [to, setTo] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(false);
   // 8.5.9 step 3: the order whose confirmation is in the answer box, and the orders list read again after it went out
   const [confirming, setConfirming] = useState<number | null>(null);
   const [ordersVersion, setOrdersVersion] = useState(0);
@@ -216,14 +218,18 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
       {canAnswer && open.length > 0 && (
         <div className="mt-3 space-y-2" data-answer>
           {open.length > 1 && (
-            <select className={INPUT} value={to} disabled={busy} onChange={(e) => setTo(e.target.value)} aria-label={t("To")}>
+            <select className={INPUT} value={to} disabled={busy || writing} onChange={(e) => setTo(e.target.value)} aria-label={t("To")}>
               {open.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           )}
-          <textarea className={INPUT} rows={2} dir="auto" maxLength={4096} value={text} disabled={busy} placeholder={t("Answer…")} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setConfirming(null); }} />
+          <textarea className={INPUT} rows={2} dir="auto" maxLength={4096} value={text} disabled={busy || writing} placeholder={t("Answer…")} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setConfirming(null); }} />
+          {/* Not over an order's confirmation: it would be marked as sent */}
+          {confirming == null && open.includes(to) && (
+            <AiReply key={`${api}|${to}`} record={record} id={id} target={{ channel: "WHATSAPP", to }} text={text} disabled={busy} onBusy={setWriting} onText={setText} />
+          )}
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-slate-500">{t("They can be answered freely until {time}.", { time: isolated(crmDateTime(ready.open[to] ?? "")) })}</span>
-            <button type="button" className={MAIN} disabled={busy || !text.trim()} onClick={answer}>{t(busy ? "Sending…" : "Send")}</button>
+            <button type="button" className={MAIN} disabled={busy || writing || !text.trim()} onClick={answer}>{t(busy ? "Sending…" : "Send")}</button>
           </div>
         </div>
       )}

@@ -11,6 +11,7 @@ import { ToasterService } from "../../../Services/ToasterService";
 import { apiError, dateLabel, money } from "../../Invoice/invoiceShared";
 import { BarList, ExportButtons, ReportColumn, ReportWarnings, TotalCard, count, num } from "./reportKit";
 import { t } from "../../../i18n/i18n";
+import SlowStock from "../../../smartchecks/SlowStock";
 
 interface Bucket {
   bucket: string;
@@ -255,6 +256,8 @@ const StockAging: React.FC = () => {
               hint={[t("More than {days} days of sales", { days: holding.coverDays }), costed ? t("costs {amount} a year", { amount: money(holding.excessCostYear) }) : ""].filter(Boolean).join(" · ")} />
           </div>
         )}
+
+        <SlowStock />
 
         <BarList title="Stock value by age" rows={chart} empty={loading ? "Loading…" : "No stock on hand"} />
 

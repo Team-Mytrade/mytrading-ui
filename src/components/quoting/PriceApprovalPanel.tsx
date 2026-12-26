@@ -7,6 +7,7 @@ import { formatDateTime } from "../../company/format";
 import { PriceApprovalInfo, quoteCheckApi } from "../../sales/quoteCheckApi";
 import { t } from "../../i18n/i18n";
 import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
+import { allowedByBand, bandApproverLabel, bandNote } from "../../pages/Sales/DiscountBands";
 
 /** The server's reason sentences, in the reader's language. */
 export const approvalReasonText = (reason: string): string => {
@@ -36,6 +37,7 @@ export default function PriceApprovalPanel({ quotation, onDecided }: { quotation
   const mine = !!me && me === String(quotation.priceApprovalAskedBy || "");
   const canDecide = status === "PENDING" && hasPermission(access, "SALES:APPROVE") && !mine;
   const reasons = quotation.priceApprovalReasons ?? [];
+  const byBand = allowedByBand(quotation.priceApprovalByName);
 
   const decide = async (approve: boolean) => {
     if (!reason.trim()) {
@@ -72,7 +74,7 @@ export default function PriceApprovalPanel({ quotation, onDecided }: { quotation
             {status === "PENDING"
               ? t("Waiting for price approval: it can't be sent or accepted until a sales approver decides")
               : status === "APPROVED"
-                ? t("Prices approved by {name} on {date}", { name: quotation.priceApprovalByName || "—", date: formatDateTime(quotation.priceApprovalAt) })
+                ? t("Prices approved by {name} on {date}", { name: byBand ? bandApproverLabel() : quotation.priceApprovalByName || "—", date: formatDateTime(quotation.priceApprovalAt) })
                 : t("Prices rejected by {name} on {date}: change them and save to ask again", {
                     name: quotation.priceApprovalByName || "—",
                     date: formatDateTime(quotation.priceApprovalAt),
@@ -87,7 +89,7 @@ export default function PriceApprovalPanel({ quotation, onDecided }: { quotation
           )}
           {quotation.priceApprovalNote && status !== "PENDING" && (
             <div className="text-xs">
-              <span className="font-medium">{t("Reason")}:</span> {quotation.priceApprovalNote}
+              <span className="font-medium">{t("Reason")}:</span> {byBand ? bandNote(quotation.priceApprovalNote) : quotation.priceApprovalNote}
             </div>
           )}
           {status === "PENDING" && mine && (

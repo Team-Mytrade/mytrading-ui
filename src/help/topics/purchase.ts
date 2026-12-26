@@ -105,6 +105,71 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
     flows: ["procure-to-pay"],
   },
   {
+    id: "purchase-rate-contracts",
+    route: "/purchase-service/rate-contracts",
+    module: "Purchase",
+    title: "Rate Contracts",
+    summary: "Prices agreed with a vendor for a time, for up to a quantity of each product. A contract is approved once; orders are then placed on it at its prices.",
+    who: PURCHASE_WHO,
+    tasks: [
+      {
+        title: "Prepare a contract",
+        steps: [
+          "Click New contract and choose the vendor. Check the currency, and enter the first and last day.",
+          "Add each product with its unit, the most to order and the agreed price for that unit, without tax.",
+          "If the vendor agreed to a total as well, enter the most to order in all. Left empty, it is what the products come to.",
+          "Save. The contract waits for its approval, and can be changed or deleted until then.",
+        ],
+      },
+      {
+        title: "Approve or end it",
+        steps: [
+          "Open the contract and click Approve. The purchase approval limits apply to its whole value: above them someone else, or two people, must approve it.",
+          "To stop it before its last day, click End contract and say why. Orders already placed stay as they are.",
+          "An approved contract can't be changed. To agree new prices, click Copy, change the copy, and end the old one.",
+        ],
+        who: "Purchase Manager",
+      },
+      {
+        title: "Order on it",
+        steps: [
+          "Open an active contract and click Order on it.",
+          "Enter how many you want of each product; the Left column shows what the contract still allows. Prices come from the contract, and tax is added from each product.",
+          "Click Place the order. It becomes a purchase order, listed under Orders on this contract, and waits for approval.",
+        ],
+      },
+      {
+        title: "Approve orders with their contract",
+        steps: [
+          "Click Approve with contract above the list. Off: every order waits for an approver. Try: the list shows which orders the rule would have approved. On: they are approved as they are placed.",
+          "Set the largest order, and how many a day.",
+          "The rule approves an order only when it is within the contract's dates and prices, all the contract's orders together stay within its quantities and value, and the total is under the approval limits.",
+          "Anything else waits for an approver, and the list says why. Orders the rule approved are marked Approved by the rule.",
+          "Look at the ones under To look at: the first, and then one in so many.",
+        ],
+        who: "Purchase Manager",
+      },
+    ],
+    statuses: [
+      { name: "Waiting for approval / 1 of 2 approved", meaning: "Can still be changed or deleted; no orders yet." },
+      { name: "Not started", meaning: "Approved; its first day is still to come." },
+      { name: "Active", meaning: "Orders can be placed on it." },
+      { name: "Expired", meaning: "Its last day has passed." },
+      { name: "Ended", meaning: "Stopped before its last day; the reason shows on it." },
+    ],
+    rules: [
+      "A cancelled or rejected order gives its quantity back to the contract. An order closed short doesn't.",
+      "An order for more than the contract has left can be placed, but an approver always decides about it.",
+      "An order moved to another vendor or currency no longer counts on the contract.",
+    ],
+    related: [
+      { route: "/purchase-service/orders", label: "Purchase Orders" },
+      { route: "/purchase-service/rfqs", label: "Requests for Quotation", why: "To find the best price first." },
+      { route: "/purchase-service/approval-limits", label: "Approval Limits" },
+    ],
+    flows: ["procure-to-pay"],
+  },
+  {
     id: "purchase-orders",
     route: "/purchase-service/orders",
     module: "Purchase",
@@ -115,7 +180,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       {
         title: "Raise an order",
         steps: [
-          "Orders start from an approved requisition: click Create Purchase Order on it and the order form opens with its items. (Awarding an RFQ and Reorder Suggestions also raise orders.)",
+          "Orders start from an approved requisition: click Create Purchase Order on it and the order form opens with its items. (Awarding an RFQ, ordering on a rate contract and Reorder Suggestions also raise orders.)",
           "Choose the vendor; check the order date, expected delivery date, currency, payment terms and shipping address.",
           "Check the products, quantities and prices; tax is added from each product.",
           "Save. The order waits for approval.",
@@ -146,6 +211,16 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         steps: [
           "Nothing received yet: Cancel purchase order. Its requisition can be ordered again.",
           "Part received: Close purchase order short. What wasn't received won't be; what was received stays billable.",
+        ],
+        who: "Purchase Manager",
+      },
+      {
+        title: "Look at where the money went",
+        steps: [
+          "An administrator switches on Spend analysis under Company → Smart checks; the Spend analysis button then shows above the list, with how many things it found.",
+          "Orders that look split: one buyer's orders to one vendor within a week, each under an approval limit and together over it.",
+          "Same item, prices far apart: an item bought from several vendors, and what buying it all at the best price would have saved. Bought off a rate contract: lines priced above an approved contract that covered the item.",
+          "Click an order number to open the order.",
         ],
         who: "Purchase Manager",
       },

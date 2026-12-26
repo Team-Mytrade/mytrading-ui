@@ -83,6 +83,9 @@ type SellerProfile = {
   // "TRN: …", "TIN: …" or "GSTIN: …" by the company's tax regime (empty when none)
   taxLine?: string;
   addressLines: string[];
+  // COM-1b: printed under the name and the address ("" when there are none)
+  legalNameArabic?: string;
+  addressArabic?: string;
   // India: the company's registration and state, to divide the tax
   gst?: { taxRegime?: string; gstin?: string | null; state?: string | null };
 };

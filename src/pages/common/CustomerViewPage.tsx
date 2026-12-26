@@ -11,7 +11,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath } from "../../access/access";
 import { usePermissions } from "../../access/usePermissions";
 import { companyCurrency, formatDateTime, formatMoney } from "../../company/format";
-import { regionalAddressLines } from "../../company/regionalAddress";
+import { arabicAddressLine, regionalAddressLines } from "../../company/regionalAddress";
 import { t } from "../../i18n/i18n";
 import { contactRowsOf, countryDefinition, useCustomerFormOptions } from "./customerProfile";
 import CustomerCollections from "./CustomerCollections";
@@ -40,6 +40,10 @@ interface Address {
   country?: string;
   postalCode?: string;
   defaultAddress?: boolean;
+  addressLine1Arabic?: string | null;
+  addressLine2Arabic?: string | null;
+  cityArabic?: string | null;
+  stateArabic?: string | null;
 }
 
 interface Customer {
@@ -393,6 +397,7 @@ export default function CustomerViewPage() {
                             addressLine1: a.addressLine1 ?? "", addressLine2: a.addressLine2 ?? "", city: a.city ?? "",
                             state: a.state ?? "", postalCode: a.postalCode ?? "", country: a.country,
                           }).map((line, j) => <div key={j}>{line}</div>)}
+                          {arabicAddressLine(a) && <div dir="rtl" lang="ar">{arabicAddressLine(a)}</div>}
                         </address>
                       </div>
                     ))}

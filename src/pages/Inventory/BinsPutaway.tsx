@@ -7,6 +7,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError as errorText } from "../../utils/apiError";
 import { usePermissions } from "../../access/usePermissions";
 import { formatDateTime } from "../../company/format";
+import BinPlacement from "../../smartchecks/BinPlacement";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 
@@ -191,6 +192,8 @@ export default function BinsPutaway() {
             {bins !== null && openBins.length === 0 && <p className="px-4 py-3 text-xs text-slate-500">{t("Add bins on the Bins tab to put stock away.")}</p>}
           </div>
         )}
+
+        {tab === "bins" && <BinPlacement warehouseId={warehouseId} />}
 
         {tab === "bins" && (
           <div className="grid gap-4 xl:grid-cols-[1fr_360px]">

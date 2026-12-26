@@ -16,7 +16,8 @@ import { formatDate, formatMonth } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, STATS_ROW, TOOL_BUTTON } from "./hrmsUi";
 import { LoanDetailsDialog, NewLoanDialog } from "./LoanDialogs";
-import { EmployeeLoan, LOANS_API, LoanList, STATUS_CHIP, TYPE_LABEL, loanMoney, perCurrency } from "./loans";
+import { LoanRequestsCard, RequestSettingsDialog } from "./LoanRequests";
+import { EmployeeLoan, LOANS_API, LOAN_REQUESTS_API, LoanList, LoanRequestList, QUIET, STATUS_CHIP, TYPE_LABEL, loanMoney, perCurrency } from "./loans";
 
 type Shown = "ALL" | "ACTIVE" | "CLOSED";
 
@@ -31,6 +32,8 @@ export default function EmployeeLoansPage() {
   const [shown, setShown] = useState<Shown>("ALL");
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [requests, setRequests] = useState<LoanRequestList | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const load = useCallback(() => {
     if (platformWide || !canApprove) return;
@@ -38,6 +41,8 @@ export default function EmployeeLoansPage() {
     axios.get<LoanList>(LOANS_API)
       .then((r) => setList(r.data), (e) => ToasterService.error(apiError(e, "The loans could not be loaded")))
       .finally(() => setLoading(false));
+    axios.get<LoanRequestList>(LOAN_REQUESTS_API, QUIET)
+      .then((r) => setRequests(r.data?.waiting ? r.data : null), (e) => ToasterService.error(apiError(e, "The employees' requests could not be loaded")));
   }, [platformWide, canApprove]);
   useEffect(load, [load]);
 
@@ -151,6 +156,7 @@ export default function EmployeeLoansPage() {
         actions={platformWide ? undefined : (
           <>
             <button type="button" className={TOOL_BUTTON} onClick={load} disabled={loading}><RefreshCw className="h-3.5 w-3.5" /> {t("Refresh")}</button>
+            {canUpdate && requests && <button type="button" className={TOOL_BUTTON} onClick={() => setSettingsOpen(true)}>{t("Employee requests")}</button>}
             {canCreate && <AddButton label="New loan or advance" onClick={() => setAdding(true)} />}
           </>
         )}
@@ -170,6 +176,7 @@ export default function EmployeeLoansPage() {
             <StatsCard label={t("Next instalments")} value={perCurrency(next)} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<CalendarDaysIcon className="h-5 w-5" />} />
             <StatsCard label={t("Closed")} value={closed.length} selected={shown === "CLOSED"} onClick={() => pick("CLOSED")} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<CheckCircleIcon className="h-5 w-5" />} onRefresh={load} />
           </div>
+          {requests && <LoanRequestsCard list={requests} canDecide={canCreate} onChanged={(loan) => { load(); if (loan) setOpenId(loan.id); }} />}
           <div className={`${CARD} p-4`}>
             <ReusableTable
               data={rows}
@@ -189,6 +196,9 @@ export default function EmployeeLoansPage() {
         </div>
       )}
       {adding && <NewLoanDialog onClose={() => setAdding(false)} onSaved={(loan) => { setAdding(false); load(); setOpenId(loan.id); }} />}
+      {settingsOpen && requests && (
+        <RequestSettingsDialog settings={requests.settings} onClose={() => setSettingsOpen(false)} onSaved={() => { setSettingsOpen(false); load(); }} />
+      )}
       {openId != null && <LoanDetailsDialog key={openId} id={openId} canChange={canUpdate} onClose={() => setOpenId(null)} onChanged={load} />}
     </>
   );

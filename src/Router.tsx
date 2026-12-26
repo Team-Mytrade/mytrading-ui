@@ -82,6 +82,7 @@ const CustomsPage = lazy(() => import("./pages/purchase-service/CustomsPage"));
 const CargoInsurancePage = lazy(() => import("./pages/purchase-service/CargoInsurancePage"));
 const ReorderSuggestionsPage = lazy(() => import("./pages/purchase-service/ReorderSuggestionsPage"));
 const RfqPage = lazy(() => import("./pages/purchase-service/RfqPage"));
+const RateContractsPage = lazy(() => import("./pages/purchase-service/RateContractsPage"));
 const ApprovalLimits = lazy(() => import("./pages/purchase-service/ApprovalLimits"));
 const CostCentres = lazy(() => import("./pages/Invoice/CostCentres"));
 const Projects = lazy(() => import("./pages/Invoice/Projects"));
@@ -519,6 +520,7 @@ export default function AppRouter() {
           <Route path="/purchase-service/reorder" element={<ReorderSuggestionsPage />} />
           <Route path="/purchase-service/approval-limits" element={<ApprovalLimits />} />
           <Route path="/purchase-service/rfqs" element={<RfqPage />} />
+          <Route path="/purchase-service/rate-contracts" element={<RateContractsPage />} />
           <Route path="/purchase-requisitions" element={<Navigate to="/purchase-service/requisitions" replace />} />
           <Route path="/purchase-orders" element={<Navigate to="/purchase-service/orders" replace />} />
           <Route path="/common/vendors" element={<Vendors />} />

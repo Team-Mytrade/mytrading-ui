@@ -3,13 +3,14 @@
 import { Fragment, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { Check, Eye, FileText, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Eye, FileText, Pencil, PenLine, Plus, Trash2, Undo2, X, Zap } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { formatMoney, todayIso } from "../../company/format";
 import { INVOICE_API, apiError, dateLabel } from "./invoiceShared";
 import { ExportButtons, ReportColumn, TotalCard, num, useCanExport } from "../reports/center/reportKit";
+import MilestoneClaims, { DraftedByRule, milestoneClaimsLabel } from "./MilestoneClaims";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { language, t } from "../../i18n/i18n";
@@ -81,6 +82,34 @@ const AR: Record<string, string> = {
   "Reject this variation? It can't be changed afterwards.": "رفض أمر التغيير؟ لا يمكن تغييره بعد ذلك.",
   "Delete this variation?": "حذف أمر التغيير؟",
   "Delete this claim?": "حذف هذه المطالبة؟",
+  "Milestones": "المراحل",
+  "Milestone": "المرحلة",
+  "New milestone": "مرحلة جديدة",
+  "Edit milestone": "تعديل المرحلة",
+  "No milestones. Add one for each point the customer signs off, with the part of the bill you may claim then.":
+    "لا توجد مراحل. أضف مرحلة لكل نقطة يوقّع عليها العميل، مع الجزء الذي يحق لك المطالبة به عندها من جدول الكميات.",
+  "Due": "الموعد",
+  "Value": "القيمة",
+  "PLANNED": "مخططة",
+  "DONE": "منجزة",
+  "SIGNED": "موقّعة",
+  "This milestone": "هذه المرحلة",
+  "This milestone %": "هذه المرحلة %",
+  "In other milestones": "في مراحل أخرى",
+  "Mark as done": "تعليم كمنجزة",
+  "Not done after all": "لم تُنجز بعد",
+  "Sign off": "تسجيل التوقيع",
+  "Take back the sign-off": "سحب التوقيع",
+  "Take back the sign-off of this milestone?": "سحب التوقيع على هذه المرحلة؟",
+  "Delete this milestone?": "حذف هذه المرحلة؟",
+  "Signed off by the customer": "توقيع العميل",
+  "Who signed for the customer": "من وقّع عن العميل",
+  "Signed on": "تاريخ التوقيع",
+  "Certificate or letter": "الشهادة أو الخطاب",
+  "done on": "أُنجزت في",
+  "not claimed yet": "لم يُطالب بها بعد",
+  "Signed off.": "سُجّل التوقيع.",
+  "Signed off. A progress claim was drafted; check it below.": "سُجّل التوقيع. أُعدّت مسودة مطالبة أعمال؛ راجعها أدناه.",
   "Claims": "المطالبات",
   "Claim": "المطالبة",
   "No claims yet.": "لا توجد مطالبات بعد.",
@@ -130,6 +159,7 @@ const AR: Record<string, string> = {
 };
 const EN: Record<string, string> = {
   ADVANCE: "Advance", PROGRESS: "Progress claim", RETENTION: "Retention release",
+  PLANNED: "Planned", DONE: "Done", SIGNED: "Signed off",
   DRAFT: "Draft", INVOICED: "Draft invoice", ISSUED: "Issued", CANCELLED: "Cancelled", APPROVED: "Approved", REJECTED: "Rejected",
 };
 const tx = (text: string) => (language() === "ar" && AR[text]) || EN[text] || t(text);
@@ -139,6 +169,8 @@ const TONE: Record<string, string> = {
   INVOICED: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
   ISSUED: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300",
   APPROVED: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300",
+  DONE: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
+  SIGNED: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300",
   REJECTED: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300",
   CANCELLED: "bg-slate-200 text-slate-600 dark:bg-[#333333] dark:text-gray-300",
 };
@@ -162,10 +194,14 @@ interface ClaimLine { billItemId: number; quantityToDate: number; amountToDate: 
 interface Claim {
   id: number; number: number; type: string; date: string; status: string; workToDate: number; workBefore: number; work: number; retention: number;
   recovery: number; retentionByHand: boolean; recoveryByHand: boolean; amount: number; notes: string | null; invoiceId: number | null;
-  invoiceNumber: string | null; lines: ClaimLine[];
+  invoiceNumber: string | null; lines: ClaimLine[]; byRule?: boolean;
+}
+interface Milestone {
+  id: number; number: number; title: string; due: string | null; note: string | null; status: string; doneOn: string | null; signedOn: string | null;
+  signedBy: string | null; signReference: string | null; amount: number; claimNumber: number | null; lines: { billItemId: number; quantity: number }[];
 }
 interface Billing {
-  projectId: number; currency: string; terms: Terms; locked: boolean; items: Item[]; variations: Variation[]; claims: Claim[];
+  projectId: number; currency: string; terms: Terms; locked: boolean; items: Item[]; variations: Variation[]; claims: Claim[]; milestones?: Milestone[];
   totals: {
     contract: number; variations: number; revised: number; work: number; invoiced: number; retained: number; released: number;
     retentionHeld: number; advanced: number; recovered: number; advanceLeft: number;
@@ -176,6 +212,8 @@ type VariationForm = { id: number | null; title: string; date: string; reference
 type ClaimForm = {
   id: number | null; type: string; date: string; amount: string; notes: string; retention: string; recovery: string; done: Record<number, string>;
 };
+type MilestoneForm = { id: number | null; title: string; due: string; note: string; parts: Record<number, string> };
+type SignForm = { milestone: Milestone; signedBy: string; on: string; reference: string };
 type PrintRow = { description: string; unit: string; quantity: number | null; toDate: number | null; amountToDate: number; before: number; amount: number };
 
 let seq = 0;
@@ -293,6 +331,9 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
   const [claim, setClaim] = useState<ClaimForm | null>(null);
   const [shown, setShown] = useState<number | null>(null);
   const [openVariation, setOpenVariation] = useState<number | null>(null);
+  const [milestone, setMilestone] = useState<MilestoneForm | null>(null);
+  const [signing, setSigning] = useState<SignForm | null>(null);
+  const [ruleOpen, setRuleOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -305,12 +346,12 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
   }, [api]);
   useEffect(load, [load]);
 
-  const send = async (call: Promise<{ data: Billing }>, done?: () => void, message = "Saved.") => {
+  const send = async (call: Promise<{ data: Billing }>, done?: () => void, message: string | ((answer: Billing) => string) = "Saved.") => {
     setBusy(true);
     try {
       const r = await call;
       setData(r.data);
-      ToasterService.success(tx(message));
+      ToasterService.success(tx(typeof message === "string" ? message : message(r.data)));
       done?.();
       onChanged();
     } catch (err) {
@@ -323,6 +364,13 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
   if (!data) return <div className={`${CARD} ${EMPTY}`}>{tx("Loading...")}</div>;
   const { totals, items } = data;
   const itemsById = new Map(items.map((i) => [i.id, i]));
+  const milestones = data.milestones ?? [];
+  // How far some milestones take each bill item, all together
+  const together = (list: Milestone[]) => {
+    const sum = new Map<number, number>();
+    list.forEach((m) => m.lines.forEach((l) => sum.set(l.billItemId, (sum.get(l.billItemId) ?? 0) + num(l.quantity))));
+    return sum;
+  };
   const text = (v: number | string | null) => (v === null ? "" : String(v));
   const open = (type: string) => data.claims.some((c) => c.type === type && (c.status === "DRAFT" || c.status === "INVOICED"));
 
@@ -349,9 +397,11 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
   };
   const startClaim = (type: string) => {
     setShown(null);
+    // As far as the signed milestones go; more can be entered
+    const signed = together(milestones.filter((m) => m.status === "SIGNED"));
     setClaim({
       id: null, type, date: todayIso(), amount: type === "RETENTION" ? trim(num(totals.retentionHeld)) : "", notes: "", retention: "", recovery: "",
-      done: Object.fromEntries(items.map((i) => [i.id, trim(num(i.quantityBilled))])),
+      done: Object.fromEntries(items.map((i) => [i.id, trim(Math.min(num(i.quantity), Math.max(num(i.quantityBilled), signed.get(i.id) ?? 0)))])),
     });
   };
   const editClaim = (c: Claim) => {
@@ -372,6 +422,20 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
       retention: claim.retention === "" ? null : Number(claim.retention), recovery: claim.recovery === "" ? null : Number(claim.recovery),
     };
     send(claim.id ? axios.put(`${api}/claims/${claim.id}`, request) : axios.post(`${api}/claims`, request), () => setClaim(null));
+  };
+  const saveMilestone = () => {
+    if (!milestone) return;
+    const request = {
+      title: milestone.title, due: milestone.due || null, note: milestone.note || null,
+      lines: items.map((i) => ({ billItemId: i.id, quantity: Number(milestone.parts[i.id]) || 0 })).filter((l) => l.quantity !== 0),
+    };
+    send(milestone.id ? axios.put(`${api}/milestones/${milestone.id}`, request) : axios.post(`${api}/milestones`, request), () => setMilestone(null));
+  };
+  const signOff = () => {
+    if (!signing) return;
+    const before = data.claims.length;
+    send(axios.post(`${api}/milestones/${signing.milestone.id}/sign-off`, { signedBy: signing.signedBy, on: signing.on || null, reference: signing.reference || null }),
+      () => setSigning(null), (answer) => (answer.claims.length > before ? "Signed off. A progress claim was drafted; check it below." : "Signed off."));
   };
   // What the open form comes to, before it is saved
   const formWork = claim ? items.reduce((sum, i) => sum + (num(i.quantity) ? (num(i.amount) * (Number(claim.done[i.id]) || 0)) / num(i.quantity) : 0) - num(i.amountBilled), 0) : 0;
@@ -525,6 +589,108 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
     </>
   ));
 
+  const milestoneForm = milestone && (() => {
+    const others = together(milestones.filter((m) => m.id !== milestone.id));
+    const worth = items.reduce((sum, i) => sum + (num(i.quantity) ? (num(i.amount) * (Number(milestone.parts[i.id]) || 0)) / num(i.quantity) : 0), 0);
+    return (
+      <div className="space-y-3 border-b border-slate-100 p-4 dark:border-gray-800">
+        <h3 className={CARD_TITLE}>{tx(milestone.id ? "Edit milestone" : "New milestone")}</h3>
+        <div className="grid gap-3 md:grid-cols-3">
+          <Labelled label="Title"><input className={INPUT} maxLength={150} value={milestone.title} onChange={(e) => setMilestone({ ...milestone, title: e.target.value })} /></Labelled>
+          <Labelled label="Due"><input type="date" className={INPUT} value={milestone.due} onChange={(e) => setMilestone({ ...milestone, due: e.target.value })} /></Labelled>
+          <Labelled label="Notes"><input className={INPUT} maxLength={300} value={milestone.note} onChange={(e) => setMilestone({ ...milestone, note: e.target.value })} /></Labelled>
+        </div>
+        <div className="overflow-x-auto">
+          <table className={TABLE}>
+            <thead className="bg-slate-50 dark:bg-[#222222]">
+              <tr>{["Description", "Unit"].map((h) => <th key={h} className={TH}>{tx(h)}</th>)}{["Quantity", "In other milestones", "This milestone", "This milestone %", "Amount"].map((h) => <th key={h} className={`${TH} ${END}`}>{tx(h)}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+              {items.map((i) => {
+                const part = Number(milestone.parts[i.id]) || 0;
+                const set = (value: string) => setMilestone({ ...milestone, parts: { ...milestone.parts, [i.id]: value } });
+                return (
+                  <tr key={i.id}>
+                    <td className={TD}>{[i.itemCode, i.description].filter(Boolean).join(" · ")}</td>
+                    <td className={TD}>{i.unit ?? "—"}</td>
+                    <td className={`${TD} ${END}`}>{qty(i.quantity)}</td>
+                    <td className={`${TD} ${END}`}>{qty(others.get(i.id) ?? 0)}</td>
+                    <td className="p-1"><input aria-label={`${tx("This milestone")} ${i.description}`} type="number" min="0" max={trim(num(i.quantity) - (others.get(i.id) ?? 0))} step="any" className={`${INPUT} min-w-24 text-end`} value={milestone.parts[i.id] ?? ""} onChange={(e) => set(e.target.value)} /></td>
+                    <td className="p-1"><input aria-label={`${tx("This milestone %")} ${i.description}`} type="number" min="0" max="100" step="any" className={`${INPUT} min-w-20 text-end`}
+                      value={(milestone.parts[i.id] ?? "") === "" ? "" : trim(Math.round((part / num(i.quantity)) * 1e6) / 1e4)} onChange={(e) => set(e.target.value === "" ? "" : trim((num(i.quantity) * Number(e.target.value)) / 100))} /></td>
+                    <td className={`${TD} ${END}`}>{money((num(i.amount) * part) / num(i.quantity))}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-end text-sm font-semibold text-slate-700 dark:text-gray-200">{tx("This milestone")}: {money(worth)}</p>
+        {buttons(saveMilestone, () => setMilestone(null))}
+      </div>
+    );
+  })();
+
+  const milestonesCard = card("Milestones", (
+    <>
+      <button type="button" className={SECONDARY_BUTTON} onClick={() => setRuleOpen(true)}><Zap className="h-4 w-4" /> {milestoneClaimsLabel()}</button>
+      {canCreate && !milestone && items.length > 0 && (
+        <button type="button" className={SECONDARY_BUTTON} onClick={() => setMilestone({ id: null, title: "", due: "", note: "", parts: {} })}><Plus className="h-4 w-4" /> {tx("New milestone")}</button>
+      )}
+    </>
+  ), (
+    <>
+      {milestoneForm}
+      {signing && (
+        <div className="space-y-3 border-b border-slate-100 p-4 dark:border-gray-800">
+          <h3 className={CARD_TITLE}>{tx("Signed off by the customer")}: {signing.milestone.number} · {signing.milestone.title}</h3>
+          <div className="grid gap-3 md:grid-cols-3">
+            <Labelled label="Who signed for the customer"><input className={INPUT} maxLength={150} value={signing.signedBy} onChange={(e) => setSigning({ ...signing, signedBy: e.target.value })} /></Labelled>
+            <Labelled label="Signed on"><input type="date" className={INPUT} min={signing.milestone.doneOn ?? undefined} max={todayIso()} value={signing.on} onChange={(e) => setSigning({ ...signing, on: e.target.value })} /></Labelled>
+            <Labelled label="Certificate or letter"><input className={INPUT} maxLength={100} value={signing.reference} onChange={(e) => setSigning({ ...signing, reference: e.target.value })} /></Labelled>
+          </div>
+          {buttons(signOff, () => setSigning(null))}
+        </div>
+      )}
+      {milestones.length === 0 ? !milestone && <p className={EMPTY}>{tx(items.length ? "No milestones. Add one for each point the customer signs off, with the part of the bill you may claim then."
+        : "No bill of quantities yet. For a lump sum add one line with quantity 1; it is then billed by percent.")}</p> : (
+        <div className="overflow-x-auto">
+          <table className={TABLE}>
+            <thead className="bg-slate-50 dark:bg-[#222222]">
+              <tr><th className={TH}>{tx("Milestone")}</th><th className={TH}>{tx("Due")}</th><th className={`${TH} ${END}`}>{tx("Value")}</th><th className={TH}>{tx("Status")}</th><th className={TH}>{tx("Claim")}</th><th className={TH} aria-label={tx("Actions")} /></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+              {milestones.map((m) => (
+                <tr key={m.id}>
+                  <td className={`${TD} font-medium`}>{m.number} · {m.title}{m.note && <span className={`block font-normal ${NOTE}`}>{m.note}</span>}</td>
+                  <td className={TD}>{m.due ? <span className={m.status === "PLANNED" && m.due < todayIso() ? "text-red-600 dark:text-red-400" : ""}>{dateLabel(m.due)}</span> : "—"}</td>
+                  <td className={`${TD} ${END}`}>{money(m.amount)}</td>
+                  <td className={TD}>
+                    <Status value={m.status} />
+                    {m.status === "DONE" && m.doneOn && <span className={`block ${NOTE}`}>{tx("done on")} {dateLabel(m.doneOn)}</span>}
+                    {m.status === "SIGNED" && <span className={`block ${NOTE}`}>{[m.signedBy, m.signedOn && dateLabel(m.signedOn), m.signReference].filter(Boolean).join(" · ")}</span>}
+                  </td>
+                  <td className={TD}>{m.claimNumber ?? (m.status === "SIGNED" ? <span className={NOTE}>{tx("not claimed yet")}</span> : "—")}</td>
+                  <td className={`${TD} whitespace-nowrap text-end`}>
+                    {m.status === "PLANNED" && canUpdate && icon("Mark as done", Check, () => send(axios.put(`${api}/milestones/${m.id}/done`, { done: true })))}
+                    {m.status === "PLANNED" && canUpdate && icon("Edit", Pencil, () => setMilestone({
+                      id: m.id, title: m.title, due: m.due ?? "", note: m.note ?? "", parts: Object.fromEntries(m.lines.map((l) => [l.billItemId, trim(num(l.quantity))])),
+                    }))}
+                    {m.status === "PLANNED" && canDelete && icon("Delete", Trash2, () => window.confirm(tx("Delete this milestone?")) && send(axios.delete(`${api}/milestones/${m.id}`)), true)}
+                    {m.status === "DONE" && canApprove && icon("Sign off", PenLine, () => setSigning({ milestone: m, signedBy: "", on: todayIso(), reference: "" }))}
+                    {m.status === "DONE" && canUpdate && icon("Not done after all", Undo2, () => send(axios.put(`${api}/milestones/${m.id}/done`, { done: false })))}
+                    {m.status === "SIGNED" && m.claimNumber === null && canApprove && icon("Take back the sign-off", Undo2, () => window.confirm(tx("Take back the sign-off of this milestone?")) && send(axios.post(`${api}/milestones/${m.id}/take-back`, {})))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <MilestoneClaims open={ruleOpen} canChange={canApprove} onClose={() => { setRuleOpen(false); load(); }} />
+    </>
+  ));
+
   const claimForm = claim && (
     <div className="space-y-3 border-b border-slate-100 p-4 dark:border-gray-800">
       <div className="flex items-center justify-between">
@@ -643,7 +809,7 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
                       <td className={`${TD} ${END}`}>{progress ? money(c.retention) : "—"}</td>
                       <td className={`${TD} ${END}`}>{progress ? money(c.recovery) : "—"}</td>
                       <td className={`${TD} ${END} font-semibold`}>{money(c.amount)}</td>
-                      <td className={TD}><Status value={c.status} /></td>
+                      <td className={TD}><Status value={c.status} />{c.byRule && c.status === "DRAFT" && <span className="mt-1 block"><DraftedByRule /></span>}</td>
                       <td className={TD}>{c.invoiceId ? <Link className="text-cyan-700 hover:underline dark:text-cyan-400" to={`/invoices?invoiceId=${c.invoiceId}`}>{c.invoiceNumber}</Link> : "—"}</td>
                       <td className={`${TD} whitespace-nowrap text-end`}>
                         {progress && icon("Show", Eye, () => setShown(shown === c.id ? null : c.id))}
@@ -673,6 +839,7 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
         <TotalCard label={tx("Retention held")} value={money(totals.retentionHeld)} tone={retentionLate ? "red" : "slate"} hint={data.terms.retentionDue ? `${tx("Retention due")} ${dateLabel(data.terms.retentionDue)}` : undefined} />
         <TotalCard label={tx("Advance to recover")} value={money(totals.advanceLeft)} />
       </div>
+      {milestonesCard}
       {claimsCard}
       {variationCard}
       {billCard}

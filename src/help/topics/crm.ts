@@ -45,6 +45,17 @@ export const CRM_TOPICS: HelpTopic[] = [
           "The lead becomes Converted; quote the customer under Sales → Quotations or from the lead's deal.",
         ],
       },
+      {
+        title: "Turn order requests into customers by themselves",
+        steps: [
+          "Click Lead fast conversion at the top of the page.",
+          "Choose Try first: leads stay as they are, and the list shows which ones would have been converted, and why others are left to a person.",
+          "Check the words that mean an order, one a line, and the most customers a day.",
+          "Choose On and Save. From then on such an enquiry is a customer with its contact and a deal within moments; for example, a website form with company, tax number and “I want to place an order” ticked.",
+          "Under To look at, open the ones picked for you and click Looked at.",
+        ],
+        who: "CRM admin",
+      },
       { title: "Give a lead to someone", steps: ["Edit the lead.", "Choose the new person under Owner, or Unassigned.", "Save: the new owner gets a bell alert."] },
       {
         title: "When it says the lead may already be in the CRM",
@@ -93,6 +104,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       { name: "Lead name", meaning: "The person or company; required." },
       { name: "Email", meaning: "Required; used when the lead becomes a customer." },
       { name: "Company", meaning: "When the lead is a person: the company they buy for. On convert the company becomes the customer and the person its main contact." },
+      { name: "Tax number", meaning: "Their TRN, VAT number or GSTIN. Read from the website form, or from a line such as “TRN: 100123456700003” in an email, WhatsApp message or ad enquiry; filled in for you when you convert." },
       { name: "Source", meaning: "Where the lead came from, from your company's list (CRM Settings)." },
       { name: "Campaign", meaning: "The campaign, ad or kind of enquiry it came from: filled in for leads from Meta Lead Ads and IndiaMART, and yours to type for any other." },
       { name: "Expected value", meaning: "What the business could be worth, in the currency chosen (the company's when none)." },
@@ -114,6 +126,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
       "Before a lead is saved, other leads and customers are checked for the same email or the same phone (compared by its digits, so +971 50 123 4567 and 050 1234567 match), including leads you can't open.",
       "A lead that is set back from Lost loses its lost reason.",
+      "Lead fast conversion looks only at new enquiries from the website form, email, WhatsApp and ads that ask for an order. It leaves the lead to a person when the company, the tax number, or both email and phone are missing, when a customer or another lead already has the email, phone, name or tax number, or when your rules for new customers aren't met. The customer gets type Wholesale, no sales person and no credit limit; check these on the customer. It uses the right of the CRM admin who switched it on and stops when they lose it.",
     ],
     related: [
       { route: "/opportunities", label: "Deals", why: "Track what the lead wants to buy." },
@@ -152,6 +165,15 @@ export const CRM_TOPICS: HelpTopic[] = [
           "In the Table view, change the stage straight from the list, or edit the deal and set the stage.",
           "Moving a deal to Won asks you to confirm: it closes at 100%, dated today.",
           "Setting Lost asks why: pick the reason and, if you like, add a note.",
+        ],
+      },
+      {
+        title: "See your own win chance per stage",
+        steps: [
+          "Switch on Learned win chance under Company → Smart checks. It shows only to people who see every deal.",
+          "At the top of Deals click Show beside Learned win chance: for each stage, the fixed percentage and the one learned from your deals won and lost in the last two years.",
+          "A stage needs 10 closed deals that reached it before a learned figure shows; with few deals it leans on the fixed one.",
+          "It changes nothing. To use a figure, change the stage's probability in CRM Settings → Pipelines.",
         ],
       },
       {
@@ -625,6 +647,16 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Customers with a portal account can also open and follow requests under Support on the customer portal.",
         ],
       },
+      {
+        title: "Let rules give and close tickets (CRM admins)",
+        steps: [
+          "Click Ticket rules.",
+          "Click Add a rule. Name it, tick the kinds of ticket, type words such as a product name, choose territories, and tick the people who take turns. The first rule that fits is used, so put the narrow ones on top.",
+          "Under Closing, enter after how many days without a word a resolved ticket, or one waiting on the customer, is closed. Leave it empty to never close them.",
+          "Choose Try and Save. The list shows what the rules would have done.",
+          "When the list looks right, choose On and Save. Look at the ones marked To look at now and then.",
+        ],
+      },
     ],
     rules: [
       "Not finished shows the tickets that are open, in progress or waiting on the customer. Only mine shows those given to you.",
@@ -637,6 +669,9 @@ export const CRM_TOPICS: HelpTopic[] = [
       "The person a ticket is given to gets a bell alert. It clears when the ticket is resolved, closed or given to someone else.",
       "When CRM Settings shows sales people only their own, they see the tickets given to them or their team, those they opened, and those on a lead they can see.",
       "When the customer writes on a ticket that follows their conversation, the message lands on the ticket: a waiting ticket moves to In progress and a resolved one opens again. A closed ticket takes nothing more.",
+      "Ticket rules (off until a CRM admin switches them on) look only at tickets saved with nobody in Assigned to. New ticket starts with you there: choose Unassigned to let the rules choose. When no rule fits, tickets customers open go to the person in CRM Settings, as before.",
+      "With the rules on, a ticket is closed after silence only when the customer was answered in writing and isn't waiting. Any comment, answer or change starts the days again, complaints are left alone unless you untick them, and the days count from when the rules were switched on at the earliest.",
+      "With the rules on, a customer can close a resolved ticket: with It's solved on the portal, or a message that says only that it works now.",
       "While the customer waits, the person working on the ticket, or else the CRM admins, get a bell alert. It clears when someone answers or the ticket is resolved.",
       "WhatsApp messages never open a ticket by themselves: make one from the conversation.",
       "On the portal a customer sees the answers and the resolution, never comments, who works on it or its priority. They can open up to 20 tickets a day.",
@@ -1422,6 +1457,16 @@ export const CRM_TOPICS: HelpTopic[] = [
         who: "Who may add interactions in the CRM",
       },
       {
+        title: "Let AI suggest the answer",
+        steps: [
+          "In the WhatsApp answer box, or after clicking Answer under an email, type the point to make if you have one and click Suggest a reply.",
+          "It is written in the language they wrote in, from that conversation, the customer's open tickets, their orders (if you may see sales) and their unpaid invoices (if you may see finance's figures). Your notes and deals are not used.",
+          "Numbers that aren't in the conversation or the records are listed below it: check them. Put my text back undoes it.",
+          "Read and change it, then click Send: nothing is sent by itself. Each suggestion is one AI use; phone numbers and email addresses are not sent to the AI.",
+        ],
+        who: "Who may add interactions in the CRM",
+      },
+      {
         title: "Send a message",
         steps: [
           "Open a lead, contact, deal or customer and click Send a message.",
@@ -1598,7 +1643,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       {
         name: "Website form",
         meaning:
-          "Name (required), email or phone (one is required), company, job title, country, city, interest and message. A hidden field catches spam robots; one address can send 5 enquiries an hour and the form 200. Only CRM admins see this card.",
+          "Name (required), email or phone (one is required), company, job title, tax number, country, city, interest, message, and whether they want to place an order. A hidden field catches spam robots; one address can send 5 enquiries an hour and the form 200. Only CRM admins see this card.",
       },
       {
         name: "Email messages",

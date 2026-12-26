@@ -8,6 +8,7 @@ import { INVOICE_API, apiError, dateLabel, saveBlob } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { periodFor, type PeriodPreset } from "../../company/periods";
 import { t } from "../../i18n/i18n";
+import AuditSamples from "../../smartchecks/AuditSamples";
 
 const INPUT =
   "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -182,6 +183,8 @@ export default function AuditPack() {
             </div>
           </div>
         )}
+
+        <AuditSamples from={from} to={to} />
 
         <div className={`${CARD} p-4`}>
           <h3 className={CARD_TITLE}>{t("What is in it")}</h3>

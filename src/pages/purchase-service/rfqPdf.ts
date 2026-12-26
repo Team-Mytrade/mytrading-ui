@@ -2,11 +2,11 @@
 import { jsPDF } from "jspdf";
 import { openDocumentPdf } from "../../documents/documentPdf";
 import autoTable from "jspdf-autotable";
-import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company/companyApi";
+import { companyAddressArabic, companyAddressLines, companyNameArabic, loadCompany, loadCompanyLogo } from "../../company/companyApi";
 import { formatDate, formatDateHijri, formatNumber, pdfText } from "../../company/format";
 import { fitLogo } from "../../components/common/export";
 import { brandShade } from "../../company/brand";
-import { arabicNameFinder } from "../../names/arabicNames";
+import { arabicNameFinder, withArabic } from "../../names/arabicNames";
 import type { Rfq, RfqVendor } from "../../purchase/rfqApi";
 import type { VendorRecord } from "./purchaseOrderPdf";
 
@@ -66,8 +66,8 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
 
   header();
   autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["FROM"]], body: [
-    [t(buyerName)],
-    [t(companyAddressLines(company).join(", "))],
+    [t(withArabic(buyerName, companyNameArabic(company)))],
+    [t(withArabic(companyAddressLines(company).join(", "), companyAddressArabic(company)))],
     [t([company?.phone ? `Phone: ${company.phone}` : "", company?.email ? `Email: ${company.email}` : ""].filter(Boolean).join("   "))],
   ] });
   const buyerEnd = tableEnd();

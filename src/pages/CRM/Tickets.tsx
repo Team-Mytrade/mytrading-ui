@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { currentClock, SlaDetail, SlaPill, TicketSla, useTicketSla } from "./ticketSla";
 import { createPortal } from "react-dom";
 import axios from "axios";
@@ -10,6 +10,8 @@ import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import { AddButton } from "../../components/common/AddButton";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
+import { hasPermission } from "../../access/access";
+import { AuthContext } from "../../context/AuthContext";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
@@ -19,6 +21,7 @@ import { useMyUsername } from "./crmOwnership";
 import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
 import { CoverageBadge, TicketWarranty } from "./warranty";
 import WarrantyClaim from "../../smartchecks/WarrantyClaim";
+import TicketRules, { ticketRulesLabel } from "./TicketRules";
 
 // CRM → Service tickets (backlog 8.5.7): complaints, repairs and questions after the sale. Staff open them (step 1), or
 // they come from a mailbox that opens tickets, from an email or WhatsApp conversation, or from the customer portal
@@ -397,6 +400,8 @@ const draftOf = (x: Ticket): Draft => ({
 
 export default function Tickets() {
   const { canCreate, canUpdate } = usePermissions();
+  const { access } = useContext(AuthContext);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const me = useMyUsername();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -544,6 +549,7 @@ export default function Tickets() {
               <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
               {t("Only mine")}
             </label>
+            {hasPermission(access, "CRM:ADMIN") && <button type="button" onClick={() => setRulesOpen(true)} className={BUTTON}>{ticketRulesLabel()}</button>}
             {canCreate && <AddButton label={t("New ticket")} onClick={() => setDraft(blank(me))} />}
           </div>
         </div>
@@ -561,6 +567,10 @@ export default function Tickets() {
       </div>
       {open && !draft && (
         <Detail ticket={open} sla={byTicket.get(open.id)} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} />
+      )}
+      {rulesOpen && (
+        <TicketRules open onClose={() => { setRulesOpen(false); load(); }}
+          onOpenTicket={(id) => { setRulesOpen(false); params.set("show", String(id)); setParams(params, { replace: true }); }} />
       )}
       {draft && <Editor draft={draft} customers={customers} leads={leads} saving={saving} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}
     </>

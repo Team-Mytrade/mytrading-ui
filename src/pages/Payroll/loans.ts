@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import axios, { AxiosRequestConfig } from "axios";
-import { formatMoney, todayIso } from "../../company/format";
+import { formatMoney, formatMonth, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
 
 // Loans and salary advances paid back from salaries (payroll service, /v1/api/payroll/loans)
 export const LOANS_API = "/v1/api/payroll/loans";
 export const MY_LOANS_API = "/v1/api/payroll/my-loans";
+// Loans and advances employees ask for themselves
+export const LOAN_REQUESTS_API = `${LOANS_API}/requests`;
+export const MY_LOAN_REQUESTS_API = "/v1/api/payroll/my-loan-requests";
 
 // No "Saved" toast: these calls report their own outcome
 export const QUIET = { quiet: true } as AxiosRequestConfig;
@@ -78,6 +81,49 @@ export interface LoanLimits {
   leaving: boolean;
 }
 
+export type RequestStatus = "WAITING" | "APPROVED" | "REFUSED" | "WITHDRAWN";
+
+/** A loan or advance an employee asks for; approved, it becomes a loan (loanId). */
+export interface LoanRequest {
+  id: number;
+  employeeId: number;
+  employeeCode: string | null;
+  employeeName: string | null;
+  department: string | null;
+  type: LoanType;
+  amount: number;
+  instalment: number;
+  currency: string | null;
+  firstMonth: string;
+  reason: string | null;
+  agreedOn: string;
+  askedOn: string | null;
+  status: RequestStatus;
+  decidedBy: string | null;
+  decidedOn: string | null;
+  answer: string | null;
+  loanId: number | null;
+  own: boolean;
+}
+
+export interface LoanRequestSettings {
+  askForLoans: boolean;
+  askForAdvances: boolean;
+}
+
+export interface LoanRequestList {
+  waiting: LoanRequest[];
+  decided: LoanRequest[];
+  settings: LoanRequestSettings;
+}
+
+/** What the signed-in employee may ask for (nothing where the company takes no requests), and what they asked for. */
+export interface MyLoanRequests {
+  canAskFor: LoanType[];
+  limits: LoanLimits | null;
+  requests: LoanRequest[];
+}
+
 export const TYPE_LABEL: Record<LoanType, string> = { LOAN: "Loan", ADVANCE: "Salary advance" };
 
 export const ENTRY_LABEL: Record<LoanEntry["kind"], string> = {
@@ -91,6 +137,13 @@ export const STATUS_CHIP: Record<LoanStatus, { label: string; className: string 
   ACTIVE: { label: "Being paid back", className: "border-cyan-100 bg-cyan-50 text-cyan-700 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-300" },
   CLOSED: { label: "Closed", className: "border-emerald-100 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300" },
   CANCELLED: { label: "Cancelled", className: "border-slate-200 bg-slate-100 text-slate-600 dark:border-gray-700 dark:bg-[#222222] dark:text-gray-400" },
+};
+
+export const REQUEST_CHIP: Record<RequestStatus, { label: string; className: string }> = {
+  WAITING: { label: "Waiting for HR", className: "border-amber-100 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300" },
+  APPROVED: { label: "Approved", className: STATUS_CHIP.CLOSED.className },
+  REFUSED: { label: "Not approved", className: "border-red-100 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300" },
+  WITHDRAWN: { label: "Taken back", className: STATUS_CHIP.CANCELLED.className },
 };
 
 export const loanMoney = (amount: number | null | undefined, currency?: string | null) => formatMoney(amount ?? 0, { currency });
@@ -119,6 +172,18 @@ export const instalmentsNeeded = (amount: number, instalment: number): number =>
   const each = Math.round(instalment * 100);
   return owed > 0 && each > 0 ? Math.ceil(owed / each) : 0;
 };
+
+/** "12 instalments; the last from the salary of Nov 2027" */
+export const paidBackIn = (owed: number, instalment: number, first: string) => {
+  const count = instalmentsNeeded(owed, instalment);
+  if (!count || !first) return "";
+  if (count > 120) return t("It would take more than ten years; choose a higher instalment");
+  return count === 1
+    ? `${t("Paid back at once, from the salary of")} ${formatMonth(first)}`
+    : `${count} ${t("instalments; the last from the salary of")} ${formatMonth(addMonths(first, count - 1))}`;
+};
+
+export const monthOptions = (first: string) => monthsFrom(first).map((month) => ({ id: month, name: formatMonth(month) }));
 
 interface BankAccount {
   id: number;

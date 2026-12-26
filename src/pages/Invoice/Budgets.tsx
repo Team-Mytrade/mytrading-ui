@@ -10,6 +10,7 @@ import { useCompany } from "../../company/companyApi";
 import { formatMoney, todayIso } from "../../company/format";
 import { CostCentre, GeneralAccount, INVOICE_API, accountLabel, apiError, costCentreLabel } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
+import { BudgetWatchCard, useBudgetWatch } from "./budgetWatch";
 
 import { t } from "../../i18n/i18n";
 
@@ -64,6 +65,8 @@ export default function Budgets() {
   const [range, setRange] = useState<[string, string]>(["", ""]);
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState(false);
+  // Smart check budget.overrun-alert: accounts running ahead of the budgets running now
+  const watch = useBudgetWatch();
 
   const load = useCallback(() => {
     axios.get<Budget[]>(API_URL).then((r) => setBudgets(Array.isArray(r.data) ? r.data : [])).catch((err) => {
@@ -180,6 +183,7 @@ export default function Budgets() {
       <PageMeta title={t("Budgets")} description="Planned income and expenses against the ledger" />
       <PageBreadcrumb pageTitle="Budgets" />
       <div className={`${PAGE_BODY} space-y-4`}>
+        {!form && !shown && <BudgetWatchCard watch={watch} />}
         {!form && !shown && (
           <div className={`${CARD} overflow-hidden`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
