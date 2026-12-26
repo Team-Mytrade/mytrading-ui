@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { PencilSquareIcon, TrashIcon, UserGroupIcon } from "@heroicons/react/24/outline";
+import { BoltIcon, PencilSquareIcon, TrashIcon, UserGroupIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -15,6 +15,7 @@ import { INVOICE_API, PAYMENT_METHOD_OPTIONS, apiError, chequeStatusLabel, dateL
 import { DialogFooter } from "./invoiceUi";
 import { defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
+import PaymentRuns, { paymentRunLabel } from "./PaymentRuns";
 
 import { TdsPreview } from "./tdsShared";
 import { t } from "../../i18n/i18n";
@@ -113,6 +114,8 @@ const emptyForm = () => ({
 const VendorPayments: React.FC = () => {
   const { canCreate, canUpdate, canDelete, canApprove } = usePermissions();
   const [payments, setPayments] = useState<VendorPayment[]>([]);
+  // Short path P6: the weekly payment run
+  const [runOpen, setRunOpen] = useState(false);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [payables, setPayables] = useState<Payable[]>([]);
   const [loading, setLoading] = useState(false);
@@ -600,9 +603,18 @@ const VendorPayments: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Vendor Payments")} description="Payments made to vendors against their bills" />
-      <PageBreadcrumb pageTitle="Vendor Payments" actions={canCreate ? <AddButton onClick={openCreate} label={t("Pay vendor")} /> : undefined} />
+      <PageBreadcrumb pageTitle="Vendor Payments" actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setRunOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
+            <BoltIcon className="h-4 w-4" /> {paymentRunLabel()}
+          </button>
+          {canCreate && <AddButton onClick={openCreate} label={t("Pay vendor")} />}
+        </div>
+      } />
 
       <div className="w-full max-w-none space-y-4 py-4">
+        <PaymentRuns open={runOpen} canChange={canApprove && canCreate} onClose={() => setRunOpen(false)} onPaid={fetchAll} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatsCard label={t("Payments")} value={stats.count} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" />

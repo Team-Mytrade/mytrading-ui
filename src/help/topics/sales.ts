@@ -113,7 +113,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "A price typed on a line stays; otherwise the line takes the customer price, the price list price, or the catalogue price.",
       "A product with other units (Products → Units) can be quoted in any of them, e.g. CARTON: the quantity and rate are per carton, the product's usual selling unit comes first, and a list or catalogue price per piece is multiplied by the carton's size.",
       "The chat icon sends the quotation PDF to the customer's WhatsApp, from your company's WhatsApp number (Notification Settings → Alert channels → WhatsApp, with a document template); a draft becomes Sent.",
-      "Pricing rules (Price Lists → Pricing rules): a line under the company's margin floor, or below its price-list price when the company asks for that, makes the quotation wait for price approval. While it waits, or after a rejection, it can't be sent (by hand, email or WhatsApp) or accepted.",
+      "Pricing rules (Price Lists → Pricing rules): a line under the company's margin floor, or below its price-list price when the company asks for that, makes the quotation wait for price approval. While it waits, or after a rejection, it can't be sent (by hand, email or WhatsApp) or accepted. With Discount bands on, a discount within your role's band needs no approver, and the form says so.",
       "Prices are approved by someone with the sales approval right other than whoever saved them, always with a reason, and it is in the audit log. Saving the same prices keeps the approval; changing them asks again; prices back within the rules need none.",
       "Cost and margin are shown only to finance viewers (INVOICE:VIEW) and sales approvers (SALES:APPROVE). Free stock already leaves out confirmed orders' reservations, which cover their draft dispatches.",
     ],
@@ -339,6 +339,13 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
         who: "Sales Manager",
       },
+      {
+        title: "See which order to dispatch first",
+        steps: [
+          "Switch on Dispatch first under Company → Smart checks.",
+          "Click Show in its box at the top: the orders in the order to take them, and why. Click a number to open it.",
+        ],
+      },
     ],
     fields: [
       { name: "Paid / Balance Amount", meaning: "What the customer has paid against the order and what is left." },
@@ -365,7 +372,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "Confirm portal orders uses the right of whoever last switched it, and switches itself off if that person may no longer confirm orders.",
       "Quick order uses the right of whoever last switched it. If that person may no longer confirm orders, it switches itself off and the people who may are told.",
       "Dispatch goods only from this page. A draft dispatch doesn't count as delivered until it is confirmed.",
-      "Send the goods now is offered only when everything on the order is goods, some of it kept in stock and none by batch or serial number. If the goods can't be sent, the order stays confirmed with a draft dispatch: confirm that draft instead of making a new one.",
+      "Send the goods now is offered only when everything on the order is goods, some of it kept in stock and none with serial numbers. Goods kept in batches go too when Only batch is on (Batches page) and the warehouse has one batch of each. If the goods can't be sent, the order stays confirmed with a draft dispatch: confirm that draft instead of making a new one.",
       "Services are dispatched too (as delivered), without stock.",
       "Batch-tracked goods leave from the first-expiring batches of the order's warehouse; Dispatch Goods shows which ones (B-1 × 30, expires in 9 days). Expired batches never go out.",
       "A line sold in a larger unit (CARTON of 24) keeps that unit from its quotation: the order, dispatch and invoice count cartons at the carton price, while stock is reserved and taken out in pieces (2 cartons = 48 pieces).",
@@ -395,7 +402,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         title: "Make a sale",
         steps: [
           "Scan a barcode, or search by code or name, and pick the product.",
-          "Change the quantity with − and +; enter the batch number or serial numbers when the product needs them (the batch starts on the first-expiring one in the till's warehouse).",
+          "Change the quantity with − and +; enter the batch number or serial numbers when the product needs them (the batch starts on the first-expiring one in the till's warehouse; with Only batch on, a product's only batch there is just shown).",
           "Leave the customer as Walk-in or choose one.",
           "Take the payment: Cash received, Card (with the card reference), Exact cash or All on card.",
           "Complete the sale; the change and the invoice number are shown. Print receipt from the shift's sales.",
@@ -448,6 +455,13 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Close the shift", steps: ["Click Close shift: it shows the cash expected (float + cash sales − cash refunds).", "Count the cash and enter it under Cash counted, with notes if needed.", "Close it: any difference is posted to the ledger. Returns awaiting a supervisor or unfinished stop the close."] },
+      {
+        title: "Offer what goes with it",
+        steps: [
+          "Switch on Often bought with these under Company → Smart checks.",
+          "Once items are on the sale, up to 3 others show under the search box. Click one to add it.",
+        ],
+      },
     ],
     fields: [
       { name: "Prices", meaning: "Till prices can include tax (shelf prices); the invoice shows them net plus tax." },
@@ -714,6 +728,17 @@ export const SALES_TOPICS: HelpTopic[] = [
         who: "Sales administrator",
       },
       {
+        title: "Let each role give a small discount without an approver",
+        steps: [
+          "First set the Margin floor and tick A price below the price list needs approval.",
+          "Click Discount bands. Enter how far under the price list each role may go, e.g. Sales rep 5 and Sales lead 10; leave a role empty if it always needs an approver.",
+          "Enter the most that may be taken off one quotation and how many such quotations a person may save a day.",
+          "Choose Try and Save: quotations still wait, and the list shows which ones the bands would have let through. For example, a rep quotes 57 for a cable listed at 60 (5% under): Would allow. At 55 (8.3% under): Needed an approver, over the role's band.",
+          "Once you agree with the list, choose On. A quotation within the band can be sent at once and shows Prices approved by Discount band (rule).",
+        ],
+        who: "Sales approver",
+      },
+      {
         title: "Run a trade scheme",
         steps: [
           "Open the Trade schemes tab and click New scheme; give it a code (e.g. BUY10GET1), a name and the period.",
@@ -736,6 +761,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     rules: [
       "Quotation lines take the customer's own price, else their price list's (the quantity break the quantity reaches), else the catalogue price.",
       "A rate typed on the line always stays.",
+      "Discount bands never go under the margin floor. A line whose cost isn't known, a service below its price, prices saved by the person who switched the bands on, and a quotation whose prices a person refused still wait for an approver. Someone with several roles has the widest of their bands.",
       "With no price lists, every customer gets the catalogue price.",
       "Trade schemes are put on quotations and sales orders entered by hand when they are saved: free goods as their own lines at no price (marked Free: scheme …), a slab discount on each covered line that has no discount typed. Saving again works them out again; a discount you type takes the line off the scheme. Several slab schemes on one line: the best one applies. Free goods aren't judged against the margin floor.",
       "At the till the same schemes apply when the sale is made: free goods are added at the end of the sale at no price, and a slab discount goes on lines the cashier didn't discount; neither needs a supervisor. What the schemes gave in a period (orders, customers, free goods, discount given) is under What the schemes gave, below the schemes.",

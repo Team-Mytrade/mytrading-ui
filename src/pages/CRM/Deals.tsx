@@ -40,6 +40,7 @@ import { BULK_MAX, CrmBulkBar } from "./crmBulk";
 import { territoryName, useTerritories } from "./crmTerritories";
 import { CrmRecordPopup } from "./crmRecordPopup";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
+import WinChance from "../../smartchecks/WinChance";
 import { useNavigate, useLocation } from "react-router-dom";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
@@ -1038,6 +1039,7 @@ export default function Deals() {
 
       <div className="crm-report-page w-full max-w-none px-0 sm:px-0 lg:px-0 py-4">
         <OwnRecordsNote settings={crmSettings} />
+        <div className="mx-3 mb-3"><WinChance /></div>
         <div className="mb-[17px]">
           {/* The money cards are the open pipeline, not every deal in the table: said so, so they aren't read as all deals */}
           <p className="mx-3 mb-2 text-xs text-gray-500 dark:text-gray-400" data-active-pipeline-note>

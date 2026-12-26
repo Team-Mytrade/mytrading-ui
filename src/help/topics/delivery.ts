@@ -376,6 +376,23 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
           "Click Make this run, or Make all runs. They can still be changed like any other run.",
         ],
       },
+      {
+        title: "Let a rule build the runs at the daily cut-off",
+        steps: [
+          "Set where runs start on the map (How runs are planned), and enter Weight per unit (kg) on the products and Capacity (Kg) on the vehicles.",
+          "Click Trips at cut-off. Enter the Daily cut-off, whether the runs are for the next or the same day, when the vehicles leave, the Longest run (hours) and the days they go out. Choose Try and Save (you need the right to approve in delivery).",
+          "For a week or two look at the list: Would plan shows what would have gone on which vehicle, and which orders would have been left and why.",
+          "When you agree with it, choose On. From then on the runs are made once the cut-off has passed, and marked Made by the rule. Change or delete them like any other run until the vehicle leaves.",
+          "Plan what was left by hand: the bell says how many orders there are, and the list says why each was left.",
+        ],
+      },
+      {
+        title: "Compare the drivers",
+        steps: [
+          "Switch on Driver scores under Company → Smart checks.",
+          "Below Planned against actual, click Show beside Driver scores (needs the delivery approval right).",
+        ],
+      },
       { title: "Change the order", steps: ["Use the up and down arrows on a stop; arrival times are worked out again."] },
       { title: "Pin an address", steps: ["Click Set pin on a stop without one, then click the map where the customer is."] },
       { title: "Set a delivery window", steps: ["Click the clock on a stop and enter From and To."] },
@@ -432,6 +449,8 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       "A stop without a map pin goes last and has no arrival time. The pin is also set from the first proof of delivery at that address.",
       "Without a start point a run starts at its first stop.",
       "Deleting a run keeps its orders on the vehicle.",
+      "Trips at cut-off plans each day once. Orders that come after the cut-off, and runs you delete, are not planned again by the rule for that day. It leaves an order without a map pin, with a weight that isn't known, with a vehicle already chosen, on its way, part delivered or more than 7 days overdue, and skips orders a transporter takes.",
+      "Trips at cut-off knows the weekdays you ticked, not public holidays: delete the runs of a holiday.",
     ],
     related: [
       { route: "/driver", label: "Driver Mode" },

@@ -8,6 +8,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { INVOICE_API, apiError } from "../Invoice/invoiceShared";
 import { useCompany } from "../../company/companyApi";
 import { formatDate, formatMoney, todayIso } from "../../company/format";
+import { ReturnReviewPanel, useReturnReview } from "./returnReview";
 
 import { t } from "../../i18n/i18n";
 interface Box {
@@ -77,6 +78,8 @@ const VatReturn: React.FC = () => {
   const [[from, to], setRange] = useState<[string, string]>(() => rangeOf("lastMonth"));
   const [data, setData] = useState<VatReturnData | null>(null);
   const [loading, setLoading] = useState(false);
+  // Smart check tax.return-review: each box against past returns, before filing
+  const review = useReturnReview(from, to);
 
   const load = useCallback(async () => {
     if (!from || !to || to < from) return;
@@ -169,6 +172,8 @@ const VatReturn: React.FC = () => {
             Rates are set in <Link to="/exchangeRates" className="font-semibold underline">{t("Exchange Rates")}</Link>.
           </p>
         )}
+
+        <ReturnReviewPanel review={review} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatsCard label={t("Output VAT")} value={money(data?.outputVat)} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" />

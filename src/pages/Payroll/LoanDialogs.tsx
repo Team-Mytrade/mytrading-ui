@@ -10,22 +10,11 @@ import { formatDate, formatMonth, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON } from "./hrmsUi";
 import {
-  ENTRY_LABEL, EmployeeLoan, LOANS_API, LoanEntry, LoanLimits, LoanType, QUIET, STATUS_CHIP, addMonths, entryNote, instalmentsNeeded, loanMoney, loanTitle,
-  monthsFrom, thisMonth, useBankAccounts,
+  ENTRY_LABEL, EmployeeLoan, LOANS_API, LOAN_REQUESTS_API, LoanEntry, LoanLimits, LoanRequest, LoanType, QUIET, STATUS_CHIP, TYPE_LABEL, entryNote, loanMoney,
+  loanTitle, monthOptions, paidBackIn, thisMonth, useBankAccounts,
 } from "./loans";
 
 const NOTE = "text-xs text-slate-500 dark:text-gray-400";
-const monthOptions = (first: string) => monthsFrom(first).map((month) => ({ id: month, name: formatMonth(month) }));
-
-/** "12 instalments, the last from the Nov 2027 salary" */
-const paidBackIn = (owed: number, instalment: number, first: string) => {
-  const count = instalmentsNeeded(owed, instalment);
-  if (!count || !first) return "";
-  if (count > 120) return t("It would take more than ten years; choose a higher instalment");
-  return count === 1
-    ? `${t("Paid back at once, from the salary of")} ${formatMonth(first)}`
-    : `${count} ${t("instalments; the last from the salary of")} ${formatMonth(addMonths(first, count - 1))}`;
-};
 
 interface Person {
   id: number;
@@ -36,15 +25,26 @@ interface Person {
   draft?: boolean;
 }
 
-/** What the law lets the company hold back from this employee's pay. */
-function Limits({ limits, type, agreed }: { limits: LoanLimits; type: LoanType; agreed: boolean }) {
+/** What an employee asks for: "SAR 6,000.00 · SAR 500.00 a month, from the salary of Jan 2027" */
+export function RequestTerms({ request }: { request: LoanRequest }) {
+  const money = (amount: number) => <span dir="ltr" className="tabular-nums">{loanMoney(amount, request.currency)}</span>;
+  return (
+    <>
+      <b>{money(request.amount)}</b> · {Number(request.instalment) >= Number(request.amount) ? t("Paid back at once, from the salary of")
+        : <>{money(request.instalment)} {t("a month, from the salary of")}</>} {formatMonth(request.firstMonth)}
+    </>
+  );
+}
+
+/** What the law lets the company hold back from this employee's pay; own: the employee reads it. */
+export function Limits({ limits, type, agreed, own = false }: { limits: LoanLimits; type: LoanType; agreed: boolean; own?: boolean }) {
   const money = (amount: number | null) => loanMoney(amount, limits.currency);
   const forLoans = agreed ? limits.mostWithAgreement : limits.mostForLoans;
   const rows: [string, string][] = [
     [t("A full month's pay"), money(limits.monthlyPay)],
     ...(type === "LOAN" && forLoans != null ? [[t("At most for loans in a month"), money(forLoans)] as [string, string]] : []),
     [t("At most held back in all in a month"), money(limits.mostInAll)],
-    ...(Number(limits.alreadyTaken) > 0 ? [[t("Their other loans already take"), money(limits.alreadyTaken)] as [string, string]] : []),
+    ...(Number(limits.alreadyTaken) > 0 ? [[t(own ? "Your other loans already take" : "Their other loans already take"), money(limits.alreadyTaken)] as [string, string]] : []),
   ];
   return (
     <div className="col-span-full rounded-lg border border-cyan-100 bg-cyan-50/60 p-3 text-xs dark:border-cyan-900 dark:bg-cyan-950/30">
@@ -56,13 +56,14 @@ function Limits({ limits, type, agreed }: { limits: LoanLimits; type: LoanType; 
           </div>
         ))}
       </dl>
-      {limits.agreementNeeded && <p className="mt-2 text-slate-600 dark:text-gray-300">{t("The employee has to agree in writing to the deductions.")}</p>}
+      {limits.agreementNeeded && !own && <p className="mt-2 text-slate-600 dark:text-gray-300">{t("The employee has to agree in writing to the deductions.")}</p>}
       {type === "LOAN" && !agreed && limits.mostForLoans != null && limits.mostWithAgreement == null && (
         <p className="mt-2 text-slate-600 dark:text-gray-300">{t("With the employee's written agreement more can go to loans: enter the day they signed.")}</p>
       )}
       {limits.leaving && (
         <p className="mt-2 flex gap-1 text-amber-700 dark:text-amber-300">
-          <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />{t("This employee is leaving: what is still owed is taken with the full and final settlement.")}
+          <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />{t(own ? "You are leaving: what is still owed is taken with your final settlement."
+            : "This employee is leaving: what is still owed is taken with the full and final settlement.")}
         </p>
       )}
     </div>
@@ -71,15 +72,23 @@ function Limits({ limits, type, agreed }: { limits: LoanLimits; type: LoanType; 
 
 const EMPTY = { employeeId: "", type: "LOAN" as LoanType, amount: "", givenOn: "", payout: "BANK", bankAccountId: "", instalment: "", firstMonth: "", agreedOn: "", reason: "" };
 
-/** Records a loan or a salary advance; its instalments then come off the salaries by themselves. */
-export function NewLoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (loan: EmployeeLoan) => void }) {
-  const [form, setForm] = useState({ ...EMPTY, givenOn: todayIso() });
+/**
+ * Records a loan or a salary advance; its instalments then come off the salaries by themselves. With a request it
+ * approves what an employee asked for: as asked, or with other figures.
+ */
+export function NewLoanDialog({ request, onClose, onSaved }: { request?: LoanRequest; onClose: () => void; onSaved: (loan: EmployeeLoan) => void }) {
+  const [form, setForm] = useState({
+    ...EMPTY, givenOn: todayIso(), answer: "",
+    ...(request && { employeeId: String(request.employeeId), type: request.type, amount: String(request.amount), instalment: String(request.instalment) }),
+  });
   const [people, setPeople] = useState<{ value: string; label: string; keywords?: string[] }[]>([]);
   const [limits, setLimits] = useState<LoanLimits | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const accounts = useBankAccounts(true);
   const earlier = form.payout === "EARLIER";
+  // The employee agreed to these instalments when they asked; for more, or more a month, they have to agree again
+  const covered = !!request && Number(form.amount) <= Number(request.amount) && Number(form.instalment) <= Number(request.instalment);
 
   const set = (change: Partial<typeof form>) => {
     setForm((f) => ({ ...f, ...change }));
@@ -87,6 +96,7 @@ export function NewLoanDialog({ onClose, onSaved }: { onClose: () => void; onSav
   };
 
   useEffect(() => {
+    if (request) return;
     axios.get<Person[] | { data?: Person[] }>("/v1/api/common/employee/all", QUIET).then((r) => {
       const rows = Array.isArray(r.data) ? r.data : r.data?.data ?? [];
       setPeople(rows.filter((p) => p.active !== false && !p.draft).map((p) => ({
@@ -95,7 +105,7 @@ export function NewLoanDialog({ onClose, onSaved }: { onClose: () => void; onSav
         keywords: p.employeeCode ? [p.employeeCode] : undefined,
       })));
     }, (e) => ToasterService.error(apiError(e, "The employees could not be loaded")));
-  }, []);
+  }, [request]);
 
   useEffect(() => {
     setLimits(null);
@@ -104,28 +114,30 @@ export function NewLoanDialog({ onClose, onSaved }: { onClose: () => void; onSav
     axios.get<LoanLimits>(`${LOANS_API}/limits/${form.employeeId}`, QUIET).then((r) => {
       if (!current) return;
       setLimits(r.data);
-      setForm((f) => ({ ...f, firstMonth: r.data.nextMonth }));
+      setForm((f) => ({ ...f, firstMonth: request && request.firstMonth > r.data.nextMonth ? request.firstMonth : r.data.nextMonth }));
     }, (e) => {
       if (current) setErrors((old) => ({ ...old, employeeId: apiError(e, "What may be taken from the pay could not be worked out") }));
     });
     return () => { current = false; };
-  }, [form.employeeId]);
+  }, [form.employeeId, request]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
     setErrors({});
     try {
-      const { data } = await axios.post<EmployeeLoan>(LOANS_API, {
-        employeeId: Number(form.employeeId), type: form.type, amount: Number(form.amount), givenOn: form.givenOn || null, payout: form.payout,
-        bankAccountId: !earlier && form.bankAccountId ? Number(form.bankAccountId) : null, instalment: Number(form.instalment),
-        firstMonth: form.firstMonth, agreedOn: form.agreedOn || null, reason: form.reason,
-      }, QUIET);
-      ToasterService.success(t(form.type === "ADVANCE" ? "Salary advance recorded" : "Loan recorded"));
+      const terms = {
+        amount: Number(form.amount), givenOn: form.givenOn || null, bankAccountId: !earlier && form.bankAccountId ? Number(form.bankAccountId) : null,
+        instalment: Number(form.instalment), firstMonth: form.firstMonth, agreedOn: (!covered && form.agreedOn) || null,
+      };
+      const { data } = request
+        ? await axios.post<EmployeeLoan>(`${LOAN_REQUESTS_API}/${request.id}/approve`, { ...terms, answer: form.answer }, QUIET)
+        : await axios.post<EmployeeLoan>(LOANS_API, { ...terms, employeeId: Number(form.employeeId), type: form.type, payout: form.payout, reason: form.reason }, QUIET);
+      ToasterService.success(t(request ? "Request approved" : form.type === "ADVANCE" ? "Salary advance recorded" : "Loan recorded"));
       onSaved(data);
     } catch (error) {
       setErrors(apiFieldErrors(error));
-      ToasterService.error(apiError(error, "The loan was not recorded"));
+      ToasterService.error(apiError(error, request ? "The request was not approved" : "The loan was not recorded"));
     } finally {
       setSaving(false);
     }
@@ -135,8 +147,9 @@ export function NewLoanDialog({ onClose, onSaved }: { onClose: () => void; onSav
   return (
     <PaginatedPopup
       isOpen
-      title="New loan or advance"
-      subtitle="Its instalments come off the salaries by themselves, within what the law allows."
+      title={request ? "Approve the request" : "New loan or advance"}
+      subtitle={request ? "You can give less or change the instalment; the employee is told." : "Its instalments come off the salaries by themselves, within what the law allows."}
+      submitLabel={request ? "Approve" : "Save"}
       onClose={onClose}
       onSubmit={submit}
       submitting={saving}
@@ -144,18 +157,28 @@ export function NewLoanDialog({ onClose, onSaved }: { onClose: () => void; onSav
       canSubmit={Boolean(form.employeeId && limits)}
       itemsPerPage={20}
       fields={[
-        <div key="employee">
-          <SearchableSelect label="Employee" value={form.employeeId} options={people} required placeholder="Name or employee code"
-            onChange={(employeeId) => set({ employeeId })} />
-          {errors.employeeId && <span className="error-text">{t(errors.employeeId)}</span>}
-        </div>,
-        <FloatingSelect key="type" label={t("Type")} name="loanType" value={form.type} includeEmptyOption={false} error={errors.type}
-          options={[{ id: "LOAN", name: "Loan" }, { id: "ADVANCE", name: "Salary advance" }]}
-          onChange={(e) => set({ type: e.target.value as LoanType })} />,
-        ...(limits ? [<Limits key="limits" limits={limits} type={form.type} agreed={Boolean(form.agreedOn)} />] : []),
-        <FloatingSelect key="payout" label={t("Where the money comes from")} name="loanPayout" value={form.payout} includeEmptyOption={false} error={errors.payout}
-          options={[{ id: "BANK", name: "Paid out from the bank" }, { id: "EARLIER", name: "Given earlier, before MyTrade" }]}
-          onChange={(e) => set({ payout: e.target.value })} />,
+        ...(request ? [
+          <div key="request" className="col-span-full text-sm text-slate-700 dark:text-gray-200">
+            <b className="text-slate-900 dark:text-white">{request.employeeName || request.employeeCode}</b> · {t(TYPE_LABEL[request.type])} · {t("asked for")} <RequestTerms request={request} />
+            {request.reason && <p className={NOTE}>{request.reason}</p>}
+            {errors.employeeId && <span className="error-text">{t(errors.employeeId)}</span>}
+          </div>,
+        ] : [
+          <div key="employee">
+            <SearchableSelect label="Employee" value={form.employeeId} options={people} required placeholder="Name or employee code"
+              onChange={(employeeId) => set({ employeeId })} />
+            {errors.employeeId && <span className="error-text">{t(errors.employeeId)}</span>}
+          </div>,
+          <FloatingSelect key="type" label={t("Type")} name="loanType" value={form.type} includeEmptyOption={false} error={errors.type}
+            options={[{ id: "LOAN", name: "Loan" }, { id: "ADVANCE", name: "Salary advance" }]}
+            onChange={(e) => set({ type: e.target.value as LoanType })} />,
+        ]),
+        ...(limits ? [<Limits key="limits" limits={limits} type={form.type} agreed={covered || Boolean(form.agreedOn)} />] : []),
+        ...(request ? [] : [
+          <FloatingSelect key="payout" label={t("Where the money comes from")} name="loanPayout" value={form.payout} includeEmptyOption={false} error={errors.payout}
+            options={[{ id: "BANK", name: "Paid out from the bank" }, { id: "EARLIER", name: "Given earlier, before MyTrade" }]}
+            onChange={(e) => set({ payout: e.target.value })} />,
+        ]),
         ...(!earlier && accounts.length > 0 ? [
           <FloatingSelect key="account" label={t("Paid from")} name="loanAccount" value={form.bankAccountId} error={errors.bankAccountId}
             emptyOptionLabel="Bank (default account)" options={accounts} onChange={(e) => set({ bankAccountId: e.target.value })} />,
@@ -173,10 +196,17 @@ export function NewLoanDialog({ onClose, onSaved }: { onClose: () => void; onSav
         <FloatingSelect key="firstMonth" label={t("First instalment from the salary of")} name="loanFirstMonth" value={form.firstMonth} required
           error={errors.firstMonth} options={monthOptions(limits?.nextMonth ?? thisMonth())} onChange={(e) => set({ firstMonth: e.target.value })} />,
         ...(summary ? [<p key="summary" className={`${NOTE} col-span-full -mt-1`}>{summary}</p>] : []),
-        <FloatingInput key="agreedOn" label={t("Employee agreed in writing on")} name="loanAgreedOn" type="date" value={form.agreedOn} max={todayIso()}
-          required={limits?.agreementNeeded} error={errors.agreedOn} onChange={(e) => set({ agreedOn: e.target.value })} />,
-        <FloatingInput key="reason" label={t("What it is for (optional)")} name="loanReason" value={form.reason} maxLength={300}
-          error={errors.reason} onChange={(e) => set({ reason: e.target.value })} />,
+        ...(covered ? [
+          <p key="agreed" className={`${NOTE} self-end pb-2`}>{t("The employee agreed to these instalments with the request, on")} {formatDate(request?.agreedOn)}.</p>,
+        ] : [
+          <FloatingInput key="agreedOn" label={t("Employee agreed in writing on")} name="loanAgreedOn" type="date" value={form.agreedOn} max={todayIso()}
+            required={limits?.agreementNeeded} error={errors.agreedOn} onChange={(e) => set({ agreedOn: e.target.value })} />,
+        ]),
+        request
+          ? <FloatingInput key="answer" label={t("Note for the employee (optional)")} name="loanAnswer" value={form.answer} maxLength={300}
+              error={errors.answer} onChange={(e) => set({ answer: e.target.value })} />
+          : <FloatingInput key="reason" label={t("What it is for (optional)")} name="loanReason" value={form.reason} maxLength={300}
+              error={errors.reason} onChange={(e) => set({ reason: e.target.value })} />,
       ]}
     />
   );

@@ -341,6 +341,14 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
           "Now and then the rule picks an approved correction To look at: check it and click Looked at.",
         ],
       },
+      {
+        title: "Correct forgotten check-outs",
+        steps: [
+          "Switch on Forgotten check-outs under Company → Smart checks.",
+          "Click Show at the top: each day the system closed, with the time the person usually leaves.",
+          "Ask the person. An attendance administrator can click Raise this correction; it then waits here for approval.",
+        ],
+      },
     ],
     statuses: APPROVAL_STATUSES,
     rules: [...APPROVAL_RULES, "The attendance rule never changes a time that was punched, and never sets a time outside the shift, so nobody gains overtime by it. It switches itself off when the person who switched it on is no longer an attendance administrator.", "Approving replaces the day's first check-in and last check-out with the requested times."],
@@ -500,6 +508,13 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
           "Daily Report: each employee's check-in, check-out, worked hours and status for a date.",
           "Monthly Report: present, half, absent, leave, on-duty and WFH days, late count, hours and overtime per employee.",
           "Late Arrivals and Missing Punches: who was late, and who has a day without a check-out.",
+        ],
+      },
+      {
+        title: "See where lateness or absence rises",
+        steps: [
+          "Switch on Rising lateness or absence under Company → Smart checks.",
+          "On Day Summary, click Show in its box: departments and people, now and in the 8 weeks before.",
         ],
       },
     ],

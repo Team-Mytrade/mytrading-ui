@@ -31,6 +31,8 @@ import { formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 import CutPlan from "../../smartchecks/CutPlan";
+import { SECONDARY_BUTTON } from "../Payroll/hrmsUi";
+import SingleBatch, { singleBatchLabel } from "./SingleBatch";
 /**
  * =====================================================================================
  * CORRECTIONS MADE — checked against the confirmed batches-controller Swagger
@@ -264,7 +266,8 @@ const supplierOf = (batch: { id: number; supplierName?: string | null }) => batc
 
 // ============ COMPONENT ============
 const BatchManagement: React.FC = () => {
-  const { canUpdate, canDelete } = usePermissions();
+  const { canUpdate, canDelete, canApprove } = usePermissions();
+  const [singleBatchOpen, setSingleBatchOpen] = useState(false);
   const navigate = useNavigate();
 
   const [searchParams] = useSearchParams();
@@ -916,8 +919,17 @@ const BatchManagement: React.FC = () => {
       <PageMeta title={t("Batch Management")} description="Manage product batches" />
       <PageBreadcrumb
         pageTitle="Batch Management"
-        actions={<AddButton onClick={openCreate} label={t("Add Batch")} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={SECONDARY_BUTTON} onClick={() => setSingleBatchOpen(true)}>
+              <CheckCircleIcon className="h-4 w-4 text-cyan-600" /> {singleBatchLabel()}
+            </button>
+            <AddButton onClick={openCreate} label={t("Add Batch")} />
+          </div>
+        }
       />
+
+      <SingleBatch open={singleBatchOpen} canChange={canApprove} onClose={() => setSingleBatchOpen(false)} />
 
       <div className="w-full max-w-none px-0 py-8">
         <CutPlan

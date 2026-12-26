@@ -1179,6 +1179,13 @@ export const REPORT_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print: you get the visits as listed (only the chosen group's, if you chose one)."] },
+      {
+        title: "Look at unusual visits",
+        steps: [
+          "Switch on Visits to look at under Company → Smart checks.",
+          "Click Show in its box: who, which visits, and why. It follows the Period and Whose visits you chose.",
+        ],
+      },
     ],
     fields: [
       { name: "Visits made", meaning: "Checked in, whether checked out or not. The share counts those due: made or missed. Cancelled visits and those still to come are left out." },
@@ -1764,6 +1771,15 @@ export const REPORT_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Get suggestions for slow stock",
+        steps: [
+          "Switch on What to do with slow stock under Company → Smart checks.",
+          "Under the cards click Show beside What to do with slow stock: for each product with slow stock, a move to a warehouse that sells it, a return against a recent goods receipt, or a discount.",
+          "The discount is about what keeping the stock until it sells would cost at your holding cost rate. Without a rate no percent is given.",
+          "Nothing is done for you: make the transfer on Stock Movements, the return on Purchase Returns and the price on Price Lists.",
+        ],
+      },
+      {
         title: "Set the holding cost (inventory administrators)",
         who: "Inventory administrator",
         steps: [
@@ -1934,6 +1950,14 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Choose the period (this month, last month, this quarter, last quarter or custom).",
           "Read each box (standard-rated, zero-rated and exempt supplies, reverse charge, credit notes, expenses and imports) and open its Documents to check them.",
           "Enter the figures on the tax authority's portal, then lock the period on Posting Accounts.",
+        ],
+      },
+      {
+        title: "Check the return against past returns before filing",
+        steps: [
+          "An administrator switches on Return review under Company → Smart checks.",
+          "Before you file, above the boxes, lists each box far from your past returns, a refund when you usually pay, and a VAT rate on standard-rated supplies that differs from the usual one.",
+          "Open a line for the largest documents behind it; an invoice number opens the invoice.",
         ],
       },
     ],
@@ -2280,6 +2304,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         steps: [
           "Enter the company's details, Country, State, Currency and Decimal places, then Language, Time zone, Date format, Time format, Number format, Week starts on, Financial year starts in and Weekend days.",
           "Choose the Tax registration (VAT registered, GST registered or not registered) with its number. Show Hijri dates adds the Umm al-Qura date on documents. Save.",
+          "Gulf companies: fill in Registered name in Arabic and, under Registered address, the address in Arabic (in Saudi Arabia the street, district, city and region). They print under the usual ones on invoices, quotations, orders, challans and till receipts.",
         ],
       },
       { title: "Logo and colour", steps: ["Upload the logo (PNG, JPEG or WebP up to 512 KB): it prints on invoices, quotations, payslips and PDF exports.", "Pick the Company colour and a Browser tab icon."] },
@@ -2303,6 +2328,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "The currency is Locked once the company has quotations, invoices or other transactions.",
+      "An invoice keeps the company's name and address, also in Arabic, as they were when it was made: a change here shows on invoices made after it.",
       "Invoices, the ledger, stock and payroll records are never deleted automatically (tax law needs them kept).",
       "The export leaves out passwords, keys and other secrets. An export with pictures and documents holds personal papers such as passports: store it safely and delete it here when you no longer need it.",
       "Email and government tax portals can't be switched off under Outside services, and AI has its own switch. Each change is in the audit log.",
@@ -2404,6 +2430,15 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Choose its Provider (SMS: Twilio, Unifonic, Msegat or Taqnyat; Email: MyTrade's mail server or your own SMTP) and fill in the account details from that provider.",
           "Tick Which alerts it carries, and choose Send: all alerts, medium and high, or high only (SMS and WhatsApp are charged per message).",
           "Click Save, then Send test: SMS, WhatsApp and email go to you; Slack, Teams and the webhook post to their place.",
+        ],
+      },
+      {
+        title: "Send emails from your own address",
+        steps: [
+          "On the Email channel choose Your mail server (SMTP), enter its details and the Send from address, and click Save. It also counts when the channel's switch is off: the switch is only for alerts. The server must be reachable on the internet: one inside your office network is refused.",
+          "From then on quotations, proformas, portal order emails, purchase orders, RFQs, payslips, payment reminders and statements go out from that address.",
+          "Without your own server MyTrade sends them in your company's name, and answers go to the email in Company Settings. Check that it is right.",
+          "What was sent, and why something wasn't, is in Recent deliveries.",
         ],
       },
       {
@@ -2736,6 +2771,13 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         steps: ["Choose the last 4, 8 or 12 weeks.", "Open People: the least active come first, with their active weeks and the modules they may use but didn't."],
       },
       { title: "Find unused modules", steps: ["Open Modules: each one's score, how many of the people who may use it did, and when it was last used."] },
+      {
+        title: "See what to start with next",
+        steps: [
+          "Switch on What to start with next under Company → Smart checks.",
+          "Its box names up to 3 modules you have but don't use. Click one to open it.",
+        ],
+      },
     ],
     rules: [
       "A person is active in a week when they signed in or did something the audit log records. Weeks before their login existed don't count.",
@@ -2835,9 +2877,19 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Expected payment date: the middle of the customer's own payments in the last year (at least 3), counting only payments at least as late as the invoice already is. A promise to pay logged in CRM comes first; with little history, all customers' payments are used. Accounts Receivable says how close the dates have been. The cash-flow forecast uses them too, but never earlier than the due date.",
       "Collector call list: on Collections, who to call first. A larger amount counts more, but ten times the money only about three times as much. A broken promise or payment plan, a credit grade of D or E, no reminder left to send, more than 60 days late and later than the customer's habit move a customer up. Still within their usual lateness, or called in the last 3 days, moves them down. A running promise, a payment plan or a call today leaves them out. The best time comes from at least 3 calls logged in CRM in the last 180 days.",
       "Accrual suggestions: what came in at least 4 of the 6 months before and isn't in for this one. Goods received and not billed are in the books already, so they are not listed.",
+      "Journal review: when a hand-made journal entry is posted, against your entries of the last year. An account at least 95% posted by documents (20 lines or more), an account not used by hand (once you have 10 hand-made entries), a round thousand when under a fifth of yours are round, more than three times your 90th-percentile entry, a weekday with at most 2% of your entries (under 100 entries: Friday and Saturday in Qatar, Saudi Arabia, Kuwait, Bahrain and Oman, Sunday in India, else Saturday and Sunday), a date ahead or over 7 days back (as in Audit samples), no description, the same total and accounts as a hand-made entry within 60 days, one account on both sides. You can post anyway.",
+      "Budget overrun: for each budget running this month, measured like Budget against actual. An expense account is ahead when spend so far is more than 10% above the plan so far (this month's plan counted by the days gone) and by at least 100 or 1% of the budget's year of expenses, whichever is more; above this month's plan when this month already passed its whole plan by that much; not budgeted when it has no plan this year and spent that much. The pace to the year's end grows the year's plan as much as spend so far is ahead.",
+      "Return review: on VAT Return, each box against the middle figure of the same box in past returns (the four periods before and the same period last year, those with documents; at least two). A box is flagged when it moved by more than half and by at least 100 or 0.5% of usual sales, whichever is more; when it is usually empty; when net VAT is refundable but usually payable; and when VAT on standard-rated supplies is more than half a point off the usual rate, with the invoices furthest from that rate.",
+      "Spend analysis: the last 90 days of purchase orders, drafts and cancelled ones left out, in the company's currency at each order's rate. Split orders: one buyer, one vendor, orders within 7 days of the first, each under the own- or second-approval limit and at least a fifth of it, together over it. Prices far apart: an item from two vendors or more whose price per base unit differs by more than the price-variance percent, when buying all at the best price would have saved at least 100 or 0.2% of the period's spend. Off contract: a line not on a contract priced above an approved rate contract valid that day, in the same currency.",
       "Tax code check: a draft invoice against the items' own tax codes, the kind of supply, the customer and the place of supply; a saved bill against your rates and the vendor's registration.",
       "Pay run check: flags in the payroll review for each part of the pay that is new, missing or far from the person's last six months.",
       "Items sold together: under the lines of a quotation, or of a sales order without one. It offers products that were on at least 5 orders of the last twelve months with one on the form, on 20% or more of that product's orders, and more often than chance; drafts and cancelled orders don't count, and products out of stock are left out. When a product lacks free stock it offers others of the same category and unit, priced within 30% of it, with enough stock. Check that a similar product fits what the customer needs.",
+      "Dispatch first lists confirmed orders with something still to go out and no draft dispatch. Often bought with these: from 5 till sales with both items in 6 months. Better places: from 5 pick lists in 90 days, for bins at least a quarter of the walk sooner. Samples to check first needs the approver right in finance.",
+      "Forgotten check-outs: needs at least 5 days with a check-out on the same shift in 60 days, most of them within an hour of each other. Rising lateness: at least 3 late or absent days for a person, 5 for a department of 3 or more. Visits: under 5 minutes, over 300 m away, or faster than 150 km/h from the visit before. Driver scores: from 20 drops with a planned time on; drivers don't see them.",
+      "Learned win chance: at the top of Deals. A deal won or lost in the last two years counts for the furthest stage it reached and every stage before it; deals from before stage history was kept count for the first stage. The learned figure is (won + 5 × fixed) ÷ (closed + 5).",
+      "Move stock between branches: on Demand Forecast. Each branch's need is its 13-week seasonal forecast scaled to your days of cover, rounded up; free stock is on hand less reserved. Only warehouses with a branch count; closed and vendor-owned ones never do. The shortest branch is filled first, from the one with most to spare; the 200 largest moves by value are shown.",
+      "What to do with slow stock: on Stock Aging. A transfer needs a warehouse that sold the product in the last 90 days and holds less than its days of cover; a return needs a goods receipt at most 120 days old with no sale since. The discount is the holding cost rate over the months the rest would take to sell (at most 24), rounded to 5% and kept between 5% and 50%; at least 25% for stock not sold in a year. The 200 products with the most slow stock are shown.",
+      "Cost at completion: on a project's Costs tab. From 10% of the work done, the rest of each cost code's budget is scaled by how it has cost so far (never more than double or less than half), and never below what is spent and agreed with subcontractors.",
       "Cut plan: at the top of Batches. It never joins a length from two drums, leaves out expired batches, and uses only the free quantity. An end shorter than the length you enter counts as a short end.",
       "Unusual sign-ins: at the top of the Audit Log. It reads the last 30 days of sign-ins, and the 90 days before to know each person's usual networks. A network is new when neither the person nor a colleague used it before; people known for less than two weeks and people who use many networks are left out. Addresses from which 3 or more people normally sign in count as an office. It can't tell the country of an address.",
       "Warranty claim check: on a service ticket for a complaint, repair or return that has a serial number. The warranty is judged on the day the ticket was opened, not today. Three or more earlier claims by the customer on the same product within a year are pointed out.",

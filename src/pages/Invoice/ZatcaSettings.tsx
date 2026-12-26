@@ -9,6 +9,9 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { INVOICE_API, apiError, dateLabel } from "./invoiceShared";
 import { t } from "../../i18n/i18n";
+import { Link } from "react-router";
+import { useCompany } from "../../company/companyApi";
+import { addressStyle } from "../../company/regionalAddress";
 
 interface CredentialStatus {
   configured: boolean;
@@ -55,6 +58,7 @@ const INVOICE_TYPE_OPTIONS = [
 const ZatcaSettings: React.FC = () => {
   const { access } = useContext(AuthContext);
   const admin = hasPermission(access, "INVOICE:ADMIN");
+  const { company } = useCompany();
   const [status, setStatus] = useState<CredentialStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<OnboardingResult | null>(null);
@@ -119,6 +123,13 @@ const ZatcaSettings: React.FC = () => {
         <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 dark:border-gray-800 dark:bg-[#191919] dark:text-gray-300">
           {t("For VAT-registered companies in Saudi Arabia, every issued invoice and credit note becomes a ZATCA e-invoice (XML) with its place in the invoice chain. With a certificate it is also signed and gets the ZATCA QR code, which the invoice PDF prints.")}
         </p>
+
+        {company && addressStyle(company.country) === "SA" && !(company.legalNameArabic?.trim() && company.addressLine1Arabic?.trim()) && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            {t("The company's registered name or address in Arabic is missing: Saudi tax invoices must be in Arabic.")}{" "}
+            <Link to="/company-settings" className="font-semibold underline">{t("Company Settings")}</Link>
+          </p>
+        )}
 
         <section className={card}>
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-gray-100">

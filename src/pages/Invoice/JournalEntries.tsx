@@ -35,6 +35,7 @@ import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
 import { markOneOff } from "./oneOff";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { AccrualDraft } from "../../smartchecks/SmartCheckPanels";
+import { JournalReview, JournalReviewPanel, jr, reviewJournal } from "./journalReview";
 
 import { t } from "../../i18n/i18n";
 const API_URL = `${INVOICE_API}/journal-entries`;
@@ -91,6 +92,8 @@ const JournalEntries: React.FC = () => {
   const [deleting, setDeleting] = useState<JournalEntry | null>(null);
   // FIN-2: the entries, or the recurring journals that post them
   const [tab, setTab] = useState<"entries" | "recurring" | "schedules">("entries");
+  // Smart check gl.journal-review: what is unusual about the entry as it stands; any change asks again
+  const [review, setReview] = useState<JournalReview | null>(null);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -205,6 +208,8 @@ const JournalEntries: React.FC = () => {
     setFormOpen(true);
   };
 
+  useEffect(() => setReview(null), [form, lines, formOpen]);
+
   const updateLine = (index: number, patch: Partial<LineForm>) =>
     setLines((current) => current.map((line, i) => (i === index ? { ...line, ...patch } : line)));
 
@@ -235,6 +240,15 @@ const JournalEntries: React.FC = () => {
       })),
     };
     setBusy(true);
+    // Reviewed first; once its findings are shown, saving the same entry again posts it
+    if (!review) {
+      const found = await reviewJournal(payload, editing?.id ?? null);
+      if (found?.on && found.findings.length > 0) {
+        setReview(found);
+        setBusy(false);
+        return;
+      }
+    }
     try {
       if (editing) {
         await axios.put(`${API_URL}/${editing.id}`, payload);
@@ -623,8 +637,10 @@ const JournalEntries: React.FC = () => {
                   </span>
                 </div>
               </div>
+              {review && <JournalReviewPanel review={review} />}
             </div>
-            <DialogFooter onCancel={() => setFormOpen(false)} submitLabel={t(editing ? "Save changes" : "Post entry")} busy={busy} />
+            <DialogFooter onCancel={() => setFormOpen(false)}
+              submitLabel={review ? jr(editing ? "Save anyway" : "Post anyway") : t(editing ? "Save changes" : "Post entry")} busy={busy} />
           </form>
         }
       />

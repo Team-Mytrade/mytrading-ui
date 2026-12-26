@@ -105,6 +105,11 @@ export const AR_TRADE_EXAMPLES: Record<string, ExampleText> = {
     labels: ["طلب عرض السعر", "Samsung Gulf Electronics FZE", "Redington Gulf FZE", "تمت الترسية على"],
     result: "الترسية تُنشئ أمر شراء إلى Samsung Gulf بسعر 1,050 درهمًا.",
   },
+  "purchase-rate-contracts": {
+    story: "توافق Samsung Gulf على تثبيت سعر A55 نصف سنة، حتى 300 هاتف.",
+    labels: ["العقد", "البند", "القيمة", "أول أمر عليه", "المتبقي"],
+    result: "يعتمد المدير العقد مرة واحدة. وعند تشغيل «الاعتماد مع العقد» لا يحتاج كل أمر يبقى ضمنه إلى اعتماد آخر.",
+  },
   "purchase-orders": {
     story: "يُرسل الأمر إلى Samsung Gulf بعد الاعتماد.",
     labels: ["أمر الشراء", "المورد", "البند", "المجموع الفرعي", "ضريبة 5%", "الإجمالي"],

@@ -5,6 +5,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { userOptions, useUserDirectory } from "../../access/useUserDirectory";
 import { apiError } from "./crmShared";
 import { t } from "../../i18n/i18n";
+import { pathWords } from "../../shortpaths/ShortPathDialog";
 import { CHANNELS, CHANNEL_LABELS, ConsentChannel } from "../../consent/consentApi";
 
 // CRM Settings → Website form (backlog 8.3.6): a form key and an HTML snippet for the company's website; each
@@ -55,7 +56,9 @@ export const snippetFor = (url: string, setup: Pick<Setup, "honeypot" | "notice"
   <label>Email <input name="email" type="email" maxlength="254"></label>
   <label>Phone <input name="phone" type="tel" maxlength="30"></label>
   <label>Company <input name="company" maxlength="150"></label>
+  <label>Tax number (TRN, VAT or GSTIN) <input name="taxNumber" maxlength="50"></label>
   <label>How can we help? <textarea name="message" maxlength="2000"></textarea></label>
+  <label><input type="checkbox" name="request" value="order"> I want to place an order</label>
   <label><input type="checkbox" name="${setup.consentField}" value="yes"${setup.consentRequired ? " required" : ""}> ${escapeHtml(setup.notice)}${policy}</label>${marketing}
   <!-- Leave this hidden field in: people never see it, spam robots fill it in -->
   <div style="position:absolute;left:-9999px" aria-hidden="true">
@@ -67,6 +70,11 @@ export const snippetFor = (url: string, setup: Pick<Setup, "honeypot" | "notice"
 
 const INPUT =
   "w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+// Arabic of the newest lines (the shared dictionary is edited by other work at the same time)
+const td = pathWords({
+  "Two more fields: taxNumber, kept on the lead, and request=order when they want to place an order. Lead fast conversion (Leads page) needs both, and the company. A form pasted earlier doesn't have them: copy the HTML again.":
+    "حقلان آخران: taxNumber ويُحفظ مع العميل المحتمل، وrequest=order عندما يريدون تقديم طلب. يحتاج «التحويل السريع للعملاء المحتملين» (صفحة العملاء المحتملين) إلى كليهما وإلى الشركة. النموذج الذي لُصق سابقًا لا يتضمنهما: انسخ HTML من جديد.",
+});
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 
 export default function CrmWebForm() {
@@ -308,6 +316,7 @@ export default function CrmWebForm() {
           </div>
           <ul className="list-disc space-y-1 ps-5 text-xs text-gray-500 dark:text-gray-400">
             <li>{t("The fields it can send: name (required), email or phone (one is required), company, jobTitle, country, city, interest and message. Rename the labels freely; keep the field names.")}</li>
+            <li>{td("Two more fields: taxNumber, kept on the lead, and request=order when they want to place an order. Lead fast conversion (Leads page) needs both, and the company. A form pasted earlier doesn't have them: copy the HTML again.")}</li>
             <li>{t("The tick box sends consent=yes. Each lead shows the notice the person agreed to, word for word, and when (Leads → the lead's details); changing the notice later doesn't change what earlier leads agreed to.")}</li>
             <li>{t("Keep the hidden field: a submission that fills it is dropped as spam. One address can send 5 enquiries an hour, and the form 200 an hour.")}</li>
             <li>{t("The visitor sees a short thank-you page. A script can post the same fields as JSON instead.")}</li>

@@ -13,6 +13,7 @@ import { branchesApi, Branch } from "../../company/branchesApi";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t, useLanguage } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
+import BranchTransfers from "../../smartchecks/BranchTransfers";
 
 /**
  * Seasonal demand forecast (LEAD-10 step 1): the products that sold most with their next 13 weeks, one product's weeks
@@ -236,6 +237,8 @@ export default function DemandForecast() {
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> {t("Refresh")}
         </button>
       </div>
+
+      <div className="mb-4"><BranchTransfers branches={branches} /></div>
 
       {overview && overview.comingUp.length > 0 && (
         <div className={`${CARD} mb-4 p-4`}>

@@ -14,8 +14,10 @@ import { t, useLanguage } from "../../i18n/i18n";
 import { todayIso } from "../../utils/localDate";
 import { DELIVERY_API, apiError, useDeliveryLookups } from "./deliveryShared";
 import RunPerformance from "./RunPerformance";
+import DriverScores from "../../smartchecks/DriverScores";
 import RunCo2 from "./RunCo2";
 import LoadPlan from "../../smartchecks/LoadPlan";
+import AutoTrips, { MadeByRule, autoTripsLabel } from "./AutoTrips";
 
 /**
  * Delivery runs (LEAD-12 step 1): a vehicle's delivery orders for a day, put in order with a planned arrival at each.
@@ -43,7 +45,7 @@ interface RunView {
   id: number; vehicleId: number; vehiclePlate: string; runDate: string; startTime: string; warehouseId: number | null;
   startLatitude: number | null; startLongitude: number | null; status: string; plannedKm: number | null; plannedMinutes: number | null;
   finishAt: string | null; optimisedAt: string | null; lateStops: number; unpinnedStops: number; stops: StopView[];
-  startedAt: string | null; liveAt: string | null;
+  startedAt: string | null; liveAt: string | null; byRule?: boolean;
 }
 interface SettingsView {
   averageSpeedKmh: number; stopMinutes: number; startLatitude: number | null; startLongitude: number | null; startName: string | null; fromDefaults: boolean;
@@ -83,7 +85,8 @@ const stopIcon = (label: string, color: string) =>
 
 export default function DeliveryRuns() {
   useLanguage();
-  const { canCreate, canUpdate, canDelete } = usePermissions();
+  const { canCreate, canUpdate, canDelete, canApprove } = usePermissions();
+  const [showAuto, setShowAuto] = useState(false);
   const { vehicles } = useDeliveryLookups(["vehicles"]);
   const [date, setDate] = useState(todayIso());
   const [runs, setRuns] = useState<RunView[]>([]);
@@ -287,6 +290,9 @@ export default function DeliveryRuns() {
             <Plus size={14} /> {t("Plan a run")}
           </button>
         )}
+        <button type="button" className={SECONDARY_BUTTON} onClick={() => setShowAuto(true)}>
+          <Clock size={14} /> {autoTripsLabel()}
+        </button>
         <span className="text-sm text-slate-500 dark:text-gray-400">
           {t("{n} open order(s) not on a run", { n: candidates.length })}
         </span>
@@ -335,6 +341,8 @@ export default function DeliveryRuns() {
         </div>
       )}
 
+      {showAuto && <AutoTrips open canChange={canApprove} onClose={() => { setShowAuto(false); load(); }} onOpenDay={setDate} />}
+
       {date >= todayIso() && <LoadPlan date={date} canCreate={canCreate} onMade={load} />}
 
       <div className="grid gap-4 xl:grid-cols-[18rem_1fr]">
@@ -356,6 +364,7 @@ export default function DeliveryRuns() {
                         </span>
                       )}
                     </span>
+                    <MadeByRule byRule={r.byRule} />
                     {r.status === "STARTED" && r.stops.some((s) => s.state === "LATE" || s.state === "AT_RISK") && (
                       <span className="block text-xs text-rose-700 dark:text-rose-400">
                         {t("{n} running late or close", { n: r.stops.filter((s) => s.state === "LATE" || s.state === "AT_RISK").length })}
@@ -444,7 +453,8 @@ export default function DeliveryRuns() {
                 <button type="button" className={ROW_ICON_BUTTON} aria-label={t("Cancel")} onClick={() => setPinMode(null)}><X size={14} /></button>
               </div>
             )}
-            <div ref={mapEl} className="h-80 w-full" />
+            {/* isolate: the map's own layers stay under dialogs */}
+            <div ref={mapEl} className="isolate h-80 w-full" />
           </div>
 
           {selected && (
@@ -594,6 +604,7 @@ export default function DeliveryRuns() {
         </div>
       </div>
       <RunPerformance onOpen={(runDate, runId) => { setDate(runDate); setSelectedId(runId); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+      <DriverScores />
     </div>
   );
 }

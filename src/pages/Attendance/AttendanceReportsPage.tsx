@@ -6,6 +6,7 @@ import DaySwitcher from '../../components/common/DaySwitcher';
 import MonthSwitcher from '../../components/common/MonthSwitcher';
 import PageMeta from '../../components/common/PageMeta';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
+import LatenessPatterns from '../../smartchecks/LatenessPatterns';
 import { TOOL_BUTTON } from '../Payroll/hrmsUi';
 import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import { ToasterService } from '../../Services/ToasterService';
@@ -324,6 +325,8 @@ const AttendanceReportsPage: React.FC = () => {
             </button>
           ))}
         </div>
+
+        {activeTab === 'dashboard' && <LatenessPatterns />}
 
         {activeTab === 'dashboard' && (
           <div className="space-y-2.5">

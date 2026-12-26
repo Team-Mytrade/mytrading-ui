@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react";
 import ShortPathDialog, { PATH_INPUT, PathTexts, RuleMark, ShortPathRun, ShortPathSettings, Words, pathWords } from "../../shortpaths/ShortPathDialog";
 
-/** Who approved an order no person did (PurchaseOrder.approvedBy): this rule, or the one for the reorder agent's orders (P3). */
-const RULE_USERS: unknown[] = ["RULE-po-from-pr", "RULE-reorder-auto"];
+/** Who approved an order no person did (PurchaseOrder.approvedBy): this rule, the one for the reorder agent's orders (P3) or for orders on a rate contract (P4). */
+const RULE_USERS: unknown[] = ["RULE-po-from-pr", "RULE-reorder-auto", "RULE-contract-calloff"];
 
 interface Settings extends ShortPathSettings { pricePercent: number }
 interface Run extends ShortPathRun { sourceId: number; sourceNumber: string | null; requisitionNumber: string | null }

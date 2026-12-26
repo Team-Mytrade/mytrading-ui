@@ -5,7 +5,7 @@ import { loadPreferences } from "../user/preferences";
 import { applyCompanyBranding } from "./brand";
 import { decodeAccess, getSelectedTenant } from "../access/access";
 import { onRegionalChange, setRegional } from "./format";
-import { addressStyle, regionalAddressLines } from "./regionalAddress";
+import { addressStyle, arabicAddressLine, regionalAddressLines } from "./regionalAddress";
 
 export interface CompanyProfile {
   tenantId: string;
@@ -19,6 +19,12 @@ export interface CompanyProfile {
   state?: string | null;
   postalCode?: string | null;
   country?: string | null;
+  // The registered name and address in Arabic (Gulf); the numbers and the postal code are the usual address's
+  legalNameArabic?: string | null;
+  addressLine1Arabic?: string | null;
+  addressLine2Arabic?: string | null;
+  cityArabic?: string | null;
+  stateArabic?: string | null;
   phone?: string | null;
   email?: string | null;
   website?: string | null;
@@ -209,6 +215,15 @@ export const companyAddressLines = (p?: CompanyProfile | null): string[] =>
       ]
         .map((line) => String(line ?? "").trim().replace(/^- /, ""))
         .filter(Boolean);
+
+/** COM-1b: the registered name in Arabic, to print under the usual one; "" when there is none or it is the same. */
+export const companyNameArabic = (p?: CompanyProfile | null): string => {
+  const arabic = p?.legalNameArabic?.trim() ?? "";
+  return arabic === (p?.legalName || p?.companyName || "").trim() ? "" : arabic;
+};
+
+/** The address in Arabic on one line, to print under the usual one; "" when no part of it was given in Arabic. */
+export const companyAddressArabic = (p?: CompanyProfile | null): string => arabicAddressLine(p);
 
 /** The tax number line printed on documents: TRN for VAT, TIN for TIN, GSTIN for GST; empty when there is none. */
 export const companyTaxLine = (p?: CompanyProfile | null): string => {

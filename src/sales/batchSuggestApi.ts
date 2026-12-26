@@ -14,6 +14,9 @@ const AR: Record<string, string> = {
   "Minimum shelf life (days)": "الحد الأدنى لمدة الصلاحية (أيام)",
   "Blank: any batch that hasn't expired can go to this customer.": "فارغ: يمكن إرسال أي دفعة لم تنتهِ إلى هذا العميل.",
   "Only batches with at least {days} days left before they expire are dispatched to this customer.": "لا تُرسَل إلى هذا العميل إلا الدفعات التي بقي على انتهائها {days} يومًا على الأقل.",
+  "Batch {number}: the only one here": "الدفعة {number}: الوحيدة هنا",
+  "Batch {number} has only {count} here.": "في الدفعة {number} هنا {count} فقط.",
+  "Change": "تغيير",
   "Enter 0 to 3650 days": "أدخل من 0 إلى 3650 يومًا",
 };
 
@@ -32,12 +35,16 @@ export const batchApi = {
   /** An order's lines to dispatch, quantities in their own units, from the warehouse it was confirmed for. */
   forOrder: (orderId: number, lines: { salesOrderItemId: number; quantity: number }[]) =>
     axios.post<LineBatches[]>(`/v1/api/sales/batch-suggestions/orders/${orderId}`, lines).then((r) => r.data),
-  /** The first-expiring batch base pieces of a product would come from in a warehouse (null when none / not reachable). */
-  first: async (warehouseId: number, productId: number, pieces: number, customerId?: number | null): Promise<string | null> => {
+  /**
+   * The first-expiring batch base pieces of a product would come from in a warehouse (null when none / not reachable).
+   * only: it is the one batch there and the company uses it without choosing (short path I1).
+   */
+  first: async (warehouseId: number, productId: number, pieces: number, customerId?: number | null): Promise<{ number: string; available: number; only: boolean } | null> => {
     try {
-      const { data } = await axios.post<{ picks?: BatchPick[] }[]>("/v1/api/sales/batch-suggestions",
+      const { data } = await axios.post<{ picks?: BatchPick[]; only?: string | null }[]>("/v1/api/sales/batch-suggestions",
         { warehouseId, customerId: customerId ?? null, lines: [{ productId, quantity: Math.max(1, Math.ceil(pieces)) }] });
-      return data?.[0]?.picks?.[0]?.batchNumber ?? null;
+      const pick = data?.[0]?.picks?.[0];
+      return pick ? { number: pick.batchNumber, available: pick.available, only: data[0].only === pick.batchNumber } : null;
     } catch {
       return null;
     }

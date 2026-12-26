@@ -23,6 +23,17 @@ export const PURCHASE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Awarding makes a purchase order to Samsung Gulf at AED 1,050.",
   },
+  "purchase-rate-contracts": {
+    story: "Samsung Gulf agrees to hold the price of the A55 for half a year, for up to 300 phones.",
+    data: [
+      { label: "Contract", value: "RC-2026-00003 · 1 Jan – 30 Jun 2027" },
+      { label: "Line", value: "up to 300 × Galaxy A55 @ AED 1,050" },
+      { label: "Value", value: "AED 315,000 without VAT" },
+      { label: "First order on it", value: "50 phones · AED 55,125 with VAT" },
+      { label: "Left", value: "250 phones · AED 262,500" },
+    ],
+    result: "The manager approves the contract once. With Approve with contract on, each order that stays within it needs no further approval.",
+  },
   "purchase-orders": {
     story: "The order goes to Samsung Gulf after approval.",
     data: [

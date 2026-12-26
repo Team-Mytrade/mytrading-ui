@@ -49,6 +49,7 @@ import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import ConfirmWarehousePicker from "./ConfirmWarehousePicker";
 import { OrderChecks } from "../../smartchecks/SmartCheckPanels";
 import ItemSuggestions from "../../smartchecks/ItemSuggestions";
+import DispatchOrder from "../../smartchecks/DispatchOrder";
 import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
 import { OrderMadeByRule } from "./AcceptToOrder";
 import QuickOrder, { ConfirmedByRule, QuickOrderResult, quickOrderLabel, quickOrderMessage } from "./QuickOrder";
@@ -806,6 +807,8 @@ const SalesOrders: React.FC = () => {
   const [sendNow, setSendNow] = useState<SendNow | null>(null);
   const [portalConfirmOpen, setPortalConfirmOpen] = useState(false);
   const [onlyOrderId, setOnlyOrderId] = useState<number | null>(null);
+  // Asked again once an order's state changed
+  const dispatchVersion = useMemo(() => String(orders.filter((x) => canDispatchOrder(x)).reduce((sum, x) => sum + Number(x.id) * (x.status === "CONFIRMED" ? 1 : 2), 0)), [orders]);
   const displayedOrders = useMemo(
     () => (onlyOrderId ? orders.filter((order) => order.id === onlyOrderId) : convertedQuotationId ? orders.filter((order) => Number(order.quotationId) === convertedQuotationId) : orders)
       .filter((order) => !sourceFilter || (order.source === "PORTAL" && (sourceFilter === "PORTAL" || order.status === "DRAFT"))),
@@ -1992,6 +1995,7 @@ const SalesOrders: React.FC = () => {
         onOpenOrder={(id) => { setPortalConfirmOpen(false); setOnlyOrderId(id); }} />
 
       <div className="w-full max-w-none space-y-6 px-0 py-8">
+        <DispatchOrder onOpen={setOnlyOrderId} version={dispatchVersion} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatsCard label={t("Orders")} value={stats.total} icon={<ShoppingCartIcon />} />
           <StatsCard
@@ -2929,7 +2933,7 @@ const SalesOrders: React.FC = () => {
               onReadyChange={setConfirmReady}
             />
           </div>,
-          <div key="sendNow" className="col-span-full"><SendNowChoice orderId={confirmOrder!.id} value={sendNow} onChange={setSendNow} /></div>,
+          <div key="sendNow" className="col-span-full"><SendNowChoice orderId={confirmOrder!.id} warehouseId={toNumber(confirmWarehouseId) || null} value={sendNow} onChange={setSendNow} /></div>,
           <div key="checks" className="col-span-full"><OrderChecks orderId={confirmOrder!.id} /></div>,
         ]}
       />

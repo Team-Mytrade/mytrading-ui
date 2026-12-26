@@ -12,6 +12,7 @@ import { useUserDirectory } from "../../../access/useUserDirectory";
 import { TEAM_FILTER, useTeams } from "../../CRM/crmTeams";
 import { VISIT_REPORT_API, VisitGroup, VisitLine, VisitReportData, distanceText, made, minutesText, repText, statusText, tv } from "../../CRM/fieldVisits/visitShared";
 import { t, useLanguage } from "../../../i18n/i18n";
+import VisitChecks from "../../../smartchecks/VisitChecks";
 import { BarList, ExportButtons, FilterBar, Option, Period, PeriodPicker, ReportColumn, SelectField, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 
 // The Visit Report (backlog 8.6.3 step 3): the field sales visits planned for a period — how many were made, missed or
@@ -250,6 +251,8 @@ const VisitReport: React.FC = () => {
             hint={tv("More than {metres} m from the usual place", { metres: report?.farMetres ?? 300 })} />
           <TotalCard label={tv("Customers and leads visited")} value={String(s?.parties ?? 0)} />
         </div>
+
+        <VisitChecks from={period.from} to={period.to} owner={owner} />
 
         <div className="flex flex-wrap gap-2" role="tablist">
           {VIEWS.map((v) => (

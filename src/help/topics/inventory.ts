@@ -270,6 +270,7 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     rules: [
       "Only products in stock are shown for issues and transfers: receive a product first to move it.",
       "Movements can't be deleted: correct a mistake with another movement or an adjustment.",
+      "Choose the Batch for goods kept in batches: a receipt adds to that batch and an issue takes from it. Without one, a receipt lies outside the batches; an issue takes that stock first, then the batches, first expiring first. An expired batch is issued only when you choose it, except for damage and returns to the vendor.",
       "Goods receipts, dispatches and returns make their movements on their own.",
       "Project or cost centre is listed for people with the Invoice View right.",
     ],
@@ -317,6 +318,13 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       { title: "Add bins", steps: ["Choose the warehouse and open the Bins tab.", "Add a bin with its code (e.g. A-01-03), zone, type, capacity (or no limit) and pick order."] },
       { title: "Put stock away", steps: ["On the Putaway tab, under Waiting to be put away, choose the product, quantity and the bin it goes to, and move it."] },
       { title: "Move stock between bins", steps: ["Click Move stock, choose the bin it goes to and the quantity."] },
+      {
+        title: "Place what is picked often nearer",
+        steps: [
+          "Switch on Better places for what is picked often under Company → Smart checks.",
+          "On the Bins tab, click Show in its box. Move the stock with Move stock if you agree.",
+        ],
+      },
     ],
     rules: [
       "Received stock is unassigned until it is put into a bin; goods leaving come out of unassigned first.",
@@ -455,13 +463,25 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
           "Click Plan the cuts: each drum with what to cut from it and what is left.",
         ],
       },
+      {
+        title: "Use the only batch without choosing",
+        steps: [
+          "Click Only batch above the list, tick Use the only batch without asking and click Save.",
+          "At the till, a product with one batch in the till's warehouse is sold from it: the batch shows on the line, and Change lets the cashier enter another.",
+          "In Confirm Order, Send the goods now then takes such goods too, when Confirm and dispatch is on in Sales Orders.",
+        ],
+        who: "Inventory Manager",
+      },
     ],
     fields: [{ name: "FIFO / FEFO Rank", meaning: "The order batches are used in: first in, or first to expire." }],
     statuses: [
       { name: "Expired", meaning: "Past its expiry date." },
       { name: "Empty", meaning: "No quantity left." },
     ],
-    rules: ["Batches are usually made by goods receipts; the expiry date must be after the manufacturing date."],
+    rules: [
+      "Batches are usually made by goods receipts; the expiry date must be after the manufacturing date.",
+      "Only batch still leaves the choice to a person when the warehouse has another batch of the product (an expired one too) or stock of it outside its batches, when the batch holds too little, or when it expires too soon for the customer.",
+    ],
     related: [{ route: "/purchase-service/goods-receipt-notes", label: "Goods Receipts (GRN)" }],
   },
   {
@@ -475,7 +495,11 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       { title: "Add a serial number", steps: ["Click Add Serial Number.", "Enter the serial, product, warehouse, batch, current status and warranty start and end.", "Save."] },
       { title: "Look up a unit", steps: ["Search the serial and click View: status, warranty and its inspections."] },
     ],
-    rules: ["Serials are usually made by goods receipts; the warranty end must be after the start."],
+    rules: [
+      "Serials are usually made by goods receipts; the warranty end must be after the start.",
+      "The unit follows its stock: issued on Stock Movements it becomes ISSUED, a return makes it AVAILABLE again, a transfer changes its warehouse. Removed on Stock Adjustments, it is in no warehouse until it is found again.",
+      "One movement or adjustment takes one serial number, quantity 1, and only a unit in stock in that warehouse can leave.",
+    ],
     related: [{ route: "/quality-inspection", label: "Quality Inspection" }],
   },
   {
@@ -491,6 +515,7 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       { title: "Add your own event", steps: ["Under Your events, click Add event.", "Give the name, the first and the last day (at most two months), and save.", "Add the past ones too, with the same name: the forecast learns from them how much the next one sells."] },
       { title: "Set the school start", steps: ["Under School start, click the pencil.", "Choose the day and month, or tick We don't sell for school, and save. Use the usual date goes back to your country's."] },
       { title: "Move Ramadan or an Eid after the moon sighting", steps: ["Under Next 12 months, find the occasion.", "Click − for a day earlier or + for a day later (up to 3 days); the list says moved from and the calendar's date. Move it back to undo."] },
+      { title: "Move stock between branches ahead of the forecast", steps: ["Switch on Move stock between branches under Company → Smart checks.", "At the top of Demand Forecast click Show beside Move stock between branches: each line is a product, the branch and warehouse to take it from and to, and how many.", "A branch needs its forecast sales for your days of cover (set under Holding cost on Stock Aging), less its free stock. A sender keeps its own need plus a quarter.", "Nothing is moved for you: make the transfer on Stock Movements."] },
       { title: "See how accurate the forecast was", steps: ["Look at How accurate the forecast was: the accuracy over the last weeks and whether the forecast ran too high or too low.", "The least accurate products are listed first; click one to see its chart."] },
     ],
     fields: [

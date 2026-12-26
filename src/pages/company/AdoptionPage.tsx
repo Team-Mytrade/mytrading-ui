@@ -10,6 +10,7 @@ import { periodOf } from "../../company/periods";
 import { ExportButtons, FilterBar, ReportColumn, TotalCard } from "../reports/center/reportKit";
 import { PeriodSelect, ScorePill, levelOf, moduleName, toneOf, tx } from "./adoptionShared";
 import { t } from "../../i18n/i18n";
+import NextFeature from "../../smartchecks/NextFeature";
 
 interface ModuleRow {
   module: string;
@@ -206,6 +207,8 @@ const AdoptionPage: React.FC = () => {
         <p className="text-xs text-slate-500 dark:text-gray-400">
           {tx("How much your company uses MyTrade, from the audit log. A person's score is the share of weeks in which they signed in or did something that is recorded; a module's, the share of 4-week periods in which somebody worked in it. The company's score is half the average of its people and half the average of its modules. Looking at pages is not recorded, so a person who stays signed in and only reads can look inactive; attendance punches are not recorded either, so Attendance has no score.")}
         </p>
+
+        <NextFeature />
 
         <div className="flex flex-wrap gap-2">
           {tabs.map(([key, label, n]) => (

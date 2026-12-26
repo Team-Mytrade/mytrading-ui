@@ -233,6 +233,15 @@ export const HR_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Let runs like last month's through by themselves",
+        steps: [
+          "On Batch History, with Require approval ticked, click Steady payroll.",
+          "Choose Try, the Largest run and how much the total may differ from last month (3% to start with). Save: every run still waits, and the list shows which ones the rule would have released.",
+          "For example, December pays the same 42 people as November and the total is 0.4% higher: Would release. With one new joiner it says Left to a person, and why.",
+          "Once you agree with the list, choose On. Released runs show Approved by Payroll rule; approvers hear of each one, and some are put up To look at.",
+        ],
+      },
+      {
         title: "Books and payment",
         steps: [
           "On Batch History, a run shows Waiting for the books until it is posted: click Post to the ledger.",
@@ -255,6 +264,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "An employee is paid once a month; those already paid are left out of a new run.",
       "Employees serving notice are held out of the regular payroll from the month before their last working day; Full & Final pays them.",
       "Sales commission sent to payroll shows on the payslip as Sales commission.",
+      "Steady payroll never releases a run made by the person who switched it on, nor one with anyone new, leaving, missing or with unpaid days, an unusual part of pay, or bank details changed since last month's pay. A month sent back once is approved by a person.",
       "Instalments of loans and salary advances (Loans & Advances) are taken by themselves, within the country's limit; Review shows their total.",
     ],
     related: [
@@ -442,6 +452,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "The forecast follows salary revisions, approved IT declarations and the tax regime, as the payroll runs will.",
       "Only employees on India payroll with a salary structure have this page; a ZIP skips months without a payslip.",
       "With a loan or salary advance, My loans and advances shows what you still owe and the next instalment.",
+      "Where your company allows it, Ask for a loan or advance on that card sends a request to HR. HR's answer shows there and on the bell; Take back withdraws it while it waits.",
     ],
     related: [
       { route: "/employeePayslips", label: "Payslips" },
@@ -494,7 +505,7 @@ export const HR_TOPICS: HelpTopic[] = [
     summary: "Money lent to employees or paid to them ahead of their salary. Each payroll run takes the instalment from the net pay until nothing is owed, within what the law allows. No interest is charged.",
     who: [
       { role: "HR & Payroll Manager", can: "Record and change everyone's loans (it needs the HR approve right), but not their own." },
-      { role: "Every employee", can: "Their own loans, on My Salary." },
+      { role: "Every employee", can: "Their own loans, on My Salary; and asking for one there, where the company allows it." },
     ],
     tasks: [
       {
@@ -504,6 +515,15 @@ export const HR_TOPICS: HelpTopic[] = [
           "Choose the Type and Where the money comes from: Paid out from the bank, or Given earlier, before MyTrade (enter what is still owed).",
           "Enter the Amount, the day it was Given on, the Instalment each month and the salary the first instalment comes from. The line below says how many instalments it takes.",
           "Enter the day the Employee agreed in writing (required in the UAE) and click Save.",
+        ],
+      },
+      {
+        title: "Let employees ask themselves",
+        steps: [
+          "Click Employee requests and tick what they may ask for: a salary advance, a loan or both. Both are off until you do.",
+          "They ask on My Salary, within the same limits. HR approvers hear of it on the bell, and it waits under Requests from employees.",
+          "Approve opens the request: leave it as asked or give less, choose where it is Paid from, and click Approve. The loan is recorded and the employee is told.",
+          "Refuse asks why; the employee sees your answer.",
         ],
       },
       {
@@ -546,6 +566,8 @@ export const HR_TOPICS: HelpTopic[] = [
       "In all, at most half of a month's pay is held back. What doesn't fit stays owed, with a note on the loan.",
       "Saudi Arabia, Qatar and Kuwait: at most 10% of the pay for loans. In Saudi Arabia it can be more with the employee's written agreement.",
       "A leaving employee's full and final settlement takes all that is still owed, as far as the pay goes. Write off or record a repayment for the rest.",
+      "An employee has one request waiting at a time, and nobody decides their own.",
+      "When asking, the employee agrees to the instalments. For a larger amount or instalment than they asked for, enter the day they agreed to it in writing.",
       "A loan in another currency than the salary is not taken; the payroll review says so.",
       "In the books, loans are on 1540 Loans and advances to employees.",
       "The limits are MyTrade's reading of each country's rules: have your adviser confirm them.",

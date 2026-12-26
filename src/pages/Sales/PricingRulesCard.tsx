@@ -4,8 +4,9 @@ import { hasPermission } from "../../access/access";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { quoteCheckApi } from "../../sales/quoteCheckApi";
-import { CARD, CARD_TITLE, PRIMARY_BUTTON } from "../Payroll/hrmsUi";
+import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import DiscountBands, { discountBandsLabel } from "./DiscountBands";
 
 /**
  * Sales → Price Lists: the company's pricing rules for quotations (backlog 8.4.7 Q1 / 8.4.19 V3). A margin floor judged
@@ -15,6 +16,9 @@ import { t } from "../../i18n/i18n";
 export default function PricingRulesCard() {
   const { access } = useContext(AuthContext);
   const canChange = hasPermission(access, "SALES:ADMIN");
+  // Short path S3: discounts within a role's band need no approver
+  const isApprover = hasPermission(access, "SALES:APPROVE");
+  const [bandsOpen, setBandsOpen] = useState(false);
   const [floor, setFloor] = useState("");
   const [listRule, setListRule] = useState(false);
   const [saved, setSaved] = useState<{ floor: string; listRule: boolean } | null>(null);
@@ -73,7 +77,11 @@ export default function PricingRulesCard() {
             {saving ? t("Saving…") : t("Save")}
           </button>
         )}
+        {isApprover && (
+          <button type="button" className={SECONDARY_BUTTON} onClick={() => setBandsOpen(true)}>{discountBandsLabel()}</button>
+        )}
       </div>
+      {isApprover && <DiscountBands open={bandsOpen} canChange={isApprover} onClose={() => setBandsOpen(false)} />}
       {!valid && <p className="mt-1 text-xs text-rose-600">{t("Enter a margin from 0 to 99.99 %, or leave it empty for no floor")}</p>}
     </div>
   );

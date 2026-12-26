@@ -7,6 +7,8 @@ import { purchaseOrderConfig } from "../Purchase/purchaseResourceConfigs";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import OrderFromRequisition, { ApprovedByRule, FromRequisitionResult, fromRequisitionLabel, fromRequisitionMessage } from "./OrderFromRequisition";
+import { PieChart } from "lucide-react";
+import { SpendAnalysisDialog, findingCount, sa, useSpendAnalysis } from "./spendAnalysis";
 
 const PURCHASE = "/v1/api/purchase";
 
@@ -51,6 +53,9 @@ export default function PurchaseOrders() {
   const { canApprove } = usePermissions("PURCHASE");
   // Short path P2: the rule that approves an order with its requisition
   const [showRule, setShowRule] = useState(false);
+  // Smart check purchase.spend-analysis: the button shows only while it is on
+  const spend = useSpendAnalysis();
+  const [showSpend, setShowSpend] = useState(false);
 
   const [config, setConfig] = useState<PurchaseResourceConfig>(purchaseOrderConfig);
 
@@ -151,10 +156,19 @@ export default function PurchaseOrders() {
   const shown = useMemo<PurchaseResourceConfig>(() => ({
     ...config,
     renderHeaderActions: () => (
-      <button type="button" onClick={() => setShowRule(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
-        <CheckBadgeIcon className="h-4 w-4 text-cyan-600" /> {fromRequisitionLabel()}
-      </button>
+      <>
+        {spend && (
+          <button type="button" onClick={() => setShowSpend(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <PieChart className="h-4 w-4 text-cyan-600" /> {sa("Spend analysis")}
+            {findingCount(spend) > 0 && <span className="rounded-full bg-rose-100 px-1.5 text-[11px] font-semibold text-rose-700">{findingCount(spend)}</span>}
+          </button>
+        )}
+        <button type="button" onClick={() => setShowRule(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <CheckBadgeIcon className="h-4 w-4 text-cyan-600" /> {fromRequisitionLabel()}
+        </button>
+      </>
     ),
     columns: config.columns.map((column) => column.key !== "status" ? column : {
       ...column,
@@ -170,11 +184,12 @@ export default function PurchaseOrders() {
       const result = context.isCreate ? fromRequisitionMessage(context.savedRow.fromRequisition as FromRequisitionResult | undefined) : null;
       if (result) ToasterService.info(result.title, result.text);
     },
-  }), [config]);
+  }), [config, spend]);
 
   return (
     <>
       <PurchaseResourcePage config={shown} />
+      {spend && <SpendAnalysisDialog analysis={spend} open={showSpend} onClose={() => setShowSpend(false)} />}
       {showRule && (
         <OrderFromRequisition open canChange={canApprove} onClose={() => setShowRule(false)}
           onOpenOrder={(id, number) => {

@@ -11,6 +11,7 @@ import { crmDateTime } from "../pages/CRM/crmShared";
 import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
 import { QUOTE_START_PATH, quoteStartState } from "../sales/quoteRequestDraft";
 import { MESSAGES_API, MessageRecord, canMakeOrder, canSendMessages, confirmationSentApi } from "./messagesApi";
+import AiReply from "./AiReply";
 import ChatOrders from "./ChatOrders";
 import { INPUT, MAIN, NOTE, QUIET } from "./messageUi";
 
@@ -61,6 +62,7 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
   const [answering, setAnswering] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(false);
   // 8.5.9 step 3: the order whose confirmation is in the answer box, and the orders list read again after it went out
   const [confirming, setConfirming] = useState<number | null>(null);
   const [ordersVersion, setOrdersVersion] = useState(0);
@@ -194,7 +196,7 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
                     <button type="button" data-whole onClick={() => toggle(m.id)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(whole.has(m.id) ? "Show less" : "Show the whole mail")}</button>
                   )}
                   {canAnswer && (
-                    <button type="button" data-answer-this disabled={busy} onClick={() => { setAnswering(m.id); setConfirming(null); }} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(mine ? "Write again" : "Answer")}</button>
+                    <button type="button" data-answer-this disabled={busy || writing} onClick={() => { setAnswering(m.id); setConfirming(null); }} className="text-cyan-700 hover:underline dark:text-cyan-300">{t(mine ? "Write again" : "Answer")}</button>
                   )}
                   {!mine && mayQuote && (
                     <button type="button" data-make-quote onClick={() => makeQuote(m)} className="text-cyan-700 hover:underline dark:text-cyan-300">{t("Quote from this")}</button>
@@ -216,10 +218,14 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
           <p className="break-words text-xs text-slate-500 dark:text-gray-400">
             {t("To {address}, about: {subject}", { address: isolated(answered.address), subject: isolated(answered.subject || t("No subject")) })}
           </p>
-          <textarea className={INPUT} rows={5} dir="auto" maxLength={20000} autoFocus value={text} disabled={busy} placeholder={t("Answer…")} onChange={(e) => setText(e.target.value)} />
+          <textarea className={INPUT} rows={5} dir="auto" maxLength={20000} autoFocus value={text} disabled={busy || writing} placeholder={t("Answer…")} onChange={(e) => setText(e.target.value)} />
+          {/* Not over an order's confirmation, nor where they wrote nothing in that conversation */}
+          {confirming == null && chat.messages.some((m) => m.direction === "IN" && (m.id === answered.id || (m.threadKey && m.threadKey === answered.threadKey))) && (
+            <AiReply key={`${api}|${answered.id}`} record={record} id={id} target={{ channel: "EMAIL", messageId: answered.id }} text={text} disabled={busy} onBusy={setWriting} onText={setText} />
+          )}
           <div className="flex justify-end gap-2">
-            <button type="button" className={QUIET} disabled={busy} onClick={() => { setAnswering(null); setConfirming(null); }}>{t("Cancel")}</button>
-            <button type="button" className={MAIN} disabled={busy || !text.trim()} onClick={send}>{t(busy ? "Sending…" : "Send")}</button>
+            <button type="button" className={QUIET} disabled={busy || writing} onClick={() => { setAnswering(null); setConfirming(null); }}>{t("Cancel")}</button>
+            <button type="button" className={MAIN} disabled={busy || writing || !text.trim()} onClick={send}>{t(busy ? "Sending…" : "Send")}</button>
           </div>
         </div>
       )}

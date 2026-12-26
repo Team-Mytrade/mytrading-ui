@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
 import { payrollRegionOf } from "../company/payrollRegion";
+import { arabicAddressLine, type ArabicAddress } from "../company/regionalAddress";
 
 /**
  * Names in Arabic of the company's customers, vendors and products (COM-1, backlog 9.3.12). Lists and pickers show the
@@ -13,14 +14,31 @@ interface Named {
   nameArabic: string;
 }
 
+interface UsualAddress {
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  street?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+}
+
+/** COM-1c: a customer's address that has details in Arabic, with the usual ones to know it by. */
+interface Place extends UsualAddress, ArabicAddress {
+  customerId: number;
+  customerName: string;
+}
+
 export interface ArabicNames {
   customers: Named[];
   vendors: Named[];
   products: Named[];
+  customerAddresses: Place[];
 }
 
 const API = "/v1/api/common/arabic-names";
-const NONE: ArabicNames = { customers: [], vendors: [], products: [] };
+const NONE: ArabicNames = { customers: [], vendors: [], products: [], customerAddresses: [] };
 /** Names other people add are picked up after this long. */
 const KEEP_MS = 10 * 60 * 1000;
 /** More matches than this means one or two letters were typed: then only whole names are compared, to stay quick. */
@@ -56,7 +74,9 @@ export const loadArabicNames = (): Promise<ArabicNames> => {
     keptAt = Date.now();
     const asked = axios
       .get<ArabicNames>(API, { quiet: true, skipSessionExpiredHandling: true } as object)
-      .then(({ data }) => ({ customers: data?.customers ?? [], vendors: data?.vendors ?? [], products: data?.products ?? [] }))
+      .then(({ data }) => ({
+        customers: data?.customers ?? [], vendors: data?.vendors ?? [], products: data?.products ?? [], customerAddresses: data?.customerAddresses ?? [],
+      }))
       .catch(() => {
         if (kept === asked) kept = null;
         return NONE;
@@ -123,7 +143,27 @@ export interface ArabicNameFinder {
   customer: (id: unknown, name?: string | null) => string;
   vendor: (id: unknown, name?: string | null) => string;
   product: (id: unknown, name?: string | null) => string;
+  /**
+   * COM-1c: a customer's address in Arabic on one line, for the address written on a document (its parts, or the whole
+   * as one text). "" unless it is one of the customer's own: a document has a copy, which may have been typed differently.
+   */
+  customerAddress: (id: unknown, name: string | null | undefined, written?: UsualAddress | string | null) => string;
 }
+
+/** The same words, whatever the capitals, spaces and punctuation. */
+const words = (...texts: (string | null | undefined)[]): string =>
+  texts.filter(Boolean).join(" ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+const placeFinder = (places: Place[]): ArabicNameFinder["customerAddress"] => (id, name, written) => {
+  if (!written) return "";
+  const theirs = places.filter((p) => (id == null || id === "" ? p.customerName.trim() === (name ?? "").trim() : String(p.customerId) === String(id)));
+  const same = (p: Place) =>
+    typeof written === "string"
+      ? words(written) === words(p.addressLine1, p.addressLine2, p.city, p.state, p.postalCode, p.country)
+      : words(p.addressLine1) === words(written.addressLine1, written.street) && words(p.addressLine2) === words(written.addressLine2)
+        && words(p.city) === words(written.city) && words(p.postalCode) === words(written.postalCode);
+  return arabicAddressLine(theirs.find((p) => words(p.addressLine1) !== "" && same(p)));
+};
 
 const finder = (records: Named[]) => {
   const byId = new Map(records.map((record) => [String(record.id), record.nameArabic.trim()]));
@@ -143,8 +183,11 @@ const byName = (records: Named[]) => (name?: string | null) => {
 /** For documents made in the browser: the Arabic name to print under a name, or "" when there is none. */
 export const arabicNameFinder = async (): Promise<ArabicNameFinder> => {
   const names = await loadArabicNames();
-  return { customerCalled: byName(names.customers), customer: finder(names.customers), vendor: finder(names.vendors), product: finder(names.products) };
+  return {
+    customerCalled: byName(names.customers), customer: finder(names.customers), vendor: finder(names.vendors), product: finder(names.products),
+    customerAddress: placeFinder(names.customerAddresses),
+  };
 };
 
-/** A name with the Arabic one on the line under it. */
+/** A name (or an address) with the Arabic one on the line under it. */
 export const withArabic = (name: string, arabic: string): string => (arabic ? `${name}\n${arabic}` : name);

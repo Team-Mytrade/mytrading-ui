@@ -31,7 +31,7 @@ interface Comparison {
 }
 
 const LABELS: Record<string, string> = {
-  name: "Name", companyName: "Company", jobTitle: "Job title", email: "Email", phone: "Phone", status: "Status", owner: "Owner", source: "Source",
+  name: "Name", companyName: "Company", jobTitle: "Job title", taxNumber: "Tax number", email: "Email", phone: "Phone", status: "Status", owner: "Owner", source: "Source",
   country: "Country", city: "City", interest: "Interest", expectedValue: "Expected value", fullName: "Full Name", designation: "Designation", role: "Role",
 };
 

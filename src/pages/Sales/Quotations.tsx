@@ -36,7 +36,7 @@ import {
 } from "../../components/inputfeild/FloatingInput";
 import SearchableSelect from "../../components/inputfeild/SearchableSelect";
 import { fitLogo, loadImageAsDataUrl } from "../../components/common/export";
-import { CompanyLogo, CompanyProfile, companyAddressLines, companyTaxLine, loadCompanyLogo, useCompany } from "../../company/companyApi";
+import { CompanyLogo, CompanyProfile, companyAddressArabic, companyAddressLines, companyNameArabic, companyTaxLine, loadCompanyLogo, useCompany } from "../../company/companyApi";
 import { ToasterService } from "../../Services/ToasterService";
 import { SellerProfile } from "../../components/quotation/QuotationPreviewTemplate";
 import { GstCompany, gstPlaceOfSale, gstRows, placeLabel } from "../../utils/indiaGst";
@@ -69,6 +69,7 @@ import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
 import { ActionButton } from "../Invoice/invoiceUi";
 import AcceptToOrder, { acceptToOrderLabel } from "./AcceptToOrder";
+import { allowedByBand, withinBandHint, withinBandText, withinBandTitle } from "./DiscountBands";
 type Address = {
   id: number;
   customerId?: number;
@@ -290,6 +291,8 @@ function sellerFromCompany(company: CompanyProfile | null): SellerProfile {
   return {
     companyName,
     legalName: company?.legalName || companyName,
+    legalNameArabic: companyNameArabic(company),
+    addressArabic: companyAddressArabic(company),
     contactEmail: company?.email || "",
     contactPhone: company?.phone || "",
     gstin: company?.gstin || "",
@@ -448,6 +451,7 @@ const drawQuotationPdf = (
   const reportCustomerName = customer?.customerName || quotation.billingAddress?.customerName || `Customer #${quotation.customerId}`;
   // COM-1: the names in Arabic, under the usual ones
   const customerArabic = arabic.customer(quotation.customerId, reportCustomerName);
+  const addressArabic = (address?: Address) => arabic.customerAddress(quotation.customerId, reportCustomerName, address);
   const itemName = (item: QuotationItem, fallback: string) => withArabic(item.productName || item.description || fallback, arabic.product(item.productId, item.productName));
   const tableEnd = () => (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 0;
 
@@ -476,7 +480,7 @@ const drawQuotationPdf = (
       currency: reportCurrency,
       customer: {
         name: reportCustomerName,
-        lines: [customerArabic, billing?.addressLine1 || "", [billing?.city, billing?.country].filter(Boolean).join(", ")],
+        lines: [customerArabic, billing?.addressLine1 || "", [billing?.city, billing?.country].filter(Boolean).join(", "), addressArabic(billing)],
         attention: contact ? [contact.fullName, contact.role].filter(Boolean).join(", ") : undefined,
       },
       reference: quotation.customerReference
@@ -554,7 +558,7 @@ const drawQuotationPdf = (
   };
 
   drawReportHeader();
-  autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, tableWidth: 87, head: [["SELLER"]], body: [[sellerProfile.legalName || sellerProfile.companyName || "My Trading"], [sellerProfile.addressLines.join(", ")], [`Email: ${sellerProfile.contactEmail || "-"}`], [[`Phone: ${sellerProfile.contactPhone || "-"}`, sellerProfile.taxLine].filter(Boolean).join("   ")]] });
+  autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, tableWidth: 87, head: [["SELLER"]], body: [[withArabic(sellerProfile.legalName || sellerProfile.companyName || "My Trading", sellerProfile.legalNameArabic ?? "")], [withArabic(sellerProfile.addressLines.join(", "), sellerProfile.addressArabic ?? "")], [`Email: ${sellerProfile.contactEmail || "-"}`], [[`Phone: ${sellerProfile.contactPhone || "-"}`, sellerProfile.taxLine].filter(Boolean).join("   ")]] });
   const sellerTableEnd = tableEnd();
   autoTable(doc, { ...reportTableOptions, startY: frame.top + 2, margin: { ...reportTableOptions.margin, left: 109 }, tableWidth: 87, head: [["CUSTOMER"]], body: [[withArabic(reportCustomerName, customerArabic)], [`Code: ${customer?.customerCode || quotation.billingAddress?.customerCode || "-"}   Type: ${customer?.customerType || "-"}`], [`Email: ${quotation.email || customer?.email || "-"}`], [`Phone: ${customer?.phone || "-"}`]] });
   let reportY = Math.max(sellerTableEnd, tableEnd(), frame.top + 42) + 5;
@@ -569,7 +573,7 @@ const drawQuotationPdf = (
     ["Version", quotation.versionNo != null ? `v${quotation.versionNo}` : "-", "Quotation discount", `${Number(quotation.discountPercentage || 0)}%`],
   ], columnStyles: { 0: { cellWidth: 28, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 63 }, 2: { cellWidth: 31, fontStyle: "bold", textColor: [71, 85, 105] }, 3: { cellWidth: 60 } } });
   reportY = tableEnd() + 5;
-  autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["BILLING ADDRESS", "SHIPPING ADDRESS"]], body: [[reportAddress(quotation.billingAddress), reportAddress(quotation.shippingAddress)]], columnStyles: { 0: { cellWidth: 91 }, 1: { cellWidth: 91 } } });
+  autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["BILLING ADDRESS", "SHIPPING ADDRESS"]], body: [[withArabic(reportAddress(quotation.billingAddress), addressArabic(quotation.billingAddress)), withArabic(reportAddress(quotation.shippingAddress), addressArabic(quotation.shippingAddress))]], columnStyles: { 0: { cellWidth: 91 }, 1: { cellWidth: 91 } } });
   reportY = tableEnd() + 5;
   const subjectStartY = reportY;
   autoTable(doc, { ...reportTableOptions, startY: subjectStartY, tableWidth: 100, head: [["SUBJECT"]], body: [[quotation.subject || "-"]] });
@@ -1080,6 +1084,8 @@ const Quotations: React.FC = () => {
       ToasterService.success(editingId ? "Quotation updated" : "Quotation created");
       if (res.data.priceApproval === "PENDING") {
         ToasterService.warning(t("Sent for price approval"), t("A sales approver has been asked; the quotation can be sent once its prices are approved."));
+      } else if (res.data.priceApproval === "APPROVED" && allowedByBand(res.data.priceApprovalByName)) {
+        ToasterService.success(withinBandTitle(), withinBandText());
       }
       closeForm();
     } catch (error) {
@@ -1959,6 +1965,11 @@ const Quotations: React.FC = () => {
                 {lineCheck.costShown && lineCheck.marginPercent != null && (
                   <> {t("Margin on the quotation: {percent}%", { percent: String(lineCheck.marginPercent) })}</>
                 )}
+              </p>
+            )}
+            {lineCheck?.withinBand != null && (
+              <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" data-within-band>
+                {withinBandHint(Number(lineCheck.withinBand))}
               </p>
             )}
             {!lineCheck?.needsApproval && lineCheck?.costShown && lineCheck.marginPercent != null && (

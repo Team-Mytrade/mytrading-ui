@@ -19,7 +19,9 @@ const REASONS: Record<string, string> = {
 };
 
 const TH = "px-2 py-1.5 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 align-top text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 align-top text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 
 export default function CompanyDatabaseHealth({ refreshKey }: { refreshKey?: unknown }) {
   const [count, setCount] = useState(0);
@@ -92,10 +94,10 @@ export default function CompanyDatabaseHealth({ refreshKey }: { refreshKey?: unk
                   <td className={TD}>{s.country ? t(s.country) : ""}</td>
                   <td className={TD}>{s.companies}</td>
                   <td className={`${TD} whitespace-nowrap`}>{s.milliseconds == null ? "" : `${s.milliseconds} ms`}</td>
-                  <td className={`${TD} ${!s.reachable ? "font-semibold text-red-700 dark:text-red-300" : s.slow ? "text-amber-700 dark:text-amber-300" : ""}`}>
+                  <td className={`${CELL} ${!s.reachable ? "font-semibold text-red-700 dark:text-red-300" : s.slow ? "text-amber-700 dark:text-amber-300" : PLAIN}`}>
                     {t(!s.reachable ? "Can't be reached: its companies wait" : s.slow ? "Far away: its companies' pages are slow" : "Answers")}
                   </td>
-                  <td className={`${TD} ${s.files === "UNREACHABLE" ? "font-semibold text-red-700 dark:text-red-300" : ""}`}>
+                  <td className={`${CELL} ${s.files === "UNREACHABLE" ? "font-semibold text-red-700 dark:text-red-300" : PLAIN}`}>
                     {!s.name ? "" : s.files === "UNREACHABLE" ? `${t("Can't be used by:")} ${(s.filesTrouble ?? []).join(", ")}`
                       : t(s.files === "OK" ? "Kept there" : "On the main server")}
                   </td>

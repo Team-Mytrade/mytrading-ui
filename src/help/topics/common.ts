@@ -85,6 +85,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
     fields: [
       { name: "Customer name / Trade name", meaning: "The legal name (on invoices) and the name the customer trades under, if different." },
       { name: "Name in Arabic", meaning: "Gulf companies: printed under the name on quotations, invoices, delivery challans and other documents, and found by every search. Saudi tax invoices need it: the ZATCA file sends it as the buyer's name. An issued invoice keeps the name it had." },
+      { name: "Address in Arabic", meaning: "Gulf companies: each address can also have its street, district, city and region in Arabic (without the building number and postal code, which are taken from the usual address). It prints under the address on quotations, proformas, invoices, credit notes and delivery challans and goes into the ZATCA file. It is used only where the document has exactly this address: one typed differently prints as typed. An issued invoice keeps what it had. The customer import has columns for it too." },
       { name: "Customer type", meaning: "Wholesale, Retail, Distributor, Corporate, Government, Non-profit or Other. Used in reports and price lists." },
       { name: "GSTIN / VAT TRN", meaning: "The customer's tax registration. A registered buyer gets a full tax invoice; without it a Saudi invoice is a simplified one." },
       { name: "Payment terms", meaning: "How many days the customer has to pay. Sets the due date on invoices." },

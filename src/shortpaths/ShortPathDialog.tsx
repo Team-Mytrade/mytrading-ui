@@ -88,9 +88,13 @@ export interface PathTexts {
   title: string; intro: string; modes: Record<Mode, string>;
   /** Left out by a path whose documents have no amount (deliveries). */
   max?: string;
-  perDay: string; always: string; noRight: string; empty: string;
+  /** Left out by a path that acts a few times a month at most (payroll runs). */
+  perDay?: string;
+  always: string; noRight: string; empty: string;
   /** Other words for "Would make" and "Made". */
   outcomes?: Partial<Record<ShortPathRun["outcome"], string>>;
+  /** A person approves everything it makes, so nothing is picked to look at afterwards. */
+  noSample?: boolean;
   /** Asked before switching on; {amount}: the largest document. */
   confirm: string;
 }
@@ -101,7 +105,8 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
   onSettings: (settings: S) => void;
   extra: (editable: boolean) => ReactNode;
   extraBody: () => Record<string, unknown>;
-  describe: (run: R) => { source: string | null; document: string | null; notes: (string | null | undefined | false)[] };
+  /** who: shown in place of the customer's name; null shows nothing. */
+  describe: (run: R) => { source: string | null; who?: string | null; document: string | null; notes: (string | null | undefined | false)[] };
   onOpenDocument: (run: R) => void;
 }) {
   const [saved, setSaved] = useState<S | null>(null);
@@ -139,7 +144,7 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
     setBusy(true);
     try {
       const { data } = await axios.put<S>(`${api}/settings`, {
-        mode: form.mode, ...(texts.max ? { maxValue: form.maxValue === "" ? null : Number(form.maxValue) } : {}), maxPerDay: Number(form.maxPerDay), sampleEvery: Number(form.sampleEvery), ...extraBody(),
+        mode: form.mode, ...(texts.max ? { maxValue: form.maxValue === "" ? null : Number(form.maxValue) } : {}), ...(texts.perDay ? { maxPerDay: Number(form.maxPerDay) } : {}), sampleEvery: Number(form.sampleEvery), ...extraBody(),
       });
       show(data);
       ToasterService.success(td("Saved."));
@@ -166,8 +171,9 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
   const name = (outcome: ShortPathRun["outcome"]) => texts.outcomes?.[outcome] ?? OUTCOMES[outcome].label;
   const chips: [string, string, number | null][] = [
     ["", "All", null], ["WOULD", name("WOULD"), runs?.would ?? 0], ["DONE", name("DONE"), runs?.done ?? 0], ["LEFT", name("LEFT"), runs?.left ?? 0],
-    ["WAITING", name("WAITING"), runs?.waiting ?? 0], ["CHECK", "To look at", runs?.toCheck ?? 0],
+    ["WAITING", name("WAITING"), runs?.waiting ?? 0],
   ];
+  if (!texts.noSample) chips.push(["CHECK", "To look at", runs?.toCheck ?? 0]);
   const editable = canChange && saved !== null;
 
   return (
@@ -189,12 +195,12 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
           {texts.max && <label className="text-xs text-slate-600">{td(texts.max, { currency })}
             <input type="number" min={0} step="any" className={PATH_INPUT} value={form.maxValue} disabled={!editable} onChange={(e) => setForm({ ...form, maxValue: e.target.value })} />
           </label>}
-          <label className="text-xs text-slate-600">{td(texts.perDay)}
+          {texts.perDay && <label className="text-xs text-slate-600">{td(texts.perDay)}
             <input type="number" min={1} max={1000} className={PATH_INPUT} value={form.maxPerDay} disabled={!editable} onChange={(e) => setForm({ ...form, maxPerDay: e.target.value })} />
-          </label>
-          <label className="text-xs text-slate-600">{td("Pick one in every … to look at")}
+          </label>}
+          {!texts.noSample && <label className="text-xs text-slate-600">{td("Pick one in every … to look at")}
             <input type="number" min={1} max={1000} className={PATH_INPUT} value={form.sampleEvery} disabled={!editable} onChange={(e) => setForm({ ...form, sampleEvery: e.target.value })} />
-          </label>
+          </label>}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-3">
           {extra(editable)}
@@ -222,13 +228,14 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {runs.rows.map((r) => {
                 const about = describe(r);
+                const who = about.who === undefined ? r.customerName ?? "—" : about.who;
                 const notes = [formatDateTime(r.decidedAt), r.reason && td(r.reason), ...about.notes, r.checkedBy && td("Looked at by {name}", { name: r.checkedBy })];
                 return (
                   <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
                     <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${OUTCOMES[r.outcome].tone}`}>{td(name(r.outcome))}</span>
                     <span className="min-w-0 flex-1">
                       <span className="font-medium text-slate-800">{about.source ?? "—"}</span>
-                      <span className="text-slate-600"> · {r.customerName ?? "—"}</span>
+                      {who !== null && <span className="text-slate-600"> · {who}</span>}
                       {about.document && (
                         <> · <button type="button" className="font-medium text-cyan-700 hover:underline" onClick={() => onOpenDocument(r)}>{about.document}</button></>
                       )}

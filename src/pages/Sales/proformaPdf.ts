@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { openDocumentPdf } from "../../documents/documentPdf";
-import { CompanyProfile, companyAddressLines, loadCompanyLogo } from "../../company/companyApi";
+import { CompanyProfile, companyAddressArabic, companyAddressLines, companyNameArabic, loadCompanyLogo } from "../../company/companyApi";
 import { fitLogo } from "../../components/common/export";
 import { brandShade } from "../../company/brand";
 import { companyCurrency, formatDate } from "../../company/format";
@@ -50,6 +50,7 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   const taxRows = gstRows(gstAt, Number(order.taxAmount || 0), lines.map((l) => Number(l.taxAmount || 0)));
   // COM-1: the names in Arabic, under the usual ones
   const [logo, arabic] = await Promise.all([loadCompanyLogo(), arabicNameFinder()]);
+  const addressArabic = (a?: ProformaOrder["billingAddress"]) => arabic.customerAddress(order.customerId, customerName, a);
   // On the company's document template for proformas, when one is finalized
   const frame = await openDocumentPdf("PROFORMA");
   const { doc } = frame;
@@ -95,18 +96,18 @@ export async function createProformaPdf(order: ProformaOrder, company: CompanyPr
   };
 
   header();
-  autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["SELLER"]], body: [[sellerName], [companyAddressLines(company).join(", ") || "-"],
+  autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["SELLER"]], body: [[withArabic(sellerName, companyNameArabic(company))], [withArabic(companyAddressLines(company).join(", ") || "-", companyAddressArabic(company))],
     [`Email: ${company?.email || "-"}   Phone: ${company?.phone || "-"}`], [`Tax number: ${company?.gstin || "-"}`]] });
   const sellerEnd = tableEnd();
   autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["BILL TO"]],
-    body: [[withArabic(customerName, arabic.customer(order.customerId, customerName))], [address(order.billingAddress)]] });
+    body: [[withArabic(customerName, arabic.customer(order.customerId, customerName))], [withArabic(address(order.billingAddress), addressArabic(order.billingAddress))]] });
   let y = Math.max(sellerEnd, tableEnd(), frame.top + 33) + 5;
   autoTable(doc, { ...table, startY: y, head: [["DETAILS", "", "", ""]], body: [
     ["Proforma date", formatDate(order.proformaIssuedAt || undefined) || "-", "Currency", currency],
     ["Sales order", order.orderNumber, "Order date", formatDate(order.orderDate) || "-"],
     ["Payment terms", order.paymentTerms || "-", "Due", formatDate(order.dueDate) || "-"],
     ...(gstAt && taxRows ? [["Place of supply", { content: placeLabel(gstAt), colSpan: 3 }]] : []),
-    ["Ship to", { content: address(order.shippingAddress), colSpan: 3 }],
+    ["Ship to", { content: withArabic(address(order.shippingAddress), addressArabic(order.shippingAddress)), colSpan: 3 }],
   ], columnStyles: { 0: { cellWidth: 30, fontStyle: "bold", textColor: [71, 85, 105] }, 1: { cellWidth: 61 }, 2: { cellWidth: 30, fontStyle: "bold", textColor: [71, 85, 105] }, 3: { cellWidth: 61 } } });
   y = tableEnd() + 5;
   autoTable(doc, { ...table, startY: y, head: [["#", "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "TAX", "AMOUNT"]],

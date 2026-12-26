@@ -3,7 +3,7 @@
 import { jsPDF } from "jspdf";
 import { openDocumentPdf } from "../../documents/documentPdf";
 import autoTable from "jspdf-autotable";
-import { companyAddressLines, loadCompany, loadCompanyLogo } from "../../company/companyApi";
+import { companyAddressArabic, companyAddressLines, companyNameArabic, loadCompany, loadCompanyLogo } from "../../company/companyApi";
 import { formatAmount, formatDateHijri, formatDateTime, formatNumber, pdfText } from "../../company/format";
 import { fitLogo } from "../../components/common/export";
 
@@ -178,14 +178,14 @@ export async function printDeliveryChallan(data: ChallanData): Promise<void> {
 
   header();
   autoTable(doc, { ...table, startY: frame.top + 2, tableWidth: 87, head: [["FROM"]], body: [
-    [t(sellerName)],
-    [t(companyAddressLines(company).join(", "))],
+    [t(withArabic(sellerName, companyNameArabic(company)))],
+    [t(withArabic(companyAddressLines(company).join(", "), companyAddressArabic(company)))],
     [t([company?.phone ? `Phone: ${company.phone}` : "", taxLine].filter(Boolean).join("   "))],
   ] });
   const fromEnd = tableEnd();
   autoTable(doc, { ...table, startY: frame.top + 2, margin: { ...table.margin, left: 109 }, tableWidth: 87, head: [["DELIVER TO"]], body: [
     [t(withArabic(data.customerName + (data.customerCode ? ` (${data.customerCode})` : ""), arabic.customerCalled(data.customerName)))],
-    [t(data.deliveryAddress || "Address as on the sales order")],
+    [t(withArabic(data.deliveryAddress || "Address as on the sales order", arabic.customerAddress(null, data.customerName, data.deliveryAddress)))],
   ] });
   let y = Math.max(fromEnd, tableEnd()) + 5;
 

@@ -75,7 +75,8 @@ type SerialNumber = {
   serial?: string;
   productId?: number;
   productNumber?: string;
-  warehouse?: string;
+  warehouse?: { id: number; name?: string } | string | null;
+  currentStatus?: string;
   batch?: Batch | string;
 };
 
@@ -402,6 +403,10 @@ const StockMovementsManager: React.FC = () => {
         next.fromWarehouseId = "";
         next.toWarehouseId = "";
       }
+      // The serial numbers offered depend on these
+      if (name === "movementType" || name === "fromWarehouseId") {
+        next.serialNumberId = "";
+      }
       return next;
     });
   };
@@ -488,6 +493,7 @@ const StockMovementsManager: React.FC = () => {
 
       closeForm();
       fetchStockMovements();
+      fetchLookups();
     } catch (error) {
       ToasterService.error(
         "Failed to save stock movement",
@@ -644,11 +650,14 @@ const StockMovementsManager: React.FC = () => {
     const selectedProductId = toNumber(form.productId);
     return serialNumbers
       .filter((serial) => !selectedProductId || serial.productId === selectedProductId)
+      // Leaving a warehouse: only the units in stock there
+      .filter((serial) => !needsFrom || (serial.currentStatus === "AVAILABLE"
+        && (!form.fromWarehouseId || (typeof serial.warehouse === "object" && String(serial.warehouse?.id) === form.fromWarehouseId))))
       .map((serial) => ({
         id: String(serial.id),
         name: serial.serial || `Serial #${serial.id}`,
       }));
-  }, [serialNumbers, form.productId]);
+  }, [serialNumbers, form.productId, form.fromWarehouseId, needsFrom]);
 
   const getProductDisplayName = (movement: StockMovement) => {
     const productId = movement.productId ?? movement.product?.id;
