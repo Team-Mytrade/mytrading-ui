@@ -71,6 +71,7 @@ import { NextStepCell, useNextActions } from "./nextAction";
 import { AiSummaryButton } from "./AiSummary";
 import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../../company/format";
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
+import { numberProblem } from "../Purchase/lineNumbers";
 
 import { t } from "../../i18n/i18n";
 import { Pipeline, PipelineStage, defaultPipeline, pipelineOf, stageByKey, stageKey, stageOf, usePipelines } from "./pipelines";
@@ -527,6 +528,15 @@ export default function Deals() {
     const probability = form.probability == null ? null : Number(form.probability);
     if (probability != null && (!Number.isFinite(probability) || probability < 0 || probability > 100)) {
       ToasterService.error("Probability is a percentage from 0 to 100");
+      return;
+    }
+    const lineProblem = (form.items || []).flatMap((line, index) => {
+      const quantity = numberProblem(line.quantity, 3);
+      const price = numberProblem(line.expectedPrice);
+      return [quantity && `${t("Item")} ${index + 1}, ${t("Quantity")}: ${quantity}`, price && `${t("Item")} ${index + 1}, ${t("Price")}: ${price}`];
+    }).find(Boolean);
+    if (lineProblem) {
+      ToasterService.error(lineProblem);
       return;
     }
     // A new deal, or one put in another stage: the company's own deal fields the stage asks for (8.6.2)
@@ -1380,7 +1390,7 @@ export default function Deals() {
       fields: [
         <div key="items" className="md:col-span-2 space-y-2">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            What the customer is asking for. "Create quotation" copies these lines; the price is optional (the catalogue price is used when empty).
+            {t('What the customer is asking for. "Create quotation" copies these lines; the price is optional (the catalogue price is used when empty).')}
           </p>
           {(form.items || []).length > 0 && (
             <div className="overflow-x-auto">
@@ -1388,8 +1398,8 @@ export default function Deals() {
                 <thead>
                   <tr className="text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     <th className="px-1 py-1">{t("Product")}</th>
-                    <th className="px-1 py-1 w-24">{t("Quantity")}</th>
-                    <th className="px-1 py-1 w-32">{t("Expected price")}</th>
+                    <th className="px-1 py-1 w-24 min-w-20">{t("Quantity")}</th>
+                    <th className="px-1 py-1 w-32 min-w-28">{t("Expected price")}</th>
                     <th className="px-1 py-1 w-8" />
                   </tr>
                 </thead>
@@ -1397,7 +1407,7 @@ export default function Deals() {
                   {(form.items || []).map((line, index) => (
                     <Fragment key={index}>
                     <tr className="align-top">
-                      <td className="px-1 py-1 space-y-1">
+                      <td className="min-w-44 px-1 py-1 space-y-1">
                         {products.length > 0 && (
                           <select
                             aria-label={`Line ${index + 1} product`}
@@ -1430,12 +1440,13 @@ export default function Deals() {
                         )}
                       </td>
                       <td className="px-1 py-1">
-                        <NumberCell label={`Line ${index + 1} quantity`} decimals={3} value={line.quantity}
+                        <NumberCell label={`Line ${index + 1} quantity`} decimals={3} keepDecimals value={line.quantity}
+                          error={numberProblem(line.quantity, 3)}
                           onValue={(quantity) => updateLine(index, { quantity })} />
                       </td>
                       <td className="px-1 py-1">
                         <NumberCell label={`Line ${index + 1} expected price`} decimals={moneyDecimals(form.currencyCode || form.customer?.currencyCode)}
-                          value={line.expectedPrice ?? ""} onValue={(expectedPrice) => updateLine(index, { expectedPrice: expectedPrice || null })} />
+                          value={line.expectedPrice ?? ""} error={numberProblem(line.expectedPrice)} onValue={(expectedPrice) => updateLine(index, { expectedPrice: expectedPrice || null })} />
                       </td>
                       <td className="px-1 py-1">
                         <button

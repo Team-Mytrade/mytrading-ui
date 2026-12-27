@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import SearchableSelect, { SearchableOption } from "../../components/inputfeild/SearchableSelect";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { allowsFraction, cellInput, NumberCell, taxRateFromCode } from "../Purchase/LineItemsEditor";
+import { cellInput, NumberCell, taxRateFromCode } from "../Purchase/LineItemsEditor";
+import { allowsFraction, numberProblem, quantityProblem } from "../Purchase/lineNumbers";
 import { formatMoney, companyCurrency, moneyDecimals, roundMoney } from "../../company/format";
 import { PriceSource, pricingApi } from "../../sales/pricingApi";
 import { LineCheck } from "../../sales/quoteCheckApi";
@@ -135,13 +136,19 @@ export const productLinePatch = (product: QuotationProduct | undefined, taxRate 
   taxRate: taxRateFromCode(product?.taxCode) ?? taxRate,
 });
 
+const percentProblem = (value: unknown) => (num(value) < 0 || num(value) > 100 ? t("0 to 100") : null);
+
 /** What is wrong with a line, or null. Shown under the line once the user has tried to save. */
 export const lineError = (line: QuotationLine): string | null => {
   if (line.itemType === "PRODUCT" && !line.productId) return "Choose a product";
   if (line.itemType === "SERVICE" && !line.productName.trim()) return "Enter the service name";
-  if (num(line.quantity) <= 0) return "Quantity must be more than 0";
+  if (num(line.quantity) === 0) return "Quantity must be more than 0";
+  const quantity = quantityProblem(line.quantity, line.uom);
+  if (quantity) return `${t("Quantity")}: ${quantity}`;
+  const rate = numberProblem(line.unitPrice);
+  if (rate) return `${t("Rate")}: ${rate}`;
   if (num(line.unitPrice) <= 0 && !line.schemeCode) return "Enter the rate";
-  if (num(line.discountPercentage) > 100 || num(line.taxRate) > 100) return "Discount and tax are % (0 to 100)";
+  if ([line.discountPercentage, line.taxRate].some((percent) => num(percent) < 0 || num(percent) > 100)) return "Discount and tax are % (0 to 100)";
   return null;
 };
 
@@ -502,6 +509,8 @@ export default function QuotationItemsEditor({
                       label={t("Quantity")}
                       value={line.quantity}
                       decimals={allowsFraction(line.uom) ? 3 : 0}
+                      keepDecimals
+                      error={quantityProblem(line.quantity, line.uom)}
                       onValue={(quantity) => changeQuantity(index, quantity)}
                     />
                   </label>
@@ -511,6 +520,7 @@ export default function QuotationItemsEditor({
                       label={t("Rate")}
                       value={line.unitPrice}
                       decimals={priceDecimals}
+                      error={numberProblem(line.unitPrice)}
                       onValue={(unitPrice) => update(index, { unitPrice, priceAuto: false, priceSource: undefined, priceListName: undefined })}
                     />
                   </label>
@@ -520,7 +530,8 @@ export default function QuotationItemsEditor({
                       label={t("Discount %")}
                       value={line.discountPercentage}
                       decimals={2}
-                      onValue={(discountPercentage) => update(index, { discountPercentage: Math.min(100, discountPercentage), schemeCode: undefined })}
+                      onValue={(discountPercentage) => update(index, { discountPercentage, schemeCode: undefined })}
+                      error={percentProblem(line.discountPercentage)}
                     />
                   </label>
                   <label className="block">
@@ -529,7 +540,8 @@ export default function QuotationItemsEditor({
                       label={t("Tax %")}
                       value={line.taxRate}
                       decimals={2}
-                      onValue={(taxRate) => update(index, { taxRate: Math.min(100, taxRate) })}
+                      onValue={(taxRate) => update(index, { taxRate })}
+                      error={percentProblem(line.taxRate)}
                     />
                   </label>
                   <div className="col-span-2 sm:col-span-1">
@@ -540,7 +552,7 @@ export default function QuotationItemsEditor({
                   </div>
                 </div>
                 {!isService && line.productId && insightFor && <LineInsight line={insightFor(index)} currency={currency} />}
-                {error && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{error}</p>}
+                {error && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{t(error)}</p>}
               </li>
             );
           })}
@@ -579,6 +591,7 @@ export default function QuotationItemsEditor({
                 label={t("Additional discount")}
                 value={additionalDiscount}
                 decimals={priceDecimals}
+                error={numberProblem(additionalDiscount)}
                 onValue={onAdditionalDiscountChange}
               />
             </dd>

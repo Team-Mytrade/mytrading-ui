@@ -9,6 +9,7 @@ import {
   toNumberOrZero,
 } from "./PurchaseResourcePage";
 import LineItemsEditor, { LineItem, taxRateFromCode } from "../Purchase/LineItemsEditor";
+import { numberProblem, quantityProblem } from "./lineNumbers";
 import GoodsReceiptEditor from "../purchase-service/GoodsReceiptEditor";
 import GoodsReceiptSyncAction from "../purchase-service/GoodsReceiptSyncAction";
 import RequisitionWorkflowActions from "./RequisitionWorkflowActions";
@@ -280,7 +281,7 @@ export const productCategoryConfig: PurchaseResourceConfig = {
 export const productConfig: PurchaseResourceConfig = {
   title: "Products",
   description: "Maintain purchase products from the purchase product controller.",
-  formSubtitle:"Define terms and conditions for purchase orders.",
+  formSubtitle: "Add or update a product you buy.",
   endpoint: `${PURCHASE}/products`,
   scope: { idParam: "productId", nameParam: "productName", label: "Product" },
   columns: [
@@ -387,6 +388,7 @@ const prStatus = (row: PurchaseRecord) => String(row.status || "DRAFT").toUpperC
 
 export const purchaseRequisitionConfig: PurchaseResourceConfig = {
   title: "Purchase Requisitions",
+  editSubtitle: "Change the products, quantities or dates of this draft requisition.",
   formSubtitle: "Create a requisition with the products and quantities required.",
   description: "Create purchase requisitions for products from Common > Products.",
   endpoint: `${PURCHASE}/purchase-requisitions`,
@@ -519,7 +521,9 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
     if (!items.length) return t("Add at least one product.");
     const problems: string[] = [];
     if (items.some((item) => toNumberOrZero(item.productId) <= 0)) problems.push(t("Select a product for every line."));
-    if (items.some((item) => toNumberOrZero(item.quantity) <= 0)) problems.push(t("Each line must have a quantity greater than zero."));
+    const badQuantity = items.find((item) => toNumberOrZero(item.quantity) !== 0 && quantityProblem(item.quantity, item.unitOfMeasure));
+    if (badQuantity) problems.push(`${badQuantity.productName || t("Product")}: ${quantityProblem(badQuantity.quantity, badQuantity.unitOfMeasure)}`);
+    if (items.some((item) => toNumberOrZero(item.quantity) === 0)) problems.push(t("Each line must have a quantity greater than zero."));
 
     const productIds = items.map((item) => String(item.productId || "")).filter(Boolean);
     if (new Set(productIds).size !== productIds.length) {
@@ -585,6 +589,7 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const requisitionLineItemConfig: PurchaseResourceConfig = {
   title: "Requisition Line Items",
+  editSubtitle: "Change this product line of the requisition.",
   description: "Manage line items for purchase requisitions.",
   formSubtitle:"Add a product line to this requisition.",
   endpoint: `${PURCHASE}/requisition-line-items`,
@@ -644,6 +649,7 @@ export const requisitionLineItemConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const purchaseOrderConfig: PurchaseResourceConfig = {
   title: "Purchase Orders",
+  editSubtitle: "Change the vendor, delivery, terms or items of this order.",
   customRecord: "PURCHASE_ORDER",
   // PUR-1: what the vendor answered in the vendor portal
   // ... and what is above the usual price (smart check)
@@ -872,7 +878,9 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
     if (items.some((item) => toNumberOrZero(item.productId) <= 0)) {
       problems.push(t("Select a product for every purchase-order line item."));
     }
-    if (items.some((item) => toNumberOrZero(item.quantity) <= 0)) {
+    const badQuantity = items.find((item) => toNumberOrZero(item.quantity) !== 0 && quantityProblem(item.quantity, item.unitOfMeasure));
+    if (badQuantity) problems.push(`${badQuantity.productName || t("Product")}: ${quantityProblem(badQuantity.quantity, badQuantity.unitOfMeasure)}`);
+    if (items.some((item) => toNumberOrZero(item.quantity) === 0)) {
       problems.push(t("Each purchase-order line item must have a quantity greater than zero."));
     }
     // Lines created from a PR carry the PR quantity; a PO may not order more than was requested.
@@ -897,6 +905,8 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
     ) {
       problems.push(t("Discount cannot be more than the line amount."));
     }
+    const tooBig = items.flatMap((item) => [item.unitPrice, item.discountAmount]).find((value) => toNumberOrZero(value) > 0 && numberProblem(value));
+    if (tooBig !== undefined) problems.push(`${t("Unit price")} / ${t("Discount")}: ${numberProblem(tooBig)}`);
     return problems;
   },
   // The PO response nests the vendor and returns requisitionId (not purchaseRequisitionId).
@@ -1228,6 +1238,7 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const deliveryConfig: PurchaseResourceConfig = {
   title: "Deliveries",
+  editSubtitle: "Change the order or date of this delivery.",
   description: "Manage purchase deliveries by vendor, order, and delivery date.",
   formSubtitle:"Track delivery of a purchase order.",
   endpoint: `${PURCHASE}/deliveries`,

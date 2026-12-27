@@ -55,6 +55,7 @@ import QuotationItemsEditor, {
   quotationTotals,
   unitSize,
 } from "./QuotationItemsEditor";
+import { numberProblem } from "../Purchase/lineNumbers";
 import { formatAmount, formatDate, companyCurrency } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -1050,7 +1051,9 @@ const Quotations: React.FC = () => {
     if (form.validUntil < form.quoteDate) return "Valid until can't be before the quote date.";
     if (lines.length === 0) return "Add at least one product or service.";
     const badLine = lines.findIndex((line) => lineError(line));
-    if (badLine >= 0) return `Item ${badLine + 1}: ${lineError(lines[badLine])}.`;
+    if (badLine >= 0) return `Item ${badLine + 1}: ${t(lineError(lines[badLine]) ?? "")}.`;
+    const discountProblem = numberProblem(form.quotationAdditionalDiscount);
+    if (discountProblem) return `${t("Additional discount")}: ${discountProblem}.`;
     return null;
   };
 

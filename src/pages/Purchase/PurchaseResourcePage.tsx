@@ -168,7 +168,9 @@ export type PurchaseResourceConfig = {
   title: string;
   description: string;
   endpoint: string;
-   formSubtitle?: string
+  formSubtitle?: string;
+  /** The form's subtitle when editing (default: formSubtitle). */
+  editSubtitle?: string;
   getByIdEndpoint?: (row: PurchaseRecord) => string;
   /**
    * Custom loader for the full record (used by Edit and the inline status dropdown).
@@ -1637,7 +1639,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         <Dragger
           isOpen={showForm}
           title={editingRow ? `${t("Edit")} ${t(config.title)}` : `${t("Add")} ${t(config.title)}`}
-          subtitle={config.formSubtitle}
+          subtitle={editingRow ? config.editSubtitle ?? config.formSubtitle : config.formSubtitle}
           onClose={requestClose}
           onSubmit={handleSubmit}
           submitLabel={t(editingRow ? "Update" : "Create")}
@@ -1683,7 +1685,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         isOpen={showForm}
         variant="modal"
         title={editingRow ? `${t("Edit")} ${t(config.title)}` : `${t("Add")} ${t(config.title)}`}
-        subtitle={config.formSubtitle}
+        subtitle={editingRow ? config.editSubtitle ?? config.formSubtitle : config.formSubtitle}
         onClose={requestClose}
         onSubmit={handleSubmit}
         submitLabel={t(editingRow ? "Update" : "Create")}

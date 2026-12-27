@@ -8,7 +8,7 @@ import { newReference, readStored, writeStored } from "../../../offline/sendOnce
 import { CameraScanButton } from "../../../scan/CameraScan";
 import { matchScan, useBarcodeScanner } from "../../../scan/scan";
 import { t } from "../../../i18n/i18n";
-import { buildLines, emptyEntry, emptyReceive, leftOf, LineEntry, piecesOf, ReceiveDraft, receiveDraftKey, tracking } from "./receiveRules";
+import { buildLines, emptyEntry, emptyReceive, leftOf, LineEntry, piecesOf, quantityWarning, ReceiveDraft, receiveDraftKey, tracking } from "./receiveRules";
 
 const LAST_WAREHOUSE = "receive.warehouse";
 
@@ -115,16 +115,17 @@ export default function ReceiveOrder({ order, products, warehouses, owner, queue
         const entry = entryOf(line);
         const rules = tracking(byId.get(line.productId));
         const pieces = piecesOf(line, entry);
+        const warning = quantityWarning(entry, left);
         const step = (by: number) => setEntry(line, (e) => ({ ...e, received: String(Math.max(0, (Number(e.received) || 0) + by)) }));
         return (
           <div key={line.id} className={PHONE_CARD} data-line={line.id}>
             <p className="font-semibold">{line.productName || line.productCode}</p>
-            <p className="text-xs text-slate-500">{line.productCode} · {t("{count} to come", { count: formatNumber(left, 3) })} {line.unitOfMeasure}{Number(line.unitFactor) > 1 ? ` (${formatNumber(line.unitFactor, 4)})` : ""}</p>
+            <p className="text-xs text-slate-500">{line.productCode} · {t(line.onlyOrdered ? "{count} ordered" : "{count} to come", { count: formatNumber(left, 3) })} {line.unitOfMeasure}{Number(line.unitFactor) > 1 ? ` (${formatNumber(line.unitFactor, 4)})` : ""}</p>
             <div className="mt-3 flex items-end gap-2">
               <button type="button" aria-label={t("One less")} onClick={() => step(-1)} className="rounded-xl border border-slate-300 p-2.5 dark:border-gray-700"><MinusIcon className="h-5 w-5" /></button>
               <label className="flex-1 text-xs text-slate-500">
                 {t("Received")}
-                <input type="number" inputMode="numeric" min={0} value={entry.received} onChange={(e) => setEntry(line, (x) => ({ ...x, received: e.target.value }))} className={`${small} text-center`} />
+                <input type="number" inputMode="numeric" min={0} value={entry.received} aria-invalid={!!warning} onChange={(e) => setEntry(line, (x) => ({ ...x, received: e.target.value }))} className={`${small} text-center`} />
               </label>
               <button type="button" aria-label={t("One more")} onClick={() => step(1)} className="rounded-xl border border-slate-300 p-2.5 dark:border-gray-700"><PlusIcon className="h-5 w-5" /></button>
               <label className="w-24 text-xs text-slate-500">
@@ -132,6 +133,7 @@ export default function ReceiveOrder({ order, products, warehouses, owner, queue
                 <input type="number" inputMode="numeric" min={0} value={entry.rejected} onChange={(e) => setEntry(line, (x) => ({ ...x, rejected: e.target.value }))} className={`${small} text-center`} />
               </label>
             </div>
+            {warning && <p role="alert" className="mt-2 text-sm font-medium text-rose-700 dark:text-rose-400">{warning}</p>}
             {rules.batch && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="col-span-2 text-xs text-slate-500">
