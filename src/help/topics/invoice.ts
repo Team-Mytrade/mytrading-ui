@@ -563,7 +563,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Click Record payment. To pay just one bill you can also click Pay on Accounts Payable.",
         ],
       },
-      { title: "See this week's payments", steps: ["With the smart check Payment run advice on, This week's payments at the top lists overdue bills, early-payment discounts ending this week and bills due this week, as far as your cash room goes; the rest wait.", "Click Pay on a line: the payment to that vendor opens with its suggested bills filled in. Check it and click Record payment."] },
+      { title: "See this week's payments", steps: ["With the smart check Payment run advice on, This week's payments at the top lists overdue bills, early-payment discounts ending this week and bills due this week, as far as your cash room goes; the rest wait.", "Click Pay on a line: the payment to that vendor opens with its suggested bills and discounts filled in. Check it and click Record payment."] },
+      {
+        title: "Take a discount for paying early",
+        steps: [
+          "In Pay vendor, enter the discount under Early-payment discount on the bill's line, and what you really pay under Pay now. For example, on a bill of 10,000 with 2% off: discount 200, pay now 9,800.",
+          "Click Record payment. The bill closes: 9,800 leaves the bank and 200 is booked as purchase discounts (account 4600).",
+        ],
+      },
       { title: "Use an advance", steps: ["Under Advances to vendors, click Use on a bill and choose the bill and amount."] },
       {
         title: "Approve a large payment",
@@ -592,6 +599,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A post-dated cheque pays bills only, not an advance.",
       "Take off this bill moves a payment off a bill: the bill is due again.",
       "An advance can be deleted only while none of it is used.",
+      "An early-payment discount counts toward the approval limit, and goes when its payment is deleted, rejected or its cheque cancelled: the whole bill is due again.",
+      "The discount doesn't change the VAT on the bill. If the vendor sends a tax credit note for it, enter a debit note instead of the discount; ask your accountant if you are unsure.",
       "A payment run holds only bills made from a goods receipt. It leaves out a vendor whose bank details are new or changed in the last 30 days, or who has an advance; and a bill over the approval limit, overdue for more than 90 days, with a letter of credit, or with a payment already waiting.",
       "A run nobody approves is replaced by the next week's. Approving needs the right to approve in finance and to work in every branch.",
     ],
@@ -1949,6 +1958,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "An administrator switches on Budget overrun under Company → Smart checks.",
           "Running ahead of budget, above the list, shows each budget running this month with the expense accounts ahead of plan so far, already above this month's plan, or spent with no plan.",
           "Open an account for the pace to the year's end, the month furthest over and the largest postings; click an entry number to open it in Journal Entries.",
+        ],
+      },
+      {
+        title: "See where each budget will end the year",
+        steps: [
+          "An administrator switches on Year-end forecast under Company → Smart checks.",
+          "On Budgets, under Running ahead of budget, click Show beside Year-end forecast: each running budget's plan, spend so far, what is still to come and the likely year end.",
+          "The table lists the expense accounts likely to end over or under plan, or spent with no plan, and what the forecast is based on: last year's season, the last 3 months' pace or the plan.",
         ],
       },
     ],

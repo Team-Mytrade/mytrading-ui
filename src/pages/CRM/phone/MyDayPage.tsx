@@ -15,6 +15,7 @@ import { apiError } from "../../../utils/apiError";
 import { phoneDigits } from "../../Sales/rep/repApi";
 import PhoneNotifications, { canTurnOnPush, usePush } from "../../../pwa/PhoneNotifications";
 import { t } from "../../../i18n/i18n";
+import VisitDayPlan from "../../../smartchecks/VisitDayPlan";
 
 // CRM → My day (backlog 8.6.3 step 2): a sales person's day on the phone — today's visits, tasks due or late, new leads,
 // deals about to close and what is new under the bell. Only their own. Full screen, like Rep Mode.
@@ -43,6 +44,8 @@ const VISIT_STATUS: Record<string, { label: string; tone: string }> = {
   PLANNED: { label: "Planned", tone: "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-gray-200" },
   CHECKED_IN: { label: "Checked in", tone: "bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200" },
   DONE: { label: "Done", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" },
+  CANCELLED: { label: "Cancelled", tone: "bg-slate-100 text-slate-500 line-through dark:bg-white/5 dark:text-gray-400" },
+  MISSED: { label: "Missed", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200" },
 };
 const LINKS: [string, string][] = [
   ["/crm-visits", "Visits"], ["/activities", "Tasks"], ["/leads", "Leads"], ["/opportunities", "Deals"],
@@ -261,6 +264,8 @@ export default function MyDayPage() {
                     <Link to="/crm-visits" className={`${PHONE_PLAIN} mt-2`}>{day.visits.length ? t("Open visits") : t("Plan a visit")}</Link>
                   )}
                 </Section>
+
+                <VisitDayPlan canPlan={hasPermission(access, "CRM:CREATE") && !pageDenied(access, "/crm-visits", "CREATE")} onPlanned={() => void load()} />
 
                 <Section title={t("Tasks due today or late")} count={openTasks} more={{ to: "/activities", left: day.tasks.total - day.tasks.rows.length }}>
                   {day.tasks.rows.length === 0 && <p className={NOTHING}>{t("Nothing due today.")}</p>}

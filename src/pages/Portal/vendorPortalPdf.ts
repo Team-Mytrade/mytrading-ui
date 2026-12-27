@@ -14,10 +14,10 @@ const INK: [number, number, number] = [15, 23, 42];
 const MUTED: [number, number, number] = [100, 116, 139];
 const LINE: [number, number, number] = [226, 232, 240];
 
-export interface RemittanceLine { billNumber: string | null; vendorReference: string | null; billDate: string | null; settled: number; taxDeducted: number | null }
+export interface RemittanceLine { billNumber: string | null; vendorReference: string | null; billDate: string | null; settled: number; taxDeducted: number | null; discount?: number | null }
 export interface Remittance {
   key: string; reference: string | null; paymentDate: string; method: string | null; currency: string; settled: number; taxDeducted: number;
-  sent: number; advance: number; chequeDate: string | null; chequeStatus: string | null; bills: RemittanceLine[];
+  sent: number; advance: number; chequeDate: string | null; chequeStatus: string | null; bills: RemittanceLine[]; discount?: number | null;
 }
 export interface StatementLine {
   date: string; type: "BILL" | "PAYMENT" | "ADVANCE" | "DEBIT_NOTE"; documentNumber: string | null; reference: string | null; description: string;
@@ -102,6 +102,7 @@ export async function remittancePdf(r: Remittance, vendorName: string | null): P
   autoTable(doc, { ...table, startY: end() + 3, margin: { ...table.margin, left: 106 }, tableWidth: 90, body: [
     ["Total settled", money(Number(r.settled) + Number(r.advance))],
     ...(Number(r.taxDeducted) > 0 ? [["Tax deducted at source (TDS)", `- ${money(r.taxDeducted)}`]] : []),
+    ...(Number(r.discount) > 0 ? [["Early-payment discount", `- ${money(r.discount)}`]] : []),
     [bold("Amount sent"), bold(money(r.sent))],
   ], columnStyles: { 0: { cellWidth: 50, ...label }, 1: { cellWidth: 40, halign: "right" } } });
   if (Number(r.taxDeducted) > 0) {

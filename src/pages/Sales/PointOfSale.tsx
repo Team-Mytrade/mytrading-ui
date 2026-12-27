@@ -32,6 +32,7 @@ import { apiError, apiFieldErrors } from "../../utils/apiError";
 import { vanMessage } from "../../sales/vanText";
 import { useTextMatch } from "../../names/arabicNames";
 import BasketHints from "../../smartchecks/BasketHints";
+import UsualOrder from "../../smartchecks/UsualOrder";
 
 const POS = "/v1/api/sales/pos";
 const INPUT =
@@ -396,13 +397,13 @@ export default function PointOfSale() {
     return products.filter((p) => wanted(p.productCode, p.productName, p.barcode, ...(p.units ?? []).map((u) => u.barcode))).slice(0, 8);
   }, [search, wanted, products]);
 
-  const addProduct = async (product: Product, unitCode: string | null = null) => {
+  const addProduct = async (product: Product, unitCode: string | null = null, quantity = 1) => {
     setSearch("");
     searchRef.current?.focus();
     const unit = unitOf(product, unitCode);
     const existing = cart.find((l) => l.product.id === product.id && l.unitCode === (unit?.unitCode ?? null));
     if (existing && !product.serialTracking) {
-      setCart((c) => c.map((l) => (l.key === existing.key ? { ...l, quantity: String(Number(l.quantity) + 1) } : l)));
+      setCart((c) => c.map((l) => (l.key === existing.key ? { ...l, quantity: String(Number(l.quantity) + quantity) } : l)));
       return;
     }
     if (existing) {
@@ -414,7 +415,7 @@ export default function PointOfSale() {
     const shown = (net: number) => String(till?.pricesIncludeTax ? round(net * (1 + (taxRateFromCode(product.taxCode) ?? 0) / 100)) : net);
     const catalogue = catalogueNet(product, unit);
     const price = catalogue != null ? shown(catalogue) : "";
-    setCart((c) => [...c, { key, product, unitCode: unit?.unitCode ?? null, quantity: "1", unitPrice: price, listPrice: price, discount: "", batchNumber: "", serials: "" }]);
+    setCart((c) => [...c, { key, product, unitCode: unit?.unitCode ?? null, quantity: String(quantity), unitPrice: price, listPrice: price, discount: "", batchNumber: "", serials: "" }]);
     // Without a connection the pack's prices are the till's, and batches are typed
     if (offlineFrom != null) return;
     // INV-3: a batch-tracked product starts on its first-expiring batch in the till's warehouse (the cashier can change it)
@@ -428,7 +429,7 @@ export default function PointOfSale() {
     // The customer's or price list's price, when there is one
     const customer = Number(customerId) || till?.walkInCustomerId || null;
     try {
-      const [line] = await pricingApi.prices(customer, currency, todayIso(), [{ productId: product.id, quantity: 1, unitCode: unit?.unitCode ?? null }]);
+      const [line] = await pricingApi.prices(customer, currency, todayIso(), [{ productId: product.id, quantity, unitCode: unit?.unitCode ?? null }]);
       if (line?.unitPrice != null) {
         const listed = shown(Number(line.unitPrice));
         setCart((c) => c.map((l) => (l.key === key ? { ...l, unitPrice: listed, listPrice: listed } : l)));
@@ -1490,6 +1491,7 @@ export default function PointOfSale() {
                   {customers.map((c) => <option key={c.id} value={c.id}>{nameOf(c)}</option>)}
                 </select>
               </div>
+              {offlineFrom == null && !exchange && <UsualOrder customerId={Number(customerId) || null} warehouseId={till?.warehouseId} onSale={cart.map((l) => l.product.id)} products={products} onAdd={addProduct} />}
               <dl className="space-y-1 border-y border-slate-100 py-3 text-sm text-slate-700 dark:border-gray-800 dark:text-gray-200">
                 <div className="flex justify-between"><dt>{t("Subtotal")}</dt><dd>{money(totals.subTotal)}</dd></div>
                 <div className="flex justify-between"><dt>{t("Tax")}</dt><dd>{money(totals.tax)}</dd></div>
