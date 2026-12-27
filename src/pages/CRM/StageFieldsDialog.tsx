@@ -50,7 +50,7 @@ export function StageFieldsDialog({ ask, onCancel, onDone }: { ask: FieldsAsk; o
   const [draft, setDraft] = useState<CustomValues>({});
   const filled = ask.fields.every((f) => (draft[f.id] ?? "").trim());
   return createPortal(
-    <div data-overlay-dim data-overlay data-stage-fields className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
+    <div data-overlay-dim data-overlay data-stage-fields className="fixed inset-0 z-[90] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
       <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-auto">
         <div data-overlay-header className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
           <div>
