@@ -63,6 +63,8 @@ export interface FinalSettlementRunResult {
     batchReference: string;
     employeeCount: number;
     totalNetPay: number;
+    // What the run pays in each currency (totalNetPay adds them up)
+    totals?: { currency?: string | null; amount: number }[];
     months: string[];
     payslipsGenerated: number;
     payslipProblem?: string | null;

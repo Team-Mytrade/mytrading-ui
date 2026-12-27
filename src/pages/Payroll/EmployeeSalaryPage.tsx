@@ -20,6 +20,7 @@ import { PAGE_BODY, STATS_ROW, TOOL_BUTTON } from "./hrmsUi";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import { ToasterService } from "../../Services/ToasterService";
 import { formatMoney } from "../../company/format";
+import { moneyPerCurrency, payCurrency, totalPerCurrency } from "./payCurrency";
 
 import { t } from "../../i18n/i18n";
 const SALARY_API = "/v1/api/payroll/employee-salaries";
@@ -65,7 +66,8 @@ interface SalaryDTO {
     employeeCode: string;
     month: string;
     basic: number;
-    hra: number;
+    // Ready-made text for the drawer, with the salary's currency
+    hra: string;
     bonus: number;
     grossSalary: number;
     tds: number;
@@ -81,8 +83,9 @@ interface SalaryDTO {
     regime: string;
     status?: string;
     taxRegime?: string;
-    otherAllowances?: number;
-    taxAndDeductions?: number;
+    otherAllowances?: string;
+    taxAndDeductions?: string;
+    currency: string;
     [key: string]: any;
 }
 
@@ -153,6 +156,8 @@ const EmployeeSalaryPage: React.FC = () => {
                 const netSalary = record.netSalary || (grossSalary - sumDeductions);
 
                 const isProc = Boolean(record.processed);
+                // Each salary in its own currency (the company's when none is recorded)
+                const currency = payCurrency(record.currency);
                 const empName = emp ? `${emp.firstName || ''} ${emp.lastName || ''}`.trim() : (record.employee ? `${record.employee.firstName || ''} ${record.employee.lastName || ''}`.trim() : `Employee #${empId || index}`);
                 const empCode = emp?.employeeCode || record.employee?.employeeCode || `EMP-${String(empId || index).padStart(4, '0')}`;
                 // The regime chosen on the employee's salary details
@@ -170,24 +175,25 @@ const EmployeeSalaryPage: React.FC = () => {
                     grossSalary: grossSalary,
                     monthlyGross: Math.round(grossSalary / 12 * 100) / 100,
                     employeeCode: empCode,
-                    hra: hra,
+                    hra: formatMoney(hra, { currency }),
                     taxRegime: regimeStr,
                 };
 
                 const otherAllowances = (record.specialAllowance || 0) + (record.allowance || 0) + bonus;
                 if (otherAllowances > 0) {
-                    rowItem.otherAllowances = otherAllowances;
+                    rowItem.otherAllowances = formatMoney(otherAllowances, { currency });
                 }
 
                 const taxAndPf = (record.tds || 0) + (record.professionalTax || 0) + (record.pfEmployee || 0) + (record.otherDeductions || 0);
                 if (taxAndPf > 0) {
-                    rowItem.taxAndDeductions = taxAndPf;
+                    rowItem.taxAndDeductions = formatMoney(taxAndPf, { currency });
                 }
 
                 // Non-enumerable properties: accessible by code, filters, and stats, but hidden from drawer Object.keys()
                 Object.defineProperties(rowItem, {
                     id: { value: record.id || record.employeeSalaryId || empId || index, enumerable: false, writable: true },
                     employeeId: { value: empId || 0, enumerable: false, writable: true },
+                    currency: { value: currency, enumerable: false, writable: true },
                     netSalary: { value: netSalary, enumerable: false, writable: true },
                     totalDeductions: { value: sumDeductions, enumerable: false, writable: true },
                     isProcessed: { value: isProc, enumerable: false, writable: true },
@@ -248,10 +254,10 @@ const EmployeeSalaryPage: React.FC = () => {
 
     // Calculate stats from real data
     const totalRecords = filteredSalaries.length;
-    const yearlyPayroll = filteredSalaries.reduce((sum, s) => sum + (s?.grossSalary || 0), 0);
-    const monthlyPayroll = yearlyPayroll / 12;
-    const averageMonthly = filteredSalaries.length > 0 ? monthlyPayroll / filteredSalaries.length : 0;
-    const lakhs = (value: number) => formatMoney(value, { compact: true });
+    // A figure for each currency the salaries are paid in: they are never added up across currencies
+    const yearlyPayroll = totalPerCurrency(filteredSalaries, s => s.currency, s => s.grossSalary);
+    const monthlyPayroll = yearlyPayroll.map(({ currency, amount }) => ({ currency, amount: amount / 12 }));
+    const averageMonthly = monthlyPayroll.map(({ currency, amount }) => ({ currency, amount: amount / filteredSalaries.filter(s => s.currency === currency).length }));
 
     // Get unique employees for filter
     const uniqueEmployees = [...new Map(salaries.map(s => [s.employeeId, { id: s.employeeId, name: s.employeeName, code: s.employeeCode }])).values()];
@@ -299,19 +305,22 @@ const EmployeeSalaryPage: React.FC = () => {
             key: "basic",
             label: "Basic (yearly)",
             sortable: true,
-            render: (row) => <span className="text-xs text-gray-900 dark:text-gray-300 font-mono whitespace-nowrap">{formatMoney(row.basic)}</span>
+            render: (row) => <span className="text-xs text-gray-900 dark:text-gray-300 font-mono whitespace-nowrap">{formatMoney(row.basic, { currency: row.currency })}</span>,
+            detailFormatter: (row) => formatMoney(row.basic, { currency: row.currency })
         },
         {
             key: "grossSalary",
             label: "Yearly Gross",
             sortable: true,
-            render: (row) => <span className="text-xs text-gray-900 dark:text-gray-300 font-mono whitespace-nowrap">{formatMoney(row.grossSalary)}</span>
+            render: (row) => <span className="text-xs text-gray-900 dark:text-gray-300 font-mono whitespace-nowrap">{formatMoney(row.grossSalary, { currency: row.currency })}</span>,
+            detailFormatter: (row) => formatMoney(row.grossSalary, { currency: row.currency })
         },
         {
             key: "monthlyGross",
             label: "Monthly Gross",
             sortable: true,
-            render: (row) => <span className="text-xs font-bold text-cyan-600 dark:text-gray-200 font-mono whitespace-nowrap">{formatMoney(row.monthlyGross)}</span>
+            render: (row) => <span className="text-xs font-bold text-cyan-600 dark:text-gray-200 font-mono whitespace-nowrap">{formatMoney(row.monthlyGross, { currency: row.currency })}</span>,
+            detailFormatter: (row) => formatMoney(row.monthlyGross, { currency: row.currency })
         }
     ];
 
@@ -331,9 +340,9 @@ const EmployeeSalaryPage: React.FC = () => {
             <div className={PAGE_BODY}>
                 <div className={STATS_ROW}>
                     <StatsCard label={t("Employees")} value={totalRecords} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<DocumentTextIcon className="h-6 w-6" />} />
-                    <StatsCard label={t("Yearly Gross Payroll")} value={lakhs(yearlyPayroll)} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<CheckCircleIcon className="h-6 w-6" />} />
-                    <StatsCard label={t("Monthly Gross Payroll")} value={lakhs(monthlyPayroll)} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<CurrencyDollarIcon className="h-6 w-6" />} />
-                    <StatsCard label={t("Average Monthly Gross")} value={formatMoney(averageMonthly, { whole: true })} gradient="from-blue-50 to-cyan-50" borderColor="border-blue-100" labelColor="text-blue-600" icon={<BanknotesIcon className="h-6 w-6" />} />
+                    <StatsCard label={t("Yearly Gross Payroll")} value={moneyPerCurrency(yearlyPayroll, { compact: true })} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<CheckCircleIcon className="h-6 w-6" />} />
+                    <StatsCard label={t("Monthly Gross Payroll")} value={moneyPerCurrency(monthlyPayroll, { compact: true })} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<CurrencyDollarIcon className="h-6 w-6" />} />
+                    <StatsCard label={t("Average Monthly Gross")} value={moneyPerCurrency(averageMonthly, { whole: true })} gradient="from-blue-50 to-cyan-50" borderColor="border-blue-100" labelColor="text-blue-600" icon={<BanknotesIcon className="h-6 w-6" />} />
                 </div>
 
                 {/* Table */}

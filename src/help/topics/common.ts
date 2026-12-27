@@ -285,6 +285,16 @@ export const COMMON_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Have the details of a new product suggested",
+        steps: [
+          "Type the product name: Suggested details appears below it when your company has products with a similar name.",
+          "It proposes the category, unit, tax code and HS code those products share, and names one of them. Click Use beside a value, or Use all.",
+          "Where your company has AI features on, Suggest the rest with AI fills the gaps, with the Arabic name for Gulf companies (one AI use).",
+          "Check what is marked check it, and always the HS code: it decides the duty. Your customs broker can confirm it.",
+          "Look through the rest of the form, change what isn't right and save. Nothing is saved before that.",
+        ],
+      },
+      {
         title: "Give products a name in both languages",
         steps: [
           "Gulf companies see Names in one language only above the list when some lack a name; click Fill in.",

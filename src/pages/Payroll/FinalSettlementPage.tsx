@@ -16,6 +16,7 @@ import {
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, STATS_ROW, TOOL_BUTTON } from './hrmsUi';
 import { SEPARATION_LABELS } from './settlementStatement';
 import { askConfirm } from "../../Services/dialogs";
+import { moneyPerCurrency, runPay } from './payCurrency';
 
 const showDate = (iso?: string | null) => (iso ? iso.split('-').reverse().join('/') : '-');
 const money = (n?: number | null) => (n == null ? '-' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -100,7 +101,7 @@ const FinalSettlementPage: React.FC = () => {
             ToasterService.success(`Full and final run ${result.batchReference} processed`,
                 result.approvalState === 'PENDING_APPROVAL'
                     ? 'Waiting for approval on Payroll Engine: the bank sheet and payslips follow it'
-                    : `${result.employeeCount} employee(s), net ${money(result.totalNetPay)}`);
+                    : `${result.employeeCount} employee(s), net ${moneyPerCurrency(runPay(result.totals, result.totalNetPay))}`);
             if (result.payslipProblem) ToasterService.warning(result.payslipProblem);
             await load();
         } catch (error) {
@@ -283,7 +284,7 @@ const FinalSettlementPage: React.FC = () => {
                         <div>
                             <h3 className={CARD_TITLE}>{t('Run')} {lastRun.batchReference} {t('processed')}</h3>
                             <p className="text-xs text-slate-500">
-                                {lastRun.employeeCount} {t('employee(s)')} · {t('net')} {money(lastRun.totalNetPay)} · {t('months')} {lastRun.months.join(', ')} · {lastRun.payslipsGenerated} {t('payslip(s)')}
+                                {lastRun.employeeCount} {t('employee(s)')} · {t('net')} {moneyPerCurrency(runPay(lastRun.totals, lastRun.totalNetPay))} · {t('months')} {lastRun.months.join(', ')} · {lastRun.payslipsGenerated} {t('payslip(s)')}
                             </p>
                         </div>
                         {lastRun.approvalState === 'PENDING_APPROVAL' && (

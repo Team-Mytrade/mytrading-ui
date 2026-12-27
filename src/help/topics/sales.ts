@@ -1026,6 +1026,10 @@ export const SALES_TOPICS: HelpTopic[] = [
         steps: ["Click Add Target.", "Choose the sales person and target type.", "Enter the target amount, year and month (or a date range).", "Save."],
       },
       { title: "Update progress", steps: ["Edit the target and enter the achieved amount: the status follows the amounts.", "Or click Mark achieved when it is reached."] },
+      {
+        title: "Set targets from recent sales",
+        steps: ["Open Suggested targets under the month-end forecast (an administrator switches it on in Company → Smart checks).", "Pick the month.", "Compare each person's suggestion, likely range and past targets met with any target already set.", "Click Use to save a suggestion as the person's revenue target, or type your own with Add Target."],
+      },
     ],
     fields: [{ name: "Achievement %", meaning: "Achieved amount ÷ target amount." }],
     statuses: [
@@ -1038,6 +1042,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     rules: [
       "Revenue targets also show in the CRM's Sales Forecast, Sales Team Performance and Results by Team, beside what is won and expected. Link the sales person to a login in Sales Persons, or their target doesn't count there.",
       "In those reports a target counts for its year and month.",
+      "Suggested targets: the average of the person's last 3 full months × how that month usually sells against them, from up to 24 months of the company's sales (not with under 12 months). Too little to go by with sales in fewer than 3 of the last 6 months. A set target over 1.25× the suggestion is a stretch, under 0.8× low. Seen by people who may see sales reports; Use needs the right to add sales records.",
     ],
     related: [
       { route: "/sales-persons", label: "Sales Persons" },

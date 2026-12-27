@@ -5,6 +5,8 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { formatMoney } from "../../company/format";
+import { currenciesOf, payCurrency, totalPerCurrency } from "./payCurrency";
 
 interface ReviewRow {
   employeeId: number; employeeCode?: string | null; employeeName?: string | null; department?: string | null; month: string;
@@ -12,16 +14,28 @@ interface ReviewRow {
   previousNetPay?: number | null; change?: number | null; changePercent?: number | null; lossOfPayDays: number; flags: string[];
 }
 
-interface Missing { employeeId: number; employeeCode?: string | null; employeeName?: string | null; lastNetPay?: number | null; reason: string }
+interface Missing { employeeId: number; employeeCode?: string | null; employeeName?: string | null; lastNetPay?: number | null; reason: string; currency?: string | null }
+
+/** The run in one of its currencies, against what the same people were paid in it last month. */
+interface ReviewTotal { currency?: string | null; net: number; previousNet: number }
 
 export interface PayrollRunReview {
   batchReference: string; salaryMonth?: string | null; approvalState: string; preparedBy?: string | null; preparedAt?: string | null;
   approvedBy?: string | null; approvedAt?: string | null; varianceThresholdPercent: number; employeeCount: number;
   totalNet: number; previousTotalNet: number; totalEarnings: number; totalDeductions: number; flaggedCount: number;
   rows: ReviewRow[]; notPaidThisMonth: Missing[];
+  totals?: ReviewTotal[];
 }
 
-const money = (n?: number | null) => (n == null ? "—" : Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const money = (n?: number | null, currency?: string | null) => (n == null ? "—" : formatMoney(n, { currency: payCurrency(currency) }));
+const signed = (n: number, currency?: string | null) => `${n > 0 ? "+" : ""}${money(n, currency)}`;
+
+/** The run's totals, a line for each currency it pays in or paid in last month. */
+const runTotals = (review: PayrollRunReview): ReviewTotal[] => {
+  if (review.totals?.length) return review.totals;
+  const currencies = currenciesOf(review.rows.map((r) => r.currency));
+  return [{ currency: currencies.length === 1 ? currencies[0] : null, net: review.totalNet, previousNet: review.previousTotalNet }];
+};
 
 /**
  * Review & approve a payroll run (maker-checker): every salary against last month with what needs a look, who was
@@ -71,7 +85,7 @@ const PayrollRunReviewDialog: React.FC<{ reference: string; onClose: () => void;
   };
 
   const rows = (review?.rows || []).filter((r) => !onlyFlagged || r.flags.some((f) => f !== "Full & final"));
-  const change = review ? review.totalNet - review.previousTotalNet : 0;
+  const perCurrency = (amount: (total: ReviewTotal) => number) => totalPerCurrency(review ? runTotals(review) : [], (total) => total.currency, amount);
 
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
@@ -95,15 +109,15 @@ const PayrollRunReviewDialog: React.FC<{ reference: string; onClose: () => void;
           <div className="space-y-4 overflow-y-auto px-5 py-4 text-xs">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               {([
-                ["Employees", String(review.employeeCount)],
-                ["Net pay", money(review.totalNet)],
-                ["Last month (same people)", money(review.previousTotalNet)],
-                ["Change", `${change >= 0 ? "+" : ""}${money(change)}`],
-                ["Need a look", String(review.flaggedCount)],
-              ] as const).map(([k, v]) => (
+                ["Employees", [String(review.employeeCount)]],
+                ["Net pay", perCurrency((total) => total.net).map((total) => money(total.amount, total.currency))],
+                ["Last month (same people)", perCurrency((total) => total.previousNet).map((total) => money(total.amount, total.currency))],
+                ["Change", perCurrency((total) => total.net - total.previousNet).map((total) => signed(total.amount, total.currency))],
+                ["Need a look", [String(review.flaggedCount)]],
+              ] as [string, string[]][]).map(([k, lines]) => (
                 <div key={k} className="rounded-lg border border-gray-200 bg-gray-50 p-2 dark:border-[#2a2a2a] dark:bg-[#222222]">
                   <span className="block text-[10px] font-semibold uppercase text-gray-500">{t(k)}</span>
-                  <span className="text-sm font-semibold text-gray-900 dark:text-white">{v}</span>
+                  {lines.map((line) => <span key={line} className="block text-sm font-semibold text-gray-900 dark:text-white"><bdi dir="ltr">{line}</bdi></span>)}
                 </div>
               ))}
             </div>
@@ -112,7 +126,7 @@ const PayrollRunReviewDialog: React.FC<{ reference: string; onClose: () => void;
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-800">
                 <p className="mb-1 font-semibold">{t("Paid last month, not this month")} ({review.notPaidThisMonth.length})</p>
                 {review.notPaidThisMonth.map((m) => (
-                  <p key={m.employeeId}>{m.employeeName || m.employeeId} {m.employeeCode ? `(${m.employeeCode})` : ""}: {m.reason} · {t("last net")} {money(m.lastNetPay)}</p>
+                  <p key={m.employeeId}>{m.employeeName || m.employeeId} {m.employeeCode ? `(${m.employeeCode})` : ""}: {m.reason} · {t("last net")} {money(m.lastNetPay, m.currency)}</p>
                 ))}
               </div>
             )}
@@ -143,12 +157,12 @@ const PayrollRunReviewDialog: React.FC<{ reference: string; onClose: () => void;
                         <span className="block text-[10px] text-gray-500">{r.employeeCode} {r.department ? `· ${r.department}` : ""}</span>
                       </td>
                       <td className="px-2">{r.month}</td>
-                      <td className="px-2 text-right">{money(r.totalEarnings)}</td>
-                      <td className="px-2 text-right">{money(r.totalDeductions)}</td>
-                      <td className="px-2 text-right font-semibold">{money(r.netPay)}</td>
-                      <td className="px-2 text-right text-gray-500">{money(r.previousNetPay)}</td>
+                      <td className="px-2 text-right">{money(r.totalEarnings, r.currency)}</td>
+                      <td className="px-2 text-right">{money(r.totalDeductions, r.currency)}</td>
+                      <td className="px-2 text-right font-semibold">{money(r.netPay, r.currency)}</td>
+                      <td className="px-2 text-right text-gray-500">{money(r.previousNetPay, r.currency)}</td>
                       <td className={`px-2 text-right ${r.change != null && r.change < 0 ? "text-rose-600" : "text-emerald-700"}`}>
-                        {r.change == null ? "—" : `${r.change >= 0 ? "+" : ""}${money(r.change)}`}
+                        <bdi dir="ltr">{r.change == null ? "—" : signed(r.change, r.currency)}</bdi>
                         {r.changePercent != null && <span className="block text-[10px]">{r.changePercent}%</span>}
                       </td>
                       <td className="px-2">

@@ -433,6 +433,15 @@ export const REPORT_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
+      {
+        title: "See why goods come back, and what comes back more (Return reasons)",
+        steps: [
+          "An administrator turns on Return reasons under Company → Smart checks.",
+          "Click Show in the Return reasons box. First come the products and customers with clearly more returns than in the year before (marked rising), or than the others, against the orders delivered.",
+          "Why goods come back compares the last 90 days with the year before, reason by reason.",
+          "Click a line to see the latest returns behind it, with their notes.",
+        ],
+      },
     ],
     fields: [
       { name: "Value", meaning: "What the return refunds, tax included, in the company currency: the amount entered on its lines, else the value of the goods returned." },
@@ -442,6 +451,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
     rules: [
       "Sales order returns count on their request date, counter returns on the day they were made.",
       "Rejected returns are listed (struck through) but not counted in the totals.",
+      "Return reasons reads the reason picked and the words in the note (at the till, the reason typed), in English or Arabic. It always covers the last 15 months, whatever Period says. A return can count under several reasons, and walk-in customers are not compared as one customer.",
     ],
     related: [
       { route: "/return-requests", label: "Return Requests" },
@@ -2967,10 +2977,12 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Move stock between branches: on Demand Forecast. Each branch's need is its 13-week seasonal forecast scaled to your days of cover, rounded up; free stock is on hand less reserved. Only warehouses with a branch count; closed and vendor-owned ones never do. The shortest branch is filled first, from the one with most to spare; the 200 largest moves by value are shown.",
       "What to do with slow stock: on Stock Aging. A transfer needs a warehouse that sold the product in the last 90 days and holds less than its days of cover; a return needs a goods receipt at most 120 days old with no sale since. The discount is the holding cost rate over the months the rest would take to sell (at most 24), rounded to 5% and kept between 5% and 50%; at least 25% for stock not sold in a year. The 200 products with the most slow stock are shown.",
       "Cost at completion: on a project's Costs tab. From 10% of the work done, the rest of each cost code's budget is scaled by how it has cost so far (never more than double or less than half), and never below what is spent and agreed with subcontractors.",
+      "Cash curve: on a project's Costs tab, before VAT or GST. Claims and milestones come in after the credit days and this customer's usual delay, less the retention and the advance taken back; the rest of the contract, subcontracts and the cost still expected are spread over the days to the end date. Invoices more than 90 days overdue and amounts without a date are named and left out.",
       "Cut plan: at the top of Batches. It never joins a length from two drums, leaves out expired batches, and uses only the free quantity. An end shorter than the length you enter counts as a short end.",
       "Unusual sign-ins: at the top of the Audit Log. It reads the last 30 days of sign-ins, and the 90 days before to know each person's usual networks. A network is new when neither the person nor a colleague used it before; people known for less than two weeks and people who use many networks are left out. Addresses from which 3 or more people normally sign in count as an office. It can't tell the country of an address.",
       "Service level risk: above the list on Service Tickets, when CRM Settings has service levels. It compares with your tickets resolved in the last year (same priority, and same category when there are 10 or more); fewer than 10 say nothing. A person's pace is the most tickets they resolved in any seven days of the last eight weeks. Tickets waiting on the customer are left out. Colleagues are named only to people who see every ticket, and it doesn't know who is on leave.",
       "Ticket sorting and earlier answers: on Service Tickets. Reads the subject, what was reported and the customer's later messages, in English, Arabic and common Hindi words; earlier mails quoted below are left out. A type is suggested only for tickets under Question or Other, and only when the words fit one type. The priority only goes up: to Urgent for danger (smoke, fire, electric shock, gas leak), to High when their work has stopped, they ask for speed, it happened before, or the same serial number was solved within the 30 days before. Solved tickets like it come from the last two years, by the words they share, the same product first; you only see tickets you may see.",
+      "Ticket details from the message: on Service Tickets. A number the customer calls a serial number is held against your sales and stock: sold to this customer, sold to another, known without a sale, or not in your records. Any other number is offered only when it is a serial sold to this customer; its product comes with it. Otherwise the product is found by its code, or by most of the words of its name in the catalogue; when more than three fit as well, none is shown. A subject is offered only when the ticket's own says nothing, such as Help or Urgent. Product names are read again every 10 minutes.",
       "Contract renewal risk: above the list on Maintenance Contracts. For complaints and unused contracts it looks at your own contracts that ended in the last three years: with 10 or more like it, it says how many were renewed, and when 8 in 10 were, that sign isn't shown.",
       "Warranty claim check: on a service ticket for a complaint, repair or return that has a serial number. The warranty is judged on the day the ticket was opened, not today. Three or more earlier claims by the customer on the same product within a year are pointed out.",
       "Unusual punches: on Offline Punches, under Punches to check. It reads the punches people made themselves in the last 7, 14 or 31 days: places at least 10 km apart that need more than 150 km/h (900 km/h from 300 km on, for flights), more than 18 hours between a check-in and its check-out, and one device used by several people on the same day. Crew punches by a supervisor are fine, and a device of 5 or more people is taken as a shared terminal.",

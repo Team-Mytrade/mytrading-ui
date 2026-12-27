@@ -18,6 +18,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { language, t } from "../../i18n/i18n";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import CostAtCompletion from "../../smartchecks/CostAtCompletion";
+import ProjectCashCurve from "../../smartchecks/ProjectCashCurve";
 
 const API_URL = `${INVOICE_API}/projects`;
 const MODULES = ["INVOICE"];
@@ -593,6 +594,7 @@ export default function Projects() {
       </div>
 
       <CostAtCompletion key={`cac${p.id}`} projectId={p.id} />
+      <ProjectCashCurve key={`cash${p.id}`} projectId={p.id} />
 
       <div className={`${CARD} overflow-hidden`}>
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">

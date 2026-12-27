@@ -13,19 +13,41 @@ import { todayIso } from "../../utils/localDate";
 import { formatMoney, formatNumber as companyFormatNumber } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import CurrencyChoice from "./CurrencyChoice";
+import { currenciesOf, moneyPerCurrency, oneRowPerCurrency } from "./payCurrency";
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658'];
+
+// One department (or location) in one currency
+interface DepartmentRow {
+    id?: number;
+    departmentName?: string;
+    department?: string;
+    currency?: string | null;
+    employeeCount?: number;
+    totalEmployees?: number;
+    totalGrossSalary?: number;
+    grossSalary?: number;
+    totalNetSalary?: number;
+    netSalary?: number;
+    totalEarnings?: number;
+    totalDeductions?: number;
+    deductions?: number;
+    averageGrossSalary?: number;
+    averageNetSalary?: number;
+}
 
 const DepartmentSummaryPage: React.FC = () => {
     const [salaryMonth, setSalaryMonth] = useState(() => {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     });
-    const [departmentSummary, setDepartmentSummary] = useState<any[]>([]);
+    const [departmentSummary, setDepartmentSummary] = useState<DepartmentRow[]>([]);
     // Narrow to one location, and group by department (as before), location, or both ("Engineering · Bengaluru")
     const [location, setLocation] = useState("");
     const [groupBy, setGroupBy] = useState<"DEPARTMENT" | "LOCATION" | "DEPARTMENT_LOCATION">("DEPARTMENT");
     const [locations, setLocations] = useState<string[]>([]);
     const groupLabel = groupBy === "LOCATION" ? "Location" : groupBy === "DEPARTMENT_LOCATION" ? "Department and location" : "Department";
+    const [currency, setCurrency] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +61,7 @@ const DepartmentSummaryPage: React.FC = () => {
     useEffect(() => {
         if (!salaryMonth) return;
         axios.get(`/v1/api/payroll/reports/department-summary`, { params: { payrollMonth: salaryMonth, groupBy: "LOCATION" } })
-            .then((res) => setLocations((Array.isArray(res.data) ? res.data : []).map((r: any) => r.departmentName).filter(Boolean).sort()))
+            .then((res) => setLocations((Array.isArray(res.data) ? res.data : []).map((r: any) => r.departmentName).filter(Boolean).filter((name: string, i: number, all: string[]) => all.indexOf(name) === i).sort()))
             .catch(() => setLocations([]));
     }, [salaryMonth]);
 
@@ -66,9 +88,9 @@ const DepartmentSummaryPage: React.FC = () => {
         }
     };
 
-    const formatCurrency = (val: any) => {
-        if (val === null || val === undefined || isNaN(val)) return formatMoney(0);
-        return formatMoney(Number(val));
+    const formatCurrency = (val: number | null | undefined, code: string) => {
+        if (val === null || val === undefined || isNaN(val)) return formatMoney(0, { currency: code });
+        return formatMoney(Number(val), { currency: code });
     };
 
     const formatNumber = (val: any) => {
@@ -76,9 +98,30 @@ const DepartmentSummaryPage: React.FC = () => {
         return companyFormatNumber(Number(val));
     };
 
-    const totalEmployees = departmentSummary.reduce((sum, d) => sum + (d.employeeCount || d.totalEmployees || 0), 0);
-    const totalGross = departmentSummary.reduce((sum, d) => sum + (d.totalGrossSalary || d.grossSalary || 0), 0);
-    const totalNet = departmentSummary.reduce((sum, d) => sum + (d.totalNetSalary || d.netSalary || 0), 0);
+    // A department paid in more than one currency has a row for each, next to each other; they are never added up
+    const nameOf = (d: DepartmentRow): string => d.departmentName || d.department || 'Unknown';
+    const byCurrency = oneRowPerCurrency<DepartmentRow>(departmentSummary, nameOf, ['employeeCount', 'totalEmployees', 'totalGrossSalary', 'grossSalary', 'totalNetSalary', 'netSalary',
+        'totalEarnings', 'totalDeductions', 'deductions']);
+    const departments = [...new Set(byCurrency.map(nameOf))];
+    const currencies = currenciesOf(byCurrency.map((d) => d.currency));
+    const rows = departments.flatMap((name) => currencies.flatMap((code) => byCurrency.filter((d) => nameOf(d) === name && d.currency === code)));
+    const shownCurrency = currencies.includes(currency) ? currency : currencies[0];
+    const inShownCurrency = rows.filter((d) => d.currency === shownCurrency);
+    const employeesOf = (d: DepartmentRow): number => d.employeeCount || d.totalEmployees || 0;
+    const totalEmployees = rows.reduce((sum, d) => sum + employeesOf(d), 0);
+    const totalGross = moneyPerCurrency(rows.map((d) => ({ currency: d.currency, amount: d.totalGrossSalary || d.grossSalary })));
+    const totalNet = moneyPerCurrency(rows.map((d) => ({ currency: d.currency, amount: d.totalNetSalary || d.netSalary })));
+    const headcount = departments.map((name) => ({ name, value: rows.filter((d) => nameOf(d) === name).reduce((sum, d) => sum + employeesOf(d), 0) })).filter((d) => d.value > 0);
+    // The drawer lists every field: the ones without a column as text with the row's currency
+    const tableRows = rows.map((d, i) => {
+        const average = (total?: number) => formatCurrency(employeesOf(d) ? (total || 0) / employeesOf(d) : 0, d.currency);
+        return {
+            ...d, id: d.id || i,
+            ...(d.totalEarnings == null ? {} : { totalEarnings: formatCurrency(d.totalEarnings, d.currency) }),
+            ...(d.averageGrossSalary == null ? {} : { averageGrossSalary: average(d.totalGrossSalary) }),
+            ...(d.averageNetSalary == null ? {} : { averageNetSalary: average(d.totalNetSalary) }),
+        };
+    });
 
     return (
         <>
@@ -112,23 +155,26 @@ const DepartmentSummaryPage: React.FC = () => {
                 ) : (
                     <div className="space-y-4">
                         <div className={STATS_ROW}>
-                            <StatsCard label={t("Departments")} value={departmentSummary.length} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<BuildingOfficeIcon className="h-5 w-5" />} />
+                            <StatsCard label={t("Departments")} value={departments.length} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<BuildingOfficeIcon className="h-5 w-5" />} />
                             <StatsCard label={t("Employees")} value={formatNumber(totalEmployees)} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<UserGroupIcon className="h-5 w-5" />} />
-                            <StatsCard label={t("Payroll Cost (Gross)")} value={formatCurrency(totalGross)} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<BanknotesIcon className="h-5 w-5" />} />
-                            <StatsCard label={t("Net Paid")} value={formatCurrency(totalNet)} gradient="from-blue-50 to-cyan-50" borderColor="border-blue-100" labelColor="text-blue-600" icon={<BanknotesIcon className="h-5 w-5" />} onRefresh={fetchDepartmentSummary} />
+                            <StatsCard label={t("Payroll Cost (Gross)")} value={totalGross} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<BanknotesIcon className="h-5 w-5" />} />
+                            <StatsCard label={t("Net Paid")} value={totalNet} gradient="from-blue-50 to-cyan-50" borderColor="border-blue-100" labelColor="text-blue-600" icon={<BanknotesIcon className="h-5 w-5" />} onRefresh={fetchDepartmentSummary} />
                         </div>
 
                         {/* Charts Section */}
                         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                             {/* Bar Chart */}
                             <div className={`${CARD} p-4 lg:col-span-2`}>
-                                <h3 className={`${CARD_TITLE} mb-4`}>{t("Salary Breakdown by Department")}</h3>
+                                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className={CARD_TITLE}>{t("Salary Breakdown by Department")}</h3>
+                                    <CurrencyChoice currencies={currencies} value={shownCurrency} onChange={setCurrency} />
+                                </div>
                                 <div className="h-80 w-full overflow-x-auto overflow-y-hidden custom-scrollbar">
-                                    <div style={{ minWidth: `${Math.max(100, departmentSummary.length * 15)}%`, height: '100%' }}>
+                                    <div style={{ minWidth: `${Math.max(100, inShownCurrency.length * 15)}%`, height: '100%' }}>
                                         <ResponsiveContainer width="100%" height="100%">
                                             <BarChart
-                                                data={departmentSummary.map(d => ({
-                                                    name: d.departmentName || d.department || 'Unknown',
+                                                data={inShownCurrency.map(d => ({
+                                                    name: nameOf(d),
                                                     Gross: d.totalGrossSalary || d.grossSalary || 0,
                                                     Net: d.totalNetSalary || d.netSalary || 0
                                                 }))}
@@ -136,9 +182,9 @@ const DepartmentSummaryPage: React.FC = () => {
                                             >
                                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" className="dark:stroke-[#2a2a2a]" />
                                                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} />
-                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} tickFormatter={(val) => formatMoney(Number(val), { compact: true })} />
+                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} tickFormatter={(val) => formatMoney(Number(val), { currency: shownCurrency, compact: true })} />
                                                 <Tooltip
-                                                    formatter={(value: any) => formatCurrency(value)}
+                                                    formatter={(value: any) => formatCurrency(value, shownCurrency)}
                                                     contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                                                 />
                                                 <Legend wrapperStyle={{ paddingTop: '20px' }} />
@@ -157,10 +203,7 @@ const DepartmentSummaryPage: React.FC = () => {
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
                                             <Pie
-                                                data={departmentSummary.map(d => ({
-                                                    name: d.departmentName || d.department || 'Unknown',
-                                                    value: d.employeeCount || d.totalEmployees || 0
-                                                })).filter(d => d.value > 0)}
+                                                data={headcount}
                                                 cx="50%"
                                                 cy="45%"
                                                 innerRadius={60}
@@ -169,7 +212,7 @@ const DepartmentSummaryPage: React.FC = () => {
                                                 dataKey="value"
                                                 nameKey="name"
                                             >
-                                                {departmentSummary.map((_, index) => (
+                                                {headcount.map((_, index) => (
                                                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                                 ))}
                                             </Pie>
@@ -200,14 +243,15 @@ const DepartmentSummaryPage: React.FC = () => {
 
                         {/* Data Table Section */}
                         <Table
-                            data={departmentSummary.map((d, i) => ({ ...d, id: d.id || i }))}
+                            data={tableRows}
                             columns={[
                                 { key: "departmentName", label: groupLabel, render: (row: any) => <span className="text-sm font-semibold text-slate-900 dark:text-white">{row.departmentName || row.department || 'Unknown'}</span> },
                                 { key: "employeeCount", label: "Employees", render: (row: any) => formatNumber(row.employeeCount || row.totalEmployees), className: "text-right text-slate-600 dark:text-slate-300", headerClassName: "text-right" },
-                                { key: "totalGrossSalary", label: "Total Gross", render: (row: any) => formatCurrency(row.totalGrossSalary || row.grossSalary), className: "text-right text-slate-700 dark:text-slate-300", headerClassName: "text-right" },
-                                { key: "totalDeductions", label: "Total Deductions", render: (row: any) => formatCurrency(row.totalDeductions || row.deductions), className: "text-right text-slate-700 dark:text-slate-300", headerClassName: "text-right" },
-                                { key: "totalNetSalary", label: "Net Salary", render: (row: any) => formatCurrency(row.totalNetSalary || row.netSalary), className: "text-right font-semibold text-slate-900 dark:text-white", headerClassName: "text-right" },
+                                { key: "totalGrossSalary", label: "Total Gross", render: (row) => formatCurrency(row.totalGrossSalary || row.grossSalary, row.currency), detailFormatter: (row) => formatCurrency(row.totalGrossSalary || row.grossSalary, row.currency), className: "text-right text-slate-700 dark:text-slate-300", headerClassName: "text-right" },
+                                { key: "totalDeductions", label: "Total Deductions", render: (row) => formatCurrency(row.totalDeductions || row.deductions, row.currency), detailFormatter: (row) => formatCurrency(row.totalDeductions || row.deductions, row.currency), className: "text-right text-slate-700 dark:text-slate-300", headerClassName: "text-right" },
+                                { key: "totalNetSalary", label: "Net Salary", render: (row) => formatCurrency(row.totalNetSalary || row.netSalary, row.currency), detailFormatter: (row) => formatCurrency(row.totalNetSalary || row.netSalary, row.currency), className: "text-right font-semibold text-slate-900 dark:text-white", headerClassName: "text-right" },
                             ]}
+                            hiddenDetailKeys={["totalEmployees"]}
                             searchable={false}
                         />
                     </div>
