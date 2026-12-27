@@ -142,6 +142,7 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
           "Open the list with the right to approve in Inventory.",
           "Each counted item shows what the books had when it was counted, the difference and its value; items by serial number show which are missing and which aren't in the books here.",
           "Click Decide beside one that is waiting for approval: Approve and change the stock, Ask for a recount, or Reject with a reason. They are on the Approvals page too, for all warehouses.",
+          "With the smart check Count difference explained on, the decision shows what may explain the difference: goods picked and not shipped, receipts not in stock yet, a receipt or issue booked just before the count, another unit, or a product counted with the opposite difference. Green covers it all.",
         ],
       },
       {

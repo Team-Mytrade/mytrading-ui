@@ -219,7 +219,7 @@ export default function DealsBoard({ deals, stages, stageOf, probabilityOf, cred
                           value=""
                           disabled={updatingId === deal.id}
                           onChange={(e) => e.target.value && onMove(deal, e.target.value)}
-                          className="mt-2 h-7 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0 text-[11px] leading-none text-slate-600 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                          className="mt-2 h-7 w-full rounded-md border border-slate-200 bg-slate-50 pl-1.5 pr-7 py-0 text-[11px] leading-none text-slate-600 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
                         >
                           <option value="">{t("Move to…")}</option>
                           {stages.filter((s) => s.id !== columnOf(deal)).map((s) => (

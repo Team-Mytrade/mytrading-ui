@@ -285,7 +285,7 @@ export default function BranchesPage() {
               {field("email", "Email", { maxLength: 150, type: "email" })}
               <div className="col-span-2">
                 {kind === "INDIA"
-                  ? field("commercialRegistration", "GSTIN", { maxLength: 15, placeholder: "29ABCDE1234F1Z5", style: { textTransform: "uppercase" } })
+                  ? field("commercialRegistration", "GSTIN", { maxLength: 15, placeholder: "29ABCDE1234F1ZW", style: { textTransform: "uppercase" } })
                   : field("commercialRegistration", kind === "GULF" ? "Commercial registration no." : "Company registration no.", { maxLength: 50 })}
                 {gstinError && <p className="mt-1 text-[11px] text-red-600">{t(gstinError)}</p>}
               </div>

@@ -24,7 +24,7 @@ export function MessageFrame({ id, title, subtitle, wide, onClose, children, foo
   id: string; title: string; subtitle?: string | null; wide?: boolean; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode;
 }) {
   return createPortal(
-    <div data-overlay-dim data-overlay className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby={id}
         className={`flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900 ${wide ? "max-w-4xl" : "max-w-xl"}`}>
         <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">

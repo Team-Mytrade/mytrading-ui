@@ -335,6 +335,7 @@ export const REPORTS: ReportEntry[] = [
     module: "finance",
     center: true,
   },
+  { path: "/cashPosition", title: "Cash Position", description: "Money in each bank and cash account today, by branch and group company, and what moved.", module: "finance" },
   { path: "/cashFlowForecast", title: "Cash Flow Forecast", description: "Expected money in and out over the coming weeks.", module: "finance" },
   { path: "/budgets", title: "Budgets", description: "Budget against actual by account.", module: "finance" },
 

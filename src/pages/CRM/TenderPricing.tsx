@@ -7,6 +7,8 @@ import { formatAmount, formatDate, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { askConfirm } from "../../Services/dialogs";
+import BoqPricingAdvice, { BoqSuggestion, adviceNote } from "../../smartchecks/BoqPricingAdvice";
+import { st } from "../../smartchecks/smartCheckWords";
 
 // Pricing a tender's BOQ and its bid bond (backlog 8.7.3 step 2). Each line has a cost (stock average, last purchase, a
 // vendor's quote, or typed), the tender's overheads and a markup. Costs come from the server only for people with
@@ -150,6 +152,21 @@ export function PricingTab({ tender, lines, canUpdate, baseUnits, onSaved, onDir
     setDirty(true);
     ToasterService.success(t("{count} costs filled; check them and save", { count: String(filled) }));
   };
+  // Smart check project.boq-pricing: only lines still without a cost, and a line's markup only where none is typed
+  const takeAdvice = (found: BoqSuggestion[]) => {
+    const byLine = new Map(found.map((s) => [s.lineId, s]));
+    let filled = 0;
+    const next = rows.map((r) => {
+      const s = byLine.get(r.id);
+      if (!s || r.cost !== "") return r;
+      filled++;
+      return { ...r, cost: str(s.unitCost), source: "MANUAL", note: adviceNote(s), markup: r.markup === "" && s.markup != null ? str(s.markup) : r.markup };
+    });
+    if (filled === 0) { ToasterService.error(st("Every suggested line already has a cost")); return; }
+    setRows(next);
+    setDirty(true);
+    ToasterService.success(t("{count} costs filled; check them and save", { count: String(filled) }));
+  };
   const save = async () => {
     try {
       setBusy(true);
@@ -267,6 +284,10 @@ export function PricingTab({ tender, lines, canUpdate, baseUnits, onSaved, onDir
         <button type="button" className={SMALL} disabled={dirty || busy || pricing.bidTotal == null} onClick={() => takeOut(exportExcel)} data-tender-export-excel>{t("Priced BOQ (Excel)")}</button>
         <button type="button" className={SMALL} disabled={dirty || busy || pricing.bidTotal == null} onClick={() => takeOut(() => { exportPdf(); })} data-tender-export-pdf>{t("Priced BOQ (PDF)")}</button>
       </div>
+      {canEdit && (
+        <BoqPricingAdvice tenderId={tender.id} version={pricing.lines.map((l) => `${l.id}:${l.unitCost ?? ""}`).join(",")} describe={(id) => boq.get(id)?.description ?? ""}
+          onUse={takeAdvice} onUseMarkup={(m) => { setMarkup(String(m)); setDirty(true); }} />
+      )}
       {costs && (!costs.stockKnown || !costs.purchaseKnown) && (
         <p className="text-xs text-amber-700">{t(!costs.stockKnown && !costs.purchaseKnown ? "Stock costs and purchase prices can't be read just now; type the costs or try again later."
           : !costs.stockKnown ? "Stock costs can't be read just now." : "Purchase prices and quotes can't be read just now.")}</p>

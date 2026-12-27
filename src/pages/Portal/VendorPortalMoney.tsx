@@ -62,6 +62,7 @@ const AR: Record<string, string> = {
   "Method": "الطريقة",
   "Settled": "المسدَّد",
   "Tax deducted": "الضريبة المقتطعة",
+  "Early-payment discount": "خصم الدفع المبكر",
   "Sent to you": "المرسل إليك",
   "Advance": "دفعة مقدمة",
   "Remittance advice": "إشعار التحويل",
@@ -263,7 +264,7 @@ export function VendorPayments() {
                   <td className={`${TD} whitespace-nowrap`}>{formatDate(r.paymentDate)}</td>
                   <td className={`${TD} font-medium`}>{r.reference ?? "—"}{r.chequeDate && r.chequeStatus === "ISSUED" && <div className="text-xs text-amber-600">{mv("Post-dated cheque due {date}", { date: formatDate(r.chequeDate) })}</div>}</td>
                   <td className={TD}>{r.method ?? "—"}</td>
-                  <td className={`${TD} whitespace-nowrap text-end`}>{money(Number(r.settled) + Number(r.advance))}</td>
+                  <td className={`${TD} whitespace-nowrap text-end`}>{money(Number(r.settled) + Number(r.advance))}{Number(r.discount) > 0 && <div className="text-xs text-slate-500">{mv("Early-payment discount")} {money(Number(r.discount))}</div>}</td>
                   <td className={`${TD} whitespace-nowrap text-end`}>{Number(r.taxDeducted) ? money(r.taxDeducted) : "—"}</td>
                   <td className={`${TD} whitespace-nowrap text-end font-semibold`}>{money(r.sent)}</td>
                   <td className={`${TD} text-end`}>
@@ -281,7 +282,7 @@ export function VendorPayments() {
                         <tbody>
                           {r.bills.map((b, i) => (
                             <tr key={i}><td className={TD}>{b.billNumber ?? "—"}</td><td className={TD}>{b.vendorReference ?? "—"}</td>
-                              <td className={`${TD} text-end`}>{money(b.settled)}</td><td className={`${TD} text-end`}>{b.taxDeducted ? money(b.taxDeducted) : "—"}</td></tr>
+                              <td className={`${TD} text-end`}>{money(b.settled)}{Number(b.discount) > 0 && <div className="text-xs text-slate-500">{mv("Early-payment discount")} {money(Number(b.discount))}</div>}</td><td className={`${TD} text-end`}>{b.taxDeducted ? money(b.taxDeducted) : "—"}</td></tr>
                           ))}
                           {Number(r.advance) > 0 && <tr><td className={TD} colSpan={2}>{mv("Advance")}</td><td className={`${TD} text-end`}>{money(r.advance)}</td><td /></tr>}
                         </tbody>

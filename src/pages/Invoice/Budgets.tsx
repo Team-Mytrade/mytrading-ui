@@ -11,6 +11,7 @@ import { formatMoney, todayIso } from "../../company/format";
 import { CostCentre, GeneralAccount, INVOICE_API, accountLabel, apiError, costCentreLabel } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { BudgetWatchCard, useBudgetWatch } from "./budgetWatch";
+import BudgetForecast from "../../smartchecks/BudgetForecast";
 
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
@@ -185,6 +186,7 @@ export default function Budgets() {
       <PageBreadcrumb pageTitle="Budgets" />
       <div className={`${PAGE_BODY} space-y-4`}>
         {!form && !shown && <BudgetWatchCard watch={watch} />}
+        {!form && !shown && <BudgetForecast />}
         {!form && !shown && (
           <div className={`${CARD} overflow-hidden`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">

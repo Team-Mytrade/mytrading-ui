@@ -394,6 +394,14 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
           "Below Planned against actual, click Show beside Driver scores (needs the delivery approval right).",
         ],
       },
+      {
+        title: "See why deliveries fail",
+        steps: [
+          "Switch on Failed delivery patterns under Company → Smart checks.",
+          "At the bottom of the page, click Show beside Failed delivery patterns: the reasons of the last 180 days in groups, and the addresses where it keeps happening.",
+          "Where nobody was there to receive, a delivery window is suggested once enough drops show one. Agree it with the customer, then click Use this window: it becomes that address's usual window.",
+        ],
+      },
       { title: "Change the order", steps: ["Use the up and down arrows on a stop; arrival times are worked out again."] },
       { title: "Pin an address", steps: ["Click Set pin on a stop without one, then click the map where the customer is."] },
       { title: "Set a delivery window", steps: ["Click the clock on a stop and enter From and To."] },
@@ -534,6 +542,16 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       {
         title: "Add a vehicle",
         steps: ["Click Add Vehicle.", "Enter the License Plate, Model, Vehicle Type, Capacity (Kg), Load space (m³) if you know it, and Owner; Status Active.", "Choose the Fuel type and enter the tank size and the expected use per 100 km.", "Save."],
+      },
+      {
+        title: "Know when a vehicle needs a service",
+        steps: [
+          "Switch on Vehicle service forecast under Company → Smart checks.",
+          "Under the list, click Show beside Vehicle service forecast, then Note a service: the vehicle, what was done, the day and the odometer.",
+          "Enter Due again after in km, in months, or both: whichever comes first counts. Leave both empty next time to keep the same interval.",
+          "Read the list: what is overdue comes first, then what is due soon, with the kilometres left and the day expected.",
+          "Note repairs too: a vehicle with many repairs lately is pointed out. Enter the cost as an expense in finance.",
+        ],
       },
       { title: "Take it off the road", steps: ["Edit it and set the Status to Maintenance or Inactive."] },
     ],

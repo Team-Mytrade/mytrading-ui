@@ -16,6 +16,8 @@ import PricingRulesCard from "./PricingRulesCard";
 import TradeSchemesPanel from "./TradeSchemesPanel";
 import TradeRebatesPanel from "./TradeRebatesPanel";
 import TradeSchemeReport from "./TradeSchemeReport";
+import PromoEffect from "../../smartchecks/PromoEffect";
+import SchemeAdvice from "../../smartchecks/SchemeAdvice";
 import { useTextMatch } from "../../names/arabicNames";
 import { askConfirm } from "../../Services/dialogs";
 
@@ -212,7 +214,8 @@ export default function PriceListsPage() {
           <TradeSchemesPanel products={products} customers={customers} canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} />
         )}
         {tab === "schemes" && <TradeRebatesPanel />}
-        {tab === "schemes" && <TradeSchemeReport />}
+        {tab === "schemes" && <SchemeAdvice />}
+        {tab === "schemes" && <TradeSchemeReport />}{tab === "schemes" && <PromoEffect />}
 
         {tab === "lists" && !form && (
           <div className={`${CARD} overflow-hidden`}>

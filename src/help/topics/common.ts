@@ -57,6 +57,25 @@ export const COMMON_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Correct tax numbers that look wrong",
+        steps: [
+          "Switch on Tax number check under Company → Smart checks (a company administrator does this).",
+          "Click Show tax numbers above the list: each record says why its number needs a look.",
+          "Click a customer to open its form, correct the number and save.",
+          "To see whether a number is really registered, look it up on the tax authority's own page, linked there.",
+        ],
+      },
+      {
+        title: "Give customers a name in both languages",
+        steps: [
+          "Gulf companies see Names in one language only above the list when some lack a name; click Fill in.",
+          "Type the missing name beside each one. Where your company has AI features on, Suggest with AI fills in up to 40 at a time (one AI use).",
+          "Read each suggestion; ones marked check the spelling are not ticked. The legal name is on the trade licence or tax certificate.",
+          "Click Save ticked names. Only ticked names are saved; one whose record was changed meanwhile is left alone and says so.",
+          "Under Without English, the English name you give becomes the usual name and the Arabic one moves to Name in Arabic. Documents already made don't change.",
+        ],
+      },
+      {
         title: "Add a customer to a segment",
         steps: ["Open the row menu and choose Add to Segment.", "Pick the segment.", "Save."],
       },
@@ -155,6 +174,25 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "If they are two different records, click Not the same: the pair isn't shown again.",
         ],
       },
+      {
+        title: "Correct tax numbers that look wrong",
+        steps: [
+          "Switch on Tax number check under Company → Smart checks (a company administrator does this).",
+          "Click Show tax numbers above the list: each record says why its number needs a look.",
+          "Click a vendor to show only that one in the list, then edit it, correct the number and save.",
+          "To see whether a number is really registered, look it up on the tax authority's own page, linked there.",
+        ],
+      },
+      {
+        title: "Give vendors a name in both languages",
+        steps: [
+          "Gulf companies see Names in one language only above the list when some lack a name; click Fill in.",
+          "Type the missing name beside each one. Where your company has AI features on, Suggest with AI fills in up to 40 at a time (one AI use).",
+          "Read each suggestion; ones marked check the spelling are not ticked. The legal name is on the trade licence or tax certificate.",
+          "Click Save ticked names. Only ticked names are saved; one whose record was changed meanwhile is left alone and says so.",
+          "Under Without English, the English name you give becomes the usual name and the Arabic one moves to Name in Arabic. Documents already made don't change.",
+        ],
+      },
       { title: "Stop using a vendor", steps: ["Open the vendor and choose Edit.", "Set it Inactive.", "Save: it no longer appears on new orders."] },
     ],
     fields: [
@@ -244,6 +282,16 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "Open the one to keep, fill in what it lacks and save.",
           "Bring the other one's stock to zero and finish its open orders, then set it Inactive.",
           "If they are two different records, click Not the same: the pair isn't shown again.",
+        ],
+      },
+      {
+        title: "Give products a name in both languages",
+        steps: [
+          "Gulf companies see Names in one language only above the list when some lack a name; click Fill in.",
+          "Type the missing name beside each one. Where your company has AI features on, Suggest with AI fills in up to 40 at a time (one AI use).",
+          "Read each suggestion, above all sizes and model numbers; ones marked check the spelling are not ticked.",
+          "Click Save ticked names. Only ticked names are saved; one whose record was changed meanwhile is left alone and says so.",
+          "Under Without English, the English name you give becomes the usual name and the Arabic one moves to Name in Arabic. Documents already made don't change.",
         ],
       },
       {

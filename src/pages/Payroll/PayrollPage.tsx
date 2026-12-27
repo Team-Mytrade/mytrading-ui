@@ -85,16 +85,17 @@ interface EmployeeSalary {
     month: string;
     grossSalary: number;
     netSalary: number;
-    basic: number;
-    hra: number;
-    bonus: number;
+    // Shown in the drawer, so with the salary's currency; the figures themselves are in _raw
+    basic: string;
+    hra: string;
+    bonus?: string;
     specialAllowance?: number;
     allowance?: number;
     currency: string;
     isProcessed: boolean;
     processedDate: string | null;
     totalEarnings: number;
-    totalDeductions: number;
+    totalDeductions: string;
     tds?: number;
     professionalTax?: number;
     pfEmployee?: number;
@@ -109,7 +110,7 @@ interface EmployeeSalary {
     status?: string;
     employeeName?: string;
     employeeCode?: string;
-    otherAllowances?: number;
+    otherAllowances?: string;
     [key: string]: any;
 }
 
@@ -136,6 +137,16 @@ const PayrollPage: React.FC = () => {
     // Emailing the month's payslips (and how they are protected)
     const [emailOpen, setEmailOpen] = useState(false);
     const [generateMonth, setGenerateMonth] = useState("");
+    // English, or English and Arabic: the company's choice, saved when the payslips are made (null: not known)
+    const [payslipLanguage, setPayslipLanguage] = useState<string | null>(null);
+    const [savedLanguage, setSavedLanguage] = useState<string | null>(null);
+    useEffect(() => {
+        if (!isGenerateModalOpen) return;
+        setPayslipLanguage(null);
+        axios.get<{ payslipLanguage?: string }>(`/v1/api/payroll/run-settings`)
+            .then((res) => { setPayslipLanguage(res.data?.payslipLanguage ?? null); setSavedLanguage(res.data?.payslipLanguage ?? null); })
+            .catch(() => setPayslipLanguage(null));
+    }, [isGenerateModalOpen]);
     const [isZipModalOpen, setIsZipModalOpen] = useState(false);
     const [zipEmployee, setZipEmployee] = useState<{ id: number, name: string } | null>(null);
     const [showExportMenu, setShowExportMenu] = useState(false);
@@ -202,6 +213,10 @@ const PayrollPage: React.FC = () => {
                     ? formatDate(s.processedDate)
                     : "Pending Processing";
 
+                // A salary can be paid in another currency than the company's
+                const currency = String(s.currency || companyCurrency()).trim().toUpperCase();
+                const money = (value: unknown) => formatMoney(value, { currency });
+
                 // Enumerable properties visible in Table & drawer:
                 // Columns order: employee, month, grossSalary, netSalary -> top 4 summary metric cards
                 const rowItem: Record<string, any> = {
@@ -210,28 +225,28 @@ const PayrollPage: React.FC = () => {
                     grossSalary: gross,
                     netSalary: net,
                     status: isProc ? "PROCESSED" : "DRAFT",
-                    basic: basic,
-                    hra: hra,
-                    totalDeductions: deductions,
+                    basic: money(basic),
+                    hra: money(hra),
+                    totalDeductions: money(deductions),
                     processedDate: procDateStr,
                 };
 
                 if (bonus > 0) {
-                    rowItem.bonus = bonus;
+                    rowItem.bonus = money(bonus);
                 }
 
                 // The month's statutory deductions, shown in the drawer
                 if (s.regime) {
                     rowItem.taxRegime = String(s.regime).toUpperCase() === 'OLD' ? 'Old Regime' : 'New Regime';
                 }
-                if (s.pfEmployee) rowItem.providentFund = s.pfEmployee;
-                if (s.esiEmployee) rowItem.esi = s.esiEmployee;
-                if (s.professionalTax) rowItem.professionalTaxPaid = s.professionalTax;
-                if (s.tds) rowItem.incomeTaxTds = s.tds;
+                if (s.pfEmployee) rowItem.providentFund = money(s.pfEmployee);
+                if (s.esiEmployee) rowItem.esi = money(s.esiEmployee);
+                if (s.professionalTax) rowItem.professionalTaxPaid = money(s.professionalTax);
+                if (s.tds) rowItem.incomeTaxTds = money(s.tds);
 
                 const otherAllowances = (s.specialAllowance || 0) + (s.allowance || 0);
                 if (otherAllowances > 0) {
-                    rowItem.otherAllowances = otherAllowances;
+                    rowItem.otherAllowances = money(otherAllowances);
                 }
 
                 // Non-enumerable properties: accessible by code, modals, actions, and downloads
@@ -240,7 +255,7 @@ const PayrollPage: React.FC = () => {
                     id: { value: s.employeeSalaryId ?? `row-${index}`, enumerable: false, writable: true },
                     payslipGenerated: { value: Boolean(s.payslipGenerated), enumerable: false, writable: true },
                     isProcessed: { value: isProc, enumerable: false, writable: true },
-                    currency: { value: s.currency || companyCurrency(), enumerable: false, writable: true },
+                    currency: { value: currency, enumerable: false, writable: true },
                     totalEarnings: { value: s.totalEarnings || gross, enumerable: false, writable: true },
                     employee: { value: emp, enumerable: false, writable: true },
                     rawEmployee: { value: emp, enumerable: false, writable: true },
@@ -297,6 +312,10 @@ const PayrollPage: React.FC = () => {
 
         setLoading(true);
         try {
+            if (payslipLanguage && payslipLanguage !== savedLanguage) {
+                await axios.put(`/v1/api/payroll/run-settings`, { payslipLanguage });
+                setSavedLanguage(payslipLanguage);
+            }
             const res = await axios.post(`/v1/api/payroll/payslips/generatePayslips`, { yearMonth: generateMonth });
             const message = typeof res.data === 'string' && res.data.trim() !== ''
                 ? res.data
@@ -364,8 +383,8 @@ const PayrollPage: React.FC = () => {
             body: filtered.map(s => [
                 s.employee ? `${s.employee.firstName} ${s.employee.lastName}` : "N/A",
                 s.month,
-                formatMoney(s.grossSalary),
-                formatMoney(s.netSalary),
+                formatMoney(s.grossSalary, { currency: s.currency }),
+                formatMoney(s.netSalary, { currency: s.currency }),
                 s.isProcessed ? "Processed" : "Draft"
             ]),
             startY: 35,
@@ -382,9 +401,10 @@ const PayrollPage: React.FC = () => {
             'Employee Code': s.employee?.employeeCode || "N/A",
             'Employee Name': s.employee ? `${s.employee.firstName} ${s.employee.lastName}` : "N/A",
             'Month': s.month,
-            'Basic': s.basic,
-            'HRA': s.hra,
-            'Bonus': s.bonus,
+            'Currency': s.currency,
+            'Basic': s._raw.basic || 0,
+            'HRA': s._raw.hra || 0,
+            'Bonus': s._raw.bonus || 0,
             'Special Allowance': s.specialAllowance || 0,
             'Gross Salary': s.grossSalary,
             'TDS': s.tds || 0,
@@ -393,10 +413,10 @@ const PayrollPage: React.FC = () => {
             'ESI (Employee)': s.esiEmployee || 0,
             'Tax Regime': s.regime || '',
             'Other Deductions': s.otherDeductions || 0,
-            'Total Deductions': s.totalDeductions,
+            'Total Deductions': s._raw.totalDeductions || 0,
             'Net Salary': s.netSalary,
             'Status': s.isProcessed ? "Processed" : "Draft",
-            'Processed Date': s.processedDate ? formatDate(s.processedDate) : "N/A",
+            'Processed Date': formatDate(s._raw.processedDate, "N/A"),
             'Payment Mode': s.paymentMode || "N/A",
         })));
         const wb = XLSX.utils.book_new();
@@ -419,7 +439,11 @@ const PayrollPage: React.FC = () => {
     // Calculate stats from real data
     const totalProcessed = salaries.filter(s => s.isProcessed).length;
     const totalDraft = salaries.filter(s => !s.isProcessed).length;
-    const totalDisbursement = salaries.reduce((sum, s) => sum + (s.isProcessed ? s.netSalary : 0), 0);
+    // One figure per currency, the company's own first: amounts in different currencies are never added up
+    const paidOut: Record<string, number> = { [companyCurrency()]: 0 };
+    salaries.filter(s => s.isProcessed).forEach(s => { paidOut[s.currency] = (paidOut[s.currency] || 0) + s.netSalary; });
+    const totalDisbursement = Object.entries(paidOut).filter(([, amount]) => amount !== 0)
+        .map(([currency, amount]) => formatMoney(amount, { currency, compact: true })).join(" · ") || formatMoney(0, { compact: true });
     const averageNet = salaries.length > 0 ? salaries.reduce((sum, s) => sum + s.netSalary, 0) / salaries.length : 0;
 
     const columns: ColumnDef<EmployeeSalary>[] = [
@@ -465,13 +489,17 @@ const PayrollPage: React.FC = () => {
             key: "grossSalary",
             label: "Gross Salary",
             sortable: true,
-            render: (row) => <span className="text-xs text-gray-900 dark:text-gray-300 font-mono">{formatMoney(row.grossSalary)}</span>
+            render: (row) => <span className="text-xs text-gray-900 dark:text-gray-300 font-mono">{formatMoney(row.grossSalary, { currency: row.currency })}</span>,
+            detailFormatter: (row) => formatMoney(row.grossSalary, { currency: row.currency }),
+            exportValueGetter: (row) => formatMoney(row.grossSalary, { currency: row.currency })
         },
         {
             key: "netSalary",
             label: "Net Payable",
             sortable: true,
-            render: (row) => <span className="text-xs font-bold text-cyan-600 dark:text-gray-200 font-mono">{formatMoney(row.netSalary)}</span>
+            render: (row) => <span className="text-xs font-bold text-cyan-600 dark:text-gray-200 font-mono">{formatMoney(row.netSalary, { currency: row.currency })}</span>,
+            detailFormatter: (row) => formatMoney(row.netSalary, { currency: row.currency }),
+            exportValueGetter: (row) => formatMoney(row.netSalary, { currency: row.currency })
         },
         {
             key: "status",
@@ -663,7 +691,7 @@ const PayrollPage: React.FC = () => {
                     <StatsCard label={t("Total Records")} value={salaries.length} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<DocumentTextIcon className="h-5 w-5" />} />
                     <StatsCard label={t("Processed")} value={totalProcessed} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<CheckCircleIcon className="h-5 w-5" />} />
                     <StatsCard label={t("Draft")} value={totalDraft} gradient="from-amber-50 to-yellow-50" borderColor="border-amber-100" labelColor="text-amber-600" icon={<ClockIcon className="h-5 w-5" />} />
-                    <StatsCard label={t("Total Disbursement")} value={formatMoney(totalDisbursement, { compact: true })} gradient="from-blue-50 to-cyan-50" borderColor="border-blue-100" labelColor="text-blue-600" icon={<BanknotesIcon className="h-5 w-5" />} onRefresh={fetchAll} />
+                    <StatsCard label={t("Total Disbursement")} value={totalDisbursement} gradient="from-blue-50 to-cyan-50" borderColor="border-blue-100" labelColor="text-blue-600" icon={<BanknotesIcon className="h-5 w-5" />} onRefresh={fetchAll} />
                 </div>
 
                 {/* Table */}
@@ -725,9 +753,30 @@ const PayrollPage: React.FC = () => {
                                 required
                             />
                         </div>,
+                        <div key="payslip-language" className="col-span-2">
+                            {payslipLanguage && (
+                                <>
+                                    <label htmlFor="payslip-language" className="block text-sm font-medium text-gray-700 mb-1">
+                                        {t("Payslip language")}
+                                    </label>
+                                    <select
+                                        id="payslip-language"
+                                        value={payslipLanguage}
+                                        onChange={(e) => setPayslipLanguage(e.target.value)}
+                                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-cyan-500 focus:border-cyan-500"
+                                    >
+                                        <option value="EN">{t("English")}</option>
+                                        <option value="EN_AR">{t("English and Arabic")}</option>
+                                    </select>
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        {t("For these payslips and every one made from now on. Those of other months stay as they are until they are made again.")}
+                                    </p>
+                                </>
+                            )}
+                        </div>,
                         <div key="info-box" className="col-span-2 p-4 bg-cyan-50 rounded-lg border border-cyan-200">
                             <p className="text-sm text-cyan-800">
-                                <strong>{t("Info:")}</strong> Payslips are made when payroll runs. This makes them again for everyone paid in the month (e.g. after a payslip went missing).
+                                <strong>{t("Info:")}</strong> {t("Payslips are made when payroll runs. This makes them again for everyone paid in the month (e.g. after a payslip went missing).")}
                             </p>
                         </div>
                     ]}

@@ -272,6 +272,15 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Review reorder levels per warehouse",
+        steps: [
+          "Switch on Reorder levels to review under Company → Smart checks.",
+          "On Reorder Suggestions, under the settings, click Show beside Reorder levels to review: each product in each warehouse where the level is not set, too low or too high, with the proposed level, maximum and safety stock.",
+          "The proposal follows the Chance of not running out and Order enough for chosen above; change them and it is worked out again.",
+          "Click Use to set the proposed level on that warehouse's stock (it needs the right to change inventory). Nothing changes until you do.",
+        ],
+      },
+      {
         title: "Let the reorder agent do it",
         steps: [
           "Open Reorder agent above the table. Choose Suggest only (it tells the buyers what to order) or Raise drafts (it raises the draft purchase orders).",

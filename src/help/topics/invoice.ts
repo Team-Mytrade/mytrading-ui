@@ -161,6 +161,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Read several cheques with AI",
+        steps: [
+          "When a customer hands over a set of cheques, for example post-dated cheques for the coming months, click Read cheques. Drop photos or PDFs (several cheques on a page, or one per photo; up to 6 files), then click Read the cheques. Each file is one AI use.",
+          "Each cheque is a line: number, date, bank, amount and customer (found from the drawer, or choose it). The line says what to look at: the amount in words isn't the figures, made out to someone else or to cash, not signed, dated more than 6 months ago (3 in India), already on a receipt, or read twice.",
+          "Correct a line and it is checked again. Clean lines start ticked; tick the others yourself once you have checked them.",
+          "Choose Received on and Deposit into, and whether each cheque goes on the customer's oldest open invoices (otherwise it is kept as their credit). Click Record receipts: one receipt per ticked cheque. Cheques dated after Received on wait on Cheques until they clear.",
+        ],
+      },
+      {
         title: "A cheque dated later",
         steps: ["Choose cheque as the method and enter the Cheque date and Drawn on (bank).", "Dated after the payment date, it is post-dated: the invoices are settled now and the cheque waits on Cheques until it clears or bounces."],
       },
@@ -261,6 +270,23 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Switch on Collector call list under Company → Smart checks (a company administrator does this). Who to call first then shows above the table.",
           "Start at the top: each customer shows why they are there, the phone and, when enough calls are logged, the best time to call.",
           "After the call click Log the call, write what was said, and add the amount and day if they promised to pay. The customer then leaves today's list.",
+        ],
+      },
+      {
+        title: "Log promises customers wrote in messages",
+        steps: [
+          "Switch on Payment promises in messages under Company → Smart checks (a company administrator does this). Promises found in messages then shows above Who to call first, when there are any. You also need the right to see the CRM.",
+          "Read the sentence, then click Log it. Check the Amount and Will pay by, and click Log the promise. Reminders then wait as for any promise.",
+          "Click Not a promise to hide one on this device.",
+        ],
+      },
+      {
+        title: "Find out why an invoice was paid short",
+        steps: [
+          "Switch on Short payment reasons under Company → Smart checks (a company administrator does this). Invoices paid short then shows below Who to call first, when there are any.",
+          "Each invoice shows the open amount and what the reason may be, and why: for example the payment's note, or the price of 2 of an item. Check with the customer.",
+          "Click Give the reason, choose it and add details. Save and tell sends the invoice's sales person a bell alert; Save only just keeps the reason.",
+          "The invoice stays open: record the rest of the payment, or make a credit note on Invoices. It then leaves the list.",
         ],
       },
       {
@@ -563,7 +589,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Click Record payment. To pay just one bill you can also click Pay on Accounts Payable.",
         ],
       },
-      { title: "See this week's payments", steps: ["With the smart check Payment run advice on, This week's payments at the top lists overdue bills, early-payment discounts ending this week and bills due this week, as far as your cash room goes; the rest wait.", "Click Pay on a line: the payment to that vendor opens with its suggested bills filled in. Check it and click Record payment."] },
+      { title: "See this week's payments", steps: ["With the smart check Payment run advice on, This week's payments at the top lists overdue bills, early-payment discounts ending this week and bills due this week, as far as your cash room goes; the rest wait.", "Click Pay on a line: the payment to that vendor opens with its suggested bills and discounts filled in. Check it and click Record payment."] },
+      {
+        title: "Take a discount for paying early",
+        steps: [
+          "In Pay vendor, enter the discount under Early-payment discount on the bill's line, and what you really pay under Pay now. For example, on a bill of 10,000 with 2% off: discount 200, pay now 9,800.",
+          "Click Record payment. The bill closes: 9,800 leaves the bank and 200 is booked as purchase discounts (account 4600).",
+        ],
+      },
       { title: "Use an advance", steps: ["Under Advances to vendors, click Use on a bill and choose the bill and amount."] },
       {
         title: "Approve a large payment",
@@ -592,6 +625,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A post-dated cheque pays bills only, not an advance.",
       "Take off this bill moves a payment off a bill: the bill is due again.",
       "An advance can be deleted only while none of it is used.",
+      "An early-payment discount counts toward the approval limit, and goes when its payment is deleted, rejected or its cheque cancelled: the whole bill is due again.",
+      "The discount doesn't change the VAT on the bill. If the vendor sends a tax credit note for it, enter a debit note instead of the discount; ask your accountant if you are unsure.",
       "A payment run holds only bills made from a goods receipt. It leaves out a vendor whose bank details are new or changed in the last 30 days, or who has an advance; and a bill over the approval limit, overdue for more than 90 days, with a letter of credit, or with a payment already waiting.",
       "A run nobody approves is replaced by the next week's. Approving needs the right to approve in finance and to work in every branch.",
     ],
@@ -794,6 +829,54 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { route: "/invoices", label: "Invoices" },
       { route: "/bankAccounts", label: "Bank & Cash" },
       { route: "/portal-accounts", label: "Customer Portal" },
+    ],
+  },
+  {
+    id: "cash-position",
+    route: "/cashPosition",
+    module: "Invoice",
+    title: "Cash Position",
+    summary: "How much money is in each bank and cash account at the end of a day, and what came in and went out since the day before, a week before, a month before or any other day. Also by branch, and for the parent of a group, every company's cash.",
+    who: FINANCE_WHO,
+    tasks: [
+      {
+        title: "See today's cash",
+        steps: [
+          "Open Cash Position: it shows today against yesterday.",
+          "Read What moved: how much cash went up or down, which kind of business most of it came from and went to, and the five largest amounts each way. Click an amount to open its journal entry.",
+          "Read Expected today: the money the cash-flow forecast expects in and out today, with the five largest each way. Amounts already late are named below it and not counted.",
+          "Under By account, click an account to open its bank reconciliation.",
+        ],
+      },
+      {
+        title: "Look at another day or a longer time",
+        steps: [
+          "Choose the day under At the end of.",
+          "Under Compare with, choose Previous day, A week before, A month before, or Another day and its date.",
+        ],
+      },
+      {
+        title: "See the whole group's cash",
+        steps: [
+          "Sign in to the group's parent company with the right to approve in the Invoice module.",
+          "Scroll to Group: each company's cash is in the parent's currency, at the exchange rate of the day you chose.",
+        ],
+      },
+    ],
+    rules: [
+      "The figures come from the books. A receipt or payment that isn't recorded yet isn't in them; bank statement lines the books don't have yet are counted next to the account.",
+      "Money moved between your own accounts shows on both accounts, and isn't money in or money out of the company.",
+      "A document corrected or taken back within the days shown counts once, with its last amount.",
+      "A post-dated cheque counts on the day it clears, not when you receive or give it.",
+      "By branch shows what each branch's own receipts and payments left in the accounts. Opening balances have no branch.",
+      "Someone who works in some branches only sees the money of those branches and what has no branch, and not the group.",
+      "In the group, a company without an exchange rate is shown in its own currency and left out of the total. Money between the companies is counted in both.",
+      "You can compare with a day at most 92 days earlier.",
+    ],
+    related: [
+      { route: "/bankAccounts", label: "Bank & Cash" },
+      { route: "/cashFlowForecast", label: "Cash Flow Forecast", why: "Where cash goes in the coming weeks." },
+      { route: "/consolidation", label: "Consolidation" },
     ],
   },
   {
@@ -1896,6 +1979,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         title: "Change the contract",
         steps: [
           "Click New variation and add its lines; give work that is left out a negative rate. You can add its cost to a cost code's budget.",
+          "While you write it, What this variation adds shows its likely cost, margin and extra days, if the smart check Variation cost and time is on. The approver sees it too under Show.",
           "Someone with the finance Approve right approves or rejects it. Approved lines join the bill and can be claimed.",
         ],
       },
@@ -1949,6 +2033,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "An administrator switches on Budget overrun under Company → Smart checks.",
           "Running ahead of budget, above the list, shows each budget running this month with the expense accounts ahead of plan so far, already above this month's plan, or spent with no plan.",
           "Open an account for the pace to the year's end, the month furthest over and the largest postings; click an entry number to open it in Journal Entries.",
+        ],
+      },
+      {
+        title: "See where each budget will end the year",
+        steps: [
+          "An administrator switches on Year-end forecast under Company → Smart checks.",
+          "On Budgets, under Running ahead of budget, click Show beside Year-end forecast: each running budget's plan, spend so far, what is still to come and the likely year end.",
+          "The table lists the expense accounts likely to end over or under plan, or spent with no plan, and what the forecast is based on: last year's season, the last 3 months' pace or the plan.",
         ],
       },
     ],

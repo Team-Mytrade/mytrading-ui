@@ -46,7 +46,7 @@ export function ConsentFrame({ id, title, subtitle, onClose, children, footer }:
   id: string; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode;
 }) {
   return createPortal(
-    <div data-overlay-dim data-overlay className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby={id}
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900">
         <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">

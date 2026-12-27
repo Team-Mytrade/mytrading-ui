@@ -15,6 +15,7 @@ import { todayIso } from "../../utils/localDate";
 import { DELIVERY_API, apiError, useDeliveryLookups } from "./deliveryShared";
 import RunPerformance from "./RunPerformance";
 import DriverScores from "../../smartchecks/DriverScores";
+import FailedDrops from "../../smartchecks/FailedDrops";
 import RunCo2 from "./RunCo2";
 import LoadPlan from "../../smartchecks/LoadPlan";
 import LateRisk from "../../smartchecks/LateRisk";
@@ -608,6 +609,7 @@ export default function DeliveryRuns() {
       </div>
       <RunPerformance onOpen={(runDate, runId) => { setDate(runDate); setSelectedId(runId); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
       <DriverScores />
+      <FailedDrops />
     </div>
   );
 }

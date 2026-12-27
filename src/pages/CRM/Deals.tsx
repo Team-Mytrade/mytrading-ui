@@ -68,7 +68,7 @@ import {
 import { usePermissions } from "../../access/usePermissions";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
-import { NextStepCell, useNextActions } from "./nextAction";
+import { NextStepCell, nextActionText, useNextActions } from "./nextAction";
 import { AiSummaryButton } from "./AiSummary";
 import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../../company/format";
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
@@ -778,6 +778,11 @@ export default function Deals() {
       sortable: true,
       sortValueGetter: (o) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 } as Record<string, number>)[nextSteps[o.id as number]?.priority ?? "LOW"] ?? 3,
       render: (o) => <NextStepCell s={nextSteps[o.id as number]} />,
+      // In Row Details: the step itself, not the priority number the column sorts by
+      detailFormatter: (o) => {
+        const step = nextSteps[o.id as number];
+        return step ? nextActionText(step).title : "-";
+      },
     } as ColumnDef<Opportunity>,
     {
       key: "expectedCloseDate",
@@ -1110,7 +1115,7 @@ export default function Deals() {
               data-pipeline-picker
               value={currentPipeline.id ?? ""}
               onChange={(e) => setPipelineChoice(e.target.value ? Number(e.target.value) : null)}
-              className="h-8 rounded-lg border border-cyan-300 bg-white px-2 py-0 text-xs font-semibold leading-none text-cyan-800 outline-none focus:border-cyan-500 dark:border-cyan-800 dark:bg-gray-900 dark:text-cyan-200"
+              className="h-8 rounded-lg border border-cyan-300 bg-white pl-2 pr-8 py-0 text-xs font-semibold leading-none text-cyan-800 outline-none focus:border-cyan-500 dark:border-cyan-800 dark:bg-gray-900 dark:text-cyan-200"
             >
               {pipelineList.map((p) => (
                 <option key={p.id ?? "standard"} value={p.id ?? ""}>{t(p.name)}</option>
@@ -1122,7 +1127,7 @@ export default function Deals() {
             aria-label={t("Owner")}
             value={ownerFilter}
             onChange={(e) => setOwnerFilter(e.target.value)}
-            className="h-8 rounded-lg border border-gray-200 bg-white px-2 py-0 text-xs leading-none text-gray-700 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+            className="h-8 rounded-lg border border-gray-200 bg-white pl-2 pr-8 py-0 text-xs leading-none text-gray-700 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
           >
             <option value="">{t("All owners")}</option>
             <option value={UNASSIGNED}>{t("Unassigned")}</option>
@@ -1134,7 +1139,7 @@ export default function Deals() {
             aria-label={t("Close month")}
             value={closeFilter}
             onChange={(e) => setCloseFilter(e.target.value)}
-            className="h-8 rounded-lg border border-gray-200 bg-white px-2 py-0 text-xs leading-none text-gray-700 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+            className="h-8 rounded-lg border border-gray-200 bg-white pl-2 pr-8 py-0 text-xs leading-none text-gray-700 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
           >
             <option value="">{t("Any close date")}</option>
             <option value="overdue">{t("Close date passed")}</option>
@@ -1583,7 +1588,7 @@ export default function Deals() {
       {/* Lost: why? (from the company's list) */}
       {lostPrompt &&
         createPortal(
-          <div data-overlay-dim data-overlay className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
+          <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
             <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-md mx-auto">
               <div data-overlay-header className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
                 <div>

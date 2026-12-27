@@ -290,6 +290,7 @@ const Consignment = lazy(() => import("./pages/Inventory/Consignment"));
 const RecurringInvoices = lazy(() => import("./pages/Invoice/RecurringInvoices"));
 const SalesCommission = lazy(() => import("./pages/Invoice/SalesCommission"));
 const MarketplacePayouts = lazy(() => import("./pages/Invoice/MarketplacePayouts"));
+const CashPosition = lazy(() => import("./pages/Invoice/CashPosition"));
 const CashFlowForecast = lazy(() => import("./pages/Invoice/CashFlowForecast"));
 const BillReader = lazy(() => import("./pages/Invoice/BillReader"));
 const AskPage = lazy(() => import("./pages/Ask/AskPage"));
@@ -578,6 +579,7 @@ export default function AppRouter() {
           <Route path="/recurringInvoices" element={<RecurringInvoices />} />
           <Route path="/salesCommission" element={<SalesCommission />} />
               <Route path="/marketplacePayouts" element={<MarketplacePayouts />} />
+          <Route path="/cashPosition" element={<CashPosition />} />
           <Route path="/cashFlowForecast" element={<CashFlowForecast />} />
           <Route path="/billReader" element={<BillReader />} />
           <Route path="/ask" element={<AskPage />} />

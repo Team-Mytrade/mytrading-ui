@@ -43,6 +43,7 @@ const USED_FOR: Record<string, string> = {
   SALES: "Sales invoices (before tax).",
   SALES_RETURNS: "Credit notes (before tax).",
   EXCHANGE_DIFFERENCES: "Gains and losses when a foreign-currency invoice or bill is settled at a different rate.",
+  PURCHASE_DISCOUNTS: "Discounts vendors give for paying early, taken with the payment (Vendor Payments).",
   CHEQUES_RECEIVED: "Customers' post-dated cheques held until they clear into the bank (Banking → Cheques).",
   CHEQUES_ISSUED: "Post-dated cheques given to vendors until the bank pays them.",
   GROUP_PAYABLE: "What this company owes other companies of its group for journals between them (Consolidation → Journals).",

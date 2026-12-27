@@ -51,7 +51,7 @@ export default function PaymentRunAdvice({ canPay, onPay }: { canPay: boolean; o
           {st("Cash room: {cash} in the bank, less the minimum balance {minimum} and this week's other payments {other}.", { cash: company(view.cash), minimum: company(view.minimum), other: company(view.otherOut) })}
         </p>
       )}
-      {Number(a.savingCompany) > 0 && <p className={NOTE}>{st("Early-payment discounts taken: {saving}. Record each as a debit note so the bill closes.", { saving: company(a.savingCompany) })}</p>}
+      {Number(a.savingCompany) > 0 && <p className={NOTE}>{st("Early-payment discounts taken: {saving}. Pay fills each one in, and the bill closes with the payment.", { saving: company(a.savingCompany) })}</p>}
       <Group title={st("Pay this week")} items={a.pay.map((l) => line(l, true))} />
       <Group title={st("Waiting: not enough cash room ({total})", { total: company(a.waitingTotal) })} items={a.waiting.map((l) => line(l, false))} />
       <Group title={st("Left out")} items={a.leftOut.map((l) => line(l, false))} />

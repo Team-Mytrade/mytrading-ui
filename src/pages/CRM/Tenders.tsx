@@ -18,6 +18,7 @@ import { useMyUsername } from "./crmOwnership";
 import { BondPanel, Pricing, PricingTab } from "./TenderPricing";
 import { LostForm, ResultPanel, WonForm, tellDealNote } from "./TenderAward";
 import { askConfirm, askText } from "../../Services/dialogs";
+import TenderGoNoGo from "../../smartchecks/TenderGoNoGo";
 
 // CRM → Tenders (backlog 8.7.3 step 1): the tender register. Each tender has its client, deadline and deal (in a
 // Tenders pipeline when the company has one), its bill of quantities (BOQ) imported from Excel, a submission checklist
@@ -507,6 +508,7 @@ function DetailView({ detail, canUpdate, products, customers, onClose, onEdit, o
         {result === "won" && <WonForm<Detail> tender={x} customers={customers} onChanged={onChanged} onClose={() => setResult(null)} />}
         {result === "lost" && <LostForm<Detail> tender={x} competitors={detail.competitors} onChanged={onChanged} onClose={() => setResult(null)} />}
         {(x.status === "WON" || x.status === "LOST") && !result && <ResultPanel<Detail> tender={x} competitors={detail.competitors} canUpdate={canUpdate} onChanged={onChanged} onChange={() => setResult("won")} />}
+        {preparing && <TenderGoNoGo id={x.id} version={`${detail.lines.length}-${detail.checks.filter((c) => c.done).length}-${detail.competitors.length}-${x.submissionAt ?? ""}-${x.bidTotal ?? ""}`} />}
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {row("Submission deadline", <Due tender={x} />)}
           {row("Questions by", x.questionsBy ? formatDateTime(x.questionsBy) : null)}
