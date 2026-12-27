@@ -7,7 +7,7 @@ import {
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   CHART_GRID, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
-  countOf, formatDate, formatMoney, formatNumber, getList, monthsBack, mostCommon, parseDate, sum, titleCase,
+  countOf, formatDate, formatMoney, formatNumber, getList, monthsBack, parseDate, sum, titleCase,
   useDashboardSources,
 } from "./dashboardKit";
 import { companyCurrency } from "../../company/format";
@@ -31,10 +31,12 @@ interface Payable {
   purchaseInvoice?: { invoiceNumber?: string } | null;
   vendor?: { name?: string } | null;
   balance?: number;
+  // The balance in the company's currency
+  companyBalance?: number | null;
   dueDate?: string;
   accountsPayableStatus?: string;
 }
-interface Receipt { id: number; paymentDate?: string; totalAmountReceived?: number; status?: string }
+interface Receipt { id: number; paymentDate?: string; totalAmountReceived?: number; exchangeRate?: number | null; status?: string }
 // LEAD-2 step 3: Receivables → Collections in short (amounts in the company's currency)
 interface Collections {
   overdue: number; customersLate: number; promisedThisWeek: number; promisedThisWeekAmount: number;
@@ -74,17 +76,19 @@ export default function InvoiceDashboard() {
   const receipts = (data.receipts as Receipt[] | undefined) ?? [];
   const collections = (data.collections as Collections | null | undefined) ?? null;
   const home = companyCurrency();
-  const currency = mostCommon(invoices.map((i) => i.currencyCode), companyCurrency());
+  // Every total here is in the company's currency, each document at its own rate
+  const currency = home;
+  const owed = (p: Payable) => num(p.companyBalance ?? p.balance);
 
   const openPayables = payables.filter((p) => num(p.balance) > 0);
-  const payableTotal = sum(openPayables, (p) => p.balance);
+  const payableTotal = sum(openPayables, owed);
   const today = new Date();
   const overduePayables = openPayables.filter((p) => { const d = parseDate(p.dueDate); return d && d < today; });
 
   const billing = useMemo(() => monthsBack(6).map(({ key, label }) => ({
     month: label,
     billed: num(finance?.monthlyTotals?.[key]),
-    collected: sum(receipts.filter((r) => r.status !== "REVERSED" && (r.paymentDate ?? "").startsWith(key)), (r) => r.totalAmountReceived),
+    collected: sum(receipts.filter((r) => r.status !== "REVERSED" && (r.paymentDate ?? "").startsWith(key)), (r) => num(r.totalAmountReceived) * (Number(r.exchangeRate) || 1)),
   })), [finance, receipts]);
 
   const statusMix = useMemo(() => Object.entries(finance?.invoiceStatusSummary ?? {})
@@ -252,7 +256,7 @@ export default function InvoiceDashboard() {
                     <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{p.purchaseInvoice?.invoiceNumber || `AP #${p.id}`}</td>
                     <td className={TABLE_CELL}>{p.vendor?.name || "—"}</td>
                     <td className={`${TABLE_CELL} ${late ? "text-red-600" : ""}`}>{formatDate(p.dueDate)}</td>
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{formatMoney(num(p.balance), currency)}</td>
+                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{formatMoney(owed(p), currency)}</td>
                   </tr>
                 );
               })}

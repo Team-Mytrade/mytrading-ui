@@ -35,6 +35,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { expiryBadge, expiryText } from "./DocumentManagementPage";
 import { EMPLOYEE_DOCUMENT_TYPES, documentTypeLabel } from "./documentTypes";
+import { DocumentRuleButton, VerifiedByDocumentRule } from "./DocumentRule";
 import { Menu } from "@headlessui/react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -68,6 +69,7 @@ interface EmployeeDocument {
     // PENDING until HR decides
     status: 'PENDING' | 'APPROVED' | 'REJECTED';
     verified: boolean;
+    verifiedBy?: string | null;
     uploadedAt?: string;
     // HR's reason when rejected
     remarks?: string;
@@ -403,9 +405,12 @@ const EmployeeDocumentsPage: React.FC = () => {
             label: "Status",
             sortable: true,
             render: (row) => row.status === "APPROVED" ? (
-                <span className="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800 dark:bg-transparent dark:text-gray-300 border border-transparent">
-                    <CheckCircleIcon className="h-3 w-3 mr-1 shrink-0" />
-                    {t("Verified")}
+                <span className="inline-flex flex-wrap items-center gap-1">
+                    <span className="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800 dark:bg-transparent dark:text-gray-300 border border-transparent">
+                        <CheckCircleIcon className="h-3 w-3 mr-1 shrink-0" />
+                        {t("Verified")}
+                    </span>
+                    <VerifiedByDocumentRule verifiedBy={row.verifiedBy} />
                 </span>
             ) : row.status === "REJECTED" ? (
                 <span className="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800 dark:bg-transparent dark:text-rose-400 border border-transparent"
@@ -477,7 +482,12 @@ const EmployeeDocumentsPage: React.FC = () => {
             <PageBreadcrumb
                 pageTitle={employeeIdNum && documents[0]?.employeeName ? `${documents[0].employeeName}'s Documents` : "Documents"}
                 actions={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canApprove && <DocumentRuleButton onView={(id) => {
+                            const doc = documents.find((d) => d.id === id);
+                            if (doc) void handlePreview(doc);
+                            else ToasterService.warning(t("No documents found"));
+                        }} />}
                         {canExport && (
                             <div className="relative">
                                 <button

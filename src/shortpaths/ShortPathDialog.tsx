@@ -233,7 +233,7 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
                 return (
                   <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
                     <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${OUTCOMES[r.outcome].tone}`}>{td(name(r.outcome))}</span>
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-48 flex-1">
                       <span className="font-medium text-slate-800">{about.source ?? "—"}</span>
                       {who !== null && <span className="text-slate-600"> · {who}</span>}
                       {about.document && (

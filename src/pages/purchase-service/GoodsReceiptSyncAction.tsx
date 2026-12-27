@@ -7,6 +7,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { tellRejectedReturn } from "./RejectedReturns";
 const GRN_API = "/v1/api/purchase/grns";
 
 const asArray = <T,>(value: unknown): T[] => {
@@ -154,6 +155,7 @@ export default function GoodsReceiptSyncAction({
       } else {
         ToasterService.success(`${name}: inventory sync retry was accepted and is being processed.`);
       }
+      tellRejectedReturn(response.data?.rejectedReturn);
       await refreshRows();
     } catch (err) {
       const data = axios.isAxiosError(err) ? err.response?.data : undefined;

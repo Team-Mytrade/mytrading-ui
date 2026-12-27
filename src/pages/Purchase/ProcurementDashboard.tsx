@@ -18,10 +18,11 @@ import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
   CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
-  countOf, formatDate, formatMoney, formatNumber, getList, monthKeyOf, monthsBack, mostCommon, sum,
+  countOf, formatDate, formatMoney, formatNumber, getList, monthKeyOf, monthsBack, sum,
   useDashboardSources,
 } from "../Dashboard/dashboardKit";
 import { companyCurrency } from "../../company/format";
+import { type OrderRates, loadOrderRates, orderAmount, orderRate } from "../Dashboard/orderRates";
 
 import { t } from "../../i18n/i18n";
 // Live procurement overview built from the purchase and common services.
@@ -63,6 +64,7 @@ const PURCHASE = "/v1/api/purchase";
 const SOURCES = {
   requisitions: () => getList<Requisition>(`${PURCHASE}/purchase-requisitions`),
   orders: () => getList<PurchaseOrder>(`${PURCHASE}/purchase-orders`),
+  orderRates: loadOrderRates,
   receipts: () => getList<GoodsReceipt>(`${PURCHASE}/grns`),
   vendors: () => getList<Vendor>("/v1/api/common/vendors"),
   products: () => countOf("/v1/api/common/products"),
@@ -72,6 +74,7 @@ const SOURCES = {
 const LABELS: Record<keyof typeof SOURCES, string> = {
   requisitions: "requisitions",
   orders: "purchase orders",
+  orderRates: "purchase order exchange rates",
   receipts: "goods receipts",
   vendors: "vendors",
   products: "products",
@@ -92,7 +95,10 @@ const ProcurementDashboard: React.FC = () => {
   const receipts = (data.receipts as GoodsReceipt[] | undefined) ?? [];
   const vendors = data.vendors as Vendor[] | undefined;
   const liveOrders = orders.filter((o) => o.status !== "CANCELLED");
-  const currency = mostCommon(orders.map((o) => o.currency), companyCurrency());
+  // Totals are in the company's currency, orders at finance's rate of their date
+  const orderRates = data.orderRates as OrderRates | undefined;
+  const currency = companyCurrency();
+  const unrated = liveOrders.filter((o) => orderRate(o, orderRates) === null).length;
 
   const openRequisitions = requisitions.filter((r) => OPEN_REQUISITION.includes(r.status ?? ""));
   const awaitingRequisitions = requisitions.filter((r) => AWAITING_APPROVAL.includes(r.status ?? ""));
@@ -102,8 +108,8 @@ const ProcurementDashboard: React.FC = () => {
 
   const trend = useMemo(() => monthsBack(6).map(({ key, label }) => {
     const inMonth = liveOrders.filter((o) => monthKeyOf(o.orderDate) === key);
-    return { month: label, orders: inMonth.length, value: sum(inMonth, (o) => o.totalAmount) };
-  }), [liveOrders]);
+    return { month: label, orders: inMonth.length, value: sum(inMonth, (o) => orderAmount(o, o.totalAmount, orderRates)) };
+  }), [liveOrders, orderRates]);
 
   const suppliers = useMemo(() => {
     const byVendor = new Map<string, { name: string; orders: number; value: number }>();
@@ -111,40 +117,40 @@ const ProcurementDashboard: React.FC = () => {
       const name = o.vendor?.name || o.vendor?.vendorCode || "Unknown vendor";
       const entry = byVendor.get(name) ?? { name, orders: 0, value: 0 };
       entry.orders += 1;
-      entry.value += Number(o.totalAmount) || 0;
+      entry.value += orderAmount(o, o.totalAmount, orderRates);
       byVendor.set(name, entry);
     });
     return [...byVendor.values()].sort((a, b) => b.orders - a.orders || b.value - a.value).slice(0, 5);
-  }, [liveOrders]);
+  }, [liveOrders, orderRates]);
 
   const topProducts = useMemo(() => {
     const byProduct = new Map<string, { name: string; sku: string; orders: Set<number>; qty: number; value: number }>();
-    liveOrders.forEach((o) => (o.items ?? []).forEach((item) => {
+    liveOrders.filter((o) => orderRate(o, orderRates) !== null).forEach((o) => (o.items ?? []).forEach((item) => {
       const key = String(item.productId ?? item.productCode ?? item.productName ?? "");
       if (!key) return;
       const entry = byProduct.get(key) ?? { name: item.productName || item.productCode || `Product #${key}`, sku: item.productCode || "—", orders: new Set<number>(), qty: 0, value: 0 };
       entry.orders.add(o.id);
       entry.qty += Number(item.quantity) || 0;
-      entry.value += Number(item.totalPrice) || 0;
+      entry.value += orderAmount(o, item.totalPrice, orderRates);
       byProduct.set(key, entry);
     }));
     return [...byProduct.values()].sort((a, b) => b.value - a.value || b.qty - a.qty).slice(0, 5);
-  }, [liveOrders]);
+  }, [liveOrders, orderRates]);
 
   const approvals = useMemo(() => [
     ...awaitingRequisitions.map((r) => ({
       key: `pr-${r.id}`, type: "Purchase requisition", reference: r.requisitionNumber || `PR #${r.id}`,
-      details: `${r.items?.length ?? 0} item(s)`, amount: sum(r.items ?? [], (i) => (Number(i.quantity) || 0) * (Number(i.estimatedUnitCost) || 0)),
+      details: `${r.items?.length ?? 0} item(s)`, amount: sum(r.items ?? [], (i) => (Number(i.quantity) || 0) * (Number(i.estimatedUnitCost) || 0)), currency: undefined as string | undefined,
       date: r.requiredByDate, route: "/purchase-service/requisitions",
     })),
     ...ordersAwaitingApproval.map((o) => ({
       key: `po-${o.id}`, type: "Purchase order", reference: o.poNumber || `PO #${o.id}`,
-      details: o.vendor?.name || "—", amount: Number(o.totalAmount) || 0,
+      details: o.vendor?.name || "—", amount: Number(o.totalAmount) || 0, currency: o.currency,
       date: o.orderDate, route: "/purchase-service/orders",
     })),
     ...draftReceipts.map((g) => ({
       key: `grn-${g.id}`, type: "Goods receipt", reference: g.receiptNumber || `GRN #${g.id}`,
-      details: g.poNumber ? `PO ${g.poNumber}` : "—", amount: null as number | null,
+      details: g.poNumber ? `PO ${g.poNumber}` : "—", amount: null as number | null, currency: undefined as string | undefined,
       date: g.receiptDate, route: "/purchase-service/goods-receipt-notes",
     })),
   ].sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? ""))).slice(0, 6),
@@ -219,7 +225,7 @@ const ProcurementDashboard: React.FC = () => {
                   <XAxis type="number" {...CHART_AXIS} allowDecimals={false} />
                   <YAxis type="category" dataKey="name" {...CHART_AXIS} width={100} />
                   <Tooltip {...CHART_HOVER}
-                    formatter={(value, _name, item) => [`${value} order(s), ${formatMoney(Number(item?.payload?.value) || 0, currency)}`, "Orders"]} />
+                    formatter={(value, _name, item) => [item?.payload?.value ? `${value} order(s), ${formatMoney(Number(item.payload.value), currency)}` : `${value} order(s)`, "Orders"]} />
                   <Bar dataKey="orders" radius={[0, 6, 6, 0]} maxBarSize={28}>
                     {suppliers.map((s, index) => <Cell key={s.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
                   </Bar>
@@ -241,7 +247,7 @@ const ProcurementDashboard: React.FC = () => {
             </div>
           </Panel>
 
-          <Panel title={t("Top Products Ordered")} subtitle={t("By order value")} bodyClass="overflow-x-auto">
+          <Panel title={t("Top Products Ordered")} subtitle={unrated ? t("{count} order(s) without an exchange rate left out", { count: formatNumber(unrated) }) : t("By order value")} bodyClass="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
               <thead className="bg-gray-50 dark:bg-gray-800/60">
                 <tr>
@@ -289,7 +295,7 @@ const ProcurementDashboard: React.FC = () => {
                     <td className={TABLE_CELL}>{a.type}</td>
                     <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{a.reference}</td>
                     <td className={TABLE_CELL}>{a.details}</td>
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{a.amount === null ? "—" : formatMoney(a.amount, currency)}</td>
+                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{a.amount === null ? "—" : formatMoney(a.amount, a.currency || currency)}</td>
                     <td className={TABLE_CELL}>{formatDate(a.date)}</td>
                   </tr>
                 ))}

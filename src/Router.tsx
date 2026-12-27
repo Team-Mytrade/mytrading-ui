@@ -91,6 +91,7 @@ const FixedAssets = lazy(() => import("./pages/Invoice/FixedAssets"));
 const MonthClose = lazy(() => import("./pages/Invoice/MonthClose"));
 const GovernmentFilings = lazy(() => import("./pages/Invoice/GovernmentFilings"));
 const AuditPack = lazy(() => import("./pages/Invoice/AuditPack"));
+const ManagementPack = lazy(() => import("./pages/Invoice/ManagementPack"));
 const CreditScore = lazy(() => import("./pages/Invoice/CreditScore"));
 const DeliveryOrderPage = lazy(() => import("./pages/Delivery/DeliveryOrderPage"));
 const TransporterPage = lazy(() => import("./pages/Delivery/TransporterPage"));
@@ -589,6 +590,7 @@ export default function AppRouter() {
           <Route path="/monthClose" element={<MonthClose />} />
           <Route path="/government-filings" element={<GovernmentFilings />} />
           <Route path="/auditPack" element={<AuditPack />} />
+          <Route path="/managementPack" element={<ManagementPack />} />
           <Route path="/creditScore" element={<CreditScore />} />
               <Route path="/zatca" element={<ZatcaSettings />} />
           <Route path="/uae-einvoicing" element={<UaeEInvoicing />} />

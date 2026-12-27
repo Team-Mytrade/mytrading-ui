@@ -12,6 +12,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { formatDate, formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import RenewalRisk from "../../smartchecks/RenewalRisk";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
 
@@ -362,6 +363,7 @@ export default function AmcContracts() {
             {canCreate && <AddButton label={t("New contract")} onClick={() => setDraft(blankDraft(me))} />}
           </div>
         </div>
+        {!loading && <RenewalRisk version={contracts} onOpen={openContract} />}
         <ReusableTable data={shown} columns={columns} pageSize={10} defaultSortKey="endDate" defaultSortOrder="asc" loading={loading}
           searchFields={["contractNumber", "customerName", "name"]} onRowClick={(r) => openContract(r.id)}
           emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No maintenance contracts here.")}</div>} />

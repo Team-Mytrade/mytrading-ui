@@ -358,6 +358,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
     summary: "Put a vehicle's delivery orders for a day in order, with a planned arrival time at each stop, on a map.",
     who: DELIVERY_WHO,
     tasks: [
+      { title: "See which deliveries may be late, and tell the customer", steps: ["Switch on Late delivery risk under Company → Smart checks.", "At the top of Delivery Runs click Show beside Late delivery risk: it lists today's and tomorrow's open stops expected late or close to their promise, latest first.", "A run not started yet gets the usual delay of the last 30 days' runs added to its plan; a started run uses its live arrival time.", "Click the copy button beside a notice and send it to the customer yourself: it is in their language, and nothing is sent for you."] },
       {
         title: "Plan a run",
         steps: [

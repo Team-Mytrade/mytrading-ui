@@ -215,10 +215,10 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     who: FINANCE_WHO,
     tasks: [
       { title: "See what to collect", steps: ["The cards show Outstanding, Unused credit, Open invoices and Overdue invoices; search by invoice or customer."] },
-      { title: "Send a customer statement", steps: ["Click Customer statement on a row.", "Choose From and To and click Show: invoices, payments and credits in the period, with the running balance."] },
+      { title: "Send a customer statement", steps: ["Click Customer statement on a row.", "Choose From and To and click Show: invoices, payments and credits in the period, with the running balance.", "A customer with documents in several currencies has one statement for each: click the currency."] },
       { title: "Check that the balances are right", steps: ["Click Check balances. Each invoice is compared with its receipts, credit notes and the customer credit used on it.", "An invoice that differs is listed with what it shows and what its documents add up to. Open its Customer statement to see the documents.", "Nothing is changed. Ask support to correct an invoice that is wrong."] },
     ],
-    rules: ["Receivables appear when invoices are issued.", "A customer's credit limit is checked against what they owe here."],
+    rules: ["Receivables appear when invoices are issued.", "The totals at the top are in your company's currency, each invoice at its own exchange rate; the list shows each invoice in its own currency.", "A customer's credit limit is checked against what they owe here."],
     related: [
       { route: "/paymentReceipts", label: "Payment Receipts" },
       { route: "/credit-limit", label: "Credit Limit" },
@@ -510,6 +510,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     summary: "For a company in a group: invoices the group's other companies made out to you that have no bill here yet. One click makes the bill with the seller's number and amounts, so both books agree.",
     who: [
       { role: "Finance Manager / Executive", can: "See the list; make the bills (needs the Invoice create right)." },
+      { role: "Finance Manager", can: "Let a rule make them (needs the Invoice approve right)." },
     ],
     tasks: [
       {
@@ -520,8 +521,22 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Check the Vendor (the one the parent chose for that company, else one with its name), the Bill date and the Due date, then click Make the bill.",
         ],
       },
+      {
+        title: "Let a rule make the bills",
+        who: "Finance Manager",
+        steps: [
+          "Click Make bills by rule. Choose Try first: the list shows which bills it would make, and nothing is saved.",
+          "Enter the largest bill the rule may make and the most bills a day.",
+          "When the list is right, choose On and save. Invoices group companies issue from then on become bills within about five minutes.",
+          "Look at the ones under To look at (the first, then one in 20). Everything the rule leaves stays on this page, and its list says why.",
+        ],
+      },
     ],
     rules: [
+      "The rule bills an invoice with goods from the goods receipt it agrees with. By hand, use Bill from GRN on Purchase Invoices for such an invoice: Make the bill would count goods you received a second time.",
+      "The rule waits up to 30 days for the goods. Give the seller your purchase order number as the customer reference, so it finds the right receipt.",
+      "Always left to a person: a seller in another country or a free zone (its tax is accounted for differently), a seller the parent hasn't linked to one of your vendors, and a total or tax that differs from the goods received.",
+      "If the seller cancels an invoice after the bill was made, cancel the bill yourself: Consolidation → Between companies shows the difference.",
       "Only invoices to a customer the parent marked as your company under Consolidation → Between companies are listed, from the day both companies were in the group.",
       "An invoice drops off the list once a bill here has its number (as the bill's number or reference).",
       "The bill is an ordinary bill: it posts to the ledger and opens the payable at once.",
@@ -548,6 +563,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Click Record payment. To pay just one bill you can also click Pay on Accounts Payable.",
         ],
       },
+      { title: "See this week's payments", steps: ["With the smart check Payment run advice on, This week's payments at the top lists overdue bills, early-payment discounts ending this week and bills due this week, as far as your cash room goes; the rest wait.", "Click Pay on a line: the payment to that vendor opens with its suggested bills filled in. Check it and click Record payment."] },
       { title: "Use an advance", steps: ["Under Advances to vendors, click Use on a bill and choose the bill and amount."] },
       {
         title: "Approve a large payment",
@@ -640,6 +656,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Each open line says why it is still open; click one of its suggestions to match it in one go.",
           "A line naming a customer or vendor (an invoice or bill number, or their name): click Record receipt or Record payment to record it by bank transfer and match it.",
           "A bank line not in the books yet (charges, interest): Post it to the books. Tick Do this every time to save a bank rule, so Auto-match posts lines like it from then on.",
+          "With the smart check Bank line coding on, a line like ones you posted before shows the account they went to: Post to <code> opens Post with that account, Post to <code> every time also saves a bank rule with the words those lines share.",
         ],
       },
       {
@@ -685,6 +702,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A card payout is the card receipts of one day, or of up to 3 days in a row, less the acquirer's fee of at most 3%; the fee posts to Card fees (5640). Unmatching reverses it.",
       "When you match by hand and the bank paid a little less, post the difference to Card fees (card receipts, up to 3%) or Bank charges (up to 2%).",
       "A bank rule posts lines whose text has all its words, in any order, with an amount in its range; Auto-match applies the rules to lines nothing in the books matches, the rule with the most words first. Rules can't post to receivables, payables, inventory or other accounts kept by documents.",
+      "Bank line coding suggests an account when at least 2 lines like it in the last 12 months went there, and at least two thirds of them. Lines are alike when they go the same way and share two words, or one long word when a line has only one; numbers, dates, months and words every transfer has (TRF, NEFT, REF...) don't count. It reads lines posted from the statement or matched to a journal entry made by hand; never accounts kept by documents.",
       "A line naming an open invoice's or bill's number, or the customer's or vendor's name, is offered as a receipt or payment: the named documents first, then their other open ones oldest due first, the rest as their credit or an advance. Only documents in the bank account's currency count.",
       "Recording from a line needs the right to record receipts or vendor payments. A payment over the approval limit, or one tax would be deducted from, is recorded on Vendor Payments and then matched here.",
       "Receipts from bank lines works for all accounts, on money in imported after it was switched on that Auto-match left open. It leaves a line to a person when it names no invoice number or invoices of several customers, when the amount differs at all, when the money may already be in the books, or when an invoice is with a finance partner.",
@@ -1450,6 +1468,16 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Write the notes on the figures",
+        who: "Finance Manager",
+        steps: [
+          "Under the checklist, Notes on the figures says what moved in the profit and loss and the balance sheet. Type it yourself, or click Write with AI once the month has ended.",
+          "Say what happened if you know it, for example: moved to the new warehouse on 10 November. Choose English or العربية and click Write the notes. It compares the month with the one before, and with the budget if one covers it.",
+          "Read and correct it. Numbers that aren't in the books' figures are listed: check them. The AI doesn't know why an account moved unless the books or you say so; open points are under To look into. Do the closing steps first if you can: figures may still change.",
+          "Click Save notes. Nothing is kept until then, and once the month is signed off they can only be read. Each writing is one AI use.",
+        ],
+      },
+      {
         title: "Let steady costs be accrued by themselves",
         who: "Finance Manager",
         steps: [
@@ -1584,6 +1612,61 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     flows: ["month-end"],
   },
   {
+    id: "management-pack",
+    route: "/managementPack",
+    module: "Invoice",
+    title: "Management Pack",
+    summary: "An ended month for the owners and directors, usually on two pages: key figures against last month, last year and the budget, twelve-month charts, commentary, cash, the largest expenses, customers and products. Print it in English or Arabic.",
+    who: [
+      { role: "Finance Manager", can: "See the pack, write its commentary and print it (approver right; printing needs the export right)." },
+      { role: "Finance Executive", can: "Not this page." },
+    ],
+    tasks: [
+      {
+        title: "Make and print the pack",
+        steps: [
+          "Open Management Pack: it shows the last month that has ended. Choose another under Month.",
+          "Read the yellow box, if there is one: closing steps still to do mean the figures may change. Best close the month first (Month Close).",
+          "Choose English or العربية under Print in. The whole pack prints in that language, whatever language your screen is in.",
+          "Write the commentary (below) and save it. The pack also prints without one.",
+          "Click Print, or PDF to save it as a file.",
+        ],
+      },
+      {
+        title: "Write the commentary",
+        steps: [
+          "Type it yourself, or click Use the Month Close notes to start from what was written at the close.",
+          "Or click Write with AI. If you like, say what happened in the month, for example a new warehouse, then click Write the commentary.",
+          "Read it and correct it. A yellow line lists numbers that aren't in the books' figures: check those first.",
+          "Click Save commentary. While it isn't saved, the pack can't be printed in that language.",
+          "For the second language, switch under Print in and click Write with AI: Say the same as the saved commentary keeps both languages alike.",
+        ],
+      },
+    ],
+    fields: [
+      { name: "Revenue", meaning: "All income in the month's profit and loss, other income included." },
+      { name: "Gross margin", meaning: "Gross profit as a percentage of revenue. Its change is in points: from 34.0% to 35.5% is +1.5 points." },
+      { name: "Year to date", meaning: "From the first month of the financial year (Company Settings) to the end of this month." },
+      { name: "Budget", meaning: "Shown when a budget covers the month." },
+      { name: "Money at the end of the month", meaning: "Cash and bank, what customers owe, stock and what you owe vendors, from the balance sheet." },
+      { name: "Overdue", meaning: "Unpaid past the due date as of today, not at the month's end: which invoices were unpaid then isn't kept." },
+    ],
+    rules: [
+      "Every figure comes from the books when the page opens; only the commentary is saved. A later posting in the month changes the pack.",
+      "Each language has its own commentary. Clear the text and save to remove it.",
+      "A dash means there is nothing to compare with.",
+      "A part that can't be read is left out, and the pack names it.",
+      "The AI gets the month's totals, account names and closing steps; never the names of customers, products or vendors. Each use counts towards your plan's AI uses.",
+      "The pack is about the whole company: people who work in some branches only don't see it.",
+      "Saving and AI drafts are kept in the audit log.",
+    ],
+    related: [
+      { route: "/monthClose", label: "Month Close", why: "Close the month first, so the figures stay as printed." },
+      { route: "/financialStatements", label: "Financial Statements", why: "The full profit and loss and balance sheet behind the pack." },
+      { route: "/budgets", label: "Budgets" },
+    ],
+  },
+  {
     id: "audit-pack",
     route: "/auditPack",
     module: "Invoice",
@@ -1686,6 +1769,16 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Ask MyTrade can answer the same, e.g. 'which good customers are buying less?'.",
         ],
       },
+      {
+        title: "Raise limits of good payers by rule",
+        who: "Finance Manager",
+        steps: [
+          "Click Raise limits by rule. Choose Try first: every morning the list shows whose limit it would raise, and nothing changes.",
+          "Enter the highest limit the rule may set, the most raises a day and how much a limit goes up at a time (10%).",
+          "When the list is right, choose On and save. From then on it raises those limits itself; the bell says for whom.",
+          "Look at the ones under To look at (the first, then one in 20). To take a raise back, set the limit on the customer: the rule then leaves it alone for 6 months.",
+        ],
+      },
     ],
     fields: [
       { name: "Grade", meaning: "A 85–100, B 70–84, C 55–69, D 40–54, E below 40. The number beside it is the score." },
@@ -1704,6 +1797,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "The grades are worked out again every morning. The first time only records them; after that a drop to C, D or E raises one alert for whoever approves invoices.",
       "On a quotation or sales order, a customer at grade C, D or E shows a warning with the reasons (no amounts). It never stops the order; credit hold still does that.",
       "Zero as the limit means cash or advance only, not no limit.",
+      "The rule raises a limit only for grade A with a year of paying on time: at least 6 invoices paid in 12 months and none more than 7 days late, nothing overdue now, no bounced cheque in two years and no payment plan. Never above the suggested limit, and not within 6 months of any change to it.",
+      "The rule leaves these to a person: a limit in another currency, one at the rule's highest already, and a customer who suddenly buys more than twice as much. Before you switch it on, check the Try list for limits you lowered lately: it only knows of changes since it was set to Try or On.",
     ],
     related: [
       { route: "/accountsReceivable", label: "Accounts Receivable" },
@@ -1999,8 +2094,9 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "Add a rate", steps: ["Enter the Currency (e.g. USD), the rate, From (the date) and the Source (optional), then click Save rate."] },
       { title: "See the exchange result", steps: ["Exchange gains and losses shows what settlements in foreign currency made or lost."] },
+      { title: "See what a rate move would cost", steps: ["Currency exposure adds up, per currency, your bank money, open invoices and bills, and orders not invoiced or billed yet.", "Enter If the rate rises by (%): the last column shows the gain or loss.", "The small line under each currency says how much its rate moved in the last 12 months, so you can choose a realistic percentage."] },
     ],
-    rules: ["Use a 3-letter currency code such as USD.", "Removing a rate doesn't change documents that used it: they keep their rate."],
+    rules: ["Use a 3-letter currency code such as USD.", "Removing a rate doesn't change documents that used it: they keep their rate.", "Currency exposure shows open letters of credit beside the total and doesn't add them, because they pay for orders and bills already counted."],
     related: [{ route: "/postingAccounts", label: "Posting Accounts", why: "Month-end revaluation" }],
   },
   {

@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, History, ShoppingCart, Sparkles, Type, Upload, X } from "lucide-react";
+import { BoltIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import SearchableSelect from "../../components/inputfeild/SearchableSelect";
@@ -14,6 +15,8 @@ import { formatDate, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
+import { ActionButton } from "../Invoice/invoiceUi";
+import RequestToQuote, { requestToQuoteLabel } from "./RequestToQuote";
 import { ORDER_FROM_REQUEST_PATH, QuoteRequestStart, putOrderFromRequestDraft, putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 
 // Quote from a request (10.2 LEAD-3 step 1); this feature's Arabic is kept here
@@ -212,7 +215,8 @@ interface Row {
 
 export default function QuoteFromRequest() {
   const navigate = useNavigate();
-  const { canCreate } = usePermissions("SALES");
+  const { canCreate, canApprove } = usePermissions("SALES");
+  const [ruleOpen, setRuleOpen] = useState(false);
   // A sales order needs the right to make one on the Sales Orders page too
   const { access } = useContext(AuthContext);
   const canOrder = (hasPermission(access, "SALES:CREATE") || hasPermission(access, "SALES:ADMIN")) && !pageDenied(access, "/sales-orders", "CREATE");
@@ -554,7 +558,8 @@ export default function QuoteFromRequest() {
   return (
     <>
       <PageMeta title={qt("Quote from a request")} description="A customer's request read with AI into a draft quotation" />
-      <PageBreadcrumb pageTitle="Quote from a request" />
+      <PageBreadcrumb pageTitle="Quote from a request" actions={<ActionButton icon={BoltIcon} label={requestToQuoteLabel()} onClick={() => setRuleOpen(true)} />} />
+      <RequestToQuote open={ruleOpen} canChange={canApprove} onClose={() => setRuleOpen(false)} />
       <div className={`${PAGE_BODY} space-y-4`}>
         <p className="text-sm text-slate-600 dark:text-gray-300">
           {qt("Paste a customer's request (an email or WhatsApp message), dictate it, or upload its PDF or photo. Claude (Anthropic's AI) reads the items in English or Arabic; each one is found in your catalogue, priced as a quotation would price it and checked for stock. The AI never sets a price. Nothing is saved until you open it as a quotation and save it.")}

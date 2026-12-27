@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { FilePlus2 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -11,6 +12,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from ".
 import { INVOICE_API, money } from "./invoiceShared";
 import { INPUT, LABEL, TD, TH, groupError } from "./consolidation/consolidation";
 import { Incoming, IncomingRow, tj } from "./consolidation/step3";
+import GroupInvoiceBills from "./GroupInvoiceBills";
 
 interface Vendor { id: number; name: string; active?: boolean }
 
@@ -30,6 +32,7 @@ const firstOfYear = () => `${new Date().getFullYear()}-01-01`;
  */
 const GroupBills: React.FC = () => {
   const { access } = useContext(AuthContext);
+  const navigate = useNavigate();
   const canCreate = hasPermission(access, "INVOICE:CREATE") && !pageDenied(access, "/group-bills", "CREATE");
   const [from, setFrom] = useState(firstOfYear);
   const [to, setTo] = useState(todayIso);
@@ -144,6 +147,7 @@ const GroupBills: React.FC = () => {
               <label className={LABEL} htmlFor="gb-to">{tj("To")}</label>
               <input id="gb-to" type="date" className={INPUT} value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
+            {data?.inGroup && <GroupInvoiceBills onOpenBill={() => navigate("/purchaseInvoices")} onClosed={load} />}
           </div>
           <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
             <thead className="bg-slate-50 dark:bg-[#222222]">

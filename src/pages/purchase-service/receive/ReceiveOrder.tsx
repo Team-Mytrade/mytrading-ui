@@ -8,6 +8,7 @@ import { newReference, readStored, writeStored } from "../../../offline/sendOnce
 import { CameraScanButton } from "../../../scan/CameraScan";
 import { matchScan, useBarcodeScanner } from "../../../scan/scan";
 import { t } from "../../../i18n/i18n";
+import RejectReason from "../RejectReason";
 import { buildLines, emptyEntry, emptyReceive, leftOf, LineEntry, piecesOf, quantityWarning, ReceiveDraft, receiveDraftKey, tracking } from "./receiveRules";
 
 const LAST_WAREHOUSE = "receive.warehouse";
@@ -134,6 +135,11 @@ export default function ReceiveOrder({ order, products, warehouses, owner, queue
               </label>
             </div>
             {warning && <p role="alert" className="mt-2 text-sm font-medium text-rose-700 dark:text-rose-400">{warning}</p>}
+            {Number(entry.rejected) > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <RejectReason value={entry.rejectReason} className={small} labelClassName="text-xs text-slate-500" onChange={(rejectReason) => setEntry(line, (x) => ({ ...x, rejectReason }))} />
+              </div>
+            )}
             {rules.batch && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="col-span-2 text-xs text-slate-500">

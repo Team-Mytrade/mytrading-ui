@@ -12,6 +12,7 @@ import { ToasterService } from "../../../Services/ToasterService";
 import { CUSTOMER_FINANCIAL_API, apiError, dateLabel, money } from "../../Invoice/invoiceShared";
 import {
   ExportButtons,
+  Field,
   FilterBar,
   Period,
   PeriodPicker,
@@ -21,6 +22,7 @@ import {
   TotalCard,
   exportPdf,
   initialPeriod,
+  inputClass,
   num,
   periodLabel,
   useCanExport,
@@ -50,6 +52,8 @@ interface Ledger {
   debit: number;
   credit: number;
   closing: number;
+  /** A customer's ledger is of one currency; currencies: every one they have documents in. */
+  currency?: string;
   currencies: string[];
   warnings: string[];
   rows: LedgerLine[];
@@ -74,6 +78,8 @@ const TYPES: Record<string, string> = {
 };
 
 interface CustomerStatement {
+  currency?: string | null;
+  currencies?: string[];
   openingBalance: number;
   totalDebit: number;
   totalCredit: number;
@@ -99,7 +105,8 @@ const fromCustomer = (s: CustomerStatement): Ledger => {
     debit: num(s.totalDebit),
     credit: num(s.totalCredit),
     closing: num(s.closingBalance),
-    currencies: [],
+    currency: s.currency ?? undefined,
+    currencies: s.currencies ?? [],
     warnings: [],
     rows: (s.entries ?? []).map((e) => {
       if (e.affectsBalance) balance += num(e.debit) - num(e.credit);
@@ -118,6 +125,8 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-year"));
   const [partyId, setPartyId] = useState(params.get(party === "customer" ? "customerId" : "vendorId") ?? "");
   const [report, setReport] = useState<Ledger | null>(null);
+  // Chosen when the customer has documents in several currencies; empty: the latest document's
+  const [currency, setCurrency] = useState("");
   const [loading, setLoading] = useState(false);
   const { customers } = useSalesFilterOptions();
   const vendors = useVendorOptions();
@@ -134,7 +143,7 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
       const quiet = { skipSessionExpiredHandling: true };
       if (party === "customer") {
         const res = await axios.get<CustomerStatement>(`${CUSTOMER_FINANCIAL_API}/${partyId}/statement`, {
-          params: { fromDate: period.from, toDate: period.to },
+          params: { fromDate: period.from, toDate: period.to, currency: currency || undefined },
           ...quiet,
         } as object);
         setReport(res.data && Array.isArray(res.data.entries) ? fromCustomer(res.data) : null);
@@ -148,7 +157,7 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
     } finally {
       setLoading(false);
     }
-  }, [party, partyId, period.from, period.to]);
+  }, [party, partyId, period.from, period.to, currency]);
 
   useEffect(() => {
     load();
@@ -174,9 +183,9 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
       ),
     },
     { key: "description", label: "Description", render: (r) => <span className="text-sm text-slate-600">{r.description ?? ""}</span> },
-    { key: "debit", label: "Debit", headerClassName: "text-right", className: "text-right", render: (r) => <span className={`text-sm ${r.affectsBalance ? "text-slate-800" : "text-slate-400"}`}>{num(r.debit) === 0 ? "" : money(r.debit)}</span> },
-    { key: "credit", label: "Credit", headerClassName: "text-right", className: "text-right", render: (r) => <span className={`text-sm ${r.affectsBalance ? "text-slate-800" : "text-slate-400"}`}>{num(r.credit) === 0 ? "" : money(r.credit)}</span> },
-    { key: "balance", label: "Balance", headerClassName: "text-right", className: "text-right", render: (r) => <span className="text-sm font-semibold text-slate-900">{money(r.balance)}</span> },
+    { key: "debit", label: "Debit", headerClassName: "text-right", className: "text-right", render: (r) => <span className={`text-sm ${r.affectsBalance ? "text-slate-800" : "text-slate-400"}`}>{num(r.debit) === 0 ? "" : money(r.debit, report?.currency)}</span> },
+    { key: "credit", label: "Credit", headerClassName: "text-right", className: "text-right", render: (r) => <span className={`text-sm ${r.affectsBalance ? "text-slate-800" : "text-slate-400"}`}>{num(r.credit) === 0 ? "" : money(r.credit, report?.currency)}</span> },
+    { key: "balance", label: "Balance", headerClassName: "text-right", className: "text-right", render: (r) => <span className="text-sm font-semibold text-slate-900">{money(r.balance, report?.currency)}</span> },
   ];
 
   const exportColumns: ReportColumn<Row>[] = [
@@ -193,7 +202,8 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
   const totalsRow = report ? ({ id: "totals", date: "", type: "", number: t("Total"), debit: report.debit, credit: report.credit, balance: report.closing, affectsBalance: true } as Row) : undefined;
   const partyName = options.find((o) => o.value === partyId)?.label;
   const details = partyId ? [{ label: party === "customer" ? "Customer" : "Vendor", value: partyName ?? `#${partyId}` }] : [];
-  const exportReport = { title: partyName ? `${t(title)} — ${partyName}` : title, period, columns: exportColumns, rows: exportRows, totals: totalsRow, details };
+  if (report?.currency) details.push({ label: "Currency", value: report.currency });
+  const exportReport = { title: partyName ? `${t(title)} — ${partyName}` : title, period, currency: report?.currency, columns: exportColumns, rows: exportRows, totals: totalsRow, details };
 
   // The statement to the customer's WhatsApp (7.1.4): the same PDF as the export, to the phone on the customer
   const { access } = useContext(AuthContext);
@@ -252,8 +262,18 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
             value={partyId}
             options={options}
             allLabel={party === "customer" ? "Choose a customer" : "Choose a vendor"}
-            onChange={setPartyId}
+            onChange={(id) => {
+              setCurrency("");
+              setPartyId(id);
+            }}
           />
+          {report && party === "customer" && report.currencies.length > 1 && (
+            <Field label="Currency">
+              <select className={`${inputClass} min-w-[6rem]`} value={report.currency ?? ""} onChange={(e) => setCurrency(e.target.value)} data-ledger-currency>
+                {report.currencies.map((code) => <option key={code} value={code}>{code}</option>)}
+              </select>
+            </Field>
+          )}
         </FilterBar>
 
         <ReportWarnings warnings={report?.warnings} />
@@ -265,12 +285,15 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <TotalCard label="Opening balance" value={money(report?.opening)} hint={`${t(owedLabel)} · ${dateLabel(period.from)}`} />
-              <TotalCard label="Debits" tone="green" value={money(report?.debit)} hint={t(party === "customer" ? "Invoiced" : "Paid and debited")} />
-              <TotalCard label="Credits" tone="red" value={money(report?.credit)} hint={t(party === "customer" ? "Received and credited" : "Billed")} />
-              <TotalCard label="Closing balance" tone="cyan" value={money(report?.closing)} hint={`${t(owedLabel)} · ${dateLabel(period.to)}`} />
+              <TotalCard label="Opening balance" value={money(report?.opening, report?.currency)} hint={`${t(owedLabel)} · ${dateLabel(period.from)}`} />
+              <TotalCard label="Debits" tone="green" value={money(report?.debit, report?.currency)} hint={t(party === "customer" ? "Invoiced" : "Paid and debited")} />
+              <TotalCard label="Credits" tone="red" value={money(report?.credit, report?.currency)} hint={t(party === "customer" ? "Received and credited" : "Billed")} />
+              <TotalCard label="Closing balance" tone="cyan" value={money(report?.closing, report?.currency)} hint={`${t(owedLabel)} · ${dateLabel(period.to)}`} />
             </div>
 
+            {party === "customer" && (report?.currencies.length ?? 0) > 1 && (
+              <p className="text-xs font-medium text-amber-700">{t("This customer has documents in several currencies. Each has its own statement.")}</p>
+            )}
             <p className="text-xs text-slate-500">
               {t(
                 party === "customer"

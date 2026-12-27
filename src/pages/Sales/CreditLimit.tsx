@@ -34,7 +34,7 @@ import {
 } from "recharts";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
-import { formatMoney, formatDate, formatDateTime, dateLocale } from "../../company/format";
+import { companyCurrency, formatMoney, formatDate, formatDateTime, dateLocale } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
@@ -69,6 +69,8 @@ type CustomerOption = {
   id: number;
   customerName?: string;
   tradeName?: string;
+  /** The limit, the balance and every amount here are in it */
+  currencyCode?: string | null;
 };
 
 type RawCreditTransaction = Record<string, unknown>;
@@ -156,8 +158,8 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-function money(value: number | string | undefined) {
-  return value == null ? "—" : formatMoney(value);
+function money(value: number | string | undefined, currency?: string | null) {
+  return value == null ? "—" : formatMoney(value, { currency: currency || undefined });
 }
 
 function isPositiveNumber(value: string) {
@@ -478,6 +480,9 @@ const CreditLimit: React.FC = () => {
     void fetchRecentTransactions(true);
   }, [form.customerId, fetchRecentTransactions]);
 
+  const currencyOf = (id: number | string) => customers.find((customer) => String(customer.id) === String(id))?.currencyCode;
+  const inCurrency = (label: string) => (currencyOf(form.customerId) ? `${t(label)} (${currencyOf(form.customerId)})` : t(label));
+
   const checkCredit = async () => {
     if (!validateBase()) return;
     if (!isPositiveNumber(form.orderAmount)) {
@@ -507,7 +512,7 @@ const CreditLimit: React.FC = () => {
       if (res.data.sufficient) {
         ToasterService.success("Credit is sufficient");
       } else {
-        ToasterService.warning("Credit is not sufficient", `Available credit is ${money(availableCredit)}.`);
+        ToasterService.warning("Credit is not sufficient", `Available credit is ${money(availableCredit, currencyOf(payload.customerId))}.`);
       }
       void fetchRecentTransactions(true);
     } catch (error) {
@@ -704,6 +709,7 @@ const CreditLimit: React.FC = () => {
                 ? `${formatDate(fromDate)} to ${formatDate(toDate)}`
                 : "All records",
           },
+          { label: "Currency", value: selectedCustomer?.currencyCode || companyCurrency() },
           { label: "Format", value: "PDF" },
           { label: "Total", value: exportRows.length },
         ],
@@ -877,12 +883,12 @@ const CreditLimit: React.FC = () => {
               <div className="rounded-lg border border-cyan-100 bg-white p-1.5 shadow-sm dark:border-cyan-800 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Credit Limit")}</div>
                 <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                  {selectedCustomer ? money(lastCreditLimit ?? customerLog?.creditLimit) : "—"}
+                  {selectedCustomer ? money(lastCreditLimit ?? customerLog?.creditLimit, selectedCustomer.currencyCode) : "—"}
                 </div>
               </div>
               <div className="rounded-lg border border-emerald-100 bg-white p-1.5 shadow-sm dark:border-emerald-800 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Available")}</div>
-                <div className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{selectedCustomer ? money(lastAvailableCredit ?? customerLog?.availableCredit) : "—"}</div>
+                <div className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{selectedCustomer ? money(lastAvailableCredit ?? customerLog?.availableCredit, selectedCustomer.currencyCode) : "—"}</div>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Actions")}</div>
@@ -891,7 +897,7 @@ const CreditLimit: React.FC = () => {
               <div className="rounded-lg border border-amber-100 bg-white p-1.5 shadow-sm dark:border-amber-800 dark:bg-gray-800">
                 <div className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">{t("Outstanding")}</div>
                 <div className="mt-1 text-sm font-semibold text-amber-700 dark:text-amber-400">
-                  {selectedCustomer ? money(customerLog?.outstandingBalance) : "—"}
+                  {selectedCustomer ? money(customerLog?.outstandingBalance, selectedCustomer.currencyCode) : "—"}
                 </div>
               </div>
             </div>
@@ -935,7 +941,7 @@ const CreditLimit: React.FC = () => {
                   <div className="mt-2">
                   {selectedMethod === "check" && (
                     <FloatingInput
-                      label={t("Order Amount")}
+                      label={inCurrency("Order Amount")}
                       name="orderAmount"
                       type="text"
                       inputMode="decimal"
@@ -946,7 +952,7 @@ const CreditLimit: React.FC = () => {
                   )}
                   {selectedMethod === "addOutstanding" && (
                     <FloatingInput
-                      label={t("Outstanding Amount")}
+                      label={inCurrency("Outstanding Amount")}
                       name="outstandingAmount"
                       type="text"
                       inputMode="decimal"
@@ -963,7 +969,7 @@ const CreditLimit: React.FC = () => {
                   {isClearAction && (
                     <div className="space-y-2">
                       <FloatingInput
-                        label={t("Clearing Balance")}
+                        label={inCurrency("Clearing Balance")}
                         name="clearingBalance"
                         type="text"
                       inputMode="decimal"
@@ -1185,25 +1191,25 @@ const CreditLimit: React.FC = () => {
                       <div>
                         <div className="text-[9px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">{t("Amount")}</div>
                         <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                          {log.amount === undefined ? "--" : money(log.amount)}
+                          {log.amount === undefined ? "--" : money(log.amount, currencyOf(log.customerId))}
                         </div>
                       </div>
                       <div>
                         <div className="text-[9px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">{t("Available")}</div>
                         <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                          {log.availableCredit === undefined ? "--" : money(log.availableCredit)}
+                          {log.availableCredit === undefined ? "--" : money(log.availableCredit, currencyOf(log.customerId))}
                         </div>
                       </div>
                       <div>
                         <div className="text-[9px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">{t("Outstanding")}</div>
                         <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                          {log.outstandingBalance === undefined ? "--" : money(log.outstandingBalance)}
+                          {log.outstandingBalance === undefined ? "--" : money(log.outstandingBalance, currencyOf(log.customerId))}
                         </div>
                       </div>
                       <div>
                         <div className="text-[9px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">{t("Credit Limit")}</div>
                         <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                          {log.creditLimit === undefined ? "--" : money(log.creditLimit)}
+                          {log.creditLimit === undefined ? "--" : money(log.creditLimit, currencyOf(log.customerId))}
                         </div>
                       </div>
                       <div>

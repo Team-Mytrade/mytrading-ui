@@ -284,6 +284,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "HR sends the SIF to the bank and marks WPS filed; finance files VAT 201 on EmaraTax, and both reminders go away.",
   },
+  "management-pack": {
+    story: "Gulf Electronics closes November on 5 December and prints the pack for its board meeting.",
+    data: [
+      { label: "Revenue", value: "AED 684,251, +12.1% on October" },
+      { label: "Gross margin", value: "35.5%, +1.5 points" },
+      { label: "Net profit", value: "AED 97,409, budget AED 75,000" },
+      { label: "Commentary", value: "Written with AI, one sentence corrected, saved in English and Arabic" },
+    ],
+    result: "The directors get the same two pages in English and in Arabic, and spend the meeting on the questions at the end.",
+  },
   "audit-pack": {
     story: "The FTA asks Gulf Electronics for its books from January to June 2026.",
     data: [

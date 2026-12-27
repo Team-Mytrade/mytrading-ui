@@ -62,6 +62,7 @@ import { t } from "../../i18n/i18n";
 import { DealCreditNote } from "../CRM/dealCredit";
 import { PriceApprovalInfo, quoteCheckApi } from "../../sales/quoteCheckApi";
 import { lineAt, useLineCheck } from "../../components/quoting/LineInsight";
+import WinPrice from "../../smartchecks/WinPrice";
 import PriceApprovalPanel, { priceCleared } from "../../components/quoting/PriceApprovalPanel";
 import { brandShade } from "../../company/brand";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
@@ -70,6 +71,7 @@ import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
 import { ActionButton } from "../Invoice/invoiceUi";
 import AcceptToOrder, { acceptToOrderLabel } from "./AcceptToOrder";
+import { QuotedByRule } from "./RequestToQuote";
 import { allowedByBand, withinBandHint, withinBandText, withinBandTitle } from "./DiscountBands";
 type Address = {
   id: number;
@@ -197,6 +199,8 @@ type Quotation = PriceApprovalInfo & {
   deliveryTerms?: string;
   shippingMethod?: string;
   dealId?: number | null;
+  /** Made from a customer's message by the rule (short path C1). */
+  madeByRule?: boolean;
 };
 
 /** A CRM deal (enquiry) a quotation can be made from. */
@@ -1513,6 +1517,7 @@ const Quotations: React.FC = () => {
           <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400" title={quotation.subject || "No subject"}>
             {quotation.subject || "No subject"}
           </div>
+          <QuotedByRule made={quotation.madeByRule} draft={getQuotationStatus(quotation.status) === "DRAFT"} />
         </div>
       ),
     },
@@ -1962,6 +1967,8 @@ const Quotations: React.FC = () => {
                 {schemePreview.map((s) => `${s.code} (${s.name}): ${s.effect}`).join(" · ")}
               </div>
             )}
+            <WinPrice quotationId={editingId} customerId={form.customerId ? Number(form.customerId) : null} currency={form.currencyCode || null} lines={lines}
+              onUse={(index, unitPrice) => setLines((prev) => prev.map((l, i) => (i === index ? { ...l, unitPrice, priceAuto: false } : l)))} />
             {lineCheck?.needsApproval && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100" data-needs-approval>
                 {t("These prices need a sales approver: saving asks for approval, and the quotation can't be sent until it is given.")}

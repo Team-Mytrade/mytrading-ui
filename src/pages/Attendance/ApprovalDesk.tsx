@@ -15,6 +15,7 @@ import ApprovalAdvice from '../../smartchecks/ApprovalAdvice';
 import LeaveCover from '../../smartchecks/LeaveCover';
 import { ApprovedByLeaveRule } from './LeaveRule';
 import { ApprovedByAttendanceRule } from './AttendanceRule';
+import { CreditedByCompOffRule } from './CompOffRule';
 
 /** One approval desk for leave, regularization, on-duty / work-from-home and comp-off requests (approvalDeskConfig.ts). */
 const statusClass = (status: string) =>
@@ -153,6 +154,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
           </span>
           {kind === 'leave' && <ApprovedByLeaveRule decidedBy={row.decidedBy} />}
           {(kind === 'regularization' || kind === 'request') && row.status === 'APPROVED' && <ApprovedByAttendanceRule decidedBy={row.decidedBy} remarks={row.remarks} />}
+          {kind === 'compoff' && row.status === 'APPROVED' && <CreditedByCompOffRule decidedBy={row.decidedBy} />}
         </span>
       ),
     },

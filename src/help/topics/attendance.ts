@@ -80,7 +80,7 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     rules: [
       "On a day of approved full-day leave you can't clock in (On leave today).",
       "No leave policy assigned? Ask HR to assign one before applying.",
-      "Comp off is for a weekly off or holiday you worked (with a check-in that day), within the leave policy's request window (30 days unless HR set another). Forgot to punch that day? Regularize it first.",
+      "Comp off is for a weekly off or holiday you worked (with a check-in that day), within the leave policy's request window (30 days unless HR set another). Forgot to punch that day? Regularize it first. Some companies credit it by themselves some days later: you then get a message, and don't need to ask.",
     ],
     related: [
       { route: "/att_punch", label: "Attendance Punch" },
@@ -390,10 +390,22 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     tasks: [
       ...approvalTasks("comp-off requests"),
       { title: "Grant less than asked", steps: ["When approving a full-day request, choose Half day (0.5) under Grant."] },
+      {
+        title: "Let a rule credit comp off",
+        steps: [
+          "Click Comp-off rule (attendance administrators only). It is off until someone switches it on.",
+          "Set the most comp-off days a person may have for a month, how many days after the day worked it is credited (time to correct a punch), and whether it covers weekly offs, holidays or both.",
+          "A day with overtime is left alone, because a day that earns comp off pays no overtime. Tick Also credit days with overtime if your company gives the day off instead of the pay.",
+          "Start with Try: nothing is credited, and the list shows which days would have been. Then switch it to On.",
+          "With On, a weekly off or holiday the employee worked by their own check-in and check-out is credited early in the morning, without a request. The employee and the manager are told, and Approved shows it as Credited by the rule. For the other days the list says why, and the employee can still ask.",
+          "Now and then the rule picks a credited day To look at: check it and click Looked at.",
+        ],
+      },
     ],
     statuses: APPROVAL_STATUSES,
     rules: [
       ...APPROVAL_RULES,
+      "The comp-off rule never credits less than half a day's work, a time that isn't the employee's own punch, or a day that was asked for and rejected before. It switches itself off when the person who switched it on is no longer an attendance administrator.",
       "Each request shows the hours worked against the attendance policy's full-day and half-day minimums; less than half a day is flagged.",
       "Approving credits the employee's Comp off balance; it lapses after the leave policy's days if not taken.",
       "While a request is pending or approved, that day's overtime is not paid. A day whose overtime has already gone to payroll can't earn comp off.",

@@ -177,6 +177,15 @@ export const CRM_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See the pipeline forecast for the month and quarter",
+        steps: [
+          "Switch on Pipeline forecast under Company → Smart checks. It shows only to people who see every deal.",
+          "On Deals, under Learned win chance, click Show beside Pipeline forecast: for this month, next month, this quarter and next quarter, the value already won, the value likely won from open deals and the likely total.",
+          "By the dates entered shows the same with each deal's expected close date as typed; the difference is each rep's usual lateness. If all were won is the best case.",
+          "Expected this month, likely later lists the deals to chase or move: their owners usually win deals later than the date they enter.",
+        ],
+      },
+      {
         title: "Work with more than one pipeline",
         steps: [
           "A CRM admin adds pipelines and names their stages in CRM Settings → Pipelines (for example Projects: Site survey, Design, Tender, Final offer, Won, Lost).",
@@ -657,12 +666,33 @@ export const CRM_TOPICS: HelpTopic[] = [
           "When the list looks right, choose On and Save. Look at the ones marked To look at now and then.",
         ],
       },
+      {
+        title: "Accept or decline a warranty claim",
+        steps: [
+          "Open a repair, return or complaint that has a serial number. Warranty claim shows whether it is decided.",
+          "Look at the warranty and the claim check above it.",
+          "Click Accept, or Decline and write why, then Save. Take back opens the claim again.",
+          "Tell the customer in an answer: they don't see the decision.",
+        ],
+      },
+      {
+        title: "Let a rule accept plain warranty claims (CRM admins)",
+        steps: [
+          "Click Warranty rule.",
+          "Enter the largest value a unit may have been sold for, and tick the kinds of ticket (repairs only, to start with).",
+          "Choose Try and Save. The list shows which claims the rule would have accepted, and why it left the others.",
+          "When the list looks right, choose On and Save. Look at the ones marked To look at now and then.",
+        ],
+      },
     ],
     rules: [
+      "The warranty rule (off until a CRM admin switches it on) accepts a claim only when the unit is in warranty, an invoice sold it to this customer for no more than your limit, and there is no other claim on the serial number. It looks when a ticket is opened or changed. It never declines a claim, and once a person has decided a ticket's claim it leaves that ticket alone.",
+      "Changing a ticket's serial number, product or customer opens its warranty claim again.",
       "Not finished shows the tickets that are open, in progress or waiting on the customer. Only mine shows those given to you.",
       "Subject and the customer or lead are required.",
       "Tickets are never deleted: a ticket opened by mistake is closed.",
       "When CRM Settings has service levels, the Service level column shows the clock that matters now: the first answer until someone answers, then resolving (On track, At risk once 80% of the time is used, Paused while waiting on the customer, Missed, Met). The ticket shows both clocks. The person working on it is alerted when time runs short; the CRM admins too when it runs out.",
+      "With Service level risk on (Company → Smart checks), a box above the list names running tickets that will probably miss their time to resolve: at least half of the past tickets like it that took this long missed the time; the tickets due before it take its person longer than it has left; or half its time is used and nobody has it. For the last two it may name a colleague who has resolved that kind of ticket and has room: Give it to them, or Open the ticket first.",
       "With the Warranty claim check on (Company → Smart checks), a complaint, repair or return with a serial number is held against the sale, the warranty dates on the day it was opened, and earlier claims; what doesn't fit is listed on the ticket.",
       "A ticket with a serial number shows its warranty: In warranty, Out of warranty or Warranty not known. The serial's own warranty dates in inventory win; otherwise it runs from the date of the invoice that sold the serial, for the months in CRM Settings → Warranty terms. When the ticket names no product or invoice, they are filled in from that sale. Opening the ticket checks again; it also warns when the serial was sold to another customer.",
       "Every change, move and comment is kept in the history with who did it and when.",
@@ -809,6 +839,8 @@ export const CRM_TOPICS: HelpTopic[] = [
       "30 days before the end, they (or the CRM admins, when nobody looks after it) get a bell alert, unless it was renewed.",
       "Contracts are never deleted: cancel one instead. Its tickets keep their link and no more visits open.",
       "The contract value shows only to people who may see customers' money figures.",
+      "With Contract renewal risk on (Company → Smart checks), a box above the list names contracts that end within 90 days, or ended up to 30 days ago, and may not be renewed. The signs: it ended already, an invoice more than 30 days late, two complaints or more, a ticket open for more than two weeks, no ticket in half a year but the planned visits, or an earlier contract the customer let end. Two signs or more are strong ones.",
+      "Write a renewal offer, in that box, makes a text in the customer's language with the next period, the work done and, if you may see it, the price. Nothing is sent and nothing is renewed: copy it, and click Renew in the contract when the customer agrees.",
     ],
     related: [
       { route: "/tickets", label: "Service tickets", why: "Where AMC tickets and visits are worked on." },
@@ -996,6 +1028,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       { role: "Everyone in the CRM", can: "See the duplicates among the leads they can see, and the contacts." },
       { role: "Who may change", can: "Say that they are not the same, and link a lead to the customer it looks like." },
       { role: "Who may change and delete", can: "Merge them." },
+      { role: "CRM admins", can: "Let a rule merge the plain ones." },
     ],
     tasks: [
       {
@@ -1023,6 +1056,16 @@ export const CRM_TOPICS: HelpTopic[] = [
         steps: ["Under Looks like customer, click It is: link them. If it isn't that customer, click It isn't."],
         who: "Who may change",
       },
+      {
+        title: "Merge plain duplicates by rule",
+        steps: [
+          "Click Merge rule.",
+          "Choose Try and save. Within the hour the list shows which leads the rule would have merged, and why it left others.",
+          "When the list looks right, choose On.",
+          "Now and then open To look at, check the leads there, and click Looked at.",
+        ],
+        who: "CRM admins",
+      },
     ],
     rules: [
       "Phones match however they are written: +971 50 123 4567, 00971 50 1234567, 050-1234567 and ٠٥٠١٢٣٤٥٦٧ are one number. A number without its country's code matches the same one of any country.",
@@ -1031,6 +1074,8 @@ export const CRM_TOPICS: HelpTopic[] = [
       "A merged lead keeps the kept one's values where you chose nothing, and takes another's where it has none. Notes are added together, and the consent is kept.",
       "A lead that is a customer stays that customer. Leads of two different customers, and contacts of two companies, can't be merged.",
       "A merge is all or nothing and can't be undone. It is in the Audit Log.",
+      "The merge rule (off until a CRM admin switches it on) merges only leads with the same tax number and the same phone or email, whose names, companies, countries, sales people and own fields don't differ. It leaves customers, lost leads, more than five at once, and leads somebody said aren't the same. A note on the kept lead lists what the removed one had that it hasn't.",
+      "Tasks, interactions, deals, tenders, service tickets, visits, notes and documents move to the kept lead. So do the values in your own fields: where they differ, you choose.",
       "Customers themselves aren't merged here: their invoices and orders belong to other modules.",
     ],
     related: [

@@ -2,8 +2,8 @@
 // agree. The switch (Off, Try, On) and what the rule did.
 import ShortPathDialog, { PathTexts, RuleMark, ShortPathRun, ShortPathSettings, pathWords } from "../../shortpaths/ShortPathDialog";
 
-/** Who created a bill made by the rule (PurchaseInvoice.createdBy). */
-export const RULE_USER = "RULE-auto-bill";
+/** Who created a bill made by a rule (PurchaseInvoice.createdBy): from a vendor's invoice (P5) or a group company's (L3). */
+const RULE_USERS = ["RULE-auto-bill", "RULE-group-bill"];
 
 interface Run extends ShortPathRun { sourceNumber: string | null; billId: number | null; billNumber: string | null; grnNumber: string | null }
 
@@ -60,7 +60,7 @@ const TEXTS: PathTexts = {
 const none = () => undefined;
 
 /** The mark on a bill nobody looked at before it was made. */
-export const BilledByRule = ({ createdBy }: { createdBy?: string | null }) => (createdBy === RULE_USER ? <RuleMark label={td("Made by the rule")} /> : null);
+export const BilledByRule = ({ createdBy }: { createdBy?: string | null }) => (createdBy && RULE_USERS.includes(createdBy) ? <RuleMark label={td("Made by the rule")} /> : null);
 
 export const autoBillLabel = () => td("Bills from vendors' invoices");
 

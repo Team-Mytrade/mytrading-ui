@@ -4,6 +4,7 @@ import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
   ArrowUturnLeftIcon,
+  CheckBadgeIcon,
   EyeIcon,
   PaperAirplaneIcon,
   PencilSquareIcon,
@@ -22,6 +23,8 @@ import { apiError, dateLabel, money, todayInput } from "../Invoice/invoiceShared
 import { DialogFooter } from "../Invoice/invoiceUi";
 
 import { t } from "../../i18n/i18n";
+import RejectedReturns, { RejectedMarks, rejectedRuleLabel, rejectedWords as td } from "./RejectedReturns";
+
 const API = "/v1/api/purchase";
 const PAGE_SIZE = 10;
 
@@ -60,6 +63,9 @@ interface PurchaseReturn {
   debitNoteStatus?: string | null;
   debitNoteNumber?: string | null;
   debitNoteError?: string | null;
+  /** Goods rejected at receipt: never in stock, on no bill (short path P7). */
+  rejectedGoods?: boolean | null;
+  byRule?: boolean;
   items: ReturnItem[];
 }
 
@@ -81,6 +87,8 @@ interface ReturnableLine {
   acceptedQuantity: number;
   returnedQuantity: number;
   returnableQuantity: number;
+  rejectedQuantity?: number;
+  rejectedReturnableQuantity?: number;
   unitPrice: number;
 }
 
@@ -112,15 +120,19 @@ const ICON_TONES = {
   red: "hover:bg-red-50 hover:text-red-600",
 };
 
+const reasonLabel =(reason?: string) => REASONS.find((r) => r.id === reason)?.name ?? reason ?? "—";
+
+/** What of a line can go back: of what was accepted, or of what was rejected at receipt. */
+const most = (line: ReturnableLine, rejected: boolean) =>
+  rejected ? Math.min(line.rejectedQuantity ?? 0, line.rejectedReturnableQuantity ?? 0) : Math.min(line.acceptedQuantity, line.returnableQuantity);
+
 /** What is wrong with a line's return quantity, or null. */
-const returnProblem = (line: ReturnableLine, typed: string | undefined): string | null => {
+const returnProblem = (line: ReturnableLine, typed: string | undefined, rejected: boolean): string | null => {
   const quantity = Number(typed) || 0;
-  const maximum = Math.min(line.acceptedQuantity, line.returnableQuantity);
+  const maximum = most(line, rejected);
   if (quantity < 0) return t("Can't be negative");
   return quantity > maximum ? t("Maximum {max}", { max: maximum }) : null;
 };
-
-const reasonLabel =(reason?: string) => REASONS.find((r) => r.id === reason)?.name ?? reason ?? "—";
 
 type Confirm = { kind: "post" | "replace" | "cancel"; row: PurchaseReturn } | null;
 
@@ -129,7 +141,7 @@ type Confirm = { kind: "post" | "replace" | "cancel"; row: PurchaseReturn } | nu
  * return then reduces the vendor's bill in finance, a replacement return waits for the vendor's goods.
  */
 const PurchaseReturns: React.FC = () => {
-  const { canCreate, canUpdate, canDelete } = usePermissions("PURCHASE");
+  const { canCreate, canUpdate, canDelete, canApprove } = usePermissions("PURCHASE");
   const [rows, setRows] = useState<PurchaseReturn[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("OPEN");
@@ -138,6 +150,9 @@ const PurchaseReturns: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [warehouseNames, setWarehouseNames] = useState<Record<string, string>>({});
 
+  // Short path P7: rejected goods returned by rule
+  const [showRule, setShowRule] = useState(false);
+
   // Create / edit
   const [editing, setEditing] = useState<PurchaseReturn | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -145,6 +160,7 @@ const PurchaseReturns: React.FC = () => {
   const [grnId, setGrnId] = useState("");
   const [lines, setLines] = useState<ReturnableLine[]>([]);
   const [quantities, setQuantities] = useState<Record<number, string>>({});
+  const [rejected, setRejected] = useState(false);
   const [form, setForm] = useState({ reason: "DAMAGED", resolution: "DEBIT_NOTE", returnDate: todayInput(), notes: "" });
 
   const fetchRows = useCallback(async () => {
@@ -170,6 +186,14 @@ const PurchaseReturns: React.FC = () => {
       .catch(() => undefined);
   }, []);
 
+  /** Rejected goods go back as they came: every one that isn't on a return yet, for a debit note. */
+  const chooseGoods = (toRejected: boolean, of: ReturnableLine[]) => {
+    const some = toRejected && of.some((line) => most(line, true) > 0);
+    setRejected(some);
+    setQuantities(some ? Object.fromEntries(of.filter((line) => most(line, true) > 0).map((line) => [line.grnItemId, String(most(line, true))])) : {});
+    if (some) setForm((current) => ({ ...current, resolution: "DEBIT_NOTE" }));
+  };
+
   const loadLines = async (id: string, draft?: PurchaseReturn | null) => {
     setLines([]);
     if (!id) return;
@@ -177,7 +201,15 @@ const PurchaseReturns: React.FC = () => {
       const res = await axios.get<ReturnableLine[]>(`${API}/grns/${id}/returnable`);
       const own = new Map((draft?.items ?? []).map((item) => [item.grnItemId, item.quantity]));
       // A draft being edited already holds its own units; they are still available to it
-      setLines((res.data ?? []).map((line) => ({ ...line, returnableQuantity: line.returnableQuantity + (own.get(line.grnItemId) ?? 0) })));
+      const kept = Boolean(draft?.rejectedGoods);
+      const loaded = (res.data ?? []).map((line) => ({
+        ...line,
+        returnableQuantity: line.returnableQuantity + (kept ? 0 : own.get(line.grnItemId) ?? 0),
+        rejectedReturnableQuantity: (line.rejectedReturnableQuantity ?? 0) + (kept ? own.get(line.grnItemId) ?? 0 : 0),
+      }));
+      setLines(loaded);
+      // Nothing in stock to return, only rejected goods: those it is
+      if (!draft && loaded.every((line) => most(line, false) === 0)) chooseGoods(true, loaded);
     } catch (err) {
       ToasterService.error(apiError(err, "Could not load the receipt's items"));
     }
@@ -185,6 +217,7 @@ const PurchaseReturns: React.FC = () => {
 
   const openCreate = async () => {
     setEditing(null);
+    setRejected(false);
     setGrnId("");
     setLines([]);
     setQuantities({});
@@ -202,6 +235,7 @@ const PurchaseReturns: React.FC = () => {
 
   const openEdit = async (row: PurchaseReturn) => {
     setEditing(row);
+    setRejected(Boolean(row.rejectedGoods));
     setGrnId(String(row.grnId));
     setGrns([{ id: row.grnId, receiptNumber: row.grnNumber, poNumber: row.poNumber, vendorName: row.vendorName }]);
     setQuantities(Object.fromEntries(row.items.map((item) => [item.grnItemId, String(item.quantity)])));
@@ -218,14 +252,15 @@ const PurchaseReturns: React.FC = () => {
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!grnId) return ToasterService.error("Choose the goods receipt the items came in on");
-    const wrong = lines.find((line) => returnProblem(line, quantities[line.grnItemId]));
-    if (wrong) return ToasterService.error(`${wrong.productName}: ${returnProblem(wrong, quantities[wrong.grnItemId])}`);
+    const wrong = lines.find((line) => returnProblem(line, quantities[line.grnItemId], rejected));
+    if (wrong) return ToasterService.error(`${wrong.productName}: ${returnProblem(wrong, quantities[wrong.grnItemId], rejected)}`);
     const items = lines
       .map((line) => ({ grnItemId: line.grnItemId, quantity: Number(quantities[line.grnItemId]) || 0 }))
       .filter((item) => item.quantity > 0);
     if (items.length === 0) return ToasterService.error("Enter a quantity for at least one item");
     const payload = {
       grnId: Number(grnId),
+      rejectedGoods: rejected,
       reason: form.reason,
       resolution: form.resolution,
       returnDate: form.returnDate || null,
@@ -258,7 +293,10 @@ const PurchaseReturns: React.FC = () => {
         ToasterService.success(`${row.returnNumber} cancelled`);
       } else if (kind === "post") {
         const res = await axios.put<PurchaseReturn>(`${API}/returns/${row.id}/post`);
-        if (res.data.debitNoteStatus === "FAILED") {
+        if (row.rejectedGoods) {
+          if (res.data.debitNoteStatus === "FAILED") ToasterService.error(td("{number}: sent back, but finance did not record the debit note ({reason}). Use “Retry debit note”.", { number: row.returnNumber, reason: res.data.debitNoteError ?? "" }));
+          else ToasterService.success(td("{number}: rejected goods sent back", { number: row.returnNumber }), res.data.debitNoteNumber ? td("Debit note {number}", { number: res.data.debitNoteNumber }) : undefined);
+        } else if (res.data.debitNoteStatus === "FAILED") {
           ToasterService.error(`${row.returnNumber}: goods taken out of stock, but finance did not record the debit note (${res.data.debitNoteError}). Use "Retry debit note".`);
         } else {
           ToasterService.success(res.data.resolution === "DEBIT_NOTE"
@@ -291,14 +329,16 @@ const PurchaseReturns: React.FC = () => {
 
   const filtered = useMemo(() => {
     if (statusFilter === "ALL") return rows;
-    if (statusFilter === "OPEN") return rows.filter((row) => row.status === "DRAFT" || (row.status === "RETURNED" && row.resolution === "REPLACEMENT"));
+    // Also a debit note finance still has to record: a return made by rule has nobody who saw it fail
+    if (statusFilter === "OPEN") return rows.filter((row) => row.status === "DRAFT" || row.debitNoteStatus === "FAILED" || (row.status === "RETURNED" && row.resolution === "REPLACEMENT"));
     return rows.filter((row) => row.status === statusFilter);
   }, [rows, statusFilter]);
 
   const stats = useMemo(() => ({
     drafts: rows.filter((row) => row.status === "DRAFT").length,
     awaiting: rows.filter((row) => row.status === "RETURNED" && row.resolution === "REPLACEMENT").length,
-    credited: rows.filter((row) => row.status === "RETURNED" && row.resolution === "DEBIT_NOTE").reduce((sum, row) => sum + Number(row.totalAmount || 0), 0),
+    // Rejected goods were never on a bill, so their notes credit nothing
+    credited: rows.filter((row) => !row.rejectedGoods && row.status === "RETURNED" && row.resolution === "DEBIT_NOTE").reduce((sum, row) => sum + Number(row.totalAmount || 0), 0),
     failed: rows.filter((row) => row.debitNoteStatus === "FAILED").length,
   }), [rows]);
 
@@ -318,6 +358,7 @@ const PurchaseReturns: React.FC = () => {
         <span className="text-sm font-semibold text-slate-900">
           {row.returnNumber}
           <span className="block text-xs font-normal text-slate-400">{dateLabel(row.returnDate)} · {reasonLabel(row.reason)}</span>
+          <RejectedMarks rejected={row.rejectedGoods} byRule={row.byRule} />
         </span>
       ),
     },
@@ -392,6 +433,13 @@ const PurchaseReturns: React.FC = () => {
     if (!confirm) return { title: "", body: "", label: "" };
     const { kind, row } = confirm;
     const count = row.items.reduce((sum, item) => sum + item.quantity, 0);
+    if (kind === "post" && row.rejectedGoods) {
+      return {
+        title: td("Send the rejected goods of {number} back?", { number: row.grnNumber }),
+        body: td("No stock moves and the vendor's bill stays as it is: it is for the accepted goods only. A debit note of {amount} is recorded for the vendor. This cannot be undone.", { amount: money(row.totalAmount) }),
+        label: t("Send back"),
+      };
+    }
     if (kind === "post") {
       return {
         title: `Send ${row.returnNumber} back to ${row.vendorName ?? "the vendor"}?`,
@@ -410,7 +458,15 @@ const PurchaseReturns: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Purchase Returns")} description="Goods sent back to vendors for a debit note or a replacement" />
-      <PageBreadcrumb pageTitle="Purchase Returns" actions={canCreate ? <AddButton onClick={openCreate} label={t("New Return")} /> : undefined} />
+      <PageBreadcrumb pageTitle="Purchase Returns" actions={
+        <>
+          <button type="button" onClick={() => setShowRule(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <CheckBadgeIcon className="h-4 w-4 text-cyan-600" /> {rejectedRuleLabel()}
+          </button>
+          {canCreate && <AddButton onClick={openCreate} label={t("New Return")} />}
+        </>
+      } />
 
       <div className="w-full max-w-none space-y-4 py-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -458,11 +514,20 @@ const PurchaseReturns: React.FC = () => {
                 name="grnId"
                 value={grnId}
                 disabled={Boolean(editing)}
-                onChange={(event) => { setGrnId(event.target.value); setQuantities({}); loadLines(event.target.value); }}
+                onChange={(event) => { setGrnId(event.target.value); setQuantities({}); setRejected(false); loadLines(event.target.value); }}
                 options={grns.map((grn) => ({ id: String(grn.id), name: `${grn.receiptNumber} · ${grn.vendorName ?? "—"} · ${grn.poNumber ?? ""}` }))}
                 required
               />
               {!editing && grns.length === 0 && <p className="text-xs text-slate-500">{t("No goods receipt has goods in stock to return.")}</p>}
+
+              {(rejected || lines.some((line) => most(line, true) > 0)) && (
+                <>
+                  <FloatingSelect1 label={td("Which goods")} name="which" value={rejected ? "REJECTED" : "STOCK"} disabled={Boolean(editing)} includeEmptyOption={false}
+                    options={[{ id: "STOCK", name: td("Goods in stock") }, { id: "REJECTED", name: td("Goods rejected at receipt") }]}
+                    onChange={(event) => chooseGoods(event.target.value === "REJECTED", lines)} />
+                  {rejected && <p className="text-xs text-slate-500">{td("They never came into stock and the vendor's bill leaves them out, so no stock moves and the bill stays as it is. The debit note tells the vendor. What they send instead is received on the order.")}</p>}
+                </>
+              )}
 
               {lines.length > 0 && (
                 <div className="overflow-x-auto rounded-lg border border-slate-200">
@@ -470,7 +535,7 @@ const PurchaseReturns: React.FC = () => {
                     <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                       <tr>
                         <th className="px-3 py-2 text-left">{t("Item")}</th>
-                        <th className="px-3 py-2 text-right">{t("Accepted")}</th>
+                        <th className="px-3 py-2 text-right">{rejected ? td("Rejected") : t("Accepted")}</th>
                         <th className="px-3 py-2 text-right">{t("Can return")}</th>
                         <th className="px-3 py-2 text-right">{t("Unit value")}</th>
                         <th className="px-3 py-2 text-right">{t("Return qty")}</th>
@@ -478,15 +543,15 @@ const PurchaseReturns: React.FC = () => {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {lines.map((line) => {
-                        const maximumReturn = Math.min(line.acceptedQuantity, line.returnableQuantity);
-                        const problem = returnProblem(line, quantities[line.grnItemId]);
+                        const maximumReturn = most(line, rejected);
+                        const problem = returnProblem(line, quantities[line.grnItemId], rejected);
                         return (
                         <tr key={line.grnItemId}>
                           <td className="px-3 py-2">
                             <span className="font-medium text-slate-800">{line.productName}</span>
                             <span className="block text-xs text-slate-400">{line.productCode}</span>
                           </td>
-                          <td className="px-3 py-2 text-right">{line.acceptedQuantity} {line.unitOfMeasure}</td>
+                          <td className="px-3 py-2 text-right">{rejected ? line.rejectedQuantity : line.acceptedQuantity} {line.unitOfMeasure}</td>
                           <td className="px-3 py-2 text-right">{maximumReturn}</td>
                           <td className="px-3 py-2 text-right">{money(line.unitPrice)}</td>
                           <td className="px-3 py-2 text-right">
@@ -523,7 +588,7 @@ const PurchaseReturns: React.FC = () => {
               <div className="grid gap-3 sm:grid-cols-2">
                 <FloatingSelect1 label={t("Reason")} name="reason" value={form.reason} options={REASONS} includeEmptyOption={false}
                   onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))} />
-                <FloatingSelect1 label={t("Settled by")} name="resolution" value={form.resolution} options={RESOLUTIONS} includeEmptyOption={false}
+                <FloatingSelect1 label={t("Settled by")} name="resolution" value={form.resolution} options={RESOLUTIONS} includeEmptyOption={false} disabled={rejected}
                   onChange={(event) => setForm((current) => ({ ...current, resolution: event.target.value }))} />
                 <FloatingInput label={t("Return date")} name="returnDate" type="date" value={form.returnDate}
                   onChange={(event) => setForm((current) => ({ ...current, returnDate: event.target.value }))} />
@@ -566,6 +631,7 @@ const PurchaseReturns: React.FC = () => {
                 <div><span className="block text-xs text-slate-400">{t("Replacement received")}</span>{viewing.replacedAt ? dateLabel(viewing.replacedAt.slice(0, 10)) : "—"}</div>
                 <div><span className="block text-xs text-slate-400">{t("Warehouse")}</span>{viewing.warehouseId == null ? "—" : warehouseNames[String(viewing.warehouseId)] ?? `#${viewing.warehouseId}`}</div>
               </div>
+              <RejectedMarks rejected={viewing.rejectedGoods} byRule={viewing.byRule} />
               {viewing.debitNoteError && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{t("Debit note not recorded:")} {viewing.debitNoteError}</p>}
               {viewing.notes && <p className="text-slate-600">{viewing.notes}</p>}
               <table className="min-w-full">
@@ -584,7 +650,7 @@ const PurchaseReturns: React.FC = () => {
                       <td className="py-2 text-right">{item.quantity} {item.unitOfMeasure}</td>
                       <td className="py-2 text-right">{money(item.amount)}</td>
                       <td className="py-2 pl-3 text-xs text-slate-500">
-                        {t(item.replacementReceivedAt ? "Replacement received" : item.stockReturnedAt ? "Left stock" : "Not moved yet")}
+                        {viewing.rejectedGoods ? td("Never in stock") : t(item.replacementReceivedAt ? "Replacement received" : item.stockReturnedAt ? "Left stock" : "Not moved yet")}
                       </td>
                     </tr>
                   ))}
@@ -594,6 +660,20 @@ const PurchaseReturns: React.FC = () => {
           )
         }
       />
+
+      {showRule && (
+        <RejectedReturns open canChange={canApprove} onClose={() => setShowRule(false)}
+          onOpenReturn={async (number) => {
+            setShowRule(false);
+            try {
+              // Made since the list was read, perhaps
+              const row = rows.find((r) => r.returnNumber === number) ?? (await axios.get<PurchaseReturn[]>(`${API}/returns`)).data.find((r) => r.returnNumber === number);
+              if (row) setViewing(row);
+            } catch (err) {
+              ToasterService.error(apiError(err, "Failed to load purchase returns"));
+            }
+          }} />
+      )}
     </>
   );
 };
