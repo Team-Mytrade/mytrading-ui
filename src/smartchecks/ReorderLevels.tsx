@@ -39,9 +39,12 @@ export default function ReorderLevels({ serviceLevel, coverDays }: { serviceLeve
   const r = view.result;
   const key = (l: Level) => `${l.productId}-${l.warehouseId}`;
   const shown = r.levels.filter((l) => l.status !== "OK");
+  // Rows set with Use since the figures came are no longer waiting.
+  const fixed = (s: Status) => r.levels.filter((l) => l.status === s && used[key(l)] !== undefined).length;
+  const low = r.tooLow - fixed("TOO_LOW"), none = r.notSet - fixed("NOT_SET"), high = r.tooHigh - fixed("TOO_HIGH");
   const summary = !view.perWarehouse ? st("Inventory sends no sales per warehouse yet.")
-    : shown.length === 0 ? st("All {n} reorder levels look about right.", { n: r.checked })
-      : st("{low} too low, {none} not set, {high} too high, of {n}", { low: r.tooLow, none: r.notSet, high: r.tooHigh, n: r.checked });
+    : low + none + high === 0 ? st("All {n} reorder levels look about right.", { n: r.checked })
+      : st("{low} too low, {none} not set, {high} too high, of {n}", { low, none, high, n: r.checked });
 
   const use = async (l: Level) => {
     if (!l.stockLevelId) return;
@@ -65,7 +68,7 @@ export default function ReorderLevels({ serviceLevel, coverDays }: { serviceLeve
   };
 
   return (
-    <FoldBox name="reorder-levels" title={st("Reorder levels to review")} summary={summary} warn={r.tooLow + r.notSet > 0}>
+    <FoldBox name="reorder-levels" title={st("Reorder levels to review")} summary={summary} warn={low + none > 0}>
       {shown.length > 0 && (
         <div className="overflow-x-auto">
           <table className="min-w-full text-xs" data-reorder-levels>

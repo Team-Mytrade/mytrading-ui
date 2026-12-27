@@ -59,7 +59,7 @@ const CR_HINT = "A CR number is up to 20 letters, digits, hyphens or slashes";
 export const FALLBACK_FORM_OPTIONS: CustomerFormOptions = {
   countries: [
     { code: "IN", name: "India", aliases: ["in", "india", "bharat"], fields: [
-      tax("GSTIN", "[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]", "29ABCDE1234F1Z5", "A GSTIN is 15 characters, like 29ABCDE1234F1Z5"),
+      tax("GSTIN", "[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]", "29ABCDE1234F1ZW", "A GSTIN is 15 characters, like 29ABCDE1234F1ZW"),
       { key: "pan", label: "PAN", required: false, pattern: "[A-Z]{5}[0-9]{4}[A-Z]", example: "ABCDE1234F", formatHint: "A PAN is 10 characters: 5 letters, 4 digits, 1 letter (like ABCDE1234F)", target: "DETAIL" },
       registration("CIN / registration number", "[A-Z0-9-]{1,30}", "U12345KA2020PTC123456", "Use letters, digits or hyphens"),
     ] },

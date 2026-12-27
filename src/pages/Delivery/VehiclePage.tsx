@@ -25,6 +25,7 @@ import { t } from "../../i18n/i18n";
 import { tr } from "../reports/center/deliveryReports";
 import { FUEL_TYPES, FuelType, fuelTypeLabel, tf, unitLabel, unitOf } from "./fuelShared";
 import { st } from "../../smartchecks/smartCheckWords";
+import VehicleServices from "../../smartchecks/VehicleServices";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 // Matches the confirmed API schema exactly:
@@ -447,6 +448,8 @@ const VehiclePage: React.FC = () => {
             </div>
           }
         />
+
+        <VehicleServices version={vehicles} />
 
         {/* Add / Edit Modal — portal, matches CRM segment modal style */}
         {showForm &&

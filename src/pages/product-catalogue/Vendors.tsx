@@ -22,6 +22,8 @@ import NameWithArabic from "../../names/NameWithArabic";
 import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 import DataQuality from "../../smartchecks/DataQuality";
 import DuplicateMasters from "../../smartchecks/DuplicateMasters";
+import TaxNumbers from "../../smartchecks/TaxNumbers";
+import { FALLBACK_FORM_OPTIONS, cleanRegistration, countryDefinition, countryFieldProblem } from "../common/customerProfile";
 import MissingNames from "../../names/MissingNames";
 import { findCountry } from "../../company/regional";
 import { UAE_EMIRATES, SAUDI_REGIONS } from "../../company/regionalAddress";
@@ -66,14 +68,16 @@ const vendorLabels = (row: Record<string, unknown>): Record<string, string> => {
       };
 };
 
-/** Checks for vendors outside India: TRN / VAT number format, IBAN and SWIFT. */
-const foreignVendorErrors = (form: Record<string, unknown>): Record<string, string> => {
+/** Checks for vendors outside India: the tax number in its country's format (unless it was there already), IBAN and SWIFT. */
+const foreignVendorErrors = (form: Record<string, unknown>, saved?: Record<string, unknown> | null): Record<string, string> => {
   const iso = vendorIso(form);
   if (iso === "IN") return {};
   const errors: Record<string, string> = {};
-  const tax = String(form.gstNumber ?? "").replace(/\s+/g, "").toUpperCase();
-  if (tax && iso === "AE" && !/^100\d{12}$/.test(tax)) errors.gstNumber = "A UAE TRN is 15 digits starting with 100";
-  else if (tax && iso === "SA" && !/^3\d{13}3$/.test(tax)) errors.gstNumber = "A Saudi VAT number is 15 digits that start and end with 3";
+  const tax = cleanRegistration(String(form.gstNumber ?? ""));
+  const field = countryDefinition(FALLBACK_FORM_OPTIONS, iso).fields.find((f) => f.target === "TAX_NUMBER");
+  const unchanged = saved && vendorIso(saved) === iso && cleanRegistration(String(saved.gstNumber ?? "")) === tax;
+  const problem = field && !unchanged ? countryFieldProblem(field, tax) : null;
+  if (problem) errors.gstNumber = problem;
   const iban = String(form.bankAccountNumber ?? "").replace(/\s+/g, "").toUpperCase();
   if (iban && iso === "AE" && !/^AE\d{21}$/.test(iban)) errors.bankAccountNumber = "A UAE IBAN is AE followed by 21 digits (23 characters)";
   else if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) errors.bankAccountNumber = "Enter the IBAN: 2 letters, 2 digits, then up to 30 letters or digits";
@@ -270,16 +274,16 @@ const vendorConfig: PurchaseResourceConfig = {
   // Indian formats (GST, PAN, PIN, IFSC, phone, bank account) are checked only when Country is India.
   // The vendor code is read-only on edit, so it is only checked when creating.
   // The single contact fields are now rows under "contacts", checked here instead.
-  validateFields: (form) => {
+  validateFields: (form, editingRow) => {
     const { contactName: _name, contactEmail: _email, contactPhone: _phone, ...errors } =
       validateVendorForm(form, { checkVendorCode: false });
     void _name; void _email; void _phone;
     const contactsProblem = vendorContactsProblem(form.contacts);
-    return { ...errors, ...foreignVendorErrors(form), ...(contactsProblem ? { contacts: contactsProblem } : {}) };
+    return { ...errors, ...foreignVendorErrors(form, editingRow), ...(contactsProblem ? { contacts: contactsProblem } : {}) };
   },
 
   afterSubmit: () => forgetArabicNames(),
-  renderAboveList: () => <><DataQuality kind="vendors" /><DuplicateMasters kind="vendors" /><MissingNames kind="vendors" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
+  renderAboveList: () => <><DataQuality kind="vendors" /><DuplicateMasters kind="vendors" /><TaxNumbers kind="vendors" /><MissingNames kind="vendors" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
 
   // The drawer is titled with the vendor and labels its fields the way the vendor's country does
   detailsTitle: (row) => String(row.name || row.vendorCode || "Vendor"),

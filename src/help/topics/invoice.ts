@@ -273,6 +273,23 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Log promises customers wrote in messages",
+        steps: [
+          "Switch on Payment promises in messages under Company → Smart checks (a company administrator does this). Promises found in messages then shows above Who to call first, when there are any. You also need the right to see the CRM.",
+          "Read the sentence, then click Log it. Check the Amount and Will pay by, and click Log the promise. Reminders then wait as for any promise.",
+          "Click Not a promise to hide one on this device.",
+        ],
+      },
+      {
+        title: "Find out why an invoice was paid short",
+        steps: [
+          "Switch on Short payment reasons under Company → Smart checks (a company administrator does this). Invoices paid short then shows below Who to call first, when there are any.",
+          "Each invoice shows the open amount and what the reason may be, and why: for example the payment's note, or the price of 2 of an item. Check with the customer.",
+          "Click Give the reason, choose it and add details. Save and tell sends the invoice's sales person a bell alert; Save only just keeps the reason.",
+          "The invoice stays open: record the rest of the payment, or make a credit note on Invoices. It then leaves the list.",
+        ],
+      },
+      {
         title: "Agree a payment plan",
         who: "Finance Manager",
         steps: [
@@ -827,6 +844,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         steps: [
           "Open Cash Position: it shows today against yesterday.",
           "Read What moved: how much cash went up or down, which kind of business most of it came from and went to, and the five largest amounts each way. Click an amount to open its journal entry.",
+          "Read Expected today: the money the cash-flow forecast expects in and out today, with the five largest each way. Amounts already late are named below it and not counted.",
           "Under By account, click an account to open its bank reconciliation.",
         ],
       },
@@ -1961,6 +1979,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         title: "Change the contract",
         steps: [
           "Click New variation and add its lines; give work that is left out a negative rate. You can add its cost to a cost code's budget.",
+          "While you write it, What this variation adds shows its likely cost, margin and extra days, if the smart check Variation cost and time is on. The approver sees it too under Show.",
           "Someone with the finance Approve right approves or rejects it. Approved lines join the bill and can be claimed.",
         ],
       },

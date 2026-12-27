@@ -4,6 +4,7 @@ import { CalendarPlus, CheckCircle2, Circle, Clock, Download, MapPin, Save, Send
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { Notice, PHONE_GREEN, PHONE_INPUT, PHONE_LABEL, PHONE_PLAIN, PHONE_PRIMARY, PHONE_RED, Sheet } from "../../components/phone/PhoneUi";
+import CountExplain from "../../smartchecks/CountExplain";
 import { ToasterService } from "../../Services/ToasterService";
 import { AuthContext } from "../../context/AuthContext";
 import { getSelectedTenant } from "../../access/access";
@@ -221,6 +222,7 @@ function DecisionSheet({ listId, item, product, onClose, onSaved }: { listId: nu
     <Sheet title={nameOf(product, item.productId)} onClose={() => { if (!busy) onClose(); }}>
       <div className="space-y-4">
         <Results item={item} />
+        {item.difference != null && item.difference !== 0 && <CountExplain listId={listId} itemId={item.id} version={`${item.counted ?? ""}-${item.difference}`} />}
         {item.note && <p className="text-sm italic text-slate-500 dark:text-gray-400">{item.note}</p>}
         {problem && <Notice tone="red">{problem}</Notice>}
         {item.mine && <Notice tone="amber">{ct("You counted this yourself, so someone else must approve or reject it.")}</Notice>}
