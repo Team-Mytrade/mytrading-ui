@@ -92,7 +92,7 @@ export default function ReceiveOrder({ order, products, warehouses, owner, queue
   const small = "w-full rounded-xl border border-slate-300 px-2 py-2 text-base dark:border-gray-700 dark:bg-gray-800";
 
   return (
-    <div className="space-y-4 pb-28">
+    <div className={`space-y-4 ${problem ? "pb-48" : "pb-28"}`}>
       <div className={`${PHONE_CARD} space-y-3`}>
         <div>
           <label className={PHONE_LABEL} htmlFor="receive-warehouse">{t("Into warehouse")} *</label>
@@ -158,9 +158,9 @@ export default function ReceiveOrder({ order, products, warehouses, owner, queue
         <input id="receive-remarks" value={draft.remarks} maxLength={500} onChange={(e) => setDraft((d) => ({ ...d, remarks: e.target.value }))} className={PHONE_INPUT} />
       </div>
 
-      {problem && <Notice tone="red">{problem}</Notice>}
-
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
+        {/* In the bar itself, so the bar can't cover it */}
+        {problem && <div role="alert" className="mx-auto mb-3 max-w-xl"><Notice tone="red">{problem}</Notice></div>}
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-slate-600 dark:text-gray-300">{t("{count} item(s) received", { count: entered })}</p>
           <button type="button" className={`${PHONE_PRIMARY} !w-auto px-5`} disabled={busy || entered === 0} onClick={save}>{busy ? t("Saving…") : t("Save receipt")}</button>

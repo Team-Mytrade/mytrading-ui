@@ -19,9 +19,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 7px !important;
-  padding-right: 176px;
+  padding-inline-end: 176px;
 }
-.grid:has(.stats-card-actions__search) { padding-right: 336px; }
+.grid:has(.stats-card-actions__search) { padding-inline-end: 336px; }
 
 .grid:has(> .stats-card) > .stats-card {
   width: auto;
@@ -31,7 +31,7 @@
 .grid:has(> .stats-card) > .stats-card:last-child > .stats-card-actions {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   display: flex;
 }
 .stats-card:has(.stats-card__content--collapsed) > .stats-card-actions { display: none !important; }
@@ -159,7 +159,7 @@
 
 @media (max-width: 700px) {
   .grid:has(> .stats-card),
-  .grid:has(.stats-card-actions__search) { padding-right: 0; }
+  .grid:has(.stats-card-actions__search) { padding-inline-end: 0; }
   .grid:has(> .stats-card) > .stats-card:last-child > .stats-card-actions {
     position: static;
     margin-top: 7px;

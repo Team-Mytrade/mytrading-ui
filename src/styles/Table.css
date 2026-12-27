@@ -122,7 +122,7 @@
 /* Actions stay pinned to the right edge while the rest of a wide table scrolls under them. */
 .common-data-table__sticky-actions {
   position: sticky;
-  right: 0;
+  inset-inline-end: 0;
   z-index: 1;
   /* Same shades as the table card: body #F1F8E9, header #E8F3DC, hovered row #E6F1D8 */
   background: #f1f8e9;
@@ -166,9 +166,14 @@
   border: 0;
 }
 .common-data-table__more--right { background: linear-gradient(to right, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
-.common-data-table__more--left { left: 0; background: linear-gradient(to left, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
+.common-data-table__more--left { inset-inline-start: 0; background: linear-gradient(to left, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
+[dir="rtl"] .common-data-table__more--right { background: linear-gradient(to left, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
+[dir="rtl"] .common-data-table__more--left { background: linear-gradient(to right, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
+[dir="rtl"] .common-data-table__more svg { transform: scaleX(-1); }
 .common-data-table__more:hover { color: #155e75; }
 .common-data-table__more:focus-visible { outline: 2px solid #06b6d4; outline-offset: -2px; }
 .dark .common-data-table__more { color: var(--dark-accent); }
 .dark .common-data-table__more--right { background: linear-gradient(to right, transparent, var(--dark-surface) 60%); }
 .dark .common-data-table__more--left { background: linear-gradient(to left, transparent, var(--dark-surface) 60%); }
+[dir="rtl"] .dark .common-data-table__more--right, [dir="rtl"].dark .common-data-table__more--right { background: linear-gradient(to left, transparent, var(--dark-surface) 60%); }
+[dir="rtl"] .dark .common-data-table__more--left, [dir="rtl"].dark .common-data-table__more--left { background: linear-gradient(to right, transparent, var(--dark-surface) 60%); }

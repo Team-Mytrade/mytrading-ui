@@ -128,6 +128,7 @@ const PurchaseReturns: React.FC = () => {
   const [viewing, setViewing] = useState<PurchaseReturn | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
+  const [warehouseNames, setWarehouseNames] = useState<Record<string, string>>({});
 
   // Create / edit
   const [editing, setEditing] = useState<PurchaseReturn | null>(null);
@@ -153,6 +154,13 @@ const PurchaseReturns: React.FC = () => {
   useEffect(() => {
     fetchRows();
   }, [fetchRows]);
+
+  // Someone without the Inventory module can't read the warehouses: they see the warehouse's number
+  useEffect(() => {
+    axios.get<{ id: number; name?: string }[]>("/v1/api/inventory/warehouses")
+      .then((r) => setWarehouseNames(Object.fromEntries((Array.isArray(r.data) ? r.data : []).filter((w) => w.name).map((w) => [String(w.id), String(w.name)]))))
+      .catch(() => undefined);
+  }, []);
 
   const loadLines = async (id: string, draft?: PurchaseReturn | null) => {
     setLines([]);
@@ -350,7 +358,7 @@ const PurchaseReturns: React.FC = () => {
       sortable: true,
       render: (row) => (
         <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[row.status]?.tone ?? ""}`}>
-          {row.status === "RETURNED" && row.resolution === "REPLACEMENT" ? "Awaiting replacement" : STATUS_STYLE[row.status]?.label ?? row.status}
+          {t(row.status === "RETURNED" && row.resolution === "REPLACEMENT" ? "Awaiting replacement" : STATUS_STYLE[row.status]?.label ?? row.status)}
         </span>
       ),
     },
@@ -411,7 +419,7 @@ const PurchaseReturns: React.FC = () => {
           {[["OPEN", "Open"], ["DRAFT", "Drafts"], ["RETURNED", "Sent back"], ["REPLACED", "Replaced"], ["CANCELLED", "Cancelled"], ["ALL", "All"]].map(([value, label]) => (
             <button key={value} type="button" onClick={() => setStatusFilter(value)}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -544,12 +552,12 @@ const PurchaseReturns: React.FC = () => {
           viewing && (
             <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
               <div className="grid gap-2 sm:grid-cols-3">
-                <div><span className="block text-xs text-slate-400">{t("Status")}</span>{STATUS_STYLE[viewing.status]?.label}</div>
-                <div><span className="block text-xs text-slate-400">{t("Settled by")}</span>{viewing.resolution === "DEBIT_NOTE" ? `Debit note ${viewing.debitNoteNumber ?? ""}` : t("Replacement")}</div>
+                <div><span className="block text-xs text-slate-400">{t("Status")}</span>{t(STATUS_STYLE[viewing.status]?.label ?? "")}</div>
+                <div><span className="block text-xs text-slate-400">{t("Settled by")}</span>{viewing.resolution === "DEBIT_NOTE" ? `${t("Debit note")} ${viewing.debitNoteNumber ?? ""}` : t("Replacement")}</div>
                 <div><span className="block text-xs text-slate-400">{t("Value")}</span>{money(viewing.totalAmount)}</div>
                 <div><span className="block text-xs text-slate-400">{t("Sent back")}</span>{viewing.returnedAt ? dateLabel(viewing.returnedAt.slice(0, 10)) : "—"}</div>
                 <div><span className="block text-xs text-slate-400">{t("Replacement received")}</span>{viewing.replacedAt ? dateLabel(viewing.replacedAt.slice(0, 10)) : "—"}</div>
-                <div><span className="block text-xs text-slate-400">{t("Warehouse")}</span>{viewing.warehouseId ?? "—"}</div>
+                <div><span className="block text-xs text-slate-400">{t("Warehouse")}</span>{viewing.warehouseId == null ? "—" : warehouseNames[String(viewing.warehouseId)] ?? `#${viewing.warehouseId}`}</div>
               </div>
               {viewing.debitNoteError && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{t("Debit note not recorded:")} {viewing.debitNoteError}</p>}
               {viewing.notes && <p className="text-slate-600">{viewing.notes}</p>}
@@ -569,7 +577,7 @@ const PurchaseReturns: React.FC = () => {
                       <td className="py-2 text-right">{item.quantity} {item.unitOfMeasure}</td>
                       <td className="py-2 text-right">{money(item.amount)}</td>
                       <td className="py-2 pl-3 text-xs text-slate-500">
-                        {item.replacementReceivedAt ? "Replacement received" : item.stockReturnedAt ? "Left stock" : "Not moved yet"}
+                        {t(item.replacementReceivedAt ? "Replacement received" : item.stockReturnedAt ? "Left stock" : "Not moved yet")}
                       </td>
                     </tr>
                   ))}

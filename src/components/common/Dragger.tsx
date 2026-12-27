@@ -100,7 +100,7 @@ export default function Dragger({
           <div className="dragger__header-actions">
             {headerMeta && <div className="dragger__header-meta">{headerMeta}</div>}
             {headerAction}
-            <button type="button" onClick={onClose} aria-label="Close dialog"><XMarkIcon /></button>
+            <button type="button" onClick={onClose} aria-label={t("Close dialog")}><XMarkIcon /></button>
           </div>
         </header>
         {hasSteps && <nav className="dragger__steps" aria-label="Form steps">
@@ -113,10 +113,10 @@ export default function Dragger({
                 className={index === step ? "is-active" : ""}
                 aria-current={index === step ? "step" : undefined}
                 onClick={() => goToStep(index)}
-                title={hasError ? `${item.label}: has errors` : item.label}
+                title={hasError ? t("{name}: has errors", { name: t(item.label) }) : t(item.label)}
               >
-                {item.label}
-                {hasError && <span aria-label="has errors" style={{ color: "#dc2626", marginLeft: 6, fontWeight: 700 }}>•</span>}
+                {t(item.label)}
+                {hasError && <span aria-label={t("has errors")} style={{ color: "#dc2626", marginInlineStart: 6, fontWeight: 700 }}>•</span>}
               </button>
             );
           })}
@@ -125,7 +125,7 @@ export default function Dragger({
           {/* The form sits on a white sheet over the tinted body */}
           <div className="dragger__body"><div className="dragger__sheet">{hasSteps ? activeStepItem?.content : children}</div></div>
           <footer className="dragger__footer">
-            {hasSteps && <span className="dragger__progress">{activeStepItem?.label} • {step + 1} of {steps.length}</span>}
+            {hasSteps && <span className="dragger__progress">{activeStepItem && t(activeStepItem.label)} • {t("{count} of {total}", { count: step + 1, total: steps.length })}</span>}
             <div className="dragger__footer-actions">
               {hasSteps
                 ? <button type="button" className="dragger__cancel" onClick={() => goToStep(step - 1)} disabled={step === 0}>{t(previousLabel)}</button>

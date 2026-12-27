@@ -790,7 +790,9 @@ export function ReusableTable<T extends { id?: number | string }>({
   });
   const scrollColumns = (direction: 1 | -1) => {
     const area = scrollAreaRef.current;
-    if (area) area.scrollBy({ left: direction * Math.max(200, area.clientWidth * 0.6), behavior: "smooth" });
+    // Later columns are to the left on a right-to-left page
+    const sign = area && getComputedStyle(area).direction === "rtl" ? -1 : 1;
+    if (area) area.scrollBy({ left: sign * direction * Math.max(200, area.clientWidth * 0.6), behavior: "smooth" });
   };
   const [activeTableTooltip, setActiveTableTooltip] = useState<{ content: string; left: number; top: number; alignRight: boolean } | null>(null);
   const [viewportPageSize, setViewportPageSize] = useState(pageSize);
@@ -1333,7 +1335,7 @@ export function ReusableTable<T extends { id?: number | string }>({
           {moreColumns.right && (
             <button type="button" onClick={() => scrollColumns(1)} aria-label={t("Show more columns")} title={t("More columns")}
               className="common-data-table__more common-data-table__more--right"
-              style={{ right: !hidesActions && actionsColumn ? columnMinWidth(actionsColumn) : 0 }}>
+              style={{ insetInlineEnd: !hidesActions && actionsColumn ? columnMinWidth(actionsColumn) : 0 }}>
               <ChevronRightIcon style={{ fontSize: 18 }} />
             </button>
           )}
@@ -1425,7 +1427,7 @@ export function ReusableTable<T extends { id?: number | string }>({
                           {canFilter && options.length > 0 ? (
                             <select value={columnFilters[column.key] ?? ""} onChange={(event) => handleColumnFilter(column.key, event.target.value)} aria-label={`${t("Filter")} ${t(column.label)}`}>
                               <option value="">{t("All")}</option>
-                              {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                              {options.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
                             </select>
                           ) : canFilter ? (
                             <input type="search" value={columnFilters[column.key] ?? ""} onChange={(event) => handleColumnFilter(column.key, event.target.value)} placeholder={`${t("Search")} ${t(column.label)}`} aria-label={`${t("Search")} ${t(column.label)}`} />

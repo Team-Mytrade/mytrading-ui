@@ -202,9 +202,9 @@ export default function LineItemsEditor({
     const quantity = toNumber(row.quantity);
     const lineValue = quantity * toNumber(row.unitPrice);
     return {
-      quantity: quantity <= 0 ? "Must be more than 0" : null,
-      unitPrice: showPricing && row.productId !== "" && toNumber(row.unitPrice) <= 0 ? "Enter a price" : null,
-      discountAmount: showPricing && toNumber(row.discountAmount) > lineValue ? "More than the line value" : null,
+      quantity: quantity <= 0 ? t("Must be more than 0") : null,
+      unitPrice: showPricing && row.productId !== "" && toNumber(row.unitPrice) <= 0 ? t("Enter a price") : null,
+      discountAmount: showPricing && toNumber(row.discountAmount) > lineValue ? t("More than the line value") : null,
     };
   };
 
@@ -246,13 +246,13 @@ export default function LineItemsEditor({
               <tr>
                 <th className={`${headCell} min-w-[180px]`}>{t("Product")}</th>
                 {categories.length > 0 && <th className={headCell}>{t("Category")}</th>}
-                <th className={`${headCell} w-24 text-right`}>{t("Qty")}</th>
-                {showUom && <th className={`${headCell} w-28`}>{t("UOM")}</th>}
-                {showPricing && <th className={`${headCell} w-28 text-right`}>{t("Unit Price ({currency})", { currency: code })}</th>}
-                {showPricing && <th className={`${headCell} w-28 text-right`}>{t("Discount ({currency})", { currency: code })}</th>}
-                {showPricing && <th className={`${headCell} w-28 text-right`}>{t("Tax ({currency})", { currency: code })}</th>}
+                <th className={`${headCell} w-24 min-w-[88px] text-right`}>{t("Qty")}</th>
+                {showUom && <th className={`${headCell} w-36 min-w-[136px]`}>{t("UOM")}</th>}
+                {showPricing && <th className={`${headCell} w-28 min-w-[114px] text-right`}>{t("Unit Price ({currency})", { currency: code })}</th>}
+                {showPricing && <th className={`${headCell} w-28 min-w-[114px] text-right`}>{t("Discount ({currency})", { currency: code })}</th>}
+                {showPricing && <th className={`${headCell} w-28 min-w-[114px] text-right`}>{t("Tax ({currency})", { currency: code })}</th>}
                 {showPricing && <th className={`${headCell} w-32 text-right`}>{t("Line Total")}</th>}
-                <th className={headCell}>{t("Remarks")}</th>
+                <th className={`${headCell} min-w-[110px]`}>{t("Remarks")}</th>
                 <th className="w-10 px-3 py-2" />
               </tr>
             </thead>
@@ -289,7 +289,7 @@ export default function LineItemsEditor({
                         {products.map((p) => (
                           <option key={p.id} value={p.id} disabled={usedElsewhere.has(String(p.id))}>
                             {p.productName}
-                            {usedElsewhere.has(String(p.id)) ? " (already added)" : ""}
+                            {usedElsewhere.has(String(p.id)) ? ` (${t("already added")})` : ""}
                           </option>
                         ))}
                       </select>
@@ -382,7 +382,7 @@ export default function LineItemsEditor({
                         ) : (
                         <td key={field} className="px-3 py-2">
                           <NumberCell
-                            label={field === "unitPrice" ? "Unit price" : field === "discountAmount" ? "Discount" : "Tax"}
+                            label={t(field === "unitPrice" ? "Unit price" : field === "discountAmount" ? "Discount" : "Tax")}
                             value={row[field] ?? 0}
                             decimals={moneyDecimals(currency)}
                             onValue={(amount) => updateRow(index, { [field]: amount })}

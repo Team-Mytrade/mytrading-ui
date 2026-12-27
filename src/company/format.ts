@@ -277,6 +277,12 @@ const timeText = (p: Parts) => {
   return `${pad(hour)}:${pad(p.minute)} ${amPm}`;
 };
 
+/** How a date may be typed in a date box: day or month first as dates are shown, or year first. */
+export const typedDateFormats = (): string[] =>
+  displayDateFormat().startsWith("MM")
+    ? ["MM/dd/yyyy", "MM-dd-yyyy", "MM.dd.yyyy", "yyyy-MM-dd"]
+    : ["dd/MM/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "yyyy-MM-dd"];
+
 /** A date in the company's format (dd/MM/yyyy, ...); "—" (or `empty`) when there is none. */
 export const formatDate = (value: unknown, empty = "—"): string => {
   const p = partsOf(value);

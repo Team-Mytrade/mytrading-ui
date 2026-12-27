@@ -51,7 +51,7 @@ const STATUS_LABELS: Record<string, string> = {
 const statusLabel = (value: unknown) => {
   const status = String(value || "").toUpperCase();
   if (!status) return "--";
-  return STATUS_LABELS[status] || status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
+  return t(STATUS_LABELS[status] || status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " "));
 };
 
 const statusBadge = (value: string) => {
@@ -71,10 +71,9 @@ const statusBadge = (value: string) => {
               ? "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
               : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
 
-  const label = STATUS_LABELS[status] || status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
   return (
     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>
-      {label}
+      {statusLabel(status)}
     </span>
   );
 };
@@ -97,6 +96,8 @@ const dateOnly = (value: unknown): string => {
   if (dayFirst) return `${dayFirst[3]}-${dayFirst[2]}-${dayFirst[1]}`;
   return "";
 };
+/** A date column's text, in the company's date format. Sort these columns by dateOnly. */
+const dateText = (value: unknown) => formatDate(dateOnly(value), "--");
 const EMPTY_OPTIONS: SelectOption[] = [];
 const EMPTY_LINE_ITEMS: LineItem[] = [];
 
@@ -406,6 +407,9 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
     { key: "CANCELLED", label: "Cancelled", match: (row) => prStatus(row) === "CANCELLED", tone: "amber" },
   ],
   canDeleteRow: (row) => prStatus(row) === "DRAFT",
+  // Newest first
+  defaultSort: { key: "id", order: "desc" },
+  actionsWidth: 200,
   // Line items get their own tab.
   formExtrasSection: "Items",
   columns: [
@@ -413,13 +417,8 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
     {
       key: "requiredByDate",
       label: "Required By",
-      // Shown as 22 Oct 2026; sorting still uses the real date.
-      render: (row) => {
-        const date = dateOnly(row.requiredByDate ?? row.requiredDate);
-        if (!date) return "--";
-        const [year, month, day] = date.split("-").map(Number);
-        return formatDate(new Date(year, month - 1, day));
-      },
+      // Shown in the company's format; sorting still uses the real date.
+      render: (row) => dateText(row.requiredByDate ?? row.requiredDate),
       sortValueGetter: (row) => dateOnly(row.requiredByDate ?? row.requiredDate),
     },
     { key: "items", label: "Items", render: (row) => String(Array.isArray(row.items) ? row.items.length : 0) },
@@ -435,7 +434,7 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
           <div className="leading-snug">
             <div>{remarks || "--"}</div>
             <div className="mt-0.5 text-xs text-red-600 dark:text-red-400">
-              {reasonLabel}: {reason}
+              {t(reasonLabel)}: {reason}
             </div>
           </div>
         );
@@ -454,7 +453,7 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
             {statusBadge(String(row.status ?? ""))}
             {reason && (
               <p className="text-sm text-red-700 dark:text-red-300">
-                <span className="font-medium">{reasonLabel}:</span> {reason}
+                <span className="font-medium">{t(reasonLabel)}:</span> {reason}
               </p>
             )}
           </div>
@@ -476,7 +475,7 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
       validate: (value) => {
         const date = String(value || "");
         if (!date) return null; // "required" message comes from required: true
-        return date < todayLocal() ? "Required-by date cannot be in the past" : null;
+        return date < todayLocal() ? t("Required-by date cannot be in the past") : null;
       },
     },
     // The requester is an employee. Blank = the signed-in user's own employee record (set by the
@@ -487,7 +486,7 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
       type: "number",
       min: 1,
       decimals: 0,
-      validate: (value) => (value !== "" && value != null && toNumberOrZero(value) <= 0 ? "Enter a valid employee ID" : null),
+      validate: (value) => (value !== "" && value != null && toNumberOrZero(value) <= 0 ? t("Enter a valid employee ID") : null),
     },
     // Shown as "Remarks"; the API field is still `notes`.
     { name: "notes", section: "Requisition Details", label: "Remarks", type: "textarea", gridClassName: "md:col-span-2" },
@@ -515,20 +514,18 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
     items: Array.isArray(row.items) ? row.items : [],
   }),
   validateForm: (form) => {
-    const requiredByDate = String(form.requiredByDate || "");
-    if (!requiredByDate) return "Select the required-by date.";
-    if (requiredByDate < todayLocal()) return "Required-by date cannot be in the past.";
-
+    // The date is checked on its own field
     const items = Array.isArray(form.items) ? (form.items as LineItem[]) : [];
-    if (!items.length) return "Add at least one product.";
-    if (items.some((item) => toNumberOrZero(item.productId) <= 0)) return "Select a product for every line.";
-    if (items.some((item) => toNumberOrZero(item.quantity) <= 0)) return "Each line must have a quantity greater than zero.";
+    if (!items.length) return t("Add at least one product.");
+    const problems: string[] = [];
+    if (items.some((item) => toNumberOrZero(item.productId) <= 0)) problems.push(t("Select a product for every line."));
+    if (items.some((item) => toNumberOrZero(item.quantity) <= 0)) problems.push(t("Each line must have a quantity greater than zero."));
 
-    const productIds = items.map((item) => String(item.productId));
+    const productIds = items.map((item) => String(item.productId || "")).filter(Boolean);
     if (new Set(productIds).size !== productIds.length) {
-      return "The same product is added more than once. Combine them into one line.";
+      problems.push(t("The same product is added more than once. Combine them into one line."));
     }
-    return null;
+    return problems;
   },
   renderFormExtras: ({ form, setForm, options }) => (
     <RequisitionItemsEditor form={form} setForm={setForm} options={options} />
@@ -655,6 +652,11 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
   description: "Create and update purchase orders with vendor, requisition, terms, and totals.",
   formSubtitle: "Create a purchase order for an approved vendor.",
   formPresentation: "drawer",
+  drawerWide: true,
+  // Newest first
+  defaultSort: { key: "id", order: "desc" },
+  // Four icons (print, email, letter of credit, cancel)
+  actionsWidth: 180,
   allowCreate: false,
   endpoint: `${PURCHASE}/purchase-orders`,
   getByIdEndpoint: (row) => `${PURCHASE}/purchase-orders/${row.id}`,
@@ -680,19 +682,25 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
   },
   // The PO API returns the vendor as a nested object (row.vendor.name), so the column reads from there.
   // Only one Vendor column (the name). The vendor code is still shown in the details drawer.
+  // The statuses come early and the columns are narrow, so the pinned row actions never cover the Approval dropdown
   columns: [
-    { key: "poNumber", label: "PO Number" },
+    { key: "poNumber", label: "PO Number", minWidth: 110 },
     {
       key: "vendorName",
       label: "Vendor",
+      minWidth: 140,
       render: (row) => row.vendor?.name || row.vendorName || row.name || "--",
       // Click → Vendors page showing only this vendor.
       link: (row) =>
         recordLink(APP_ROUTES.vendors, "vendorId", row.vendor?.id ?? row.vendorId, "vendorName", row.vendor?.name || row.vendorName),
     },
+    // Two different statuses: where the PO is in its life (DRAFT → RECEIVED) and its approval.
+    { key: "status", label: "PO Status", minWidth: 136, render: (row) => statusBadge(row.status), exportValue: (row) => statusLabel(row.status) },
+    { key: "approvalStatus", label: "Approval", minWidth: 160 },
     {
       key: "requisitionNumber",
       label: "PR Number",
+      minWidth: 110,
       render: (row) => row.requisitionNumber || row.requisition?.requisitionNumber || "--",
       // Click → Purchase Requisitions page showing only this PR.
       link: (row) =>
@@ -704,19 +712,17 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
           row.requisitionNumber || row.requisition?.requisitionNumber
         ),
     },
-    { key: "orderDate", label: "Order Date", render: (row) => dateOnly(row.orderDate) || "--" },
-    { key: "expectedDeliveryDate", label: "Expected Delivery", render: (row) => dateOnly(row.expectedDeliveryDate) || "--" },
+    { key: "orderDate", label: "Order Date", minWidth: 105, render: (row) => dateText(row.orderDate), sortValueGetter: (row) => dateOnly(row.orderDate) },
+    { key: "expectedDeliveryDate", label: "Expected Delivery", minWidth: 105, render: (row) => dateText(row.expectedDeliveryDate), sortValueGetter: (row) => dateOnly(row.expectedDeliveryDate) },
     {
       key: "totalAmount",
       label: "Total",
+      minWidth: 120,
       render: (row) =>
         row.totalAmount == null
           ? "--"
           : formatMoney(Number(row.totalAmount), row.currency),
     },
-    // Two different statuses: where the PO is in its life (DRAFT → RECEIVED) and its approval.
-    { key: "status", label: "PO Status", render: (row) => statusBadge(row.status), exportValue: (row) => statusLabel(row.status) },
-    { key: "approvalStatus", label: "Approval" },
   ],
   inlineSelectFields: [
     {
@@ -724,7 +730,7 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
       // In review: over the company's second-approval limit, approved once; choosing Approved again (another person) approves it
       options: [
         { value: "PENDING", label: "Pending" },
-        { value: "IN_REVIEW", label: "1 of 2 approved" },
+        { value: "IN_REVIEW", label: "1 of 2 approved", currentOnly: true },
         { value: "APPROVED", label: "Approved" },
         { value: "REJECTED", label: "Rejected" },
       ],
@@ -854,19 +860,20 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
     items: [],
   },
   validateForm: (form) => {
+    const problems: string[] = [];
     const orderDate = String(form.orderDate || "");
     const expectedDeliveryDate = String(form.expectedDeliveryDate || "");
     if (orderDate && expectedDeliveryDate && expectedDeliveryDate < orderDate) {
-      return "Expected delivery date cannot be before the order date.";
+      problems.push(t("Expected delivery date cannot be before the order date."));
     }
 
     const items = Array.isArray(form.items) ? form.items as LineItem[] : [];
-    if (!items.length) return "Add at least one purchase-order line item.";
+    if (!items.length) return [...problems, t("Add at least one purchase-order line item.")];
     if (items.some((item) => toNumberOrZero(item.productId) <= 0)) {
-      return "Select a product for every purchase-order line item.";
+      problems.push(t("Select a product for every purchase-order line item."));
     }
     if (items.some((item) => toNumberOrZero(item.quantity) <= 0)) {
-      return "Each purchase-order line item must have a quantity greater than zero.";
+      problems.push(t("Each purchase-order line item must have a quantity greater than zero."));
     }
     // Lines created from a PR carry the PR quantity; a PO may not order more than was requested.
     const overOrdered = items.find((item) => {
@@ -875,22 +882,22 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
     });
     if (overOrdered) {
       const prQuantity = toNumberOrZero((overOrdered as PurchaseRecord).prQuantity);
-      return `${overOrdered.productName || "A product"}: quantity cannot be more than the requisition quantity (${prQuantity}).`;
+      problems.push(t("{name}: quantity cannot be more than the requisition quantity ({count}).", { name: overOrdered.productName || t("Product"), count: prQuantity }));
     }
     if (items.some((item) => toNumberOrZero(item.unitPrice) <= 0)) {
-      return "Enter a unit price greater than zero for every line.";
+      problems.push(t("Enter a unit price greater than zero for every line."));
     }
     if (items.some((item) => toNumberOrZero(item.discountAmount) < 0 || toNumberOrZero(item.taxAmount) < 0)) {
-      return "Discount and tax cannot be negative.";
+      problems.push(t("Discount and tax cannot be negative."));
     }
     if (
       items.some(
         (item) => toNumberOrZero(item.discountAmount) > toNumberOrZero(item.quantity) * toNumberOrZero(item.unitPrice)
       )
     ) {
-      return "Discount cannot be more than the line amount.";
+      problems.push(t("Discount cannot be more than the line amount."));
     }
-    return null;
+    return problems;
   },
   // The PO response nests the vendor and returns requisitionId (not purchaseRequisitionId).
   normalizeForm: (row) => ({
@@ -1031,9 +1038,9 @@ const grnStockBadge = (row: PurchaseRecord) => {
     <span
       className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}
       // The reason Inventory gave (e.g. not reachable) is on hover
-      title={text === "In stock" ? undefined : String(row.inventorySyncError || "Not sent to Inventory yet")}
+      title={text === "In stock" ? undefined : String(row.inventorySyncError || t("Not sent to Inventory yet"))}
     >
-      {text}
+      {t(text)}
     </span>
   );
 };
@@ -1083,13 +1090,8 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
     {
       key: "receiptDate",
       label: "Receipt Date",
-      // 15 Oct 2026; sorting uses the real date.
-      render: (row) => {
-        const date = dateOnly(row.receiptDate);
-        if (!date) return "--";
-        const [year, month, day] = date.split("-").map(Number);
-        return formatDate(new Date(year, month - 1, day));
-      },
+      // The company's format; sorting uses the real date.
+      render: (row) => dateText(row.receiptDate),
       sortValueGetter: (row) => dateOnly(row.receiptDate),
     },
     { key: "vendorName", label: "Vendor" },
@@ -1118,7 +1120,7 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
       key: "inventorySyncStatus",
       label: "Stock",
       render: (row) => grnStockBadge(row),
-      exportValue: (row) => grnStockText(row),
+      exportValue: (row) => t(grnStockText(row)),
     },
   ],
   fields: [

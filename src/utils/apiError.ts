@@ -1,10 +1,14 @@
 // Services prefix field errors with the field ("accountCode: Account code 1000 is already used")
-const FIELD_PREFIX = /^([a-z][A-Za-z0-9]*): (.+)$/s;
+// or with its path ("items[0].quantity: ...")
+const FIELD_PREFIX = /^([a-z][A-Za-z0-9]*(?:\[\d+\])?(?:\.[a-z][A-Za-z0-9]*(?:\[\d+\])?)*): (.+)$/s;
+
+/** A service's message without the internal field name in front ("lines: Add a line" → "Add a line"). */
+export const withoutFieldName = (message: string): string => FIELD_PREFIX.exec(message)?.[2] ?? message;
 
 // The message to show for a failed API call, in the services' error format {status, error, message, fieldErrors}.
 export const apiError = (err: any, fallback: string): string => {
   const message: string = err?.response?.data?.message || err?.response?.data?.error || "";
-  if (message) return FIELD_PREFIX.exec(message)?.[2] ?? message;
+  if (message) return withoutFieldName(message);
   // A refusal without a message (e.g. from the gateway) is still a permission problem, not a failed save
   return err?.response?.status === 403 ? "You don't have permission for this action. Ask your administrator for access." : fallback;
 };

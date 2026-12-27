@@ -2,9 +2,10 @@ import { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, useE
 import { createPortal } from 'react-dom';
 import DatePicker from 'react-datepicker';
 import { shift } from '@floating-ui/react';
-import { format } from 'date-fns';
+import { format, isValid, parse } from 'date-fns';
 import 'react-datepicker/dist/react-datepicker.css';
 import { t } from '../../i18n/i18n';
+import { formatDate, typedDateFormats } from '../../company/format';
 
 interface BaseFloatingProps {
   label: string;
@@ -652,29 +653,58 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
 }) => {
   const [, setOpen] = useState(false);
   const selected = parseIsoDate(value);
+  const formats = [dateFormat, ...typedDateFormats()];
+  // What was typed and not taken as a date: the calendar drops it when the box is left, so say why
+  const typed = useRef("");
+  const [typedProblem, setTypedProblem] = useState<string | null>(null);
+
+  const checkTyped = () => {
+    const text = typed.current.trim();
+    typed.current = "";
+    if (!text) return;
+    const date = formats.map((f) => parse(text, f, new Date())).find((d) => isValid(d) && d.getFullYear() >= 1800);
+    const iso = date ? toIsoDate(date) : "";
+    const min = String(minDate ?? "").slice(0, 10);
+    const max = String(maxDate ?? "").slice(0, 10);
+    if (!iso) {
+      setTypedProblem(t('"{text}" is not a date. Type it like {example}.', { text, example: format(new Date(), formats[1]) }));
+    } else if (min && iso < min) {
+      setTypedProblem(t("{date} is too early: choose {limit} or later.", { date: text, limit: formatDate(min) }));
+    } else if (max && iso > max) {
+      setTypedProblem(t("{date} is too late: choose {limit} or earlier.", { date: text, limit: formatDate(max) }));
+    }
+  };
 
   const emit = (date: Date | null) => {
+    setTypedProblem(null);
     const nextValue = toIsoDate(date);
     onChange?.({ target: { name, value: nextValue }, currentTarget: { name, value: nextValue } } as unknown as React.ChangeEvent<HTMLInputElement>);
   };
 
   return (
-    <div style={FIELD_GROUP} className={className}>
+    <div style={FIELD_GROUP} className={className}
+      onBlur={(event) => { if ((event.target as HTMLElement).classList.contains("floating-datepicker")) checkTyped(); }}>
       <style>{floatingStyles}</style>
       <FieldLabel htmlFor={name} label={label} required={required} error={error} />
       <div style={{ position: 'relative' }}>
       <DatePicker
         selected={selected}
         onChange={(date: Date | null) => emit(date)}
+        onChangeRaw={(event) => {
+          // Also called when a day is clicked, with an event that isn't the box's own
+          const box = event?.target;
+          typed.current = box instanceof HTMLInputElement ? box.value : "";
+          setTypedProblem(null);
+        }}
         onCalendarOpen={() => setOpen(true)}
         onCalendarClose={() => setOpen(false)}
-        dateFormat={dateFormat}
+        dateFormat={formats}
         minDate={parseIsoDate(minDate) ?? undefined}
         maxDate={parseIsoDate(maxDate) ?? undefined}
         showMonthDropdown
         showYearDropdown
         dropdownMode="select"
-        todayButton="Today"
+        todayButton={t("Today")}
         isClearable={!required && Boolean(selected)}
         disabled={disabled}
         name={name}
@@ -710,6 +740,7 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
       </svg>
       </div>
       {error && <span className="error-text">{error}</span>}
+      {typedProblem && <span className="error-text" role="alert">{typedProblem}</span>}
     </div>
   );
 };
