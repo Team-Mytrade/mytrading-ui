@@ -97,7 +97,8 @@ export default function MissingNames({ kind, onSaved }: { kind: Kind; onSaved: (
     setBusy("suggest");
     setMessage(null);
     try {
-      const { data } = await axios.post<Suggestions>(`/v1/api/common/${kind}/missing-names/suggest`, { missing, names: empty }, { quiet: true } as object);
+      const names = empty.map(({ id, name, about }) => ({ id, name, about }));
+      const { data } = await axios.post<Suggestions>(`/v1/api/common/${kind}/missing-names/suggest`, { missing, names }, { quiet: true } as object);
       setEntries((now) => {
         const next = { ...now };
         for (const s of data.names) {
@@ -179,7 +180,8 @@ export default function MissingNames({ kind, onSaved }: { kind: Kind; onSaved: (
             ))}
           </div>
           <p className="mt-2 text-xs text-slate-500 dark:text-gray-400">
-            {missing === "ARABIC" ? mt("Type the Arabic name, or have it suggested, then tick what is right and save. It prints under the usual name on documents.")
+            {missing === "ARABIC" ? (view.ai?.ready ? mt("Type the Arabic name, or have it suggested, then tick what is right and save. It prints under the usual name on documents.")
+              : mt("Type the Arabic name and save. It prints under the usual name on documents."))
               : mt("The English name becomes the usual name, and the Arabic one moves to Name in Arabic. Documents already made don't change.")}
             {kind !== "products" && ` ${mt("A company's legal name is on its trade licence or tax certificate: check it there.")}`}
           </p>

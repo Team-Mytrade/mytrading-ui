@@ -11,6 +11,7 @@ const AR: Record<string, string> = {
   "Without English": "دون الإنجليزية",
   "Type the Arabic name, or have it suggested, then tick what is right and save. It prints under the usual name on documents.":
     "اكتب الاسم بالعربية أو اطلب اقتراحه، ثم حدّد الصحيح واحفظ. يُطبع تحت الاسم المعتاد في المستندات.",
+  "Type the Arabic name and save. It prints under the usual name on documents.": "اكتب الاسم بالعربية واحفظ. يُطبع تحت الاسم المعتاد في المستندات.",
   "The English name becomes the usual name, and the Arabic one moves to Name in Arabic. Documents already made don't change.":
     "يصبح الاسم الإنجليزي هو الاسم المعتاد، وينتقل الاسم العربي إلى «الاسم بالعربية». لا تتغير المستندات المنشأة من قبل.",
   "A company's legal name is on its trade licence or tax certificate: check it there.": "الاسم القانوني للشركة مدوّن في رخصتها التجارية أو شهادتها الضريبية: تحقق منه هناك.",

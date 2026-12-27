@@ -163,6 +163,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The invoice is paid and the money shows in Emirates NBD Current, ready to match with Tap's payout.",
   },
+  "cash-position": {
+    story: "The owner opens the page in the morning to see where the cash stands.",
+    data: [
+      { label: "Yesterday", value: "AED 262,147.70" },
+      { label: "Money in", value: "AED 12,480.00 (customer receipts)" },
+      { label: "Money out", value: "AED 6,000.00 (a vendor payment)" },
+      { label: "Today", value: "AED 268,627.70" },
+    ],
+    result: "Cash went up by AED 6,480.00, and it says which receipt and which payment did it.",
+  },
   "cash-flow-forecast": {
     story: "Finance looks at the next 30 days.",
     data: [

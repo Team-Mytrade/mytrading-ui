@@ -556,7 +556,7 @@ export default function ChequeBatchReader({ isOpen, onClose, customers, onRecord
                 <button type="button" onClick={reset} disabled={busy} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">{qt("Start again")}</button>
                 {allDone ? (
                   <button type="button" onClick={close} className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-700">{qt("Close")}</button>
-                ) : (
+                ) : rows.length > 0 && (
                   <button type="button" onClick={record} disabled={busy || chosen.length === 0}
                     className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-700 disabled:opacity-50">
                     {busy ? qt("Recording…") : qt("Record {n} receipts", { n: chosen.length })}

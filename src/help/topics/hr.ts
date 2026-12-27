@@ -328,6 +328,7 @@ export const HR_TOPICS: HelpTopic[] = [
       { name: "Draft", meaning: "Not run yet." },
     ],
     rules: [
+      "Each salary is shown in the currency it is paid in. When a month has salaries in several currencies, Total Disbursement gives one figure for each, never added together, and the Excel file has a Currency column.",
       "India payslips show the employee's UAN and PF number, all but the last 4 characters hidden, when they are filled in on the employee; Gulf payslips have neither.",
       "Amounts are in the currency the salary is paid in, which can differ from the company's for staff in another country.",
       "In Arabic, the usual pay lines (basic, housing, transport, overtime, gratuity, pension, loan instalment and so on) are translated; a line your company named itself is shown as typed.",
