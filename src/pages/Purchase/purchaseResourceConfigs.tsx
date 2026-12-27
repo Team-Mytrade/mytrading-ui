@@ -12,6 +12,7 @@ import LineItemsEditor, { LineItem, taxRateFromCode } from "../Purchase/LineItem
 import { numberProblem, quantityProblem } from "./lineNumbers";
 import GoodsReceiptEditor from "../purchase-service/GoodsReceiptEditor";
 import GoodsReceiptSyncAction from "../purchase-service/GoodsReceiptSyncAction";
+import RequesterField from "./RequesterField";
 import RequisitionWorkflowActions from "./RequisitionWorkflowActions";
 import PurchaseOrderDocumentActions from "../purchase-service/PurchaseOrderDocumentActions";
 import VendorAnswerPanel from "../Portal/VendorAnswerPanel";
@@ -147,6 +148,7 @@ const RequisitionItemsEditor = ({ form, setForm, options }: RequisitionItemsEdit
 // ─────────────────────────────────────────────────────────────
 export const vendorConfig: PurchaseResourceConfig = {
   title: "Vendors",
+  singular: "Vendor",
   formSubtitle:"Add or update a supplier record.",
   description: "Create and manage purchase vendors from the Purchase Service vendor controller.",
   endpoint: `${PURCHASE}/vendors`,
@@ -235,6 +237,7 @@ export const termsConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const productCategoryConfig: PurchaseResourceConfig = {
   title: "Product Categories",
+  singular: "Product Category",
   description: "Manage product categories used by purchase products and requisition line items.",
   formSubtitle:"Group products under a category.",
   endpoint: CATEGORIES,
@@ -280,6 +283,7 @@ export const productCategoryConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const productConfig: PurchaseResourceConfig = {
   title: "Products",
+  singular: "Product",
   description: "Maintain purchase products from the purchase product controller.",
   formSubtitle: "Add or update a product you buy.",
   endpoint: `${PURCHASE}/products`,
@@ -388,6 +392,7 @@ const prStatus = (row: PurchaseRecord) => String(row.status || "DRAFT").toUpperC
 
 export const purchaseRequisitionConfig: PurchaseResourceConfig = {
   title: "Purchase Requisitions",
+  singular: "Purchase Requisition",
   editSubtitle: "Change the products, quantities or dates of this draft requisition.",
   formSubtitle: "Create a requisition with the products and quantities required.",
   description: "Create purchase requisitions for products from Common > Products.",
@@ -484,10 +489,8 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
     // server); only approvers may raise a requisition for someone else.
     {
       name: "userId", section: "Requisition Details",
-      label: "Requester Employee ID (blank = you)",
-      type: "number",
-      min: 1,
-      decimals: 0,
+      label: "Requester",
+      renderControl: ({ value, setValue }) => <RequesterField value={value} onChange={setValue} />,
       validate: (value) => (value !== "" && value != null && toNumberOrZero(value) <= 0 ? t("Enter a valid employee ID") : null),
     },
     // Shown as "Remarks"; the API field is still `notes`.
@@ -589,6 +592,7 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const requisitionLineItemConfig: PurchaseResourceConfig = {
   title: "Requisition Line Items",
+  singular: "Requisition Line Item",
   editSubtitle: "Change this product line of the requisition.",
   description: "Manage line items for purchase requisitions.",
   formSubtitle:"Add a product line to this requisition.",
@@ -644,11 +648,17 @@ export const requisitionLineItemConfig: PurchaseResourceConfig = {
   }),
 };
 
+/** Which order is being approved or rejected: its number, vendor and total. */
+const approvalQuestion = (row: PurchaseRecord) =>
+  [row.poNumber, row.vendor?.name || row.vendorName, row.totalAmount == null ? null : formatMoney(toNumberOrZero(row.totalAmount), { currency: row.currency })]
+    .filter(Boolean).join(" · ");
+
 // ─────────────────────────────────────────────────────────────
 // PURCHASE ORDERS  — with line items + auto-fill
 // ─────────────────────────────────────────────────────────────
 export const purchaseOrderConfig: PurchaseResourceConfig = {
   title: "Purchase Orders",
+  singular: "Purchase Order",
   editSubtitle: "Change the vendor, delivery, terms or items of this order.",
   customRecord: "PURCHASE_ORDER",
   // PUR-1: what the vendor answered in the vendor portal
@@ -688,7 +698,7 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
   },
   // The PO API returns the vendor as a nested object (row.vendor.name), so the column reads from there.
   // Only one Vendor column (the name). The vendor code is still shown in the details drawer.
-  // The statuses come early and the columns are narrow, so the pinned row actions never cover the Approval dropdown
+  // The statuses come early and the columns are narrow, so the pinned row actions never cover the Approval buttons
   columns: [
     { key: "poNumber", label: "PO Number", minWidth: 110 },
     {
@@ -733,14 +743,17 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
   inlineSelectFields: [
     {
       name: "approvalStatus",
-      // In review: over the company's second-approval limit, approved once; choosing Approved again (another person) approves it
+      // In review: over the company's second-approval limit, approved once; Approve again (another person) approves it
       options: [
         { value: "PENDING", label: "Pending" },
         { value: "IN_REVIEW", label: "1 of 2 approved", currentOnly: true },
         { value: "APPROVED", label: "Approved" },
         { value: "REJECTED", label: "Rejected" },
       ],
-      widthClassName: "w-[136px]",
+      buttons: [
+        { value: "APPROVED", label: "Approve", tone: "success", question: approvalQuestion },
+        { value: "REJECTED", label: "Reject", tone: "danger", question: approvalQuestion },
+      ],
       // Approval-status changes need PURCHASE:APPROVE, and are decided only while the PO is a draft
       permission: "APPROVE",
       canChangeRow: (row) => String(row.status || "DRAFT").toUpperCase() === "DRAFT",
@@ -1057,10 +1070,13 @@ const grnStockBadge = (row: PurchaseRecord) => {
 
 export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
   title: "Goods Receipt Notes",
+  singular: "Goods Receipt Note",
   formMaxWidthClassName: "max-w-3xl",
   formPresentation: "drawer",
   description: "Record received goods against purchase orders.",
   endpoint: `${PURCHASE}/grns`,
+  // Newest first
+  defaultSort: { key: "id", order: "desc" },
   getByIdEndpoint: (row) => `${PURCHASE}/grns/${row.id}`,
   // Cards that mean something for receipts: all, clean receipts, and receipts with rejected goods.
   statsCards: () => {
@@ -1238,6 +1254,7 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const deliveryConfig: PurchaseResourceConfig = {
   title: "Deliveries",
+  singular: "Delivery",
   editSubtitle: "Change the order or date of this delivery.",
   description: "Manage purchase deliveries by vendor, order, and delivery date.",
   formSubtitle:"Track delivery of a purchase order.",
@@ -1290,6 +1307,7 @@ export const deliveryConfig: PurchaseResourceConfig = {
 // ─────────────────────────────────────────────────────────────
 export const inventoryConfig: PurchaseResourceConfig = {
   title: "Inventory",
+  singular: "Inventory Record",
   description: "View and create purchase inventory records.",
   formSubtitle: "Record stock quantity for a product.",
   endpoint: `${PURCHASE}/inventory`,

@@ -545,6 +545,7 @@ const renderAmount = (key: string) => (row: PurchaseRecord) =>
 
 const baseProductConfig: PurchaseResourceConfig = {
   title: "Products",
+  singular: "Product",
   customRecord: "PRODUCT",
   description: "Maintain the products every module uses.",
   endpoint: PRODUCTS,

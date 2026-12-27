@@ -520,6 +520,7 @@ export default function AppRouter() {
           <Route path="/purchase-service/reorder" element={<ReorderSuggestionsPage />} />
           <Route path="/purchase-service/approval-limits" element={<ApprovalLimits />} />
           <Route path="/purchase-service/rfqs" element={<RfqPage />} />
+          <Route path="/purchase-service/rfqs/:id" element={<RfqPage />} />
           <Route path="/purchase-service/rate-contracts" element={<RateContractsPage />} />
           <Route path="/purchase-requisitions" element={<Navigate to="/purchase-service/requisitions" replace />} />
           <Route path="/purchase-orders" element={<Navigate to="/purchase-service/orders" replace />} />

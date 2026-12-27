@@ -128,7 +128,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       {
         title: "Add a vendor",
         steps: [
-          "Click Add Vendors.",
+          "Click Add Vendor.",
           "Enter the vendor code (e.g. VEN-001) and vendor name; add the legal (registered) name if different.",
           "Enter the contact person, email and phone.",
           "Enter the address, the currency the vendor bills in and the payment terms.",
@@ -187,7 +187,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       {
         title: "Add a category",
         steps: [
-          "Click Add Product Categories.",
+          "Click Add Product Category.",
           "Enter the category code (e.g. PHARMA) and name.",
           "Enter a short code (e.g. PHR): it starts the codes of the products in this category.",
           "To make a sub-category, choose its parent category.",
@@ -217,7 +217,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       {
         title: "Add a product",
         steps: [
-          "Click Add Products.",
+          "Click Add Product.",
           "Choose the category and enter the product name (and a short name for narrow screens and receipts).",
           "Choose the unit of measure (Pieces, Box, Pack, Bag, Roll, Kilogram, Litre…).",
           "Enter the standard cost and the selling price.",

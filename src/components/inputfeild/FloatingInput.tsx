@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import DatePicker from 'react-datepicker';
 import { shift } from '@floating-ui/react';
@@ -550,6 +550,9 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   example,
   ...props
 }) => {
+  const ownId = useId();
+  const id = props.id ?? name ?? ownId;
+  const errorId = `${id}-error`;
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (
       type === "number" &&
@@ -568,7 +571,7 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   return (
     <div style={FIELD_GROUP}>
       <style>{floatingStyles}</style>
-      <FieldLabel htmlFor={name} label={label} required={required} error={error} />
+      <FieldLabel htmlFor={id} label={label} required={required} error={error} />
       <input
         type={type}
         value={value}
@@ -578,11 +581,12 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
         required={required}
         placeholder={example || " "}
         name={name}
-        id={props.id ?? name}
+        id={id}
+        aria-describedby={error ? errorId : undefined}
         aria-invalid={error ? true : undefined}
         {...props}
       />
-      {error && <span className="error-text" role="alert">{error}</span>}
+      {error && <span id={errorId} className="error-text" role="alert">{error}</span>}
     </div>
   );
 };
@@ -598,10 +602,13 @@ export const FloatingTextarea: React.FC<FloatingTextareaProps> = ({
   rows = 4,
   ...props
 }) => {
+  const ownId = useId();
+  const id = props.id ?? name ?? ownId;
+  const errorId = `${id}-error`;
   return (
     <div style={FIELD_GROUP}>
       <style>{floatingStyles}</style>
-      <FieldLabel htmlFor={name} label={label} required={required} error={error} />
+      <FieldLabel htmlFor={id} label={label} required={required} error={error} />
       <textarea
         value={value}
         onChange={onChange}
@@ -610,11 +617,12 @@ export const FloatingTextarea: React.FC<FloatingTextareaProps> = ({
         required={required}
         placeholder=" "
         name={name}
-        id={props.id ?? name}
+        id={id}
+        aria-describedby={error ? errorId : undefined}
         rows={Math.min(rows, 3)}
         {...props}
       />
-      {error && <span className="error-text">{error}</span>}
+      {error && <span id={errorId} className="error-text">{error}</span>}
     </div>
   );
 };
@@ -651,6 +659,9 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
   dateFormat = 'dd MMM yyyy',
   disabled,
 }) => {
+  const ownId = useId();
+  const id = name ?? ownId;
+  const errorId = `${id}-error`;
   const [, setOpen] = useState(false);
   const selected = parseIsoDate(value);
   const formats = [dateFormat, ...typedDateFormats()];
@@ -685,7 +696,7 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
     <div style={FIELD_GROUP} className={className}
       onBlur={(event) => { if ((event.target as HTMLElement).classList.contains("floating-datepicker")) checkTyped(); }}>
       <style>{floatingStyles}</style>
-      <FieldLabel htmlFor={name} label={label} required={required} error={error} />
+      <FieldLabel htmlFor={id} label={label} required={required} error={error} />
       <div style={{ position: 'relative' }}>
       <DatePicker
         selected={selected}
@@ -707,6 +718,8 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
         todayButton={t("Today")}
         isClearable={!required && Boolean(selected)}
         disabled={disabled}
+        id={id}
+        ariaDescribedBy={error ? errorId : typedProblem ? `${id}-typed` : undefined}
         name={name}
         placeholderText=" "
         autoComplete="off"
@@ -720,7 +733,7 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
         wrapperClassName="floating-datepicker-wrapper"
         className={`floating-input floating-datepicker ${error ? 'error' : ''}`}
         customInput={
-          <input id={name} required={required} style={fieldBox(error, { padding: '0 34px 0 10px', cursor: 'pointer' })} />
+          <input required={required} style={fieldBox(error, { padding: '0 34px 0 10px', cursor: 'pointer' })} />
         }
       />
       <svg
@@ -739,8 +752,8 @@ export const FloatingDatePicker: React.FC<FloatingDatePickerProps> = ({
         <line x1="3" y1="10" x2="21" y2="10"></line>
       </svg>
       </div>
-      {error && <span className="error-text">{error}</span>}
-      {typedProblem && <span className="error-text" role="alert">{typedProblem}</span>}
+      {error && <span id={errorId} className="error-text">{error}</span>}
+      {typedProblem && <span id={`${id}-typed`} className="error-text" role="alert">{typedProblem}</span>}
     </div>
   );
 };
@@ -970,10 +983,13 @@ export const FloatingSelect: React.FC<FloatingSelectProps> = ({
   className = '',
   ...props
 }) => {
+  const ownId = useId();
+  const id = props.id ?? name ?? ownId;
+  const errorId = `${id}-error`;
   return (
     <div style={FIELD_GROUP}>
       <style>{floatingStyles}</style>
-      <FieldLabel htmlFor={name} label={label} required={required} error={error} />
+      <FieldLabel htmlFor={id} label={label} required={required} error={error} />
       <select
         value={value}
         onChange={onChange}
@@ -981,7 +997,8 @@ export const FloatingSelect: React.FC<FloatingSelectProps> = ({
         className={`floating-select ${error ? 'error' : ''} ${className}`}
         required={required}
         name={name}
-        id={props.id ?? name}
+        id={id}
+        aria-describedby={error ? errorId : undefined}
         {...props}
       >
         <option value="">{t("Select")}</option>
@@ -989,7 +1006,7 @@ export const FloatingSelect: React.FC<FloatingSelectProps> = ({
           <option key={opt} value={opt}>{t(opt)}</option>
         ))}
       </select>
-      {error && <span className="error-text">{error}</span>}
+      {error && <span id={errorId} className="error-text">{error}</span>}
     </div>
   );
 };
@@ -1028,16 +1045,20 @@ export const FloatingSelect1: React.FC<FloatingSelectProps1> = ({
   emptyOptionLabel,
   error,
 }) => {
+  const ownId = useId();
+  const id = name ?? ownId;
+  const errorId = `${id}-error`;
   return (
     <div style={FIELD_GROUP} className={className}>
       <style>{floatingStyles}</style>
-      <FieldLabel htmlFor={name} label={label} required={required} error={error} />
+      <FieldLabel htmlFor={id} label={label} required={required} error={error} />
       <select
         value={value}
         onChange={onChange}
         required={required}
         name={name}
-        id={name}
+        id={id}
+        aria-describedby={error ? errorId : undefined}
         disabled={disabled}
         className={`floating-select ${error ? "error" : ""}`}
         style={selectBox(error, disabled)}
@@ -1050,7 +1071,7 @@ export const FloatingSelect1: React.FC<FloatingSelectProps1> = ({
           </option>
         ))}
       </select>
-      {error && <span className="error-text">{t(error)}</span>}
+      {error && <span id={errorId} className="error-text">{t(error)}</span>}
     </div>
   );
 };

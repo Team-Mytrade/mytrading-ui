@@ -55,6 +55,7 @@ export default function SearchableSelect({
   emptyOptionLabel,
 }: SearchableSelectProps) {
   const listId = useId();
+  const inputId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -173,13 +174,14 @@ export default function SearchableSelect({
   return (
     <div ref={wrapperRef} className="relative">
       {/* Label above a 32px field, like the Create Employee form (it used to float inside a taller box) */}
-      <label className="mb-0.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
+      <label htmlFor={inputId} className="mb-0.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
         {t(label)}
         {required && <span className="text-red-500"> *</span>}
       </label>
       <div className="relative">
       <input
         ref={inputRef}
+        id={inputId}
         type="text"
         role="combobox"
         aria-expanded={open}

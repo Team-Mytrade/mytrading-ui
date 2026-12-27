@@ -4,6 +4,7 @@ import axios from "axios";
 import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
 import CloseButton from "../../components/common/CloseButton";
 import { ToasterService } from "../../Services/ToasterService";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { AuthContext } from "../../context/AuthContext";
@@ -58,6 +59,7 @@ export default function RequisitionWorkflowActions({
   const { canCreate, canApprove } = usePermissions("PURCHASE");
   const { access } = useContext(AuthContext);
   const [busy, setBusy] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [menuAt, setMenuAt] = useState<{ top: number; left: number } | null>(null);
   const [confirm, setConfirm] = useState<ActionKey | null>(null);
   const [reason, setReason] = useState("");
@@ -125,7 +127,7 @@ export default function RequisitionWorkflowActions({
     }
   };
 
-  // Submit and Approve run straight away; Reject and Cancel ask first.
+  // Submit runs straight away; Approve is confirmed, and Reject and Cancel ask for a reason.
   const onAction = (key: ActionKey) => {
     setMenuAt(null);
     if ((key === "approve" || key === "reject") && Date.now() - (submittedAt.get(String(row.id)) ?? 0) < DOUBLE_CLICK_MS) return;
@@ -134,6 +136,7 @@ export default function RequisitionWorkflowActions({
       setConfirm(key);
       return;
     }
+    if (key === "approve") return setApproving(true);
     run(key);
   };
 
@@ -152,6 +155,21 @@ export default function RequisitionWorkflowActions({
   return (
     <>
       {showOwn && <span className="whitespace-nowrap text-[11px] text-slate-400 dark:text-gray-500">{t("Your own request")}</span>}
+      {createPortal(
+        <ConfirmDialog
+          isOpen={approving}
+          variant="success"
+          title={t("Approve {name}?", { name: prName })}
+          message="It can then be ordered."
+          confirmLabel="Approve"
+          onConfirm={() => {
+            setApproving(false);
+            void run("approve");
+          }}
+          onCancel={() => setApproving(false)}
+        />,
+        document.body
+      )}
       {primary.map((action) => (
         <button
           key={action.key}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -166,6 +166,8 @@ export type ResourceColumn = {
 
 export type PurchaseResourceConfig = {
   title: string;
+  /** One record's name ("Purchase Order"), for the Add button, the form and messages. Default: the title. */
+  singular?: string;
   description: string;
   endpoint: string;
   formSubtitle?: string;
@@ -241,6 +243,8 @@ export type PurchaseResourceConfig = {
     lockedTitle?: string;
     /** Handles field changes that use an endpoint other than the resource update URL. */
     onChange?: (row: PurchaseRecord, nextValue: string) => Promise<void> | void;
+    /** Shown as a status with a button for each of these changes, confirmed first, instead of a dropdown. */
+    buttons?: Array<{ value: string; label: string; tone: "success" | "danger"; question: (row: PurchaseRecord) => string }>;
   }>;
   buildPayload?: (
     form: PurchaseRecord,
@@ -439,7 +443,7 @@ function deleteErrorMessage(error: any, config: PurchaseResourceConfig): string 
   }
   // Short, readable backend messages are fine to show; long SQL/stack text is not.
   if (raw && raw.length <= 160 && !/sql|exception|jdbc|hibernate/i.test(raw)) return withoutFieldName(raw);
-  return t("Failed to delete {item}", { item: t(config.title) });
+  return t("Failed to delete {item}", { item: t(config.singular ?? config.title) });
 }
 
 function searchableText(value: unknown) {
@@ -554,6 +558,11 @@ const ReadOnlyField = ({ label, value }: { label: string; value: React.ReactNode
  * Text area that starts as one line (same height as an input) and grows as the text gets
  * longer, so short notes don't take up a big empty box.
  */
+const STATUS_BUTTON = {
+  success: "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700",
+  danger: "border-red-300 bg-white text-red-600 hover:bg-red-50 dark:border-red-800 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-950/40",
+};
+
 const AutoGrowTextarea = (props: React.ComponentProps<typeof FloatingTextarea>) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const resize = () => {
@@ -571,6 +580,29 @@ const AutoGrowTextarea = (props: React.ComponentProps<typeof FloatingTextarea>) 
   );
 };
 
+/** A field's error, linked to the field above it so screen readers read them together. */
+const FieldError = ({ text }: { text: string }) => {
+  const id = useId();
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const inputs = ref.current?.previousElementSibling?.querySelectorAll("input, select, textarea");
+    // A table of lines shows its own errors in each box
+    if (inputs?.length !== 1 || inputs[0].hasAttribute("aria-describedby")) return;
+    const input = inputs[0];
+    input.setAttribute("aria-describedby", id);
+    input.setAttribute("aria-invalid", "true");
+    return () => {
+      input.removeAttribute("aria-describedby");
+      input.removeAttribute("aria-invalid");
+    };
+  }, [id]);
+  return (
+    <p ref={ref} id={id} className="mt-1 px-1 text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+      {text}
+    </p>
+  );
+};
+
 export const makeRelation = (id: any) => (id ? { id: Number(id) } : null);
 
 export const toNumberOrNull = (value: any) =>
@@ -582,6 +614,7 @@ export const toNumberOrZero = (value: any) =>
 export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> = ({ config }) => {
   // What the signed-in user may do on this page (used by inline dropdowns that need a permission).
   const { can } = usePermissions();
+  const itemName = t(config.singular ?? config.title);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -600,6 +633,8 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inlineUpdatingId, setInlineUpdatingId] = useState<string | number | null>(null);
   const [search, setSearch] = useState("");
+  // A status button waiting for its confirmation
+  const [confirmChange, setConfirmChange] = useState<{ row: PurchaseRecord; field: string; value: string; label: string; tone: "success" | "danger"; question: string } | null>(null);
   const autoOpenedKey = useRef<string | null>(null);
   // Form validation state: which fields were visited, whether Save was clicked, and the active tab.
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -748,7 +783,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         selectedRow = (await config.loadRecord(row)) || row;
       } catch (error) {
         console.error(`Failed to load ${config.title} details`, error);
-        ToasterService.error(t("Failed to load {item} details", { item: t(config.title) }));
+        ToasterService.error(t("Failed to load {item} details", { item: itemName }));
         setApiFailed(true);
       }
     } else if (config.getByIdEndpoint) {
@@ -759,7 +794,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         selectedRow = res.data || row;
       } catch (error) {
         console.error(`Failed to load ${config.title} details`, error);
-        ToasterService.error(t("Failed to load {item} details", { item: t(config.title) }));
+        ToasterService.error(t("Failed to load {item} details", { item: itemName }));
         setApiFailed(true);
       }
     }
@@ -891,13 +926,13 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
           : `${config.endpoint}/${editingRow.id}`;
         const response = await axios.put(url, payload, { params: config.getRequestParams?.() });
         savedRow = response.data || editingRow;
-        ToasterService.success(t("{item} updated", { item: t(config.title) }));
+        ToasterService.success(t("{item} updated", { item: itemName }));
       } else {
         const response = await axios.post(config.createEndpoint || config.endpoint, payload, {
           params: config.getRequestParams?.(),
         });
         savedRow = response.data || null;
-        ToasterService.success(t("{item} created", { item: t(config.title) }));
+        ToasterService.success(t("{item} created", { item: itemName }));
       }
       if (savedRow && config.afterSubmit) {
         await config.afterSubmit({
@@ -913,7 +948,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
     } catch (error: any) {
       console.error(`Failed to save ${config.title}`, error);
       ToasterService.error(
-        apiError(error, t("Failed to save {item}", { item: t(config.title) }))
+        apiError(error, t("Failed to save {item}", { item: itemName }))
       );
     } finally {
       setIsSubmitting(false);
@@ -927,7 +962,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         ? config.deleteEndpoint(deleteRow)
         : `${config.endpoint}/${deleteRow.id}`;
       await axios.delete(url, { params: config.getRequestParams?.() });
-      ToasterService.success((config.deleteWording && t(config.deleteWording.done)) ?? t("{item} deleted", { item: t(config.title) }));
+      ToasterService.success((config.deleteWording && t(config.deleteWording.done)) ?? t("{item} deleted", { item: itemName }));
       setDeleteRow(null);
       loadRows();
     } catch (error: any) {
@@ -975,11 +1010,11 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         : `${config.endpoint}/${row.id}`;
       await axios.put(url, payload, { params: config.getRequestParams?.() });
       updateRowLocally(row.id, (currentRow) => ({ ...currentRow, active: nextActive }));
-      ToasterService.success(t("{item} status updated", { item: t(config.title) }));
+      ToasterService.success(t("{item} status updated", { item: itemName }));
     } catch (error: any) {
       console.error(`Failed to update ${config.title} status`, error);
       ToasterService.error(
-        apiError(error, t("Failed to update {item} status", { item: t(config.title) }))
+        apiError(error, t("Failed to update {item} status", { item: itemName }))
       );
     } finally {
       setInlineUpdatingId(null);
@@ -1001,7 +1036,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
       if (inlineSelectConfig?.onChange) {
         await inlineSelectConfig.onChange(row, nextValue);
         updateRowLocally(row.id, (currentRow) => ({ ...currentRow, [fieldName]: nextValue }));
-        ToasterService.success(t("{item} updated", { item: t(config.title) }));
+        ToasterService.success(t("{item} updated", { item: itemName }));
         // Its own endpoint may change more than this field (approving moves a PO out of draft)
         await loadRows();
         return;
@@ -1017,11 +1052,11 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         : `${config.endpoint}/${row.id}`;
       await axios.put(url, payload, { params: config.getRequestParams?.() });
       updateRowLocally(row.id, (currentRow) => ({ ...currentRow, [fieldName]: nextValue }));
-      ToasterService.success(t("{item} updated", { item: t(config.title) }));
+      ToasterService.success(t("{item} updated", { item: itemName }));
     } catch (error: any) {
       console.error(`Failed to update ${config.title}`, error);
       ToasterService.error(
-        apiError(error, t("Failed to update {item}", { item: t(config.title) }))
+        apiError(error, t("Failed to update {item}", { item: itemName }))
       );
     } finally {
       setInlineUpdatingId(null);
@@ -1132,6 +1167,32 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
           const currentValue = String(value ?? inlineSelectConfig.defaultValue ?? "");
           const noPermission = Boolean(inlineSelectConfig.permission && !can(inlineSelectConfig.permission));
           const locked = inlineSelectConfig.canChangeRow ? !inlineSelectConfig.canChangeRow(row) : false;
+          if (inlineSelectConfig.buttons) {
+            const label = inlineSelectConfig.options.find((option) => String(option.value) === currentValue)?.label ?? currentValue;
+            const busy = inlineUpdatingId === `${row.id}-${column.key}`;
+            return (
+              <div className="flex flex-col items-start gap-1.5">
+                <span title={locked ? inlineSelectConfig.lockedTitle && t(inlineSelectConfig.lockedTitle) : undefined}
+                  className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getInlineSelectTone(currentValue)}`}>
+                  {t(String(label))}
+                </span>
+                {!noPermission && !locked && (
+                  <span className="flex gap-1">
+                    {inlineSelectConfig.buttons.filter((button) => button.value !== currentValue).map((button) => (
+                      <button key={button.value} type="button" disabled={busy}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setConfirmChange({ row, field: column.key, value: button.value, label: button.label, tone: button.tone, question: button.question(row) });
+                        }}
+                        className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${STATUS_BUTTON[button.tone]}`}>
+                        {t(button.label)}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </div>
+            );
+          }
           return (
             <select
               value={currentValue}
@@ -1425,9 +1486,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         >
           <div className={error ? "rounded-xl ring-1 ring-red-400" : undefined}>{control}</div>
           {error && (
-            <p className="mt-1 px-1 text-xs font-medium text-red-600 dark:text-red-400" role="alert">
-              {error}
-            </p>
+            <FieldError text={error} />
           )}
         </div>
       ),
@@ -1580,7 +1639,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
   return (
     <>
       <PageMeta title={config.title} description={config.description} />
-      <PageBreadcrumb className="mr-4" pageTitle={config.title} actions={<>{config.renderHeaderActions?.()}{config.allowCreate !== false && <AddButton className="-mr-5" label={`${t("Add")} ${t(config.title)}`} onClick={() => openCreate()} />}</>} />
+      <PageBreadcrumb className="mr-4" pageTitle={config.title} actions={<>{config.renderHeaderActions?.()}{config.allowCreate !== false && <AddButton className="-mr-5" label={`${t("Add")} ${itemName}`} onClick={() => openCreate()} />}</>} />
 
       {isInlineForm ? (
         <div className="w-full px-3 py-6" onPointerDownCapture={markFormUsed} onKeyDownCapture={markFormUsed}>{inlineEdit}</div>
@@ -1599,7 +1658,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
               pageSize={config.pageSize || 10}
               defaultSortKey={config.defaultSort?.key ?? config.columns[0]?.key}
               defaultSortOrder={config.defaultSort?.order}
-              rowDetailsTitle={config.detailsTitle ? (row: PurchaseRecord) => config.detailsTitle!(row) : `${t(config.title)} — ${t("Details")}`}
+              rowDetailsTitle={config.detailsTitle ? (row: PurchaseRecord) => config.detailsTitle!(row) : `${itemName} — ${t("Details")}`}
               rowDetailsSubtitle={config.detailsSubtitle ? t(config.detailsSubtitle) : undefined}
               detailLabels={config.detailLabels}
               searchFields={config.searchFields as any}
@@ -1638,7 +1697,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
       {!isInlineForm && (config.formPresentation !== "modal" ? (
         <Dragger
           isOpen={showForm}
-          title={editingRow ? `${t("Edit")} ${t(config.title)}` : `${t("Add")} ${t(config.title)}`}
+          title={editingRow ? `${t("Edit")} ${itemName}` : `${t("Add")} ${itemName}`}
           subtitle={editingRow ? config.editSubtitle ?? config.formSubtitle : config.formSubtitle}
           onClose={requestClose}
           onSubmit={handleSubmit}
@@ -1684,7 +1743,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
       ) : <Dragger
         isOpen={showForm}
         variant="modal"
-        title={editingRow ? `${t("Edit")} ${t(config.title)}` : `${t("Add")} ${t(config.title)}`}
+        title={editingRow ? `${t("Edit")} ${itemName}` : `${t("Add")} ${itemName}`}
         subtitle={editingRow ? config.editSubtitle ?? config.formSubtitle : config.formSubtitle}
         onClose={requestClose}
         onSubmit={handleSubmit}
@@ -1700,6 +1759,19 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         content={customFormContent}
       />)}
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmChange !== null}
+        variant={confirmChange?.tone}
+        title={confirmChange ? `${t(confirmChange.label)} ${itemName}?` : undefined}
+        message={confirmChange?.question ?? ""}
+        confirmLabel={confirmChange?.label}
+        onConfirm={() => {
+          if (confirmChange) void handleInlineSelectChange(confirmChange.row, confirmChange.field, confirmChange.value);
+          setConfirmChange(null);
+        }}
+        onCancel={() => setConfirmChange(null)}
+      />
 
       {createPortal(
         <ConfirmDialog
@@ -1723,7 +1795,7 @@ export const PurchaseResourcePage: React.FC<{ config: PurchaseResourceConfig }> 
         setIsPopupOpen={(open) => !open && setDeleteRow(null)}
         icon={<TrashIcon className="h-6 w-6 text-red-600" />}
         iconBg="bg-red-100 dark:bg-red-950/50"
-        innerText={config.deleteWording ? `${t(config.deleteWording.action)}?` : `${t("Delete")} ${t(config.title)}`}
+        innerText={config.deleteWording ? `${t(config.deleteWording.action)}?` : `${t("Delete")} ${itemName}`}
         subText={
           t(config.deleteWording?.question ??
           "Are you sure you want to delete this record? This action cannot be undone.")

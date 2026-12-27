@@ -27,15 +27,15 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       {
         title: "Ask for goods",
         steps: [
-          "Click Add Purchase Requisitions.",
+          "Click Add Purchase Requisition.",
           "Choose the Required By Date (today or later).",
-          "Leave Requester Employee ID blank to raise it for yourself, or enter the employee it is for.",
+          "Leave Requester as Myself, or find the employee it is for by name or code.",
           "Add the products and quantities (each product once) and any remarks.",
           "Save. It is a Draft and can still be edited or deleted.",
         ],
       },
       { title: "Submit it", steps: ["Click Submit on the draft. It is now Pending Approval."] },
-      { title: "Approve or reject it", steps: ["Click Approve, or Reject with a reason (shown on the requisition)."], who: "Purchase Manager" },
+      { title: "Approve or reject it", steps: ["Click Approve and confirm, or Reject with a reason (shown on the requisition)."], who: "Purchase Manager" },
       {
         title: "Approve small requisitions by rule",
         steps: [
@@ -189,7 +189,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       {
         title: "Approve it",
         steps: [
-          "Set the Approval box to Approved (or Rejected).",
+          "Click Approve (or Reject) in the Approval column, check the order and total, and confirm.",
           "Over the second-approval limit, a second person must approve too: until then it shows 1 of 2 approved.",
         ],
         who: "Purchase Manager",
@@ -516,7 +516,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       {
         title: "Receive goods",
         steps: [
-          "Click Add Goods Receipt Notes and select the purchase order (only approved orders still waiting for goods).",
+          "Click Add Goods Receipt Note and select the purchase order (only approved orders still waiting for goods).",
           "Choose the warehouse and the receipt date.",
           "For each line enter the received, accepted and rejected quantities.",
           "Enter the batch, manufacturing and expiry dates, and one serial number per accepted unit where the product tracks them.",

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { Ban, Eye, Mail, MessageSquarePlus, Pencil, Plus, Printer, Send, Trash2, Trophy } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import DocumentEmailDialog from "../../components/common/DocumentEmailDialog";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
@@ -30,6 +32,8 @@ interface Requisition {
   id: number; requisitionNumber?: string; status?: string;
   items?: { productId?: number; quantity?: number; remarks?: string }[];
 }
+const PAGE = "/purchase-service/rfqs";
+
 type LineRow = { key: string; productId: string; quantity: string; remarks: string };
 type Form = { id: number | null; title: string; rfqDate: string; responseDueDate: string; requisitionId: string; notes: string; lines: LineRow[]; vendorIds: number[] };
 type QuoteRow = { rfqLineId: number; unitPrice: string; leadTimeDays: string; remarks: string };
@@ -75,6 +79,10 @@ export default function RfqPage() {
   const [emailing, setEmailing] = useState<RfqVendor | null>(null);
   const [awards, setAwards] = useState<Record<number, number>>({});
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<"award" | "cancel" | null>(null);
+  // Each request has its own address: /purchase-service/rfqs/12
+  const navigate = useNavigate();
+  const { id: linked } = useParams();
 
   const load = useCallback(() => {
     rfqApi.list().then(setRfqs).catch((err) => {
@@ -98,7 +106,43 @@ export default function RfqPage() {
     setQuote(null);
     setShown(rfq);
     setAwards({});
+    if (String(rfq.id) !== linked) navigate(`${PAGE}/${rfq.id}`);
   };
+
+  const backToList = () => {
+    setForm(null);
+    setShown(null);
+    setQuote(null);
+    if (linked) navigate(PAGE);
+  };
+
+  // Opened from a link, by refreshing, or with the browser's Back and Forward
+  useEffect(() => {
+    if (!linked) {
+      setShown(null);
+      setQuote(null);
+      setAsking(null);
+      return;
+    }
+    if (String(shown?.id) === linked) return;
+    let cancelled = false;
+    setForm(null);
+    setShown(null);
+    setQuote(null);
+    setAwards({});
+    (/^\d+$/.test(linked) ? rfqApi.get(Number(linked)) : Promise.reject(new Error("not an id")))
+      .then((rfq) => !cancelled && setShown(rfq))
+      .catch((err) => {
+        if (cancelled) return;
+        ToasterService.error("This request for quotation could not be opened", errorText(err, "It may have been removed, or the link is wrong."));
+        navigate(PAGE, { replace: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Only when the address changes: the request shown moves with it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked]);
 
   const startNew = () => {
     setShown(null);
@@ -211,21 +255,20 @@ export default function RfqPage() {
     setAwards(picks);
   };
 
+  const awardLines = Object.entries(awards).map(([rfqLineId, rfqVendorId]) => ({ rfqLineId: Number(rfqLineId), rfqVendorId }));
+  const askAward = () => {
+    if (awardLines.length === 0) ToasterService.error("Choose the vendor for at least one item.");
+    else setAsking("award");
+  };
+
   const award = async () => {
     if (!shown) return;
-    const lines = Object.entries(awards).map(([rfqLineId, rfqVendorId]) => ({ rfqLineId: Number(rfqLineId), rfqVendorId }));
-    if (lines.length === 0) {
-      ToasterService.error("Choose the vendor for at least one item.");
-      return;
-    }
-    const vendorCount = new Set(lines.map((l) => l.rfqVendorId)).size;
-    if (!window.confirm(t("Award {items} item(s) of {total}? This makes {orders} purchase order(s) pending approval and closes the RFQ.", { items: lines.length, total: shown.lines.length, orders: vendorCount }))) return;
-    const saved = await act(() => rfqApi.award(shown.id, lines), "The award could not be made");
+    const saved = await act(() => rfqApi.award(shown.id, awardLines), "The award could not be made");
     if (saved) ToasterService.success(`${t("Purchase orders raised")}: ${saved.purchaseOrders.join(", ")}`);
   };
 
   const cancel = async () => {
-    if (!shown || !window.confirm(t("Cancel {number}?", { number: shown.rfqNumber }))) return;
+    if (!shown) return;
     await act(() => rfqApi.cancel(shown.id), "The request for quotation could not be cancelled");
   };
 
@@ -238,8 +281,27 @@ export default function RfqPage() {
     <>
       <PageMeta title={t("Requests for Quotation")} description="Ask several vendors, compare the quotes, award per item" />
       <PageBreadcrumb pageTitle="Requests for Quotation" />
+      {shown && (
+        <ConfirmDialog
+          isOpen={asking !== null}
+          variant={asking === "cancel" ? "danger" : "success"}
+          title={asking === "cancel" ? t("Cancel {number}?", { number: shown.rfqNumber }) : t("Award {number}?", { number: shown.rfqNumber })}
+          message={asking === "cancel"
+            ? "It closes without an award. This can't be undone."
+            : t("Award {items} item(s) of {total}? This makes {orders} purchase order(s) pending approval and closes the RFQ.",
+              { items: awardLines.length, total: shown.lines.length, orders: new Set(awardLines.map((l) => l.rfqVendorId)).size })}
+          confirmLabel={asking === "cancel" ? "Cancel RFQ" : "Award"}
+          cancelLabel={asking === "cancel" ? "Keep it" : "Cancel"}
+          onConfirm={() => {
+            setAsking(null);
+            void (asking === "cancel" ? cancel() : award());
+          }}
+          onCancel={() => setAsking(null)}
+        />
+      )}
       <div className={`${PAGE_BODY} space-y-4`}>
-        {!form && !shown && (
+        {!form && !shown && linked && <div className={`${CARD} p-8 text-center text-sm text-slate-400`}>{t("Loading...")}</div>}
+        {!form && !shown && !linked && (
           <div className={`${CARD} overflow-hidden`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
               <h2 className={CARD_TITLE}>{t("Requests for Quotation")}</h2>
@@ -379,7 +441,7 @@ export default function RfqPage() {
             </div>
 
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setForm(null)}>{t("Close")}</button>
+              <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={backToList}>{t("Close")}</button>
               <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={save}>{t("Save")}</button>
             </div>
           </div>
@@ -395,9 +457,9 @@ export default function RfqPage() {
                     <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => edit(shown)}><Pencil className="h-4 w-4" /> {t("Edit")}</button>
                   )}
                   {open && canUpdate && (
-                    <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={cancel}><Ban className="h-4 w-4" /> {t("Cancel RFQ")}</button>
+                    <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setAsking("cancel")}><Ban className="h-4 w-4" /> {t("Cancel RFQ")}</button>
                   )}
-                  <button type="button" className={SECONDARY_BUTTON} onClick={() => setShown(null)}>{t("Back to the list")}</button>
+                  <button type="button" className={SECONDARY_BUTTON} onClick={backToList}>{t("Back to the list")}</button>
                 </div>
               </div>
               <div className="grid gap-2 text-sm text-slate-700 sm:grid-cols-2 lg:grid-cols-4 dark:text-gray-200">
@@ -521,7 +583,7 @@ export default function RfqPage() {
                 {open && canCreate && quotedVendors.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={SECONDARY_BUTTON} onClick={pickBest}><Trophy className="h-4 w-4" /> {t("Pick the best prices")}</button>
-                    <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={award}>{t("Award and raise purchase orders")}</button>
+                    <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={askAward}>{t("Award and raise purchase orders")}</button>
                   </div>
                 )}
               </div>
