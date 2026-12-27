@@ -807,7 +807,8 @@ const SalesOrders: React.FC = () => {
   // S4: the order being confirmed is sent out too
   const [sendNow, setSendNow] = useState<SendNow | null>(null);
   const [portalConfirmOpen, setPortalConfirmOpen] = useState(false);
-  const [onlyOrderId, setOnlyOrderId] = useState<number | null>(null);
+  // ?order= opens with one order (What needs me today)
+  const [onlyOrderId, setOnlyOrderId] = useState<number | null>(() => Number(new URLSearchParams(location.search).get("order")) || null);
   // Asked again once an order's state changed
   const dispatchVersion = useMemo(() => String(orders.filter((x) => canDispatchOrder(x)).reduce((sum, x) => sum + Number(x.id) * (x.status === "CONFIRMED" ? 1 : 2), 0)), [orders]);
   const displayedOrders = useMemo(

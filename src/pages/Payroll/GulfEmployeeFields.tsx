@@ -83,6 +83,21 @@ export default function GulfEmployeeFields({ country, gulf, errors, onChange }: 
           </select>
           <FieldError message={errors.nationality} />
         </div>
+        <div>
+          <label className={LABEL} htmlFor="employee-name-arabic">{t("Name in Arabic")}</label>
+          <input
+            id="employee-name-arabic"
+            type="text"
+            value={gulf.nameArabic}
+            onChange={(e) => onChange("nameArabic", e.target.value)}
+            className={`${INPUT} ${errors.nameArabic ? "border-red-500" : "border-gray-300"}`}
+            placeholder="محمد عبد الله"
+            maxLength={150}
+            dir="rtl"
+          />
+          <FieldError message={errors.nameArabic} />
+          {!errors.nameArabic && <p className="mt-1 text-xs text-gray-500">{t("Printed on payslips in English and Arabic")}</p>}
+        </div>
         {field("iban", "IBAN", IBAN_EXAMPLES[country] ?? "AE07 0331 2345 6789 0123 456", true,
           "The salary is paid to this account")}
 

@@ -537,6 +537,14 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Open the sheet and click Load the van: the goods move from the home warehouse into the van.",
         ],
       },
+      {
+        title: "Start a load sheet from the suggestion",
+        steps: [
+          "Switch on Suggested van load under Company → Smart checks.",
+          "On a load sheet, choose the van and the date, then click Show beside Suggested load: each product with how much to load and why.",
+          "Click Put these on the sheet, change what you know better, and save. Nothing moves until you load the van.",
+        ],
+      },
       { title: "See what is in a van", steps: ["On the Vans tab, click the van: In the van now lists its stock."] },
       {
         title: "Sell on account from the van",

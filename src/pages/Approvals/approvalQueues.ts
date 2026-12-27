@@ -46,7 +46,9 @@ export interface ApprovalQueue {
 type Row = Record<string, unknown>;
 // The page shows the outcome itself (no toast from AuthContext's safety net)
 const QUIET = { quiet: true } as object;
-const rows = async <T = Row>(url: string): Promise<T[]> => {
+/** Reads a list; the home page passes its own, which reads each address once. */
+export type ReadRows = <T = Row>(url: string) => Promise<T[]>;
+const readRows: ReadRows = async <T = Row>(url: string): Promise<T[]> => {
   const { data } = await axios.get(url);
   return Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
 };
@@ -63,7 +65,7 @@ const linesOf = (items: unknown, most = 6): string[] => {
   return list.length > most ? [...shown, t("and {count} more", { count: list.length - most })] : shown;
 };
 
-const attendance = (key: string, kind: ApprovalKind, label: string, employeeId: number | null): ApprovalQueue => {
+const attendance = (key: string, kind: ApprovalKind, label: string, employeeId: number | null, rows: ReadRows): ApprovalQueue => {
   const config = APPROVAL_CONFIG[kind];
   return {
     key, label, module: "ATTENDANCE", page: "/att_leaveManagerDashboard",
@@ -79,7 +81,7 @@ const attendance = (key: string, kind: ApprovalKind, label: string, employeeId: 
   };
 };
 
-const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
+const queues = (userId: string, employeeId: number | null, rows: ReadRows): ApprovalQueue[] => [
   {
     key: "credit", label: "Sales orders on credit hold", module: "SALES", page: "/sales-orders",
     load: async () => (await rows("/v1/api/sales/sales-orders")).filter((o) => o.creditHold === true && o.status === "DRAFT" && !o.closedAt).map((o) => ({
@@ -160,17 +162,17 @@ const queues = (userId: string, employeeId: number | null): ApprovalQueue[] => [
     reject: (card, remarks) => axios.post(`${card.path}/reject`, { note: remarks }, QUIET),
     approveLabel: "Approve and change the stock", approveReason: "optional", rejectReason: "required",
   },
-  { ...attendance("leave", "leave", "Leave", employeeId), advice: "leave" },
-  attendance("corrections", "regularization", "Attendance corrections", employeeId),
-  attendance("requests", "request", "On duty and work from home", employeeId),
-  attendance("compoff", "compoff", "Comp off", employeeId),
-  attendance("leavecancel", "leavecancel", "Leave cancellations", employeeId),
-  attendance("requestcancel", "requestcancel", "On-duty / WFH cancellations", employeeId),
-  attendance("compoffcancel", "compoffcancel", "Comp-off cancellations", employeeId),
+  { ...attendance("leave", "leave", "Leave", employeeId, rows), advice: "leave" },
+  attendance("corrections", "regularization", "Attendance corrections", employeeId, rows),
+  attendance("requests", "request", "On duty and work from home", employeeId, rows),
+  attendance("compoff", "compoff", "Comp off", employeeId, rows),
+  attendance("leavecancel", "leavecancel", "Leave cancellations", employeeId, rows),
+  attendance("requestcancel", "requestcancel", "On-duty / WFH cancellations", employeeId, rows),
+  attendance("compoffcancel", "compoffcancel", "Comp-off cancellations", employeeId, rows),
 ];
 
 /** The queues this person may decide: the module, its approve right, and the page's own access. */
-export const approvalQueues = (access: AccessInfo, userId: string): ApprovalQueue[] =>
-  queues(userId, access.employeeId).filter((q) =>
+export const approvalQueues = (access: AccessInfo, userId: string, rows: ReadRows = readRows): ApprovalQueue[] =>
+  queues(userId, access.employeeId, rows).filter((q) =>
     hasModule(access, q.module) && hasPermission(access, `${q.module}:APPROVE`)
     && !pageDenied(access, q.page, "APPROVE") && !pageDenied(access, q.page, "VIEW"));

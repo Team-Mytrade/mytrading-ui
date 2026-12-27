@@ -30,6 +30,7 @@ import BankAccountField from "./BankAccountField";
 import { RecordedByRule } from "./AutoReceipt";
 import SmallDifferences, { WrittenOffByRule, smallDifferencesLabel } from "./SmallDifferences";
 import PaymentAdviceReader, { AdviceDraft } from "./PaymentAdviceReader";
+import ChequeBatchReader, { readChequesLabel } from "./ChequeBatchReader";
 import { companyCurrency } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
@@ -122,6 +123,8 @@ const PaymentReceipts: React.FC = () => {
   const [reverseReason, setReverseReason] = useState("");
   // 10.8: a payment advice read with AI fills the form
   const [showAdvice, setShowAdvice] = useState(false);
+  // Several cheques at once (a set of post-dated cheques): one receipt each
+  const [showCheques, setShowCheques] = useState(false);
   const bankAccounts = useBankAccounts();
   const setBankAccount = useCallback((bankAccountId: string) => setForm((current) => ({ ...current, bankAccountId })), []);
 
@@ -426,12 +429,17 @@ const PaymentReceipts: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
             <SparklesIcon className="h-4 w-4" /> {t("Read payment advice")}
           </button>
+          <button type="button" onClick={() => setShowCheques(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
+            <SparklesIcon className="h-4 w-4" /> {readChequesLabel()}
+          </button>
           <AddButton onClick={() => openForm()} label={t("Record payment")} />
         </div>
       ) : undefined} />
       <SmallDifferences open={ruleOpen} canChange={canApprove && canCreate} onClose={() => setRuleOpen(false)}
         onOpenReceipt={(id) => { const made = receipts.find((r) => r.id === id); if (made) { setRuleOpen(false); setSelected(made); } }} />
       <PaymentAdviceReader isOpen={showAdvice} onClose={() => setShowAdvice(false)} customers={customers} onOpen={openFromAdvice} />
+      <ChequeBatchReader isOpen={showCheques} onClose={() => setShowCheques(false)} customers={customers} onRecorded={fetchAll} />
 
       <div className="w-full max-w-none space-y-4 py-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
