@@ -24,6 +24,7 @@ import {
   useSyncedParams,
 } from "./reportKit";
 import { t } from "../../../i18n/i18n";
+import ReturnThemes from "../../../smartchecks/ReturnThemes";
 
 interface ReturnRow {
   source: "ORDER" | "COUNTER";
@@ -226,6 +227,8 @@ const ReturnsRefunds: React.FC = () => {
         </div>
 
         <BarList title="Returns by reason" rows={chart} empty={loading ? "Loading…" : "Nothing in this period"} />
+
+        <ReturnThemes />
 
         <p className="text-xs text-slate-500">
           {t("Sales order returns by their request date and counter returns by their day. Values are what each return refunds, with tax, in the company currency; rejected returns are listed but not counted.")}{" "}

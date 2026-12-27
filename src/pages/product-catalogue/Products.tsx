@@ -19,6 +19,7 @@ import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 import DataQuality from "../../smartchecks/DataQuality";
 import DuplicateMasters from "../../smartchecks/DuplicateMasters";
 import MissingNames from "../../names/MissingNames";
+import ProductDetailsHelp from "./ProductDetailsHelp";
 import { st } from "../../smartchecks/smartCheckWords";
 import { ProductUnitRow, ProductUnitsEditor, tu, unitsError, unitsPayload, unitsSummary } from "./productUnits";
 /* ------------------------------------------------------------------ */
@@ -58,6 +59,11 @@ const defaultTaxCodes = (): { value: string; label: string }[] => {
   if (["AE", "OM", "BH"].includes(iso)) return [{ value: "VAT5", label: "VAT5 (5%)" }, { value: "VAT0", label: "VAT0 (zero-rated)" }];
   // Qatar and Kuwait have no VAT yet
   return [{ value: "NOTAX", label: "No tax (0%)" }];
+};
+/** The company's own active codes, or the usual ones of its country while it has none. */
+const taxCodeChoices = (own: SelectOption[] | undefined): SelectOption[] => {
+  const active = (own || []).filter((o) => (o.raw as { isActive?: boolean } | undefined)?.isActive !== false);
+  return active.length ? active : defaultTaxCodes();
 };
 // HS codes go on VAT e-invoices (UAE, Saudi Arabia) and Indian GST invoices; not asked where there is no VAT
 const asksHsCode = () => !["QA", "KW"].includes(companyIso());
@@ -684,8 +690,7 @@ const baseProductConfig: PurchaseResourceConfig = {
       optionValue: "taxName",
       optionLabel: (row) => `${row.taxName}${row.taxRate != null ? ` (${row.taxRate}%)` : ""}${row.description ? ` · ${row.description}` : ""}`,
       getOptions: ({ form, options }) => {
-        const own = (options.taxCode || []).filter((o) => (o.raw as { isActive?: boolean } | undefined)?.isActive !== false);
-        const list = own.length ? own : defaultTaxCodes();
+        const list = taxCodeChoices(options.taxCode);
         // A product saved with a code that is no longer set up still shows it
         const current = String(form.taxCode ?? "");
         return current && !list.some((o) => String(o.value) === current) ? [...list, { value: current, label: current }] : list;
@@ -877,6 +882,17 @@ export default function Products() {
       setCreatedProduct(savedRow);
       setPostCreateImageFile(null);
     },
+    formExtrasSection: "Category & Name",
+    // Not before there is a name to go by, so it leaves no gap in the form
+    renderFormExtras: ({ form, setForm, editingRow, options }) => String(form.productName ?? "").trim().length < 3 ? null : (
+      <ProductDetailsHelp
+        form={form} setForm={setForm} productId={editingRow ? Number(editingRow.id) : null}
+        categories={(options.categoryId || []).filter((o) => o.raw?.active !== false)} taxCodes={taxCodeChoices(options.taxCode)}
+        country={currentCompanyCountry() || "India"} asksArabic={asksArabicNames(currentCompanyCountry())}
+        // A service has a code (SAC) in India only
+        asksHsCode={asksHsCode() && (!form.serviceItem || companyIso() === "IN")}
+      />
+    ),
     renderAboveList: () => <><DataQuality kind="products" /><DuplicateMasters kind="products" /><MissingNames kind="products" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
     renderSearchExtras: () => (
       <button

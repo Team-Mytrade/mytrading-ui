@@ -19,6 +19,7 @@ import PageMeta from "../../components/common/PageMeta";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import StatsCard from "../../components/common/Statscard";
 import TargetForecast from "../../smartchecks/TargetForecast";
+import TargetSuggestions from "../../smartchecks/TargetSuggestions";
 import PaginatedPopup from "../../components/common/unpopup";
 import {
   FloatingDateRangePicker,
@@ -753,6 +754,7 @@ const SalesTargets: React.FC = () => {
       {/* Added 'sales-module' class to activate legacy CSS dark mode fallback */}
       <div className="sales-module w-full max-w-none px-0 py-8">
         <TargetForecast />
+        <TargetSuggestions onUsed={() => fetchAllTargets(true)} />
         <div className="mb-[17px] grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatsCard
             label={t("Total Target")}

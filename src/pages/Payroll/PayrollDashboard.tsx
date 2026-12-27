@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
@@ -30,6 +30,8 @@ import {
 } from "../Dashboard/dashboardKit";
 
 import { t } from "../../i18n/i18n";
+import CurrencyChoice from "./CurrencyChoice";
+import { currenciesOf, moneyPerCurrency, runPay, totalPerCurrency, type CurrencyAmount } from "./payCurrency";
 // Live HRMS and payroll overview built from the payroll service.
 
 interface Employee {
@@ -47,6 +49,8 @@ interface PayrollBatch {
   salaryMonth?: string | [number, number];
   employeeCount?: number;
   totalSalaryAmount?: number;
+  /** What the run pays in each currency (the total adds them up). */
+  totals?: CurrencyAmount[] | null;
   status?: string;
   startDate?: string;
   completedDate?: string;
@@ -54,6 +58,7 @@ interface PayrollBatch {
 
 interface DepartmentSummary {
   departmentName?: string;
+  currency?: string | null;
   totalEmployees?: number;
   totalNetSalary?: number;
 }
@@ -129,21 +134,40 @@ const PayrollHrmsDashboard: React.FC = () => {
   const monthKey = isoDate(today).slice(0, 7);
   const in30Days = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
 
-  const trend = useMemo(() => {
-    const byMonth = new Map<string, PayrollBatch>();
-    batches.filter((b) => b.status === "COMPLETED").forEach((b) => byMonth.set(monthOf(b), b));
-    return [...byMonth.keys()].sort().slice(-6).map((key) => ({
-      month: monthLabel(key),
-      amount: Number(byMonth.get(key)?.totalSalaryAmount) || 0,
-      employees: Number(byMonth.get(key)?.employeeCount) || 0,
-    }));
+  // Salaries paid in several currencies: the charts show one at a time, the company's own first
+  const [chosenCurrency, setChosenCurrency] = useState("");
+  const payOf = (run: PayrollBatch) => runPay(run.totals, run.totalSalaryAmount);
+  const trendMonths = useMemo(() => {
+    const byMonth = new Map<string, PayrollBatch[]>();
+    batches.filter((b) => b.status === "COMPLETED").forEach((b) => byMonth.set(monthOf(b), [...(byMonth.get(monthOf(b)) ?? []), b]));
+    return [...byMonth.keys()].sort().slice(-6).map((key) => ({ key, runs: byMonth.get(key)! }));
   }, [batches]);
+  const currencies = currenciesOf([
+    ...trendMonths.flatMap(({ runs }) => runs.flatMap(payOf)).filter((pay) => Number(pay.amount)).map((pay) => pay.currency),
+    ...(payroll?.byDepartment ?? []).map((d) => d.currency),
+  ]);
+  const currency = currencies.includes(chosenCurrency) ? chosenCurrency : currencies[0];
+  const several = currencies.length > 1;
+  const inCurrency = <T,>(items: T[], code: (item: T) => string | null | undefined, amount: (item: T) => unknown) =>
+    totalPerCurrency(items, code, amount).find((total) => total.currency === currency)?.amount ?? 0;
+  // A month with several runs (a correction, a full and final) is their sum
+  const trend = trendMonths.map(({ key, runs }) => ({
+    month: monthLabel(key),
+    amount: inCurrency(runs.flatMap(payOf), (pay) => pay.currency, (pay) => pay.amount),
+    employees: runs.reduce((people, run) => people + (Number(run.employeeCount) || 0), 0),
+  }));
 
   // Net payroll per department for the latest run; headcount per department when there is no run yet
   const departmentChart = useMemo(() => {
     if (payroll?.byDepartment?.length) {
-      return payroll.byDepartment
-        .map((d) => ({ name: d.departmentName || "Unassigned", value: Number(d.totalNetSalary) || 0, count: Number(d.totalEmployees) || 0 }))
+      return [...new Set(payroll.byDepartment.map((d) => d.departmentName || "Unassigned"))]
+        .map((name) => ({ name, rows: payroll.byDepartment.filter((d) => (d.departmentName || "Unassigned") === name) }))
+        .map(({ name, rows }) => ({
+          name,
+          value: totalPerCurrency(rows, (d) => d.currency, (d) => d.totalNetSalary).find((total) => total.currency === currency)?.amount ?? 0,
+          count: totalPerCurrency(rows, (d) => d.currency, (d) => d.totalEmployees).find((total) => total.currency === currency)?.amount ?? 0,
+        }))
+        .filter((d) => !several || d.count > 0)
         .sort((a, b) => b.value - a.value).slice(0, 6);
     }
     const byDept = new Map<string, number>();
@@ -152,7 +176,7 @@ const PayrollHrmsDashboard: React.FC = () => {
       byDept.set(name, (byDept.get(name) ?? 0) + 1);
     });
     return [...byDept.entries()].map(([name, count]) => ({ name, value: count, count })).sort((a, b) => b.value - a.value).slice(0, 6);
-  }, [payroll, active]);
+  }, [payroll, active, currency, several]);
   const departmentChartIsMoney = Boolean(payroll?.byDepartment?.length);
 
   const recentRuns = [...batches].sort((a, b) => monthOf(b).localeCompare(monthOf(a)) || String(b.startDate ?? "").localeCompare(String(a.startDate ?? ""))).slice(0, 4);
@@ -185,8 +209,16 @@ const PayrollHrmsDashboard: React.FC = () => {
   ];
 
   const latestMonth = latest ? monthOf(latest) : "";
-  const latestTotal = Number(latest?.totalSalaryAmount) || 0;
+  const latestPay = latest ? payOf(latest) : [];
   const latestCount = Number(latest?.employeeCount) || 0;
+  // One currency: the run's total over its people. Several: each currency over the people paid in it that month.
+  const netByCurrency = totalPerCurrency(payroll?.byDepartment ?? [], (d) => d.currency, (d) => d.totalNetSalary);
+  const peopleByCurrency = totalPerCurrency(payroll?.byDepartment ?? [], (d) => d.currency, (d) => d.totalEmployees);
+  const averagePay: CurrencyAmount[] = new Set(latestPay.map((pay) => pay.currency)).size > 1
+    ? netByCurrency.map((net, i) => ({ currency: net.currency, amount: peopleByCurrency[i].amount ? net.amount / peopleByCurrency[i].amount : 0 }))
+    : latestPay.map((pay) => ({ currency: pay.currency, amount: latestCount ? Number(pay.amount) / latestCount : 0 }));
+  // Two or more figures in a card made for one: smaller, and whole on hover
+  const figures = (text: string) => (text.includes(" · ") ? <span className="text-base" title={text}>{text}</span> : text);
 
   return (
     <>
@@ -199,13 +231,14 @@ const PayrollHrmsDashboard: React.FC = () => {
         kpis={
           <>
           <KpiCard label={t("Active Employees")} value={data.employees ? formatNumber(active.length) : "—"} hint={data.employees ? `${formatNumber(employees.length)} on record` : undefined} icon={Users} tone="blue" loading={loading} />
-          <KpiCard label={t("Monthly Payroll")} value={latest ? formatMoney(latestTotal, null, true) : "—"} hint={latest ? `Last run: ${monthLabel(latestMonth, true)}` : t("No completed payroll run yet")} icon={TrendingUp} tone="emerald" loading={loading} />
-          <KpiCard label={t("Avg Salary")} value={latest && latestCount ? formatMoney(latestTotal / latestCount) : "—"} hint={latest ? `${formatNumber(latestCount)} employees paid` : undefined} icon={DollarSign} tone="orange" loading={loading} />
+          <KpiCard label={t("Monthly Payroll")} value={latest ? figures(moneyPerCurrency(latestPay, { compact: true })) : "—"} hint={latest ? `Last run: ${monthLabel(latestMonth, true)}` : t("No completed payroll run yet")} icon={TrendingUp} tone="emerald" loading={loading} />
+          <KpiCard label={t("Avg Salary")} value={latest && latestCount && averagePay.length ? figures(moneyPerCurrency(averagePay, { whole: true })) : "—"} hint={latest ? `${formatNumber(latestCount)} employees paid` : undefined} icon={DollarSign} tone="orange" loading={loading} />
           <KpiCard label={t("Departments")} value={departments === null ? "—" : formatNumber(departments)} icon={Building2} tone="purple" loading={loading} />
           </>
         }
       >
-          <Panel title={t("Payroll Trend")} subtitle={t("Completed payroll runs (last 6)")} icon={TrendingUp} iconClass="text-emerald-500">
+          <Panel title={t("Payroll Trend")} subtitle={t("Completed payroll runs (last 6)")} icon={TrendingUp} iconClass="text-emerald-500"
+            action={<CurrencyChoice currencies={currencies} value={currency} onChange={setChosenCurrency} />}>
             {trend.length === 0 ? (
               <EmptyState loading={loading}>{t("No completed payroll runs yet.")}</EmptyState>
             ) : (
@@ -219,16 +252,17 @@ const PayrollHrmsDashboard: React.FC = () => {
                   </defs>
                   <CartesianGrid {...CHART_GRID} />
                   <XAxis dataKey="month" {...CHART_AXIS} />
-                  <YAxis {...CHART_AXIS} tickFormatter={(v) => formatMoney(Number(v), null, true)} width={70} />
+                  <YAxis {...CHART_AXIS} tickFormatter={(v) => formatMoney(Number(v), currency, true)} width={70} />
                   <Tooltip {...CHART_HOVER}
-                    formatter={(value, _name, item) => [`${formatMoney(Number(value))} · ${item?.payload?.employees ?? 0} employees`, "Payroll"]} />
+                    formatter={(value, _name, item) => [`${formatMoney(Number(value), currency)}${several ? "" : ` · ${item?.payload?.employees ?? 0} employees`}`, "Payroll"]} />
                   <Area type="monotone" dataKey="amount" stroke="#10b981" strokeWidth={2} fill="url(#payrollGradient)" />
                 </AreaChart>
               </ResponsiveContainer></ChartBox>
             )}
           </Panel>
 
-          <Panel title={t("By Department")} subtitle={departmentChartIsMoney ? `Net payroll, ${monthLabel(latestMonth, true)}` : t("Active employees per department")} icon={Building2} iconClass="text-cyan-500">
+          <Panel title={t("By Department")} subtitle={departmentChartIsMoney ? `Net payroll, ${monthLabel(latestMonth, true)}` : t("Active employees per department")} icon={Building2} iconClass="text-cyan-500"
+            action={departmentChartIsMoney && <CurrencyChoice currencies={currencies} value={currency} onChange={setChosenCurrency} />}>
             {departmentChart.length === 0 ? (
               <EmptyState loading={loading}>{t("No employees yet.")}</EmptyState>
             ) : (
@@ -236,11 +270,11 @@ const PayrollHrmsDashboard: React.FC = () => {
                 <BarChart data={departmentChart} layout="vertical" margin={{ left: 60 }}>
                   <CartesianGrid {...CHART_GRID_V} />
                   <XAxis type="number" {...CHART_AXIS} allowDecimals={false}
-                    tickFormatter={(v) => (departmentChartIsMoney ? formatMoney(Number(v), null, true) : String(v))} />
+                    tickFormatter={(v) => (departmentChartIsMoney ? formatMoney(Number(v), currency, true) : String(v))} />
                   <YAxis type="category" dataKey="name" {...CHART_AXIS} width={100} />
                   <Tooltip {...CHART_HOVER}
                     formatter={(value, _name, item) => departmentChartIsMoney
-                      ? [`${formatMoney(Number(value))} · ${item?.payload?.count ?? 0} employees`, "Net payroll"]
+                      ? [`${formatMoney(Number(value), currency)} · ${item?.payload?.count ?? 0} employees`, "Net payroll"]
                       : [value, "Employees"]} />
                   <Bar dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={28}>
                     {departmentChart.map((d, index) => <Cell key={d.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
@@ -270,7 +304,7 @@ const PayrollHrmsDashboard: React.FC = () => {
                     <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{monthLabel(monthOf(run), true)}</td>
                     <td className={TABLE_CELL}>{formatDate(run.completedDate || run.startDate)}</td>
                     <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>
-                      {run.status !== "COMPLETED" && !Number(run.totalSalaryAmount) ? "—" : formatMoney(Number(run.totalSalaryAmount) || 0, null, true)}
+                      {run.status !== "COMPLETED" && !Number(run.totalSalaryAmount) ? "—" : moneyPerCurrency(payOf(run), { compact: true })}
                     </td>
                     <td className={TABLE_CELL}>{formatNumber(Number(run.employeeCount) || 0)}</td>
                     <td className={TABLE_CELL}>

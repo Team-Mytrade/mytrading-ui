@@ -161,7 +161,10 @@ export const HR_TOPICS: HelpTopic[] = [
     summary: "Everyone's current salary at a glance: basic and gross, yearly and monthly, from the salary structures.",
     who: HR_ONLY,
     tasks: [{ title: "Read the payroll cost", steps: ["The cards show Employees, Yearly Gross Payroll, Monthly Gross Payroll and Average Monthly Gross.", "Click Refresh after changing a salary structure."] }],
-    rules: ["This is what each employee is set to earn; Payslips show what was actually paid."],
+    rules: [
+      "This is what each employee is set to earn; Payslips show what was actually paid.",
+      "Each salary is shown in its own currency. When salaries are in more than one, the cards have a figure for each; they are never added together.",
+    ],
     related: [
       { route: "/salaryStructure", label: "Salary Structure" },
       { route: "/employeePayslips", label: "Payslips" },
@@ -277,6 +280,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "Sales commission sent to payroll shows on the payslip as Sales commission.",
       "Steady payroll never releases a run made by the person who switched it on, nor one with anyone new, leaving, missing or with unpaid days, an unusual part of pay, or bank details changed since last month's pay. A month sent back once is approved by a person.",
       "Instalments of loans and salary advances (Loans & Advances) are taken by themselves, within the country's limit; Review shows their total.",
+      "A run that pays in more than one currency has a total for each, on Batch History, in the review and in the messages to approvers. For example QAR 15,500.50 · ₹104,500.00, never one sum. A salary paid in another currency last month isn't compared with this month's: the review marks it Paid in … last month.",
     ],
     related: [
       { route: "/employeePayslips", label: "Payslips" },
@@ -694,6 +698,7 @@ export const HR_TOPICS: HelpTopic[] = [
     fields: [
       { name: "Loss of Pay Days", meaning: "Days not paid, from the attendance uploaded for the run." },
     ],
+    rules: ["When a month pays in more than one currency, the cards have a total for each and the charts and the breakdown show one at a time: choose it at Charts and breakdown in."],
     related: [
       { route: "/departmentSummary", label: "Department Summary" },
       { route: "/employeePayslips", label: "Payslips" },
@@ -707,7 +712,7 @@ export const HR_TOPICS: HelpTopic[] = [
     summary: "A month's payroll cost per department: employees, gross cost, deductions and net paid.",
     who: HR_REPORT_WHO,
     tasks: [{ title: "Compare departments", steps: ["Choose the Payroll month.", "Read the Salary Breakdown by Department and the Employee Distribution."] }],
-    rules: ["Filter by Location and Group by Department, Location or Department and location. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location."],
+    rules: ["Filter by Location and Group by Department, Location or Department and location. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.", "A department paid in more than one currency has a row for each, and the cards a total for each; choose the chart's currency above it."],
     related: [
       { route: "/payrollSummary", label: "Payroll Summary" },
       { route: "/employeeDepartments", label: "Departments" },

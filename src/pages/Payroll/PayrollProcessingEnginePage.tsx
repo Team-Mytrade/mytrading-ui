@@ -34,6 +34,7 @@ import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../componen
 import { t } from "../../i18n/i18n";
 import { WpsStateChip } from "./WpsStateChip";
 import { askText } from "../../Services/dialogs";
+import { moneyPerCurrency, runPay } from "./payCurrency";
 export interface UploadedFile {
     fileName: string;
     type: string;
@@ -307,7 +308,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                 withoutAttendance: !review.attendanceUploaded && fullMonthConfirmed,
             });
             const waitingApproval = data.approvalState === "PENDING_APPROVAL";
-            ToasterService.success(`${data.batchReference}: ${data.employeeCount} employee${data.employeeCount === 1 ? "" : "s"} paid, ${rupees(data.totalNetSalary)} in total`,
+            ToasterService.success(`${data.batchReference}: ${data.employeeCount} employee${data.employeeCount === 1 ? "" : "s"} paid, ${moneyPerCurrency(runPay(data.totals, data.totalNetSalary))} in total`,
                 waitingApproval ? "Waiting for a second person's approval: payslips, bank file and books follow it"
                     : data.payslipProblem ? undefined : `${data.payslipsGenerated} payslip${data.payslipsGenerated === 1 ? "" : "s"} ready`);
             if (data.payslipProblem) {
@@ -878,7 +879,8 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                             sortable: true,
                                             className: "text-center font-semibold text-gray-900 dark:text-white",
                                             headerClassName: "text-center",
-                                            render: (row: any) => rupees(row.totalSalaryAmount)
+                                            render: (row: any) => moneyPerCurrency(runPay(row.totals, row.totalSalaryAmount)),
+                                            detailFormatter: (row) => moneyPerCurrency(runPay(row.totals, row.totalSalaryAmount))
                                         },
                                         {
                                             key: "status",
@@ -1000,6 +1002,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                         }
                                     ]}
                                     searchable={false}
+                                    hiddenDetailKeys={["totals"]}
                                     pageSize={10}
                                     className="dark:border-transparent [&_.common-data-table]:dark:!border-transparent"
                                     emptyState={
@@ -1024,7 +1027,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
                 requireComplete
                 isOpen={!!paymentRun}
                 title={t("Salary payment")}
-                subtitle={paymentRun ? `${paymentRun.batchReference} · ${rupees(paymentRun.totalSalaryAmount)}` : undefined}
+                subtitle={paymentRun ? `${paymentRun.batchReference} · ${moneyPerCurrency(runPay(paymentRun.totals, paymentRun.totalSalaryAmount))}` : undefined}
                 onClose={() => setPaymentRun(null)}
                 onSubmit={recordPayment}
                 submitLabel={t("Record Payment")}

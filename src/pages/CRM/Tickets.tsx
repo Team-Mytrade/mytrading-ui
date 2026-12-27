@@ -22,6 +22,7 @@ import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
 import { CoverageBadge, TicketWarranty } from "./warranty";
 import SlaRisk from "../../smartchecks/SlaRisk";
 import TicketTriage, { TicketAdvice } from "../../smartchecks/TicketTriage";
+import TicketFields, { FormReader } from "../../smartchecks/TicketFields";
 import WarrantyClaim from "../../smartchecks/WarrantyClaim";
 import PartsForecast, { TicketParts } from "../../smartchecks/PartsForecast";
 import TicketRules, { ticketRulesLabel } from "./TicketRules";
@@ -225,6 +226,7 @@ function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }:
         <textarea className={AREA} rows={4} value={draft.description} onChange={(e) => set({ description: e.target.value })} />
       </label>
       <DictateButton value={draft.description} onChange={(text) => set({ description: text })} />
+      {!draft.id && <FormReader form={draft} onFill={set} />}
     </Dialog>
   );
 }
@@ -317,6 +319,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged,
       {ticket.serialNumber && ticket.coverage !== "AMC" && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
       {ticket.serialNumber && <WarrantyClaim ticketId={ticket.id} />}
       {hasClaim(ticket) && <ClaimDecision<Ticket> ticketId={ticket.id} claim={ticket.claim} canChange={canUpdate && ticket.status !== "CLOSED"} onChanged={onChanged} />}
+      <TicketFields<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged} />
       <TicketAdvice<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged}
         onAnswer={canCreate && ticket.answerBy ? (text) => setAnswer((now) => (now.trim() ? `${now}\n\n${text}` : text)) : undefined} />
       <TicketParts ticketId={ticket.id} canCreate={canCreate} canUpdate={canUpdate} onChanged={onParts} />

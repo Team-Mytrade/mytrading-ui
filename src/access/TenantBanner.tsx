@@ -45,7 +45,7 @@ const BAR_BUTTON =
  * record of the previous company goes back to its list.
  */
 export default function TenantBanner() {
-  const { access } = useContext(AuthContext);
+  const { access, loading } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
   const [tenantId, setTenantId] = useState(getSelectedTenant());
@@ -58,13 +58,26 @@ export default function TenantBanner() {
   }, []);
 
   useEffect(() => {
-    if (!access.superAdmin) return;
-    const reload = () => platformApi.tenants().then(setTenants, () => setTenants([]));
+    // The bar is drawn while sign-in is still finishing: asking then went out with the stored (possibly expired) token,
+    // before the session was renewed and before fetch learnt to renew on 401, and the 401 left the picker empty for good
+    if (!access.superAdmin || loading) return;
+    let failed = false;
+    const reload = () => platformApi.tenants().then(
+      (list) => { failed = false; setTenants(list); },
+      // A failed reload keeps the companies already listed
+      () => { failed = true; },
+    );
     reload();
+    // A renewed session retries a list that could not be loaded
+    const retry = () => { if (failed) reload(); };
     // Tenants & Modules announces created, renamed or re-statused companies so the picker lists them at once
     window.addEventListener(TENANTS_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(TENANTS_CHANGED_EVENT, reload);
-  }, [access.superAdmin, tenantId]);
+    window.addEventListener("app-token-refreshed", retry);
+    return () => {
+      window.removeEventListener(TENANTS_CHANGED_EVENT, reload);
+      window.removeEventListener("app-token-refreshed", retry);
+    };
+  }, [access.superAdmin, loading, tenantId]);
 
   if (!access.superAdmin) return null;
 

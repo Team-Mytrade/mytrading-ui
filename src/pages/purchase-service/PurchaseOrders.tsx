@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { CheckBadgeIcon } from "@heroicons/react/24/outline";
+import { CheckBadgeIcon, DocumentCheckIcon } from "@heroicons/react/24/outline";
 import PurchaseResourcePage, { PurchaseResourceConfig } from "../Purchase/PurchaseResourcePage";
 import { purchaseOrderConfig } from "../Purchase/purchaseResourceConfigs";
 import { ToasterService } from "../../Services/ToasterService";
@@ -11,6 +11,7 @@ import { PieChart } from "lucide-react";
 import { t } from "../../i18n/i18n";
 import { SpendAnalysisDialog, findingCount, sa, useSpendAnalysis } from "./spendAnalysis";
 import PoLateRisk from "../../smartchecks/PoLateRisk";
+import VendorConfirmationReader, { readConfirmationLabel } from "./VendorConfirmationReader";
 
 const PURCHASE = "/v1/api/purchase";
 
@@ -52,9 +53,11 @@ const todayLocal = () => {
 export default function PurchaseOrders() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { canApprove } = usePermissions("PURCHASE");
+  const { canApprove, canUpdate } = usePermissions("PURCHASE");
   // Short path P2: the rule that approves an order with its requisition
   const [showRule, setShowRule] = useState(false);
+  // purchase.confirmations: a vendor's confirmation or shipping notice read with AI onto its order
+  const [showConfirmation, setShowConfirmation] = useState(false);
   // Smart check purchase.spend-analysis: the button shows only while it is on
   const spend = useSpendAnalysis();
   const [showSpend, setShowSpend] = useState(false);
@@ -167,6 +170,12 @@ export default function PurchaseOrders() {
             {findingCount(spend) > 0 && <span className="rounded-full bg-rose-100 px-1.5 text-[11px] font-semibold text-rose-700">{findingCount(spend)}</span>}
           </button>
         )}
+        {canUpdate && (
+          <button type="button" onClick={() => setShowConfirmation(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <DocumentCheckIcon className="h-4 w-4 text-cyan-600" /> {readConfirmationLabel()}
+          </button>
+        )}
         <button type="button" onClick={() => setShowRule(true)}
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
           <CheckBadgeIcon className="h-4 w-4 text-cyan-600" /> {fromRequisitionLabel()}
@@ -187,12 +196,13 @@ export default function PurchaseOrders() {
       const result = context.isCreate ? fromRequisitionMessage(context.savedRow.fromRequisition as FromRequisitionResult | undefined) : null;
       if (result) ToasterService.info(result.title, result.text);
     },
-  }), [config, spend]);
+  }), [config, spend, canUpdate]);
 
   return (
     <>
       <PurchaseResourcePage config={shown} />
       {spend && <SpendAnalysisDialog analysis={spend} open={showSpend} onClose={() => setShowSpend(false)} />}
+      {canUpdate && <VendorConfirmationReader isOpen={showConfirmation} onClose={() => setShowConfirmation(false)} />}
       {showRule && (
         <OrderFromRequisition open canChange={canApprove} onClose={() => setShowRule(false)}
           onOpenOrder={(id, number) => {

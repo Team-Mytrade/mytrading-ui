@@ -208,6 +208,16 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       },
       { title: "Send it to the vendor", steps: ["Print purchase order, or email it, from the row's document actions. An unapproved order prints marked NOT APPROVED."] },
       {
+        title: "Take the vendor's confirmation onto the order with AI",
+        steps: [
+          "Click Read vendor confirmation. Paste the vendor's order confirmation or shipping notice (an email is fine) or drop its PDF or photo, then click Read it. Each reading is one AI use.",
+          "The order is found from the PO number on it, else the vendor's open order with its products; choose it if not.",
+          "Each line shows what you ordered and asked for beside what the vendor says, with what to look at: later than you asked or promised, a different price, lines left out or added, the last shipment with goods still missing.",
+          "Tick what to take: a new promised date, a lower quantity (never below what was received or is on its way; its discount and tax go down with it), and the vendor's acceptance or refusal. Click Take onto the order.",
+          "A quantity is never raised here, and a price never changes: raise a new order for more, and take a different price up with the vendor.",
+        ],
+      },
+      {
         title: "Stop an order",
         steps: [
           "Nothing received yet: Cancel purchase order. Its requisition can be ordered again.",

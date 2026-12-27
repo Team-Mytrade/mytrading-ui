@@ -1927,6 +1927,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See when it needs cash",
+        steps: [
+          "Switch on Cash curve under Company → Smart checks.",
+          "On the project's Costs tab click Show beside Cash curve: the money in and out of each month, so far and expected, and the balance. The line above says how much of the company's money the project will need at most, in which month, and when that is covered.",
+          "Click a month to see what is in it: claims, milestones, bills, subcontracts and the cost still expected.",
+          "For a good picture give the project an end date, its milestones dates, and the billing terms the credit days and the date the retention is released. What has no date is named under the chart and left out of it.",
+        ],
+      },
+      {
         title: "Put material and hours on it",
         steps: [
           "On Stock Movements add an issue and choose the cost code under Project or cost centre. A return with the cost code takes the cost off again.",

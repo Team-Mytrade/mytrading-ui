@@ -14,7 +14,14 @@ import { todayIso } from "../../utils/localDate";
 import { formatMoney, formatNumber as companyFormatNumber } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import CurrencyChoice from "./CurrencyChoice";
+import { currenciesOf, moneyPerCurrency, oneRowPerCurrency, payCurrency } from "./payCurrency";
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+
+// The month's figures: one row for each currency the salaries were paid in
+type MonthFigures = { currency?: string | null } & Record<string, number | string | null | undefined>;
+const FIGURES = ['totalEmployees', 'totalGrossSalary', 'totalNetSalary', 'totalEarnings', 'totalDeductions', 'totalPfEmployee', 'totalPfEmployer',
+    'totalProfessionalTax', 'totalTds', 'totalWorkingDays', 'totalLossOfPayDays'];
 
 const PayrollSummaryPage: React.FC = () => {
   const { canExport } = usePermissions();
@@ -24,6 +31,7 @@ const PayrollSummaryPage: React.FC = () => {
     });
     
     const [overallSalarySummary, setOverallSalarySummary] = useState<any>(null);
+    const [currency, setCurrency] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -92,9 +100,24 @@ const PayrollSummaryPage: React.FC = () => {
         }
     };
 
+    // Paid in more than one currency: the cards have a figure for each, the charts and the breakdown show one at a time
+    const byCurrency = oneRowPerCurrency<MonthFigures>(Array.isArray(overallSalarySummary?.byCurrency) ? overallSalarySummary.byCurrency : [], () => '', FIGURES);
+    const currencies = currenciesOf(byCurrency.map((row) => row.currency));
+    const several = byCurrency.length > 1;
+    const shownCurrency = several ? (currencies.includes(currency) ? currency : currencies[0]) : payCurrency(overallSalarySummary?.currency ?? byCurrency[0]?.currency);
+    const shown = several ? byCurrency.find((row) => row.currency === shownCurrency) : overallSalarySummary;
+    const breakdown = !shown ? [] : [
+        { name: 'PF (Employee)', value: shown.totalPfEmployee || 0 },
+        { name: 'TDS', value: shown.totalTds || 0 },
+        { name: 'Professional Tax', value: shown.totalProfessionalTax || 0 },
+    ].filter(d => d.value > 0);
+    const total = (field: string) => several
+        ? moneyPerCurrency(byCurrency.map((row) => ({ currency: row.currency, amount: Number(row[field]) || 0 })))
+        : formatCurrency(overallSalarySummary[field]);
+
     const formatCurrency = (val: any) => {
-        if (val === null || val === undefined || isNaN(val)) return formatMoney(0);
-        return formatMoney(Number(val));
+        if (val === null || val === undefined || isNaN(val)) return formatMoney(0, { currency: shownCurrency });
+        return formatMoney(Number(val), { currency: shownCurrency });
     };
 
     const formatNumber = (val: any) => {
@@ -131,11 +154,17 @@ const PayrollSummaryPage: React.FC = () => {
                 ) : (
                     <div className="space-y-4">
                         <div className={STATS_ROW}>
-                            <StatsCard label={t("Total Gross")} value={formatCurrency(overallSalarySummary.totalGrossSalary)} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<BanknotesIcon className="h-5 w-5" />} />
-                            <StatsCard label={t("Total Net")} value={formatCurrency(overallSalarySummary.totalNetSalary)} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<BanknotesIcon className="h-5 w-5" />} />
-                            <StatsCard label={t("Total Deductions")} value={formatCurrency(overallSalarySummary.totalDeductions)} gradient="from-red-50 to-rose-50" borderColor="border-red-100" labelColor="text-red-600" icon={<ChartBarIcon className="h-5 w-5" />} />
+                            <StatsCard label={t("Total Gross")} value={total('totalGrossSalary')} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<BanknotesIcon className="h-5 w-5" />} />
+                            <StatsCard label={t("Total Net")} value={total('totalNetSalary')} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<BanknotesIcon className="h-5 w-5" />} />
+                            <StatsCard label={t("Total Deductions")} value={total('totalDeductions')} gradient="from-red-50 to-rose-50" borderColor="border-red-100" labelColor="text-red-600" icon={<ChartBarIcon className="h-5 w-5" />} />
                             <StatsCard label={t("Employees")} value={formatNumber(overallSalarySummary.totalEmployees)} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<UsersIcon className="h-5 w-5" />} onRefresh={fetchSummary} />
                         </div>
+                        {several && (
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                                {t("Charts and breakdown in")}
+                                <CurrencyChoice currencies={currencies} value={shownCurrency} onChange={setCurrency} />
+                            </div>
+                        )}
                         {/* Charts Section */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                             {/* Salary Overview Bar Chart */}
@@ -145,15 +174,15 @@ const PayrollSummaryPage: React.FC = () => {
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart
                                             data={[
-                                                { name: 'Total Gross', value: overallSalarySummary.totalGrossSalary || 0 },
-                                                { name: 'Net Salary', value: overallSalarySummary.totalNetSalary || 0 },
-                                                { name: 'Deductions', value: overallSalarySummary.totalDeductions || 0 }
+                                                { name: 'Total Gross', value: shown.totalGrossSalary || 0 },
+                                                { name: 'Net Salary', value: shown.totalNetSalary || 0 },
+                                                { name: 'Deductions', value: shown.totalDeductions || 0 }
                                             ]}
                                             margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                                         >
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" className="dark:stroke-[#2a2a2a]" />
                                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} />
-                                            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} tickFormatter={(val) => formatMoney(Number(val), { compact: true })} />
+                                            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} tickFormatter={(val) => formatMoney(Number(val), { currency: shownCurrency, compact: true })} />
                                             <Tooltip 
                                                 formatter={(value: any) => formatCurrency(value)}
                                                 contentStyle={{ borderRadius: '8px', border: 'none', backgroundColor: '#191919', color: '#fff', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.2)' }}
@@ -174,14 +203,13 @@ const PayrollSummaryPage: React.FC = () => {
                             <div className={`${CARD} p-4`}>
                                 <h3 className={`${CARD_TITLE} mb-4`}>{t("Deductions Breakdown")}</h3>
                                 <div className="h-80 w-full flex items-center justify-center">
+                                    {breakdown.length === 0 ? (
+                                        <p className="text-sm text-gray-500 dark:text-gray-400">{t("No PF, TDS or professional tax in this month's salaries")}</p>
+                                    ) : (
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
                                             <Pie
-                                                data={[
-                                                    { name: 'PF (Employee)', value: overallSalarySummary.totalPfEmployee || 0 },
-                                                    { name: 'TDS', value: overallSalarySummary.totalTds || 0 },
-                                                    { name: 'Professional Tax', value: overallSalarySummary.totalProfessionalTax || 0 }
-                                                ].filter(d => d.value > 0)}
+                                                data={breakdown}
                                                 cx="50%"
                                                 cy="50%"
                                                 innerRadius={70}
@@ -190,9 +218,7 @@ const PayrollSummaryPage: React.FC = () => {
                                                 dataKey="value"
                                                 nameKey="name"
                                             >
-                                                <Cell fill={COLORS[0]} />
-                                                <Cell fill={COLORS[1]} />
-                                                <Cell fill={COLORS[2]} />
+                                                {breakdown.map((d, index) => <Cell key={d.name} fill={COLORS[index]} />)}
                                             </Pie>
                                             <Tooltip 
                                                 formatter={(value: any) => formatCurrency(value)}
@@ -201,6 +227,7 @@ const PayrollSummaryPage: React.FC = () => {
                                             <Legend verticalAlign="bottom" height={36}/>
                                         </PieChart>
                                     </ResponsiveContainer>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -211,39 +238,39 @@ const PayrollSummaryPage: React.FC = () => {
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-6">
                                 <div>
                                     <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("Total Earnings")}</div>
-                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(overallSalarySummary.totalEarnings)}</div>
+                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(shown.totalEarnings)}</div>
                                 </div>
                                 <div>
                                     <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("Total Deductions")}</div>
-                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(overallSalarySummary.totalDeductions)}</div>
+                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(shown.totalDeductions)}</div>
                                 </div>
                                 <div>
                                     <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("PF (Employee)")}</div>
-                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(overallSalarySummary.totalPfEmployee)}</div>
+                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(shown.totalPfEmployee)}</div>
                                 </div>
                                 <div>
                                     <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("PF (Employer)")}</div>
-                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(overallSalarySummary.totalPfEmployer)}</div>
+                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(shown.totalPfEmployer)}</div>
                                 </div>
                                 <div>
                                     <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("TDS")}</div>
-                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(overallSalarySummary.totalTds)}</div>
+                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(shown.totalTds)}</div>
                                 </div>
                                 <div>
                                     <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("Professional Tax")}</div>
-                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(overallSalarySummary.totalProfessionalTax)}</div>
+                                    <div className="text-xl font-medium text-gray-900 dark:text-white">{formatCurrency(shown.totalProfessionalTax)}</div>
                                 </div>
                                 
-                                {overallSalarySummary.totalWorkingDays !== undefined && (
+                                {shown.totalWorkingDays !== undefined && (
                                     <div>
                                         <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("Working Days")}</div>
-                                        <div className="text-xl font-medium text-gray-900 dark:text-white">{formatNumber(overallSalarySummary.totalWorkingDays)}</div>
+                                        <div className="text-xl font-medium text-gray-900 dark:text-white">{formatNumber(shown.totalWorkingDays)}</div>
                                     </div>
                                 )}
-                                {overallSalarySummary.totalLossOfPayDays !== undefined && (
+                                {shown.totalLossOfPayDays !== undefined && (
                                     <div>
                                         <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{t("Loss of Pay Days")}</div>
-                                        <div className="text-xl font-medium text-gray-900 dark:text-white">{formatNumber(overallSalarySummary.totalLossOfPayDays)}</div>
+                                        <div className="text-xl font-medium text-gray-900 dark:text-white">{formatNumber(shown.totalLossOfPayDays)}</div>
                                     </div>
                                 )}
                             </div>

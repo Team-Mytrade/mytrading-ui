@@ -290,7 +290,7 @@ export function KpiCard({ label, value, hint, icon: Icon, tone, loading }: {
 }
 
 // iconClass is accepted for older callers but ignored: panel icons all use the theme accent
-export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4", className = "" }: {
+export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4", className = "", action }: {
   title: string;
   subtitle?: string;
   icon?: LucideIcon;
@@ -299,6 +299,8 @@ export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4"
   bodyClass?: string;
   /** Grid placement, e.g. "lg:col-span-2" for a wide panel. */
   className?: string;
+  /** At the end of the heading, e.g. a small choice for the chart below. */
+  action?: ReactNode;
 }) {
   return (
     <section className={`overflow-hidden ${DASH_CARD} ${className}`}>
@@ -312,6 +314,7 @@ export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4"
           <h3 className={`truncate ${DASH_TITLE}`}>{typeof title === "string" ? t(title) : title}</h3>
           {subtitle && <p className={`truncate text-[11px] ${DASH_SUBTITLE.replace("text-xs ", "")}`}>{typeof subtitle === "string" ? t(subtitle) : subtitle}</p>}
         </div>
+        {action && <div className="ml-auto flex-none">{action}</div>}
       </div>
       <div className={`dash-panel-body ${bodyClass}`}>{children}</div>
     </section>
