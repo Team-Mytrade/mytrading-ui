@@ -6,6 +6,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { t } from "../../i18n/i18n";
 import { matchScan, type ScanProduct, useBarcodeScanner } from "../../scan/scan";
 import { CameraScanButton } from "../../scan/CameraScan";
+import RejectReason from "./RejectReason";
 import "../../styles/GoodsReceiptEditor.css";
 
 /** A vendor's shipping notice from the vendor portal (PUR-1 step 3). */
@@ -27,6 +28,8 @@ type GrnItem = {
   receivedQuantity: number | string;
   acceptedQuantity: number | string;
   rejectedQuantity: number | string;
+  /** Why goods were rejected (RejectReason). */
+  remarks?: string | null;
   batchNumber: string | null;
   manufacturingDate: string | null;
   expiryDate: string | null;
@@ -256,6 +259,7 @@ const toGrnItem = (raw: PurchaseRecord): GrnItem => ({
   receivedQuantity: raw.receivedQuantity ?? 0,
   acceptedQuantity: raw.acceptedQuantity ?? 0,
   rejectedQuantity: raw.rejectedQuantity ?? 0,
+  remarks: raw.remarks ?? null,
   batchNumber: raw.batchNumber ?? null,
   manufacturingDate: toInputDate(raw.manufacturingDate),
   expiryDate: toInputDate(raw.expiryDate),
@@ -853,6 +857,9 @@ export default function GoodsReceiptEditor({
                     onChange={(event) => updateQuantity(index, "rejectedQuantity", event.target.value)}
                   />
                 </label>
+                {num(item.rejectedQuantity) > 0 && (
+                  <RejectReason value={item.remarks} onChange={(remarks) => updateItem(index, { remarks })} />
+                )}
               </div>
               {(() => {
                 // Unknown tracking (product not found) → show every field, all optional, as before.

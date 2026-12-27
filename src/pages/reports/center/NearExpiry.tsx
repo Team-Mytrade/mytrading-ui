@@ -8,6 +8,7 @@ import { ToasterService } from "../../../Services/ToasterService";
 import { apiError, dateLabel, money } from "../../Invoice/invoiceShared";
 import { BarList, ExportButtons, ReportColumn, ReportWarnings, TotalCard, num } from "./reportKit";
 import { language, t } from "../../../i18n/i18n";
+import ExpiryActions from "../../../smartchecks/ExpiryActions";
 
 interface ExpiryRow {
   productId: number;
@@ -236,6 +237,8 @@ const NearExpiry: React.FC = () => {
         <p className="text-xs text-slate-500">
           {tx("Batch stock in your own warehouses that has expired or expires within the days chosen, first-expiring first, at the warehouse's average cost. Expired stock can't be dispatched: write it off with a stock adjustment or return it to the vendor. Dispatch takes the first-expiring batches, so stock here goes out first.")}
         </p>
+
+        <ExpiryActions days={days} warehouseId={warehouseId} />
 
         <ReusableTable
           data={rows}

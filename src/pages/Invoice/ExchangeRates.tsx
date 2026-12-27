@@ -7,6 +7,7 @@ import { FloatingInput } from "../../components/inputfeild/FloatingInput";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { INVOICE_API, apiError, dateLabel, todayInput } from "./invoiceShared";
+import CurrencyExposureCard from "./CurrencyExposureCard";
 
 import { t } from "../../i18n/i18n";
 interface Rate {
@@ -134,6 +135,8 @@ const ExchangeRates: React.FC = () => {
             </div>
           </form>
         )}
+
+        <CurrencyExposureCard version={data} />
 
         <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-gray-800 dark:bg-[#191919]">
           <table className="w-full min-w-[480px] text-sm">

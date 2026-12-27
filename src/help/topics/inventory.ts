@@ -580,16 +580,17 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
     aliases: ["markdown", "discount slow stock", "raise prices"],
     module: "Inventory",
     title: "Price Suggestions",
-    summary: "Suggested price rises for products that run out before their next delivery, and discounts for stock that won't sell. Off until you turn it on; no price changes by itself.",
+    summary: "Suggested price rises for products that run out before their next delivery, and discounts for stock that won't sell. Off until you turn it on. No price changes by itself, unless you switch on the rule for near-expiry goods.",
     who: [
       { role: "Inventory approve right", can: "See the suggestions, with costs and margins, and dismiss them." },
-      { role: "Also the Sales create right", can: "Accept suggestions into a draft price list." },
+      { role: "Also the Sales create right", can: "Accept suggestions into a draft price list, and switch the near-expiry rule." },
       { role: "Inventory admin right", can: "Also turn them on and set how far prices may go." },
     ],
     tasks: [
       { title: "Turn it on", steps: ["Click Set it up and tick Suggest prices.", "Check how far each price may go, and the lowest margin.", "Click Save."] },
       { title: "Go through the suggestions", steps: ["Under Suggestion, pick one kind or leave All suggestions.", "Compare the suggested price, the margin it leaves and what it is about.", "Click the eye icon to dismiss one: it isn't suggested again for 30 days."] },
       { title: "Use the suggested prices", steps: ["Tick the products and click Accept.", "Change a price if you like, then click Make the draft.", "Open Price Lists, check the draft, tick Active and save. From then on the prices apply until the end date."] },
+      { title: "Let a rule lower near-expiry prices", steps: ["Click Near-expiry prices and choose Try: it only lists what it would do.", "Set the most one price may give away, the prices a day and within how many days of expiry.", "Look at the list for a few days, then choose On."] },
       { title: "See what it did", steps: ["Open the Decisions tab.", "Compare what sold since with what the forecast expected at the old price."] },
     ],
     fields: [
@@ -610,6 +611,9 @@ export const INVENTORY_TOPICS: HelpTopic[] = [
       "Ask MyTrade answers what will run out (view right) and which prices are suggested (approve right). On Mondays the morning summary has a line on both.",
       "Your own price must stay above the lowest price for a discount, and within your largest percent for a rise.",
       "An accepted product isn't suggested again until its price ends. To take an acceptance back, delete its price list and click Suggest again under Decisions.",
+      "The near-expiry rule makes a temporary price that applies at once, never below the lowest price. It leaves a product alone that is on another temporary price list or would give away more than you allow.",
+      "The rule's price ends when the next, larger discount is due (60 and 30 days left), on the expiry date, or within about an hour of those goods being sold. To stop one sooner, untick Active on its price list.",
+      "The rule uses the rights of the person who switched it on. When they lose one, it switches itself off and the approvers are told.",
       "0 percent switches one kind off. Changes to the settings are in the audit log.",
     ],
     related: [

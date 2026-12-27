@@ -14,6 +14,7 @@ import { customFields, CustomField } from "../../../customfields/customFields";
 import { Column, DateUnit, Design, MEASURE_LABEL, Measure, OPERATORS, Operator, columnsOf, emptyDesign, loadRows, run } from "./engine";
 import { Row, SOURCES, Source, sourceOf } from "./sources";
 import { CUSTOM_REPORTS_API, SavedReport, cellText, loadDesigns, tb, useCanRead } from "./builderShared";
+import AskForReport from "./AskForReport";
 
 const INPUT = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -283,6 +284,15 @@ const ReportBuilder: React.FC = () => {
     setPeriod(periodOfDesign(src, design));
     setParams({}, { replace: true });
   };
+  // reports.from-question: the AI's design, already checked against the lists, opens unsaved
+  const fromQuestion = (asked: Design, title: string) => {
+    const src = sourceOf(asked.source);
+    if (!src) return;
+    const design = { ...emptyDesign(src), ...asked };
+    setOpen({ id: null, name: title, shared: false, mine: true, removable: true, design });
+    setPeriod(periodOfDesign(src, design));
+    setParams({}, { replace: true });
+  };
   const setDesign = (design: Design) => open && setOpen({ ...open, design });
   const changePeriod = (p: Period) => {
     setPeriod(p);
@@ -325,6 +335,7 @@ const ReportBuilder: React.FC = () => {
       <PageBreadcrumb pageTitle="Report builder" />
       <div className="w-full space-y-4 py-4">
         <p className="max-w-3xl text-sm text-slate-600 dark:text-gray-300">{tb("Design your own report from the lists you can open, with your custom fields. Everyone sees only what their own rights show.")}</p>
+        <AskForReport sources={sources} onDesign={fromQuestion} />
         <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
           <aside className={`${CARD} h-fit space-y-3 p-3`}>
             <div>

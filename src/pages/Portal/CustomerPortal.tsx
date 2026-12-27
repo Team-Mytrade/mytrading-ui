@@ -26,11 +26,12 @@ const INPUT =
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 text-sm text-slate-700 dark:text-gray-200";
 
-interface Summary { customerName: string | null; balances: { currency: string; outstanding: number; overdue: number }[]; openInvoices: number; overdueInvoices: number; creditAvailable: number }
+interface Summary { customerName: string | null; balances: { currency: string; outstanding: number; overdue: number }[]; openInvoices: number; overdueInvoices: number; credits?: { currency: string; amount: number }[] }
 interface InvoiceRow { id: number; invoiceNumber: string; invoiceDate: string; dueDate: string | null; currency: string; grandTotal: number; balance: number; status: string; overdue: boolean; downloadable: boolean }
 interface ReceiptRow { receiptNumber: string; paymentDate: string; method: string; reference: string | null; currency: string; amount: number }
 interface CreditRow { id: number; creditNoteNumber: string; date: string; invoiceNumber: string; currency: string; amount: number; reason: string | null }
 interface Statement {
+  currency?: string | null; currencies?: string[];
   openingBalance: number; totalDebit: number; totalCredit: number; closingBalance: number;
   entries: { transactionDate: string; type: string; documentNumber: string | null; description: string | null; debit: number | null; credit: number | null }[];
 }
@@ -54,6 +55,8 @@ export default function CustomerPortal() {
   const [from, setFrom] = useState(monthStart);
   const [to, setTo] = useState(todayIso);
   const [statement, setStatement] = useState<Statement | null>(null);
+  // One statement per currency; empty: the latest document's
+  const [statementCurrency, setStatementCurrency] = useState("");
   // The company takes payments online (7.1.3): open invoices get Pay now
   const [canPay, setCanPay] = useState(false);
   const [paying, setPaying] = useState<number | null>(null);
@@ -106,9 +109,9 @@ export default function CustomerPortal() {
 
   const loadStatement = useCallback(() => {
     if (!from || !to || to < from) return;
-    axios.get<Statement>(`${PORTAL}/statement`, { params: { from, to } }).then((r) => setStatement(r.data))
+    axios.get<Statement>(`${PORTAL}/statement`, { params: { from, to, currency: statementCurrency || undefined } }).then((r) => setStatement(r.data))
       .catch((err) => ToasterService.error("The statement could not be loaded", errorText(err, "Please try again.")));
-  }, [from, to]);
+  }, [from, to, statementCurrency]);
 
   useEffect(() => {
     if (tab === "STATEMENT" && isLoggedIn && portalUser) loadStatement();
@@ -272,6 +275,11 @@ export default function CustomerPortal() {
             <div className="space-y-3 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className={`${CARD_TITLE} me-auto`}>{t("Statement")}</h2>
+                {(statement?.currencies?.length ?? 0) > 1 && (
+                  <select className={`${INPUT} min-w-[6rem]`} aria-label={t("Currency")} value={statement?.currency ?? ""} onChange={(e) => setStatementCurrency(e.target.value)} data-statement-currency>
+                    {statement?.currencies?.map((code) => <option key={code} value={code}>{code}</option>)}
+                  </select>
+                )}
                 <input type="date" className={INPUT} aria-label={t("From")} value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
                 <input type="date" className={INPUT} aria-label={t("To")} value={to} min={from} onChange={(e) => setTo(e.target.value)} />
               </div>
@@ -281,15 +289,15 @@ export default function CustomerPortal() {
                     <th className={TH}>{t("Date")}</th><th className={TH}>{t("Document")}</th><th className={TH}>{t("Description")}</th><th className={`${TH} text-end`}>{t("Debit")}</th><th className={`${TH} text-end`}>{t("Credit")}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
-                    <tr className="font-medium"><td className={TD} colSpan={3}>{t("Opening balance")}</td><td className={`${TD} text-end`} colSpan={2}>{formatMoney(statement.openingBalance)}</td></tr>
+                    <tr className="font-medium"><td className={TD} colSpan={3}>{t("Opening balance")}</td><td className={`${TD} text-end`} colSpan={2}>{money(statement.openingBalance, statement.currency ?? "")}</td></tr>
                     {statement.entries.map((e, i) => (
                       <tr key={i}>
                         <td className={`${TD} whitespace-nowrap`}>{formatDate(e.transactionDate)}</td><td className={TD}>{e.documentNumber ?? "—"}</td><td className={TD}>{e.description ?? "—"}</td>
-                        <td className={`${TD} whitespace-nowrap text-end`}>{Number(e.debit) ? formatMoney(e.debit as number) : ""}</td>
-                        <td className={`${TD} whitespace-nowrap text-end`}>{Number(e.credit) ? formatMoney(e.credit as number) : ""}</td>
+                        <td className={`${TD} whitespace-nowrap text-end`}>{Number(e.debit) ? money(e.debit as number, statement.currency ?? "") : ""}</td>
+                        <td className={`${TD} whitespace-nowrap text-end`}>{Number(e.credit) ? money(e.credit as number, statement.currency ?? "") : ""}</td>
                       </tr>
                     ))}
-                    <tr className="font-semibold"><td className={TD} colSpan={3}>{t("Closing balance")}</td><td className={`${TD} text-end`} colSpan={2}>{formatMoney(statement.closingBalance)}</td></tr>
+                    <tr className="font-semibold"><td className={TD} colSpan={3}>{t("Closing balance")}</td><td className={`${TD} text-end`} colSpan={2}>{money(statement.closingBalance, statement.currency ?? "")}</td></tr>
                   </tbody>
                 </table>
               )}

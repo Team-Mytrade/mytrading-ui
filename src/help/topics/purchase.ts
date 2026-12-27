@@ -79,6 +79,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Click New request; choose a requisition to start from (optional).",
           "Add the products and quantities, the reply-by date and notes to the vendors.",
           "Choose the vendors to ask, and save.",
+          "With the smart check Vendor suggestion on, Vendors you could ask lists who sold you these products, then who sold you similar ones (same category), better scorecards first, with the last price; Add ticks one.",
           "Print it or click Email to vendor (the PDF is attached); or Mark as sent if you sent it another way.",
         ],
       },
@@ -518,7 +519,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         steps: [
           "Click Add Goods Receipt Notes and select the purchase order (only approved orders still waiting for goods).",
           "Choose the warehouse and the receipt date.",
-          "For each line enter the received, accepted and rejected quantities.",
+          "For each line enter the received, accepted and rejected quantities. For rejected goods choose Why rejected.",
           "Enter the batch, manufacturing and expiry dates, and one serial number per accepted unit where the product tracks them.",
           "Save: the accepted goods go into stock.",
         ],
@@ -563,7 +564,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         steps: [
           "Choose the order and the warehouse the goods came into.",
           "Scan what came with the camera or a scanner, or type quantities. A carton's own barcode adds a carton; on a line ordered in pieces it adds its pieces.",
-          "Enter what you rejected, and the batch, expiry date or serial numbers the product asks for.",
+          "Enter what you rejected and why, and the batch, expiry date or serial numbers the product asks for.",
           "Tap Save receipt: it's sent at once, and the goods are in stock.",
         ],
       },
@@ -608,6 +609,23 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       },
       { title: "Send it back", steps: ["Click Send back to vendor on the draft when the goods leave: they are taken out of stock, and for a debit note finance records it against the vendor."] },
       { title: "Receive the replacement", steps: ["When the vendor's goods arrive, click Receive replacement: they go into stock."] },
+      {
+        title: "Return goods rejected at receipt",
+        steps: [
+          "In New Return choose the goods receipt, then Which goods: Goods rejected at receipt. What was rejected and isn't on a return yet is filled in.",
+          "Create the draft and click Send back to vendor. No stock moves, because the goods never came into it, and the vendor's bill stays as it is, because it is for the accepted goods only. The debit note tells the vendor.",
+          "What the vendor sends instead is received on the purchase order (Receive Pending on the receipt).",
+        ],
+      },
+      {
+        title: "Let a rule return rejected goods",
+        steps: [
+          "Click Return rejected goods. Try only lists what the rule would do; On makes the return and its debit note as soon as a receipt with rejected goods is saved.",
+          "Set the largest return and how many a day. The rule uses the right of the person who last switched it, and switches itself off when they lose it.",
+          "Look at the ones under To look at: the first one, then one in so many.",
+        ],
+        who: "Purchase Manager",
+      },
     ],
     statuses: [
       { name: "Draft", meaning: "Saved; nothing has left stock. Cancel draft removes it (Purchase Manager)." },
@@ -619,6 +637,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
     rules: [
       "Returns are raised against a goods receipt whose goods are in stock.",
       "If the debit note couldn't be recorded, the return says so (Debit notes not recorded).",
+      "The rule leaves to a person: rejected goods with no reason noted on the receipt, goods of an inbound shipment (the damage may be for the insurer), goods already on a return, and a value above its largest.",
     ],
     related: [
       { route: "/purchase-service/goods-receipt-notes", label: "Goods Receipts (GRN)" },

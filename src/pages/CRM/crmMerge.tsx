@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import axios from "axios";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ToasterService } from "../../Services/ToasterService";
-import { t } from "../../i18n/i18n";
+import { language, t } from "../../i18n/i18n";
+import { CustomField, CustomFieldType, fieldLabel, shownValue as ownValue } from "../../customfields/customFields";
 import { CONTACT_ROLE_OPTIONS, LEAD_STATUS_OPTIONS, apiError, fieldErrorOf } from "./crmShared";
 
 // Makes one lead or contact out of several (backlog 8.4.12 / D3): side by side, which one to keep and whose values.
@@ -24,8 +25,17 @@ interface Side {
   customer: string | null;
 }
 
+// One of the company's own fields (COM-5); its values are under "own:" and its number
+interface OwnField {
+  id: number;
+  label: string;
+  labelAr: string | null;
+  type: CustomFieldType;
+}
+
 interface Comparison {
   fields: string[];
+  own?: OwnField[];
   sides: Side[];
   problem: string | null;
 }
@@ -41,6 +51,14 @@ const shownValue = (field: string, value: string | null) => {
   const option = options.find((o) => o.id === value);
   return option ? t(String(option.name)) : value;
 };
+
+// This file's Arabic (the shared dictionary is edited by other work at the same time)
+const AR: Record<string, string> = {
+  "The company's own fields can't be read just now. Try again in a moment.": "تتعذّر قراءة حقول الشركة الخاصة الآن. حاول مرة أخرى بعد قليل.",
+  "The company's own fields can't be carried over just now, so nothing was merged. Try again in a moment.":
+    "يتعذّر نقل حقول الشركة الخاصة الآن، لذلك لم يُدمج شيء. حاول مرة أخرى بعد قليل.",
+};
+const tm = (text: string) => (language() === "ar" && AR[text]) || t(text);
 
 const messageOf = (err: unknown, fallback: string) => {
   const message = apiError(err, fallback);
@@ -70,7 +88,7 @@ export function CrmMergeDialog({ kind, ids, onClose, onDone }: { kind: MergeKind
       })
       .catch((err) => {
         if (!live) return;
-        ToasterService.error(t(messageOf(err, "The records could not be compared")));
+        ToasterService.error(tm(messageOf(err, "The records could not be compared")));
         setData("failed");
       });
     return () => {
@@ -79,6 +97,16 @@ export function CrmMergeDialog({ kind, ids, onClose, onDone }: { kind: MergeKind
   }, [kind, key]);
 
   const sides = data && data !== "failed" ? data.sides : [];
+  const own = new Map((data && data !== "failed" ? data.own ?? [] : []).map((f) => [`own:${f.id}`, f]));
+  const fields = data && data !== "failed" ? [...data.fields, ...own.keys()] : [];
+  const labelOf = (field: string) => {
+    const f = own.get(field);
+    return f ? fieldLabel(f) : t(LABELS[field] ?? field);
+  };
+  const textOf = (field: string, value: string | null) => {
+    const f = own.get(field);
+    return f && value ? ownValue(f as CustomField, value) : shownValue(field, value);
+  };
   const valueOf = (id: number, field: string) => sides.find((s) => s.id === id)?.values[field] || null;
   const taken = (field: string) => chosen[field] ?? (valueOf(keep, field) !== null ? keep : sides.find((s) => s.values[field])?.id ?? keep);
   const kept = sides.find((s) => s.id === keep);
@@ -87,12 +115,12 @@ export function CrmMergeDialog({ kind, ids, onClose, onDone }: { kind: MergeKind
     if (!data || data === "failed") return;
     try {
       setSaving(true);
-      const take = Object.fromEntries(data.fields.map((field) => [field, taken(field)]));
+      const take = Object.fromEntries(fields.map((field) => [field, taken(field)]));
       await axios.post(`/v1/api/crm/duplicates/${kind}/merge`, { keepId: keep, ids, take });
       ToasterService.success(t("Merged into {name}", { name: valueOf(taken("name"), "name") ?? valueOf(taken("fullName"), "fullName") ?? "" }));
       onDone();
     } catch (err) {
-      ToasterService.error(t(messageOf(err, "They could not be merged, so nothing was changed")));
+      ToasterService.error(tm(messageOf(err, "They could not be merged, so nothing was changed")));
     } finally {
       setSaving(false);
     }
@@ -128,20 +156,20 @@ export function CrmMergeDialog({ kind, ids, onClose, onDone }: { kind: MergeKind
                   </tr>
                 </thead>
                 <tbody>
-                  {data.fields.filter((field) => sides.some((s) => s.values[field])).map((field) => {
+                  {fields.filter((field) => sides.some((s) => s.values[field])).map((field) => {
                     const alike = new Set(sides.map((s) => s.values[field] || "")).size === 1;
                     return (
                       <tr key={field} className="border-t border-gray-100 dark:border-gray-800" data-field={field}>
-                        <td className="p-2 text-xs font-semibold text-gray-500">{t(LABELS[field] ?? field)}</td>
+                        <td className="p-2 text-xs font-semibold text-gray-500">{labelOf(field)}</td>
                         {sides.map((side) => (
                           <td key={side.id} className={`p-2 align-top ${side.id === keep ? "bg-cyan-50 dark:bg-cyan-950/30" : ""}`}>
                             {alike || !side.values[field] ? (
-                              <span className={side.values[field] ? "" : "text-gray-400"}>{shownValue(field, side.values[field])}</span>
+                              <span className={side.values[field] ? "" : "text-gray-400"}>{textOf(field, side.values[field])}</span>
                             ) : (
                               <label className="flex cursor-pointer items-start gap-2">
                                 <input type="radio" name={`merge-${field}`} className="mt-0.5 h-4 w-4 border-gray-300 text-cyan-600" checked={taken(field) === side.id}
                                   onChange={() => setChosen({ ...chosen, [field]: side.id })} />
-                                <bdi className="min-w-0 break-words">{shownValue(field, side.values[field])}</bdi>
+                                <bdi className="min-w-0 break-words">{textOf(field, side.values[field])}</bdi>
                               </label>
                             )}
                           </td>

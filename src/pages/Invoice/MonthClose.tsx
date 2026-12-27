@@ -12,6 +12,7 @@ import { INVOICE_API, apiError, dateLabel } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { AccrualSuggestions } from "../../smartchecks/SmartCheckPanels";
+import MonthCloseNotes from "./MonthCloseNotes";
 import MonthEndAccruals, { PostedAccruals, monthEndAccrualsLabel } from "./MonthEndAccruals";
 
 type Status = "DONE" | "TO_DO" | "WARN" | "CHECK" | "NOT_NEEDED";
@@ -115,6 +116,7 @@ export default function MonthClose() {
   // Counts the checks, so the accrual suggestions are read again with them
   const [checked, setChecked] = useState(0);
   const [ruleOpen, setRuleOpen] = useState(false);
+  const [notesUnsaved, setNotesUnsaved] = useState(false);
   const navigate = useNavigate();
 
   const show = (data: MonthClose) => {
@@ -307,6 +309,7 @@ export default function MonthClose() {
                             ? t("{count} steps are still to do. Nothing dated up to the month's end can be changed once it is locked. Close anyway?", { count: close.toDo })
                             : t("Nothing dated up to the month's end can be changed once it is locked.")}
                         </p>
+                        {notesUnsaved && <p className="font-semibold" data-notes-unsaved>{t("Your notes on the figures aren't saved yet: save them first. They can't be changed once the month is closed.")}</p>}
                         <input className={`${INPUT} w-full`} maxLength={500} value={note}
                           placeholder={t("Note (optional)")} onChange={(e) => setNote(e.target.value)} />
                       </div>
@@ -317,7 +320,7 @@ export default function MonthClose() {
                       {confirming && (
                         <button type="button" className={SECONDARY_BUTTON} onClick={() => setConfirming(false)}>{t("Cancel")}</button>
                       )}
-                      <button type="button" className={PRIMARY_BUTTON} disabled={locking} onClick={() => void signOff()}>
+                      <button type="button" className={PRIMARY_BUTTON} disabled={locking || (confirming && notesUnsaved)} onClick={() => void signOff()}>
                         <Lock className="h-4 w-4" />{" "}
                         {confirming ? (close.toDo > 0 ? t("Close anyway") : t("Close the month"))
                           : close.locked ? t("Sign off") : `${t("Sign off and lock up to")} ${dateLabel(close.to)}`}
@@ -351,6 +354,7 @@ export default function MonthClose() {
             })}
           </ol>
         )}
+        {close && <MonthCloseNotes key={close.month} month={close.month} ended={close.ended} closed={closed} onUnsaved={setNotesUnsaved} />}
         {close && (
           <PostedAccruals month={close.month} version={checked} canTakeBack={!close.locked && hasPermission(access, "INVOICE:APPROVE") && hasPermission(access, "INVOICE:CREATE")}
             onTakenBack={() => void load(close.month)} onOpenEntry={(id) => navigate(`/journalEntries?entry=${id}`)} />

@@ -14,6 +14,8 @@ export interface ReceiptLine {
   receivedQuantity: number;
   acceptedQuantity: number;
   rejectedQuantity: number;
+  /** Why goods were rejected. */
+  remarks?: string | null;
   batchNumber: string | null;
   manufacturingDate: string | null;
   expiryDate: string | null;

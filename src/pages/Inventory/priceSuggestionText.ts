@@ -38,8 +38,8 @@ const AR: Record<string, string> = {
   "Given away": "المتنازل عنه",
   "Extra from a rise": "الزيادة من الرفع",
   "Price suggestions are off": "اقتراحات الأسعار متوقفة",
-  "Turned on, this page suggests a higher price for products that run out before their next delivery, and a discount for stock that expires unsold, is slow or is too much. You set how far prices may go. No price changes by itself.":
-    "عند تشغيلها، تقترح هذه الصفحة سعرًا أعلى للمنتجات التي تنفد قبل توريدها التالي، وخصمًا للمخزون الذي تنتهي صلاحيته دون بيع أو البطيء أو الزائد. أنت تحدد مدى تغيّر الأسعار. ولا يتغيّر أي سعر تلقائيًا.",
+  "Turned on, this page suggests a higher price for products that run out before their next delivery, and a discount for stock that expires unsold, is slow or is too much. You set how far prices may go. No price changes by itself, unless you also switch on the rule for near-expiry goods.":
+    "عند تشغيلها، تقترح هذه الصفحة سعرًا أعلى للمنتجات التي تنفد قبل توريدها التالي، وخصمًا للمخزون الذي تنتهي صلاحيته دون بيع أو البطيء أو الزائد. أنت تحدد مدى تغيّر الأسعار. ولا يتغيّر أي سعر تلقائيًا ما لم تشغّل أيضًا قاعدة البضائع القريبة من انتهاء الصلاحية.",
   "Set it up": "إعدادها",
   "Someone with the Inventory admin right can turn them on.": "يمكن لمن لديه صلاحية إدارة المخزون تشغيلها.",
   "All suggestions": "كل الاقتراحات",
@@ -50,8 +50,8 @@ const AR: Record<string, string> = {
   "Give a discount": "قدّم خصمًا",
   "Stock to clear": "مخزون للتصريف",
   "at cost": "بالتكلفة",
-  "Measured against each product's catalogue selling price; customer prices and price lists may differ. No price changes here. Given away: the discount on the units that would sell anyway.":
-    "مقارنةً بسعر البيع في الكتالوج لكل منتج؛ وقد تختلف أسعار العملاء وقوائم الأسعار. لا يتغيّر أي سعر هنا. المتنازل عنه: الخصم على الوحدات التي كانت ستُباع على أي حال.",
+  "Measured against each product's catalogue selling price; customer prices and price lists may differ. Prices change only when someone accepts them, or by the near-expiry rule when it is on. Given away: the discount on the units that would sell anyway.":
+    "مقارنةً بسعر البيع في الكتالوج لكل منتج؛ وقد تختلف أسعار العملاء وقوائم الأسعار. لا تتغيّر الأسعار إلا عندما يقبلها أحد، أو بقاعدة ما قبل انتهاء الصلاحية إذا كانت مشغّلة. المتنازل عنه: الخصم على الوحدات التي كانت ستُباع على أي حال.",
   "Search products": "ابحث في المنتجات",
   "No price change to suggest.": "لا يوجد تغيير سعر لاقتراحه.",
   // Deciding

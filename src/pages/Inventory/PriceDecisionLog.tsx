@@ -10,6 +10,7 @@ import { ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { ExportButtons, ReportColumn } from "../reports/center/reportKit";
 import { t } from "../../i18n/i18n";
 import { PRICE_SUGGESTIONS_API } from "./PriceSuggestionSettingsDialog";
+import { EXPIRY_RULE, ExpiryRuleMark } from "./ExpiryMarkdown";
 import { kindLabel, tx } from "./priceSuggestionText";
 
 interface Decision {
@@ -90,7 +91,7 @@ export default function PriceDecisionLog() {
         <span className="text-sm">
           {formatDate(r.decidedOn)}
           <span className={small}>{tx("until {date}", { date: formatDate(r.untilDate) })}</span>
-          {r.decidedBy && <span className={small}>{r.decidedBy}</span>}
+          {r.decidedBy === EXPIRY_RULE ? <span className="mt-1 block"><ExpiryRuleMark /></span> : r.decidedBy && <span className={small}>{r.decidedBy}</span>}
         </span>
       ),
     },

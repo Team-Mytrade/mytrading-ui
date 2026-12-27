@@ -51,6 +51,7 @@ import { OrderChecks } from "../../smartchecks/SmartCheckPanels";
 import ItemSuggestions from "../../smartchecks/ItemSuggestions";
 import DispatchOrder from "../../smartchecks/DispatchOrder";
 import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
+import CreditHoldAdvice from "../../smartchecks/CreditHoldAdvice";
 import { OrderMadeByRule } from "./AcceptToOrder";
 import QuickOrder, { ConfirmedByRule, QuickOrderResult, quickOrderLabel, quickOrderMessage } from "./QuickOrder";
 import ConfirmDispatch, { ConfirmDispatchResult, SendNow, SendNowChoice, confirmAndSendLabel, confirmDispatchLabel, showConfirmDispatchResult } from "./ConfirmDispatch";
@@ -2895,7 +2896,7 @@ const SalesOrders: React.FC = () => {
           title={t("Release credit hold")}
           subtitle={`${releasingOrder.orderNumber} ${t("would go over the customer's available credit by")} ${money(releasingOrder.creditShortfall)}. ${t("Releasing lets the order be confirmed; it is recorded with your reason.")}`}
           submitLabel={t("Release hold")}
-          note={<ApprovalAdvice kind="credit" id={releasingOrder.id} />}
+          note={<div className="space-y-2"><ApprovalAdvice kind="credit" id={releasingOrder.id} /><CreditHoldAdvice id={releasingOrder.id} /></div>}
           onSubmit={releaseCredit}
           onClose={() => setReleasingOrder(null)}
         />

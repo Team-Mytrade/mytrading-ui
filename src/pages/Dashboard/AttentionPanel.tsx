@@ -80,7 +80,7 @@ const ITEMS: Item[] = [
     module: "INVOICE", permission: "INVOICE:VIEW",
     load: async () => {
       const rows = (await getList<Row>("/v1/api/invoice/accounts-payable")).filter((r) => num(r.balance) > 0 && withinDays(r.dueDate as string, 7));
-      return { count: rows.length, amount: rows.reduce((t, r) => t + num(r.balance), 0) };
+      return { count: rows.length, amount: rows.reduce((t, r) => t + num(r.companyBalance ?? r.balance), 0) };
     } },
   { key: "stock", label: "Products to reorder", icon: PackageX, tone: "red", route: "/stock-level",
     module: "INVENTORY", permission: "INVENTORY:VIEW",

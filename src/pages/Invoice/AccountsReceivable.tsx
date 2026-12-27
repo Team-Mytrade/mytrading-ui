@@ -24,6 +24,8 @@ interface Receivable {
   invoiceNumber: string;
   customerId: number;
   customerName?: string;
+  /** The invoice's currency; the cards add up in the company's */
+  currency?: string;
   originalAmount: number;
   amountPaid: number;
   balanceAmount: number;
@@ -51,6 +53,9 @@ interface Summary {
 }
 
 interface Statement {
+  /** One statement per currency; currencies: every one the customer has documents in */
+  currency?: string | null;
+  currencies?: string[];
   openingBalance: number;
   totalDebit: number;
   totalCredit: number;
@@ -86,6 +91,8 @@ const AccountsReceivable: React.FC = () => {
   const [range, setRange] = useState(() => ({ fromDate: `${new Date().getFullYear()}-01-01`, toDate: new Date().toISOString().slice(0, 10) }));
   const [summary, setSummary] = useState<Summary | null>(null);
   const [statement, setStatement] = useState<Statement | null>(null);
+  const [currency, setCurrency] = useState("");
+  const [currencies, setCurrencies] = useState<string[]>([]);
   const [checking, setChecking] = useState(false);
   // Smart check: when each open invoice will probably be paid; null when it is off
   const payDates = usePayDates();
@@ -103,13 +110,14 @@ const AccountsReceivable: React.FC = () => {
     fetchAll();
   }, [fetchAll]);
 
-  const loadStatement = useCallback(async (customerId: number, fromDate: string, toDate: string) => {
+  const loadStatement = useCallback(async (customerId: number, fromDate: string, toDate: string, currency?: string) => {
     setStatement(null);
     try {
-      const [summaryRes, statementRes] = await Promise.all([
-        axios.get<Summary>(`${CUSTOMER_FINANCIAL_API}/${customerId}/summary`),
-        axios.get<Statement>(`${CUSTOMER_FINANCIAL_API}/${customerId}/statement`, { params: { fromDate, toDate } }),
-      ]);
+      const statementRes = await axios.get<Statement>(`${CUSTOMER_FINANCIAL_API}/${customerId}/statement`, { params: { fromDate, toDate, currency } });
+      // The figures above the statement are of its currency too
+      const summaryRes = await axios.get<Summary>(`${CUSTOMER_FINANCIAL_API}/${customerId}/summary`, { params: { currency: statementRes.data?.currency || undefined } });
+      setCurrency(statementRes.data?.currency ?? "");
+      setCurrencies(statementRes.data?.currencies ?? []);
       setSummary(summaryRes.data);
       setStatement(statementRes.data);
     } catch (err) {
@@ -119,6 +127,8 @@ const AccountsReceivable: React.FC = () => {
 
   const openStatement = (row: Pick<Receivable, "customerId" | "customerName">) => {
     setSummary(null);
+    setCurrency("");
+    setCurrencies([]);
     setStatementFor({ customerId: row.customerId, customerName: row.customerName || `Customer #${row.customerId}` });
     loadStatement(row.customerId, range.fromDate, range.toDate);
   };
@@ -158,9 +168,9 @@ const AccountsReceivable: React.FC = () => {
       },
     },
     ...(payDates ? [{ key: "expectedDate", label: st("Expected"), sortable: true, render: (row: Receivable) => <ExpectedPayDate date={payDates.byInvoice.get(row.invoiceId)} /> } as ColumnDef<Receivable>] : []),
-    { key: "originalAmount", label: "Amount", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm">{money(row.originalAmount)}</span> },
-    { key: "amountPaid", label: "Paid", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm text-slate-600">{money(row.amountPaid)}</span> },
-    { key: "balanceAmount", label: "Balance", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm font-semibold text-slate-900">{money(row.balanceAmount)}</span> },
+    { key: "originalAmount", label: "Amount", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm">{money(row.originalAmount, row.currency)}</span> },
+    { key: "amountPaid", label: "Paid", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm text-slate-600">{money(row.amountPaid, row.currency)}</span> },
+    { key: "balanceAmount", label: "Balance", sortable: true, headerClassName: "text-right", className: "text-right", render: (row) => <span className="text-sm font-semibold text-slate-900">{money(row.balanceAmount, row.currency)}</span> },
     { key: "status", label: "Status", sortable: true, render: (row) => <ArStatusBadge status={row.status} /> },
     {
       key: "actions",
@@ -261,8 +271,8 @@ const AccountsReceivable: React.FC = () => {
             <div className="max-h-[75dvh] space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
               {summary && (
                 <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-sm sm:grid-cols-4">
-                  <div><dt className="text-xs text-slate-500">{t("Outstanding")}</dt><dd className="font-semibold text-slate-900">{money(summary.totalOutstanding)}</dd></div>
-                  <div><dt className="text-xs text-slate-500">{t("Unused credit")}</dt><dd className="font-semibold text-slate-900">{money(summary.availableCustomerCredit)}</dd></div>
+                  <div><dt className="text-xs text-slate-500">{t("Outstanding")}</dt><dd className="font-semibold text-slate-900">{money(summary.totalOutstanding, currency)}</dd></div>
+                  <div><dt className="text-xs text-slate-500">{t("Unused credit")}</dt><dd className="font-semibold text-slate-900">{money(summary.availableCustomerCredit, currency)}</dd></div>
                   <div><dt className="text-xs text-slate-500">{t("Open invoices")}</dt><dd className="font-semibold text-slate-900">{summary.openInvoiceCount}</dd></div>
                   <div><dt className="text-xs text-slate-500">{t("Overdue invoices")}</dt><dd className="font-semibold text-red-600">{summary.overdueInvoiceCount}</dd></div>
                 </dl>
@@ -271,13 +281,29 @@ const AccountsReceivable: React.FC = () => {
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  loadStatement(statementFor.customerId, range.fromDate, range.toDate);
+                  loadStatement(statementFor.customerId, range.fromDate, range.toDate, currency || undefined);
                 }}
               >
                 <div className="w-44"><FloatingInput label={t("From")} name="fromDate" type="date" value={range.fromDate} onChange={(event) => setRange((r) => ({ ...r, fromDate: event.target.value }))} /></div>
                 <div className="w-44"><FloatingInput label={t("To")} name="toDate" type="date" value={range.toDate} onChange={(event) => setRange((r) => ({ ...r, toDate: event.target.value }))} /></div>
                 <button type="submit" className="mb-1 rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-700">{t("Show")}</button>
               </form>
+              {currencies.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2 text-sm" data-statement-currencies>
+                  {currencies.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      aria-pressed={code === currency}
+                      onClick={() => loadStatement(statementFor.customerId, range.fromDate, range.toDate, code)}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${code === currency ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                  <span className="text-xs text-slate-500">{t("This customer has documents in several currencies. Each has its own statement.")}</span>
+                </div>
+              )}
               {!statement ? (
                 <p className="text-sm text-slate-500">{t("Loading…")}</p>
               ) : (
@@ -309,7 +335,7 @@ const StatementTable = ({ statement }: { statement: Statement }) => {
         <tbody className="divide-y divide-slate-100">
           <tr className="bg-slate-50/50">
             <td className="px-3 py-2" colSpan={5}>{t("Opening balance")}</td>
-            <td className="px-3 py-2 text-right font-medium">{money(statement.openingBalance)}</td>
+            <td className="px-3 py-2 text-right font-medium">{money(statement.openingBalance, statement.currency)}</td>
           </tr>
           {statement.entries.map((entry, index) => {
             if (entry.affectsBalance) balance += Number(entry.debit || 0) - Number(entry.credit || 0);
@@ -325,17 +351,17 @@ const StatementTable = ({ statement }: { statement: Statement }) => {
                   {entry.referenceNumber && <span className="block text-xs text-slate-500">{entry.referenceNumber}</span>}
                   {!entry.affectsBalance && <span className="block text-xs">{t("For information: already counted when the money was received")}</span>}
                 </td>
-                <td className="px-3 py-2 text-right">{Number(entry.debit) ? money(entry.debit) : ""}</td>
-                <td className="px-3 py-2 text-right">{Number(entry.credit) ? money(entry.credit) : ""}</td>
-                <td className="px-3 py-2 text-right font-medium">{entry.affectsBalance ? money(balance) : ""}</td>
+                <td className="px-3 py-2 text-right">{Number(entry.debit) ? money(entry.debit, statement.currency) : ""}</td>
+                <td className="px-3 py-2 text-right">{Number(entry.credit) ? money(entry.credit, statement.currency) : ""}</td>
+                <td className="px-3 py-2 text-right font-medium">{entry.affectsBalance ? money(balance, statement.currency) : ""}</td>
               </tr>
             );
           })}
           <tr className="bg-slate-50 font-semibold">
             <td className="px-3 py-2" colSpan={3}>{t("Closing balance")}</td>
-            <td className="px-3 py-2 text-right">{money(statement.totalDebit)}</td>
-            <td className="px-3 py-2 text-right">{money(statement.totalCredit)}</td>
-            <td className="px-3 py-2 text-right">{money(statement.closingBalance)}</td>
+            <td className="px-3 py-2 text-right">{money(statement.totalDebit, statement.currency)}</td>
+            <td className="px-3 py-2 text-right">{money(statement.totalCredit, statement.currency)}</td>
+            <td className="px-3 py-2 text-right">{money(statement.closingBalance, statement.currency)}</td>
           </tr>
         </tbody>
       </table>

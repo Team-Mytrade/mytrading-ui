@@ -26,7 +26,7 @@ const AR: Record<string, string> = {
   "Purchase orders from {from} to {to}: {total} in all.": "أوامر الشراء من {from} إلى {to}: {total} إجمالًا.",
   "Orders that look split": "أوامر تبدو مقسّمة",
   "{count} orders to {vendor} by {buyer} within a week, each under the {limit} limit, together {total}.":
-    "{count} أوامر إلى {vendor} من {buyer} خلال أسبوع، كل منها تحت حد {limit}، ومجموعها {total}.",
+    "أوامر عددها {count} إلى {vendor} من {buyer} خلال أسبوع، كل منها تحت حد {limit}، ومجموعها {total}.",
   "own-approval": "الموافقة الذاتية",
   "second-approval": "الموافقة الثانية",
   "one buyer": "مشترٍ واحد",
@@ -41,8 +41,8 @@ const AR: Record<string, string> = {
     "{order}: {item} من {vendor} بسعر {paid} للوحدة؛ والعقد {contract} مع {contractVendor} ينص على {price}. أكثر بمقدار {extra}.",
   "Nothing bought above an approved rate contract.": "لا مشتريات فوق عقد أسعار معتمد.",
   "Largest vendors": "أكبر الموردين",
-  "{share}% · {count} orders": "{share}% · {count} أوامر",
-  "{count} orders in a currency with no exchange rate are not counted.": "لا تُحتسب {count} أوامر بعملة ليس لها سعر صرف.",
+  "{share}% · {count} orders": "{share}% · الأوامر: {count}",
+  "{count} orders in a currency with no exchange rate are not counted.": "أوامر عددها {count} بعملة ليس لها سعر صرف لا تُحتسب.",
   "Last 90 days, drafts and cancelled orders left out, in the company's currency at each order's rate. Prices are per base unit before tax and discount. Savings under {min} are left out. Fixed rules; nothing is sent to an AI.":
     "آخر 90 يومًا، دون المسودات والأوامر الملغاة، بعملة الشركة بسعر صرف كل أمر. الأسعار لكل وحدة أساسية قبل الضريبة والخصم. يُستبعد التوفير الأقل من {min}. قواعد ثابتة؛ لا يُرسل شيء إلى ذكاء اصطناعي.",
 };

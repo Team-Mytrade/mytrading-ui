@@ -267,6 +267,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/fixedAssets", "INVOICE"],
   ["/monthClose", "INVOICE"],
   ["/auditPack", "INVOICE"],
+  ["/managementPack", "INVOICE"],
   ["/creditScore", "INVOICE"],
   ["/zatca", "INVOICE"],
   ["/uae-einvoicing", "INVOICE"],

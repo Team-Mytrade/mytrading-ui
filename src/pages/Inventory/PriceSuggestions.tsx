@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router";
-import { EyeOff, RefreshCw, SlidersHorizontal, Tags } from "lucide-react";
+import { CalendarClock, EyeOff, RefreshCw, SlidersHorizontal, Tags } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
@@ -16,12 +16,14 @@ import { t, useLanguage } from "../../i18n/i18n";
 import PriceSuggestionSettingsDialog, { PRICE_SUGGESTIONS_API, PriceSuggestionSettings } from "./PriceSuggestionSettingsDialog";
 import PriceAcceptDialog, { ListMade } from "./PriceAcceptDialog";
 import PriceDecisionLog from "./PriceDecisionLog";
+import ExpiryMarkdown, { expiryRuleLabel } from "./ExpiryMarkdown";
 import { KINDS, kindLabel as label, tx } from "./priceSuggestionText";
 
 /**
  * Price Suggestions (LEAD-27 step 2, backlog 10.24): a higher price for what runs out before its next delivery, a
  * discount for what expires unsold, is slow or is too much, never below cost plus the company's lowest margin. Off until
- * the company turns it on. Accepted prices go into a draft price list in sales (step 3); nothing here changes a price.
+ * the company turns it on. Accepted prices go into a draft price list in sales (step 3); nothing here changes a price, except
+ * the company's own rule for near-expiry goods (ExpiryMarkdown, short path I2).
  */
 type Kind = "RAISE" | "EXPIRING" | "SLOW" | "EXCESS";
 interface Suggestion {
@@ -65,6 +67,7 @@ export default function PriceSuggestions() {
   const [loading, setLoading] = useState(true);
   const [kind, setKind] = useState<Kind | "">("");
   const [editing, setEditing] = useState(false);
+  const [ruleOpen, setRuleOpen] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -212,7 +215,7 @@ export default function PriceSuggestions() {
           <Tags className="mb-3 h-12 w-12 text-gray-400" />
           <p className="text-base font-semibold text-slate-900 dark:text-white">{tx("Price suggestions are off")}</p>
           <p className="mt-1 max-w-xl text-sm text-slate-500 dark:text-gray-400">
-            {tx("Turned on, this page suggests a higher price for products that run out before their next delivery, and a discount for stock that expires unsold, is slow or is too much. You set how far prices may go. No price changes by itself.")}
+            {tx("Turned on, this page suggests a higher price for products that run out before their next delivery, and a discount for stock that expires unsold, is slow or is too much. You set how far prices may go. No price changes by itself, unless you also switch on the rule for near-expiry goods.")}
           </p>
           {canSet ? (
             <button type="button" className={`${SECONDARY_BUTTON} mt-4`} onClick={() => setEditing(true)} disabled={!settings}>
@@ -240,6 +243,9 @@ export default function PriceSuggestions() {
                   <SlidersHorizontal size={16} /> {t("Settings")}
                 </button>
               )}
+              <button type="button" className={SECONDARY_BUTTON} onClick={() => setRuleOpen(true)}>
+                <CalendarClock size={16} /> {expiryRuleLabel()}
+              </button>
               <button type="button" className={SECONDARY_BUTTON} onClick={load} disabled={loading}>
                 <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> {t("Refresh")}
               </button>
@@ -266,7 +272,7 @@ export default function PriceSuggestions() {
           </div>
 
           <p className="text-xs text-slate-500 dark:text-gray-400">
-            {tx("Measured against each product's catalogue selling price; customer prices and price lists may differ. No price changes here. Given away: the discount on the units that would sell anyway.")}
+            {tx("Measured against each product's catalogue selling price; customer prices and price lists may differ. Prices change only when someone accepts them, or by the near-expiry rule when it is on. Given away: the discount on the units that would sell anyway.")}
             {left.length > 0 && ` ${left.join(" ")}`}
             {!canAccept && ` ${tx("Accepting makes a price list, which needs the Sales create right.")}`}
           </p>
@@ -301,6 +307,7 @@ export default function PriceSuggestions() {
 
       <PriceAcceptDialog rows={accepting} onClose={() => setAccepting([])} onAccepted={accepted} />
       <PriceSuggestionSettingsDialog isOpen={editing} settings={settings} onClose={() => setEditing(false)} onSaved={load} />
+      <ExpiryMarkdown open={ruleOpen} canChange={canAccept && hasPermission(access, "INVENTORY:APPROVE")} onClose={() => setRuleOpen(false)} />
     </div>
   );
 }

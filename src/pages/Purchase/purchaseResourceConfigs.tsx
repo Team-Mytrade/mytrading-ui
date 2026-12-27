@@ -1181,6 +1181,8 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
       receivedQuantity: toNumberOrZero(item.receivedQuantity),
       acceptedQuantity: toNumberOrZero(item.acceptedQuantity),
       rejectedQuantity: toNumberOrZero(item.rejectedQuantity),
+      // Why goods were rejected (short path P7 reads it)
+      remarks: toNumberOrZero(item.rejectedQuantity) > 0 ? item.remarks || null : null,
       // Only send what the product tracks (tracking unknown = send whatever was entered).
       batchNumber: item.tracking?.batch === false ? null : item.batchNumber || null,
       manufacturingDate: item.tracking?.batch === false ? null : item.manufacturingDate || null,

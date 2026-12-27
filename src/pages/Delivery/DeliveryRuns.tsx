@@ -17,6 +17,7 @@ import RunPerformance from "./RunPerformance";
 import DriverScores from "../../smartchecks/DriverScores";
 import RunCo2 from "./RunCo2";
 import LoadPlan from "../../smartchecks/LoadPlan";
+import LateRisk from "../../smartchecks/LateRisk";
 import AutoTrips, { MadeByRule, autoTripsLabel } from "./AutoTrips";
 
 /**
@@ -344,6 +345,7 @@ export default function DeliveryRuns() {
       {showAuto && <AutoTrips open canChange={canApprove} onClose={() => { setShowAuto(false); load(); }} onOpenDay={setDate} />}
 
       {date >= todayIso() && <LoadPlan date={date} canCreate={canCreate} onMade={load} />}
+      <div className="mb-4"><LateRisk /></div>
 
       <div className="grid gap-4 xl:grid-cols-[18rem_1fr]">
         <div className={`${CARD} p-3`}>

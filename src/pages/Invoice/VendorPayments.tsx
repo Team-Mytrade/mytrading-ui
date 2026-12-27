@@ -16,6 +16,7 @@ import { DialogFooter } from "./invoiceUi";
 import { defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
 import PaymentRuns, { paymentRunLabel } from "./PaymentRuns";
+import PaymentRunAdvice, { AdviceLine } from "../../smartchecks/PaymentRunAdvice";
 
 import { TdsPreview } from "./tdsShared";
 import { t } from "../../i18n/i18n";
@@ -185,6 +186,16 @@ const VendorPayments: React.FC = () => {
     setPayOpen(true);
   };
 
+  // Smart check ap.payment-run: the vendor's suggested bills filled in
+  const openAdvised = (vendorId: number, lines: AdviceLine[]) => {
+    const fresh = emptyPayForm();
+    const amounts: Record<string, string> = {};
+    lines.forEach((l) => { amounts[String(l.billId)] = String(l.pay); });
+    const total = Math.round(lines.reduce((sum, l) => sum + Number(l.pay), 0) * 1000) / 1000;
+    setPayForm({ ...fresh, vendorId: String(vendorId), currency: lines[0]?.currency ?? "", amounts, total: String(total),
+      bankAccountId: bankAccounts ? defaultBankAccountId(bankAccounts, fresh.paymentMethod) : "" });
+    setPayOpen(true);
+  };
   // The chosen vendor's unpaid bills, oldest due first, in the payment's currency
   const vendorBills = useMemo(() => payables
     .filter((row) => String(row.vendor?.id) === payForm.vendorId && Number(row.balance || 0) > 0)
@@ -615,6 +626,7 @@ const VendorPayments: React.FC = () => {
 
       <div className="w-full max-w-none space-y-4 py-4">
         <PaymentRuns open={runOpen} canChange={canApprove && canCreate} onClose={() => setRunOpen(false)} onPaid={fetchAll} />
+        <PaymentRunAdvice canPay={canCreate} onPay={openAdvised} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatsCard label={t("Payments")} value={stats.count} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" />

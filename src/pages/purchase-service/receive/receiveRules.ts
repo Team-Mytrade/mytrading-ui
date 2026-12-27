@@ -6,6 +6,8 @@ import { t } from "../../../i18n/i18n";
 export interface LineEntry {
   received: string;
   rejected: string;
+  /** Why (RejectReason); missing on what was entered before there was one. */
+  rejectReason?: string;
   batchNumber: string;
   manufacturingDate: string;
   expiryDate: string;
@@ -58,7 +60,7 @@ export const buildLines = (order: PackOrder, draft: ReceiveDraft, products: Map<
       if (new Set(entry.serials).size !== entry.serials.length) return { problem: t("{name}: a serial number is there twice.", { name }) };
     }
     lines.push({
-      purchaseOrderLineItemId: line.id, receivedQuantity: received, acceptedQuantity: received - rejected, rejectedQuantity: rejected,
+      purchaseOrderLineItemId: line.id, receivedQuantity: received, acceptedQuantity: received - rejected, rejectedQuantity: rejected, remarks: rejected > 0 ? entry.rejectReason || null : null,
       batchNumber: rules.batch ? entry.batchNumber.trim() : null, manufacturingDate: rules.batch ? entry.manufacturingDate || null : null,
       expiryDate: rules.batch ? entry.expiryDate || null : null, serialNumbers: rules.serial ? entry.serials : [],
     });
@@ -70,7 +72,7 @@ export const buildLines = (order: PackOrder, draft: ReceiveDraft, products: Map<
 export const draftOf = (entry: Queued): ReceiveDraft => ({
   warehouseId: String(entry.body.warehouseId), remarks: entry.body.remarks ?? "",
   lines: Object.fromEntries(entry.body.items.map((i) => [i.purchaseOrderLineItemId, {
-    received: String(i.receivedQuantity), rejected: i.rejectedQuantity ? String(i.rejectedQuantity) : "", batchNumber: i.batchNumber ?? "",
+    received: String(i.receivedQuantity), rejected: i.rejectedQuantity ? String(i.rejectedQuantity) : "", rejectReason: i.remarks ?? "", batchNumber: i.batchNumber ?? "",
     manufacturingDate: i.manufacturingDate ?? "", expiryDate: i.expiryDate ?? "", serials: i.serialNumbers,
   }])),
 });
