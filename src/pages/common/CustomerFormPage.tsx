@@ -65,6 +65,7 @@ import {
   useCustomerFormOptions,
   type CustomerFormOptions,
 } from "./customerProfile";
+import { validateGstin } from "../../utils/indiaValidators";
 // Create and edit one customer. Field rules follow the CRM service (Customer entity / CustomerService).
 
 const API_URL = "/v1/api/common/customers";
@@ -255,10 +256,14 @@ const contactErrors = (
   return errors;
 };
 
-const validate = (form: CustomerForm, options: CustomerFormOptions, companyCountry?: string | null): Errors => {
+/** savedTaxNumber: what the customer already has; a mistyped GSTIN among those doesn't stop other changes. */
+const validate = (form: CustomerForm, options: CustomerFormOptions, companyCountry: string | null | undefined, savedTaxNumber: string): Errors => {
   const errors: Errors = {};
-  for (const field of taxCountryOf(form, options, companyCountry).fields) {
-    const problem = countryFieldProblem(field, fieldValue(form, field.key, field.target));
+  const country = taxCountryOf(form, options, companyCountry);
+  for (const field of country.fields) {
+    const value = fieldValue(form, field.key, field.target);
+    const entered = field.target === "TAX_NUMBER" && country.code === "IN" && cleanRegistration(value) !== cleanRegistration(savedTaxNumber);
+    const problem = countryFieldProblem(field, value) ?? (entered ? validateGstin(cleanRegistration(value)) : null);
     if (problem) errors[fieldErrorKey(field.key, field.target)] = problem;
   }
   if (!form.customerName.trim()) errors.customerName = "Customer name is required";
@@ -548,7 +553,7 @@ const CustomerFormPage: React.FC = () => {
     setForm((current) => {
       const next = { ...current, [field]: value };
       // After a failed save, errors clear as fields are fixed
-      if (submitted) setErrors(validate(next, formOptions, company?.country));
+      if (submitted) setErrors(validate(next, formOptions, company?.country, initialForm.taxNumber));
       return next;
     });
   };
@@ -598,7 +603,7 @@ const CustomerFormPage: React.FC = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    const problems = validate(form, formOptions, company?.country);
+    const problems = validate(form, formOptions, company?.country, initialForm.taxNumber);
     setErrors(problems);
     // The contacts are checked before anything is saved, so a customer isn't saved with contacts that can't be
     const contactProblems = showsKeyContacts ? keyContactProblems(keyContacts, initialKeyContacts, knownContacts) : {};

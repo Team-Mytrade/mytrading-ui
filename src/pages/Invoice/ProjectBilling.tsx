@@ -11,6 +11,7 @@ import { formatMoney, todayIso } from "../../company/format";
 import { INVOICE_API, apiError, dateLabel } from "./invoiceShared";
 import { ExportButtons, ReportColumn, TotalCard, num, useCanExport } from "../reports/center/reportKit";
 import MilestoneClaims, { DraftedByRule, milestoneClaimsLabel } from "./MilestoneClaims";
+import VariationImpact from "../../smartchecks/VariationImpact";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { language, t } from "../../i18n/i18n";
@@ -550,6 +551,8 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
           </div>
           <ItemEditor rows={variation.rows} negative onChange={(rows) => setVariation({ ...variation, rows })} />
           <p className={NOTE}>{tx("Give a negative rate to work that is left out.")}</p>
+          <VariationImpact projectId={projectId} amount={Math.round(total(used(variation.rows)) * 1000) / 1000}
+            costCodeId={variation.costCodeId ? Number(variation.costCodeId) : null} costBudget={variation.costBudget === "" ? null : Number(variation.costBudget)} />
           {buttons(saveVariation, () => setVariation(null))}
         </div>
       )}
@@ -579,7 +582,12 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
                       {v.status === "DRAFT" && canDelete && icon("Delete", Trash2, () => window.confirm(tx("Delete this variation?")) && send(axios.delete(`${api}/variations/${v.id}`)), true)}
                     </td>
                   </tr>
-                  {openVariation === v.id && <tr><td colSpan={7} className="bg-slate-50/60 p-2 dark:bg-[#202020]">{itemTable(v.items, false)}</td></tr>}
+                  {openVariation === v.id && (
+                    <tr><td colSpan={7} className="space-y-2 bg-slate-50/60 p-2 dark:bg-[#202020]">
+                      {itemTable(v.items, false)}
+                      {v.status === "DRAFT" && <VariationImpact projectId={projectId} amount={num(v.amount)} costCodeId={v.costCodeId} costBudget={v.costBudget} />}
+                    </td></tr>
+                  )}
                 </Fragment>
               ))}
             </tbody>

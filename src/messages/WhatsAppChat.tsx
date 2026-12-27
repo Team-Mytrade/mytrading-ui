@@ -13,6 +13,7 @@ import { canMakeTicket, ticketStartState } from "../pages/CRM/ticketStart";
 import { MESSAGES_API, MessageRecord, canMakeOrder, canSendMessages, confirmationSentApi } from "./messagesApi";
 import AiReply from "./AiReply";
 import ChatOrders from "./ChatOrders";
+import WhereIsMyOrder from "./WhereIsMyOrder";
 import { INPUT, MAIN, NOTE } from "./messageUi";
 
 // The WhatsApp conversation with a lead, contact, deal or customer (backlog 8.5.4): what they sent to the company's
@@ -221,6 +222,10 @@ export default function WhatsAppChat({ record, id }: { record: MessageRecord; id
             <select className={INPUT} value={to} disabled={busy || writing} onChange={(e) => setTo(e.target.value)} aria-label={t("To")}>
               {open.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
+          )}
+          {confirming == null && lastIn && open.includes(lastIn.phone) && (
+            <WhereIsMyOrder record={record} id={id} version={`${lastIn.id}|${count}`} text={text} disabled={busy || writing}
+              onReply={(written, phone) => { if (phone && open.includes(phone)) setTo(phone); setText(written); }} />
           )}
           <textarea className={INPUT} rows={2} dir="auto" maxLength={4096} value={text} disabled={busy || writing} placeholder={t("Answer…")} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setConfirming(null); }} />
           {/* Not over an order's confirmation: it would be marked as sent */}

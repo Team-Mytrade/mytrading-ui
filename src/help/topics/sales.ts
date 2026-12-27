@@ -778,6 +778,24 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See whether a scheme worked",
+        steps: [
+          "An administrator switches on Scheme effect under Company → Smart checks.",
+          "On the Trade schemes tab, below What the schemes gave, click Show beside Scheme effect: each scheme of the last 180 days, ended or still running.",
+          "Each shows the paid units a day before and during, the extra sales less sales bought early, what other products of the same category lost, what it gave away and a verdict: paid for itself, gave away more than it brought in, no real lift, or too little sold to tell.",
+        ],
+      },
+      {
+        title: "Bring a customer up to its rebate target",
+        steps: [
+          "An administrator switches on Scheme advice under Company → Smart checks.",
+          "On the Trade schemes tab, below Rebates earned, click Show beside Scheme advice: customers whose pace ends just short of their next target, those with the most to sell first.",
+          "Each shows what reaching the target would sell and cost in rebate, and up to three running schemes that would give the customer a reason to order more: the orders it takes, what the scheme would cost, and whether the customer is on it already.",
+          "To use one, tell the customer about it, or edit the scheme and tick the customer. A small gap may only need a reminder.",
+        ],
+        who: "People who may approve sales",
+      },
+      {
         title: "Give a period rebate and settle it",
         steps: [
           "New scheme → Period rebate: set From and To (both needed), whether targets go by quantity or value, the products (none = all), and each target with its rebate %.",
@@ -795,6 +813,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "With no price lists, every customer gets the catalogue price.",
       "Trade schemes are put on quotations and sales orders entered by hand when they are saved: free goods as their own lines at no price (marked Free: scheme …), a slab discount on each covered line that has no discount typed. Saving again works them out again; a discount you type takes the line off the scheme. Several slab schemes on one line: the best one applies. Free goods aren't judged against the margin floor.",
       "At the till the same schemes apply when the sale is made: free goods are added at the end of the sale at no price, and a slab discount goes on lines the cashier didn't discount; neither needs a supervisor. What the schemes gave in a period (orders, customers, free goods, discount given) is under What the schemes gave, below the schemes.",
+      "Scheme effect: for each trade scheme with products whose period touched the last 180 days. Scheme products are the slab products, or the product to buy for free goods; only its customers when it has a list; paid lines of sales orders and counter sales that are not drafts or cancelled, in base units. Before: the days just before it began, as many as it ran (28 to 90). Extra units = (during − before a day) × its days, less any dip below the before figure in the 14 days after it ended. Taken from others: the drop a day of the other products in the same categories, at their price before. Given away: the discount on its lines and its free goods at the price paid during; period rebates are settled by credit note and not counted. Value is net of tax, in the scheme's currency (else the one most of its lines are in). Season, stock or price changes at the same time are not taken out.",
       "A line in another unit (a CARTON of 24) takes the list's carton price at the cartons' quantity break; with no carton price, the base price at the break its 24 pieces reach × 24. A customer's own price is per base unit (× 24 for a carton).",
     ],
     related: [

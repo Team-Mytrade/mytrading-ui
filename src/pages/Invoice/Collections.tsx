@@ -12,6 +12,8 @@ import { INVOICE_API, apiError } from "./invoiceShared";
 import { Action, Mode, NEXT_LABEL, Plan, Row, Settings, Worklist, tc } from "./collectionsShared";
 import { PlanForm, PlansCard } from "./CollectionsPlans";
 import CallList from "../../smartchecks/CallList";
+import PromisesFound from "../../smartchecks/PromisesFound";
+import ShortPayments from "../../smartchecks/ShortPayments";
 
 const API = `${INVOICE_API}/collections`;
 const INPUT =
@@ -180,7 +182,12 @@ const Collections: React.FC = () => {
           )}
         </div>
 
+        <PromisesFound refresh={data} canLog={canWork && hasPermission(access, "CRM:CREATE") && !pageDenied(access, "/communication-history", "CREATE")}
+          owed={(id) => data?.rows.find((r) => r.customerId === id)?.owed ?? null} onLogged={load} />
+
         <CallList refresh={data} canLog={canWork} onLogged={load} />
+
+        <ShortPayments refresh={data} canGive={canWork} />
 
         {promise && (
           <div className={`${CARD} space-y-3 p-4`}>

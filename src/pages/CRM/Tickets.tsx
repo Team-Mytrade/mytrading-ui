@@ -21,7 +21,9 @@ import { useMyUsername } from "./crmOwnership";
 import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
 import { CoverageBadge, TicketWarranty } from "./warranty";
 import SlaRisk from "../../smartchecks/SlaRisk";
+import TicketTriage, { TicketAdvice } from "../../smartchecks/TicketTriage";
 import WarrantyClaim from "../../smartchecks/WarrantyClaim";
+import PartsForecast, { TicketParts } from "../../smartchecks/PartsForecast";
 import TicketRules, { ticketRulesLabel } from "./TicketRules";
 import WarrantyRule, { Claim, ClaimDecision, claimEventWords, hasClaim, warrantyRuleLabel } from "./WarrantyRule";
 
@@ -242,8 +244,8 @@ const WaitingBadge = () => (
   <span data-customer-waiting className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{t("Customer wrote")}</span>
 );
 
-function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged }: {
-  ticket: Ticket; sla?: TicketSla; canCreate: boolean; canUpdate: boolean; onClose: () => void; onEdit: () => void; onChanged: (t: Ticket) => void;
+function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged, onParts }: {
+  ticket: Ticket; sla?: TicketSla; canCreate: boolean; canUpdate: boolean; onClose: () => void; onEdit: () => void; onChanged: (t: Ticket) => void; onParts: () => void;
 }) {
   const [comment, setComment] = useState("");
   const [answer, setAnswer] = useState("");
@@ -315,6 +317,9 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
       {ticket.serialNumber && ticket.coverage !== "AMC" && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
       {ticket.serialNumber && <WarrantyClaim ticketId={ticket.id} />}
       {hasClaim(ticket) && <ClaimDecision<Ticket> ticketId={ticket.id} claim={ticket.claim} canChange={canUpdate && ticket.status !== "CLOSED"} onChanged={onChanged} />}
+      <TicketAdvice<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged}
+        onAnswer={canCreate && ticket.answerBy ? (text) => setAnswer((now) => (now.trim() ? `${now}\n\n${text}` : text)) : undefined} />
+      <TicketParts ticketId={ticket.id} canCreate={canCreate} canUpdate={canUpdate} onChanged={onParts} />
       {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{ticket.description}</p>}
       {ticket.resolution && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -409,6 +414,7 @@ export default function Tickets() {
   const { access } = useContext(AuthContext);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [claimRuleOpen, setClaimRuleOpen] = useState(false);
+  const [partsVersion, setPartsVersion] = useState(0);
   const me = useMyUsername();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -561,6 +567,7 @@ export default function Tickets() {
             {canCreate && <AddButton label={t("New ticket")} onClick={() => setDraft(blank(me))} />}
           </div>
         </div>
+        <TicketTriage version={tickets} canUpdate={canUpdate} onChanged={load} onOpen={(id) => { params.set("show", String(id)); setParams(params, { replace: true }); }} />
         {board && <SlaRisk version={board} canUpdate={canUpdate} onChanged={load} onOpen={(id) => { params.set("show", String(id)); setParams(params, { replace: true }); }} />}
         <ReusableTable
           data={tickets}
@@ -573,9 +580,10 @@ export default function Tickets() {
           onRowClick={openTicket}
           emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No tickets here.")}</div>}
         />
+        <PartsForecast version={partsVersion} />
       </div>
       {open && !draft && (
-        <Detail ticket={open} sla={byTicket.get(open.id)} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} />
+        <Detail ticket={open} sla={byTicket.get(open.id)} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} onParts={() => setPartsVersion((n) => n + 1)} />
       )}
       {rulesOpen && (
         <TicketRules open onClose={() => { setRulesOpen(false); load(); }}

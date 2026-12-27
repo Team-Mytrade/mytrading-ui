@@ -13,6 +13,7 @@ import { QUOTE_START_PATH, quoteStartState } from "../sales/quoteRequestDraft";
 import { MESSAGES_API, MessageRecord, canMakeOrder, canSendMessages, confirmationSentApi } from "./messagesApi";
 import AiReply from "./AiReply";
 import ChatOrders from "./ChatOrders";
+import WhereIsMyOrder from "./WhereIsMyOrder";
 import { INPUT, MAIN, NOTE, QUIET } from "./messageUi";
 
 // The email conversation with a lead, contact, deal or customer (backlog 8.5.5): what they wrote to the company's
@@ -218,6 +219,9 @@ export default function EmailChat({ record, id }: { record: MessageRecord; id: n
           <p className="break-words text-xs text-slate-500 dark:text-gray-400">
             {t("To {address}, about: {subject}", { address: isolated(answered.address), subject: isolated(answered.subject || t("No subject")) })}
           </p>
+          {confirming == null && answered.direction === "IN" && (
+            <WhereIsMyOrder record={record} id={id} messageId={answered.id} version={answered.id} text={text} disabled={busy || writing} onReply={setText} />
+          )}
           <textarea className={INPUT} rows={5} dir="auto" maxLength={20000} autoFocus value={text} disabled={busy || writing} placeholder={t("Answer…")} onChange={(e) => setText(e.target.value)} />
           {/* Not over an order's confirmation, nor where they wrote nothing in that conversation */}
           {confirming == null && chat.messages.some((m) => m.direction === "IN" && (m.id === answered.id || (m.threadKey && m.threadKey === answered.threadKey))) && (

@@ -668,6 +668,16 @@ export const CRM_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Note the parts used and see what to keep in stock",
+        steps: [
+          "Switch on Spare parts forecast under Company → Smart checks.",
+          "Open a ticket and click Add a part under Parts used. Type the code or name and choose the part, then enter how many and the day, and save.",
+          "Click Take off beside a part noted by mistake.",
+          "Under the list of tickets, click Show beside Spare parts forecast: what may run short comes first, with how many the next 90 days will probably need and how many to keep.",
+          "Order the parts as usual. Noting a part doesn't take it out of stock.",
+        ],
+      },
+      {
         title: "Accept or decline a warranty claim",
         steps: [
           "Open a repair, return or complaint that has a serial number. Warranty claim shows whether it is decided.",
@@ -694,6 +704,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Tickets are never deleted: a ticket opened by mistake is closed.",
       "When CRM Settings has service levels, the Service level column shows the clock that matters now: the first answer until someone answers, then resolving (On track, At risk once 80% of the time is used, Paused while waiting on the customer, Missed, Met). The ticket shows both clocks. The person working on it is alerted when time runs short; the CRM admins too when it runs out.",
       "With Service level risk on (Company → Smart checks), a box above the list names running tickets that will probably miss their time to resolve: at least half of the past tickets like it that took this long missed the time; the tickets due before it take its person longer than it has left; or half its time is used and nobody has it. For the last two it may name a colleague who has resolved that kind of ticket and has room: Give it to them, or Open the ticket first.",
+      "With Ticket sorting and earlier answers on (Company → Smart checks), the box Tickets to sort above the list names open tickets whose type or priority may not fit what the customer wrote. Change to sets what is suggested; Fine as it is hides it on this device. On a ticket you also see up to three solved tickets like it: Put it in the answer copies the earlier answer to the answer box, where you read and change it before you send it.",
       "With the Warranty claim check on (Company → Smart checks), a complaint, repair or return with a serial number is held against the sale, the warranty dates on the day it was opened, and earlier claims; what doesn't fit is listed on the ticket.",
       "A ticket with a serial number shows its warranty: In warranty, Out of warranty or Warranty not known. The serial's own warranty dates in inventory win; otherwise it runs from the date of the invoice that sold the serial, for the months in CRM Settings → Warranty terms. When the ticket names no product or invoice, they are filled in from that sale. Opening the ticket checks again; it also warns when the serial was sold to another customer.",
       "Every change, move and comment is kept in the history with who did it and when.",
@@ -937,6 +948,7 @@ export const CRM_TOPICS: HelpTopic[] = [
         steps: [
           "Match the BOQ lines to our products, save, and open the Pricing tab.",
           "Click Fill empty costs: each line takes the lowest of its average stock cost, last purchase price and valid vendor quotes, in the tender's currency. Or choose one source, or type a cost.",
+          "With the smart check Prices from earlier tenders on, lines still without a cost can take the cost of the same product, the same description or a similar one in your earlier tenders (and its markup from tenders you won): click Use these for lines still empty, check and save.",
           "Set the overheads (a percentage of cost, a fixed amount shared over the lines, or both) and the markup. A line can have its own markup, and a price you type wins over both.",
           "Check the bid, profit and margin at the top, then click Save the prices.",
           "Click Priced BOQ (Excel) or (PDF) for the copy to send; it never shows costs.",
@@ -1501,6 +1513,16 @@ export const CRM_TOPICS: HelpTopic[] = [
           "More than 24 hours after they last wrote, WhatsApp only lets a template through: use Send a message.",
         ],
         who: "Who may add interactions in the CRM",
+      },
+      {
+        title: "Answer “Where is my order?”",
+        steps: [
+          "When a customer asks where their order is, a box above the answer box shows where their orders stand and when they should arrive. For an email, click Answer under it first.",
+          "Click Write the reply. It is written in English or Arabic, as they wrote, and goes below anything you typed.",
+          "When an order is late, or recorded as delivered, check with the driver or the warehouse first.",
+          "Read it, change what you like and click Send. No AI is used.",
+        ],
+        who: "Who may add interactions in the CRM and see sales orders. A company admin switches it on under Smart checks.",
       },
       {
         title: "Let AI suggest the answer",

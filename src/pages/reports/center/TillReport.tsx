@@ -11,6 +11,7 @@ import { BAND_USER, bandApproverLabel } from "../../Sales/pos/DiscountBand";
 import { ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { useUserDirectory } from "../../../access/useUserDirectory";
 import { language, t } from "../../../i18n/i18n";
+import PosStaffing from "../../../smartchecks/PosStaffing";
 
 interface TillRow {
   tillId: number;
@@ -366,6 +367,8 @@ const TillReport: React.FC = () => {
         </FilterBar>
 
         <ReportWarnings warnings={report?.warnings?.map((w) => tx(w))} />
+
+        <PosStaffing />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TotalCard label={tx("Sales")} tone="cyan" value={money(report?.grossSales)} hint={`${num(report?.sales).toLocaleString()} · ${tx("Discounts")} ${money(report?.discounts)}`} />

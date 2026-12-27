@@ -57,6 +57,15 @@ export const COMMON_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Correct tax numbers that look wrong",
+        steps: [
+          "Switch on Tax number check under Company → Smart checks (a company administrator does this).",
+          "Click Show tax numbers above the list: each record says why its number needs a look.",
+          "Click a customer to open its form, correct the number and save.",
+          "To see whether a number is really registered, look it up on the tax authority's own page, linked there.",
+        ],
+      },
+      {
         title: "Give customers a name in both languages",
         steps: [
           "Gulf companies see Names in one language only above the list when some lack a name; click Fill in.",
@@ -163,6 +172,15 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "Open the one to keep, fill in what it lacks and save.",
           "Finish the other one's open orders, bills and payments, then set it Inactive.",
           "If they are two different records, click Not the same: the pair isn't shown again.",
+        ],
+      },
+      {
+        title: "Correct tax numbers that look wrong",
+        steps: [
+          "Switch on Tax number check under Company → Smart checks (a company administrator does this).",
+          "Click Show tax numbers above the list: each record says why its number needs a look.",
+          "Click a vendor to show only that one in the list, then edit it, correct the number and save.",
+          "To see whether a number is really registered, look it up on the tax authority's own page, linked there.",
         ],
       },
       {

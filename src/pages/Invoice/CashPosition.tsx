@@ -40,6 +40,10 @@ interface GroupPosition {
   companies: { name: string; parent: boolean; currency: string | null; moved: Moved; rate: number | null; oldRate: boolean; translated: Moved | null }[];
 }
 
+// Of the cash-flow forecast: what is expected today
+interface Expected { kind: string; id: number | null; reference: string | null; party: string | null; expectedDate: string | null; companyAmount: number; overdue: boolean }
+interface Forecast { asOf: string; currency: string | null; items: Expected[] }
+
 const KINDS: Record<Kind, string> = {
   CUSTOMERS: "Customers", VENDORS: "Vendors", SALARIES: "Salaries and commission", EXPENSES: "Expenses and other income", TAXES: "Taxes",
   BANK: "Bank charges and statement lines", FINANCE: "LCs, guarantees and finance partners", ASSETS: "Fixed Assets", GROUP: "Group companies",
@@ -84,6 +88,7 @@ export default function CashPosition() {
   const [groupError, setGroupError] = useState("");
   const [loading, setLoading] = useState(false);
   const [again, setAgain] = useState(0);
+  const [forecast, setForecast] = useState<Forecast | null>(null);
 
   const since = compare === "DAY" ? daysBefore(on, 1) : compare === "WEEK" ? daysBefore(on, 7) : compare === "MONTH" ? monthBefore(on) : other;
 
@@ -110,6 +115,16 @@ export default function CashPosition() {
     }
     return () => { current = false; };
   }, [on, since, canApprove, again]);
+
+  const isToday = on === todayIso();
+  useEffect(() => {
+    if (!isToday) return;
+    let current = true;
+    // Without the forecast (no access to it, or it can't be worked out) the box isn't shown
+    axios.get<Forecast>(`${INVOICE_API}/cash-flow/forecast`, { ...QUIET, params: { weeks: 4 } })
+      .then((res) => { if (current) setForecast(res.data); }, () => { if (current) setForecast(null); });
+    return () => { current = false; };
+  }, [isToday, again]);
 
   const currency = position?.currency;
   const amount = useCallback((value: number, plus = false, code: string | null | undefined = currency) => (
@@ -162,6 +177,51 @@ export default function CashPosition() {
       )}
     </div>
   );
+
+  // Amounts already late are put on today by the forecast, so they are named apart: nobody promised them for today
+  const expected = (f: Forecast) => {
+    const items = f.items.filter((i) => i.expectedDate === f.asOf);
+    const due = items.filter((i) => !i.overdue);
+    const late = items.filter((i) => i.overdue);
+    const sum = (list: Expected[], sign: 1 | -1) => list.reduce((s, i) => (Number(i.companyAmount) * sign > 0 ? s + Math.abs(Number(i.companyAmount)) : s), 0);
+    const list = (title: string, sign: 1 | -1) => {
+      const rows = due.filter((i) => Number(i.companyAmount) * sign > 0).sort((a, b) => Math.abs(Number(b.companyAmount)) - Math.abs(Number(a.companyAmount)));
+      return (
+        <div className="min-w-0">
+          <h4 className="flex justify-between gap-3 text-xs font-semibold text-slate-600 dark:text-gray-300"><span>{title}</span><span>{amount(sum(due, sign), false, f.currency)}</span></h4>
+          {rows.length === 0 ? <p className="mt-2 text-sm text-slate-500 dark:text-gray-400">{t("Nothing")}</p> : (
+            <ul className="mt-1 divide-y divide-slate-100 dark:divide-gray-800">
+              {rows.slice(0, 5).map((i, n) => (
+                <li key={`${i.kind}-${i.id ?? n}`} className="flex items-start justify-between gap-3 py-2 text-sm text-slate-700 dark:text-gray-200">
+                  <span className="min-w-0 break-words">{[i.party, withDates(i.reference ?? "")].filter(Boolean).join(" · ") || "—"}</span>
+                  <span className="whitespace-nowrap font-medium">{amount(Math.abs(Number(i.companyAmount)), false, f.currency)}</span>
+                </li>
+              ))}
+              {rows.length > 5 && <li className="py-2 text-xs text-slate-500 dark:text-gray-400">{t("and {count} more", { count: rows.length - 5 })}</li>}
+            </ul>
+          )}
+        </div>
+      );
+    };
+    const net = sum(due, 1) - sum(due, -1);
+    return (
+      <section className={`${CARD} p-5`}>
+        <h3 className={CARD_TITLE}>{t("Expected today")}</h3>
+        <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+          {t("From the cash-flow forecast: invoices on the day the customer usually pays, bills, cheques and salaries on their day.")} <Link className={LINK} to="/cashFlowForecast">{t("Cash-Flow Forecast")}</Link>
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-6 lg:grid-cols-2">{list(t("To come in"), 1)}{list(t("To go out"), -1)}</div>
+        <p className="mt-3 text-sm font-medium text-slate-800 dark:text-gray-100">
+          {t("If all of it happens, money in less money out today is {amount}.", { amount: inText(net, f.currency) })}
+        </p>
+        {late.length > 0 && (
+          <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+            {t("Already late and not counted here: {in} to receive, {out} to pay.", { in: inText(sum(late, 1), f.currency), out: inText(sum(late, -1), f.currency) })}
+          </p>
+        )}
+      </section>
+    );
+  };
 
   const heads = (first: string) => (
     <thead>
@@ -268,6 +328,8 @@ export default function CashPosition() {
                 </div>
               )}
             </section>
+
+            {isToday && forecast && expected(forecast)}
 
             <section className={`${CARD} p-5`}>
               <h3 className={CARD_TITLE}>{t("By account")}</h3>
