@@ -19,6 +19,7 @@ import { approvedAtOnce } from "./LeaveRule";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { askConfirm } from "../../Services/dialogs";
 const LEAVE_API_URL = "/v1/api/attendance/leave-requests";
 
 interface LeaveRow {
@@ -189,7 +190,7 @@ const LeaveRequestPage: React.FC = () => {
   };
 
   const handleCancel = async (row: LeaveRow) => {
-    if (!window.confirm(`Withdraw your ${leaveTypeLabel(row.leaveType).toLowerCase()} leave request for ${row.fromDate}${row.toDate !== row.fromDate ? ` to ${row.toDate}` : ""}?`)) return;
+    if (!await askConfirm(`Withdraw your ${leaveTypeLabel(row.leaveType).toLowerCase()} leave request for ${row.fromDate}${row.toDate !== row.fromDate ? ` to ${row.toDate}` : ""}?`)) return;
     try {
       await axios.delete(`${LEAVE_API_URL}/${row.id}`);
       ToasterService.success("Leave request withdrawn.");
@@ -229,7 +230,7 @@ const LeaveRequestPage: React.FC = () => {
   };
 
   const withdrawCancellation = async (row: LeaveRow) => {
-    if (!window.confirm(`Take back your request to cancel the ${leaveTypeLabel(row.leaveType).toLowerCase()} leave for ${row.fromDate}? The leave stays approved.`)) return;
+    if (!await askConfirm(`Take back your request to cancel the ${leaveTypeLabel(row.leaveType).toLowerCase()} leave for ${row.fromDate}? The leave stays approved.`)) return;
     try {
       await axios.put(`${LEAVE_API_URL}/${row.id}/cancellation-request/withdraw`, null,
         { params: employeeId ? { employeeId } : undefined });

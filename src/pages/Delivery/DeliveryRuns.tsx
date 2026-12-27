@@ -19,6 +19,7 @@ import RunCo2 from "./RunCo2";
 import LoadPlan from "../../smartchecks/LoadPlan";
 import LateRisk from "../../smartchecks/LateRisk";
 import AutoTrips, { MadeByRule, autoTripsLabel } from "./AutoTrips";
+import { askConfirm } from "../../Services/dialogs";
 
 /**
  * Delivery runs (LEAD-12 step 1): a vehicle's delivery orders for a day, put in order with a planned arrival at each.
@@ -248,8 +249,8 @@ export default function DeliveryRuns() {
       .catch((e) => ToasterService.error(apiError(e, t("Could not change the order"))));
   };
 
-  const deleteRun = (run: RunView) => {
-    if (!window.confirm(t("Delete the run for {plate}? Its orders stay on the vehicle.", { plate: run.vehiclePlate }))) return;
+  const deleteRun = async (run: RunView) => {
+    if (!await askConfirm(t("Delete the run for {plate}? Its orders stay on the vehicle.", { plate: run.vehiclePlate }), "Delete")) return;
     axios.delete(`${RUNS}/${run.id}`).then(() => { setSelectedId(null); load(); })
       .catch((e) => ToasterService.error(apiError(e, t("Could not delete the run"))));
   };

@@ -57,6 +57,7 @@ import { t } from "../../i18n/i18n";
 
 import { stampCompany } from "../../company/pdfStamp";
 import { brandShade } from "../../company/brand";
+import { askText } from "../../Services/dialogs";
 interface EmployeeDocument {
     id: number;
     employeeId?: number;
@@ -137,7 +138,7 @@ const EmployeeDocumentsPage: React.FC = () => {
     const decide = async (doc: EmployeeDocument, action: "approve" | "reject") => {
         let comment: string | null = null;
         if (action === "reject") {
-            comment = window.prompt(`Why is "${doc.fileName}" rejected? The employee sees this note.`);
+            comment = await askText(`Why is "${doc.fileName}" rejected? The employee sees this note.`);
             if (!comment?.trim()) return;
         }
         try {
@@ -184,7 +185,7 @@ const EmployeeDocumentsPage: React.FC = () => {
 
     // The expiry date of a document uploaded without one (or renewed on paper)
     const setExpiry = async (doc: EmployeeDocument) => {
-        const value = window.prompt(t("Expiry date (YYYY-MM-DD); leave empty to clear it"), doc.expiryDate ?? "");
+        const value = await askText(t("Expiry date; leave empty to clear it"), doc.expiryDate?.slice(0, 10) ?? "", "date");
         if (value === null) return;
         const date = value.trim();
         if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {

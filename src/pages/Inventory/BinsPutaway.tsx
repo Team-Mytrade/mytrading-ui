@@ -10,6 +10,7 @@ import { formatDateTime } from "../../company/format";
 import BinPlacement from "../../smartchecks/BinPlacement";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = "/v1/api/inventory/bins";
 const INPUT =
@@ -103,7 +104,7 @@ export default function BinsPutaway() {
   };
 
   const deleteBin = async (bin: Bin) => {
-    if (!window.confirm(t("Delete bin {code}?", { code: bin.code }))) return;
+    if (!await askConfirm(t("Delete bin {code}?", { code: bin.code }), "Delete")) return;
     try {
       await axios.delete(`${API}/${bin.id}`);
       load();

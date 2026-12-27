@@ -14,6 +14,7 @@ import { correctionsApprovedAtOnce } from "./AttendanceRule";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { askConfirm } from "../../Services/dialogs";
 // Attendance regularization: the employee states the correct check-in / check-out times of a past day;
 // an approver applies them to the day.
 const REGULARIZATION_URL = '/v1/api/attendance/regularization';
@@ -291,7 +292,7 @@ const TimesheetManagementPage: React.FC = () => {
   };
 
   const handleWithdraw = async (row: RegularizationRow) => {
-    if (!window.confirm(`Withdraw the regularization request for ${displayDate(row.attendanceDate)}?`)) return;
+    if (!await askConfirm(`Withdraw the regularization request for ${displayDate(row.attendanceDate)}?`)) return;
     try {
       await axios.put(`${REGULARIZATION_URL}/${row.id}/cancel`);
       ToasterService.success('Request withdrawn.');

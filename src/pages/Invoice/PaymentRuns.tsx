@@ -12,6 +12,7 @@ import ShortPathDialog, { PATH_INPUT, PathTexts, ShortPathRun, ShortPathSettings
 import { useBankAccounts } from "./bankShared";
 import { INVOICE_API, apiError, dateLabel, money } from "./invoiceShared";
 import { ActionButton } from "./invoiceUi";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = `${INVOICE_API}/vendor-payments/payment-runs`;
 
@@ -187,7 +188,7 @@ function RunDialog({ id, canApprove, onClose, onChanged }: { id: number; canAppr
   const toPay = sum(kept.flatMap(([, lines]) => lines.filter((l) => l.status === "READY")));
 
   const approve = async () => {
-    if (!run || !window.confirm(td("Record payments of {amount} to {vendors} vendors, dated today?", { amount: money(toPay, run.currency), vendors: kept.length }))) return;
+    if (!run || !await askConfirm(td("Record payments of {amount} to {vendors} vendors, dated today?", { amount: money(toPay, run.currency), vendors: kept.length }))) return;
     setBusy(true);
     try {
       const { data } = await axios.post<Run>(`${API}/${id}/approve`, { takenOut: vendors.filter(([vendor]) => out.has(vendor)).flatMap(([, lines]) => lines.map((l) => l.id)) });
@@ -207,7 +208,7 @@ function RunDialog({ id, canApprove, onClose, onChanged }: { id: number; canAppr
   };
 
   const discard = async () => {
-    if (!window.confirm(td("Discard this run? Its bills come back in the next one if they are still due."))) return;
+    if (!await askConfirm(td("Discard this run? Its bills come back in the next one if they are still due."))) return;
     setBusy(true);
     try {
       await axios.post(`${API}/${id}/discard`, {});

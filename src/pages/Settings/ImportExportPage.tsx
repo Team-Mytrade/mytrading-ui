@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { showMessage } from "../../Services/dialogs";
 
 type RowData = Record<string, string>;
 
@@ -37,7 +38,7 @@ const ImportExportPage: React.FC = () => {
 
   // Export CSV Handler
   const exportCSV = () => {
-    if (data.length === 0) return alert("No data to export.");
+    if (data.length === 0) return showMessage("No data to export.");
 
     const headers = Object.keys(data[0]);
     const rows = data.map(row => headers.map(h => `"${row[h] || ""}"`).join(","));

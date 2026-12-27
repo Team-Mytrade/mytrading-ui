@@ -9,6 +9,7 @@ import { companyCurrency, formatDateTime } from "../company/format";
 import { language, t } from "../i18n/i18n";
 import { apiError, money } from "../pages/Invoice/invoiceShared";
 import { ActionButton } from "../pages/Invoice/invoiceUi";
+import { askConfirm } from "../Services/dialogs";
 
 const PAGE = 10;
 
@@ -140,7 +141,7 @@ export default function ShortPathDialog<S extends ShortPathSettings, R extends S
   const currency = saved?.currency || companyCurrency();
   const save = async () => {
     if (form.mode === "ON" && saved?.mode !== "ON" && (!texts.max || Number(form.maxValue) > 0)
-      && !window.confirm(td(texts.confirm, { amount: money(form.maxValue, currency) }))) return;
+      && !await askConfirm(td(texts.confirm, { amount: money(form.maxValue, currency) }))) return;
     setBusy(true);
     try {
       const { data } = await axios.put<S>(`${api}/settings`, {

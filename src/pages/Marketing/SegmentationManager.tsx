@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { askConfirm, showMessage } from "../../Services/dialogs";
 
 interface Segment {
   id: number;
@@ -44,11 +45,11 @@ const SegmentationManager: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!segmentName.trim()) {
-      alert('Segment name is required');
+      showMessage('Segment name is required');
       return;
     }
     if (criteria.some((c) => !c.value.trim())) {
-      alert('All criteria must have values');
+      showMessage('All criteria must have values');
       return;
     }
     const newSegment: Segment = { id: editingId ?? Date.now(), name: segmentName, criteria };
@@ -66,8 +67,8 @@ const SegmentationManager: React.FC = () => {
     setEditingId(segment.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this segment?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this segment?', "Delete")) {
       setSegments(segments.filter((s) => s.id !== id));
       if (editingId === id) resetForm();
     }

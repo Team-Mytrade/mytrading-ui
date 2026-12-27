@@ -41,6 +41,7 @@ import { Employee, Department } from '../../shared/types/employee.types';
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 const ATTENDANCE_API_URL = "/v1/api/payroll/attendance";
 const EMPLOYEE_API_URL = "/v1/api/common/employee";
 const DEPARTMENT_API_URL = "/v1/api/common/department";
@@ -104,7 +105,7 @@ const AttendanceManagementPage: React.FC = () => {
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Strike this attendance record?")) return;
+        if (!await askConfirm("Strike this attendance record?")) return;
         try {
             await axios.delete(`${ATTENDANCE_API_URL}/${id}`);
             init();

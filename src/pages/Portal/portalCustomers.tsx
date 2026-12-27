@@ -6,6 +6,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { switchPortalCustomer, tv } from "./portalShared";
+import { askConfirm } from "../../Services/dialogs";
 
 export interface CustomerRef { customerId: number; customerName: string | null }
 
@@ -101,7 +102,7 @@ export function CustomerSwitcher({ customers, value, orderWaiting, onChange }: {
   const choose = async (id: number) => {
     const next = customers.find((c) => c.customerId === id);
     if (!next || id === value) return;
-    if (orderWaiting && !window.confirm(tv("The order you are putting together isn't sent yet and will be lost. Go on as {customer}?", { customer: customerLabel(next) }))) return;
+    if (orderWaiting && !await askConfirm(tv("The order you are putting together isn't sent yet and will be lost. Go on as {customer}?", { customer: customerLabel(next) }))) return;
     setBusy(true);
     await onChange(id);
     setBusy(false);

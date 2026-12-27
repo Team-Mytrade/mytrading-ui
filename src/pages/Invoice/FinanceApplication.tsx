@@ -7,6 +7,7 @@ import { CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi"
 import { apiError, dateLabel, money } from "./invoiceShared";
 import { FINANCE_API, HINT, ONLINE_STATUS, TD, TH, type FinancePack, type FinanceRequest, type OnlineFinance } from "./invoiceFinanceShared";
 import { apart, tx } from "./invoiceFinanceText";
+import { askConfirm } from "../../Services/dialogs";
 
 const AGES = ["Not due", "1-30 days", "31-60 days", "61-90 days", "Over 90 days"];
 
@@ -69,7 +70,7 @@ export default function FinanceApplication({ request: r, online, canApprove, onO
         <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => (pack ? setPack(null) : void show())}>{tx(pack ? "Hide the application" : "Read the application")}</button>
         {canSend && (
           <button type="button" className={PRIMARY_BUTTON} disabled={busy}
-            onClick={() => { if (window.confirm(tx("Send the approved application of {number} to {partner} now?", { number: apart(r.requestNumber), partner: apart(r.partnerName) }))) void act("send"); }}>
+            onClick={async () => { if (await askConfirm(tx("Send the approved application of {number} to {partner} now?", { number: apart(r.requestNumber), partner: apart(r.partnerName) }))) void act("send"); }}>
             <Send className="h-4 w-4" /> {tx(now ? "Send again" : "Send online")}
           </button>
         )}
@@ -91,15 +92,15 @@ export default function FinanceApplication({ request: r, online, canApprove, onO
           {now && (
             <div className="flex basis-full flex-wrap gap-2">
               {canApprove && (now.status === "OFFERED" || now.status === "ACCEPTING") && (
-                <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={() => {
-                  if (window.confirm(tx("Accept {advance} for a fee of {fee}? The offer can't be given back after this.", { advance: apart(cash(now.offerAdvance ?? 0)), fee: apart(cash(now.offerFee ?? 0)) })))
+                <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={async () => {
+                  if (await askConfirm(tx("Accept {advance} for a fee of {fee}? The offer can't be given back after this.", { advance: apart(cash(now.offerAdvance ?? 0)), fee: apart(cash(now.offerFee ?? 0)) })))
                     void act("accept", { advanceAmount: now.offerAdvance, feeAmount: now.offerFee });
                 }}><Check className="h-4 w-4" /> {tx("Accept the offer")}</button>
               )}
               {["WAITING", "OFFERED", "ACCEPTED"].includes(now.status) && <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => act("check")}><RefreshCw className="h-4 w-4" /> {tx("Check now")}</button>}
               {canApprove && ["SENDING", "WAITING", "OFFERED"].includes(now.status) && (
                 <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-                  onClick={() => { if (window.confirm(tx("Withdraw {number} from the partner? It is a draft again.", { number: apart(r.requestNumber) }))) void act("withdraw"); }}>{tx("Withdraw")}</button>
+                  onClick={async () => { if (await askConfirm(tx("Withdraw {number} from the partner? It is a draft again.", { number: apart(r.requestNumber) }))) void act("withdraw"); }}>{tx("Withdraw")}</button>
               )}
             </div>
           )}

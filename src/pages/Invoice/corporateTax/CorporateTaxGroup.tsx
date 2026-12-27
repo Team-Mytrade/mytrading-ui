@@ -11,6 +11,7 @@ import { CT_API, QUIET, percentText, periodText } from "./corporateTaxShared";
 import { INPUT, LABEL, NOTE, TD, TH } from "./corporateTaxUi";
 import { GroupAuditorCard, GroupBooksCards, TopUpCard } from "./CorporateTaxGroupBooks";
 import { GroupAdjustment, GroupAdjustments, GroupChoicesCard, GroupReturnInfo, GroupReturnStatus } from "./CorporateTaxGroupReturn";
+import { askConfirm } from "../../../Services/dialogs";
 
 /* ================= The tax group (LEAD-30): what the service answers ================= */
 
@@ -203,7 +204,7 @@ const Companies: React.FC<{ setup: TaxGroupSetup; onSaved: (s: TaxGroupSetup) =>
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         {setup.startsOn && setup.returns.length === 0 && (
-          <button type="button" className={`${SECONDARY_BUTTON} me-auto`} disabled={busy} onClick={() => window.confirm(t("Remove the tax group? The companies' own returns stay as they are.")) && send([])}>{t("Remove the tax group")}</button>
+          <button type="button" className={`${SECONDARY_BUTTON} me-auto`} disabled={busy} onClick={async () => await askConfirm(t("Remove the tax group? The companies' own returns stay as they are."), "Remove") && send([])}>{t("Remove the tax group")}</button>
         )}
         {onClose && <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={onClose}>{t("Cancel")}</button>}
         <button type="button" className={PRIMARY_BUTTON} disabled={busy || !startsOn || rows.filter((r) => r.included).length < 2} onClick={save}>{busy ? t("Saving…") : t("Save the tax group")}</button>

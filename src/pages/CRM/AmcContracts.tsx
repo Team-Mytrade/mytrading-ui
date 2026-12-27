@@ -15,6 +15,7 @@ import { t } from "../../i18n/i18n";
 import RenewalRisk from "../../smartchecks/RenewalRisk";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
+import { askConfirm } from "../../Services/dialogs";
 
 // CRM → Maintenance contracts (backlog 8.6.4 step 3): annual maintenance contracts (AMC) for a customer's serials and
 // products, or everything of theirs. Tickets on them are marked AMC; preventive visits open tickets by themselves; the
@@ -187,7 +188,7 @@ function DetailView({ detail, canUpdate, canCreate, onClose, onEdit, onChanged, 
   const [busy, setBusy] = useState(false);
   const c = detail.contract;
   const act = async (path: string, ok: string, failed: string, question: string) => {
-    if (!window.confirm(t(question))) return;
+    if (!await askConfirm(t(question))) return;
     try {
       setBusy(true);
       const res = await axios.post<Detail>(`${API}/${c.id}/${path}`);

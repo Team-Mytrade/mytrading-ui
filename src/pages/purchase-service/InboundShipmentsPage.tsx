@@ -15,6 +15,7 @@ import { Declaration, customsApi } from "../../purchase/customsApi";
 import CargoInsuranceSection from "./CargoInsuranceSection";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askText } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -463,7 +464,7 @@ function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, o
   };
 
   const cancel = async () => {
-    const reason = window.prompt(t("Why is shipment {number} cancelled?", { number: s.shipmentNumber }));
+    const reason = await askText(t("Why is shipment {number} cancelled?", { number: s.shipmentNumber }));
     if (reason && reason.trim()) await onCancel(reason.trim());
   };
 

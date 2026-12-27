@@ -12,6 +12,7 @@ import {
   CHANNEL_LABELS, CHOICES, CHOICE_LABELS, CONSENTS_API, ConsentAddress, ConsentChoice, ConsentEntry, ConsentState, STAFF_SOURCES,
   addressesOf, canChangeConsent, canSeeConsent, changeTo, choiceOf, isLooser, lookupConsent, sourceLabel,
 } from "./consentApi";
+import { askText } from "../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
@@ -193,7 +194,7 @@ export const copyOwnPage = async (of: ConsentAddress) => {
       await navigator.clipboard.writeText(url);
       ToasterService.success(t("Link copied. Only they should get it: whoever has it can change what they agreed to."));
     } catch {
-      window.prompt(t("Select the text and copy it"), url);
+      await askText(t("Select the text and copy it"), url);
     }
   } catch (err) {
     ToasterService.error(t(consentMessage(err, "The link could not be made")));

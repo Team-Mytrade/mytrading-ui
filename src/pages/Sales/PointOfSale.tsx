@@ -32,6 +32,7 @@ import { apiError, apiFieldErrors } from "../../utils/apiError";
 import { vanMessage } from "../../sales/vanText";
 import { useTextMatch } from "../../names/arabicNames";
 import BasketHints from "../../smartchecks/BasketHints";
+import { askText } from "../../Services/dialogs";
 
 const POS = "/v1/api/sales/pos";
 const INPUT =
@@ -775,7 +776,7 @@ export default function PointOfSale() {
   const decide = async (item: PosReturn, approve: boolean) => {
     let reason: string | null = null;
     if (!approve) {
-      reason = window.prompt(t("Why is the return rejected?")) ?? null;
+      reason = await askText(t("Why is the return rejected?")) ?? null;
       if (reason === null) return;
     }
     setBusy(true);

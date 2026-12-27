@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { showMessage } from "../../Services/dialogs";
 
 const EmailSmsSettings: React.FC = () => {
   const [emailEnabled, setEmailEnabled] = useState(true);
@@ -22,7 +23,7 @@ const EmailSmsSettings: React.FC = () => {
     // Placeholder: Replace with API POST/PUT
     console.log("Email Settings:", smtpSettings);
     console.log("SMS Settings:", smsSettings);
-    alert("Settings saved successfully!");
+    showMessage("Settings saved successfully!", "success");
   };
 
   return (

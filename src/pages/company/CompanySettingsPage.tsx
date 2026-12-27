@@ -26,6 +26,7 @@ import OutsideServices from "./OutsideServices";
 
 import { t } from "../../i18n/i18n";
 import EmployeeDocumentsAi from "./EmployeeDocumentsAi";
+import { askConfirm } from "../../Services/dialogs";
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -259,7 +260,7 @@ export default function CompanySettingsPage() {
   };
 
   const removeLogo = async () => {
-    if (!window.confirm("Remove the company logo?")) return;
+    if (!await askConfirm("Remove the company logo?", "Remove")) return;
     try {
       await companyApi.removeLogo();
       ToasterService.success("Logo removed.");
@@ -784,7 +785,7 @@ function SecuritySection({ editable }: { editable: boolean }) {
   }, []);
 
   const change = async (value: string) => {
-    if ((value === "ALL" || value === "ADMINS") && !window.confirm(t("Those who must use it will set up an authenticator app at their next sign-in. Continue?"))) return;
+    if ((value === "ALL" || value === "ADMINS") && !await askConfirm(t("Those who must use it will set up an authenticator app at their next sign-in. Continue?"))) return;
     setSaving(true);
     try {
       const res = await axios.put<{ mfaPolicy: string }>("/v1/api/user/company/security", { mfaPolicy: value });
@@ -827,7 +828,7 @@ function AiSection({ editable }: { editable: boolean }) {
   }, []);
 
   const change = async (enabled: boolean) => {
-    if (enabled && !window.confirm(t("Turn AI features on? Vendor bills your team chooses to read, and the report figures a question needs, are sent to Anthropic. You can turn this off at any time."))) return;
+    if (enabled && !await askConfirm(t("Turn AI features on? Vendor bills your team chooses to read, and the report figures a question needs, are sent to Anthropic. You can turn this off at any time."))) return;
     setSaving(true);
     try {
       const res = await axios.put<AiStatus>("/v1/api/user/company/ai", { enabled });
@@ -984,7 +985,7 @@ function CustomDomainPanel() {
             <button type="button" className={TOOL_BUTTON} disabled={busy}
               onClick={() => run(() => axios.post<DomainView>(`${DOMAIN}/verify`).then((r) => r.data))}>{t("Check DNS now")}</button>
             <button type="button" className={TOOL_BUTTON} disabled={busy}
-              onClick={() => window.confirm(t("Remove this domain? Your team then signs in at the company address.")) &&
+              onClick={async () => await askConfirm(t("Remove this domain? Your team then signs in at the company address."), "Remove") &&
                 run(() => axios.delete(DOMAIN).then(() => null), "Domain removed.")}>{t("Remove")}</button>
           </div>
         </div>
@@ -1155,7 +1156,7 @@ function DataExportSection() {
   };
 
   const remove = async (row: DataExport) => {
-    if (!window.confirm(t("Delete this export file?"))) return;
+    if (!await askConfirm(t("Delete this export file?"), "Delete")) return;
     try {
       await axios.delete(`${EXPORTS}/${row.id}`);
       setExports((list) => list.filter((e) => e.id !== row.id));

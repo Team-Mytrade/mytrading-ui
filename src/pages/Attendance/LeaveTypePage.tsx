@@ -11,6 +11,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { useAttendanceSetupRights } from "../../access/useAttendanceSetupRights";
 import { apiError, ATTENDANCE_API } from "./attendanceApi";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 type Category = "SICK" | "CASUAL" | "PAID" | "UNPAID" | "OTHER";
 
@@ -92,7 +93,7 @@ const LeaveTypePage: React.FC = () => {
     if (!row.id) return;
     const message = row.builtIn ? `Switch off ${row.name}? It stops being offered in new policies.`
       : `Delete ${row.name}? If a policy uses it, it is switched off instead.`;
-    if (!window.confirm(message)) return;
+    if (!await askConfirm(message)) return;
     try {
       await axios.delete(`${API_URL}/${row.id}`);
       ToasterService.success(row.builtIn ? "Leave type switched off" : "Leave type removed");

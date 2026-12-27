@@ -11,6 +11,7 @@ import { hasPermission } from "../../access/access";
 import { formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 // Times from the server are UTC without a zone mark (like the audit log); shown in the company's zone
 const utc = (value: string | null | undefined) => (value ? `${value}Z` : null);
@@ -166,8 +167,8 @@ export default function OnlineStores() {
     return t("Store connected. Link its products next.");
   });
 
-  const newSecret = (s: Store) => {
-    if (!window.confirm(t("Make a new webhook secret? The old one stops working, so update it in noon's developer portal straight away."))) return;
+  const newSecret = async (s: Store) => {
+    if (!await askConfirm(t("Make a new webhook secret? The old one stops working, so update it in noon's developer portal straight away."))) return;
     run(`secret-${s.id}`, async () => {
       const { data } = await axios.post<Store>(`${BASE}/${s.id}/webhook-secret`);
       showSecret(data);
@@ -224,8 +225,8 @@ export default function OnlineStores() {
     return t("{imported} order(s) came in; {attention} need attention; {skipped} skipped.", { imported: data.imported, attention: data.needsAttention, skipped: data.skipped });
   });
 
-  const disconnect = (s: Store) => {
-    if (!window.confirm(t("Disconnect {shop}? Its links and order log go; sales orders already made stay.", { shop: s.shopDomain }))) return;
+  const disconnect = async (s: Store) => {
+    if (!await askConfirm(t("Disconnect {shop}? Its links and order log go; sales orders already made stay.", { shop: s.shopDomain }))) return;
     run(`del-${s.id}`, async () => {
       await axios.delete(`${BASE}/${s.id}`);
       if (open?.id === s.id) setOpen(null);

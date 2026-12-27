@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { askConfirm } from "../../Services/dialogs";
 
 interface Account {
   id: number;
@@ -61,8 +62,8 @@ const AccountsPage: React.FC = () => {
     setFormMode('edit');
   };
 
-  const handleDelete = (id: number) => {
-    if (window.confirm('Delete this account?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this account?', "Delete")) {
       setAccounts(accounts.filter((acc) => acc.id !== id));
     }
   };

@@ -12,6 +12,7 @@ import { formatDateTime, weekDays, weekdayName } from "../../../company/format";
 import { PERIOD_GROUPS, PeriodPreset, periodFor, periodOf } from "../../../company/periods";
 import { REPORTS } from "./reportCatalogue";
 import { language, t } from "../../../i18n/i18n";
+import { askConfirm } from "../../../Services/dialogs";
 
 const API = "/v1/api/user/report-views";
 
@@ -132,7 +133,7 @@ const load = () => axios.get<SavedView[]>(API).then((r) => (Array.isArray(r.data
 
 const removeView = async (view: SavedView): Promise<boolean> => {
   const question = view.shared ? "Remove the view {name}? Everyone in the company loses it." : "Remove the view {name}?";
-  if (!window.confirm(tv(question, { name: view.name }))) return false;
+  if (!await askConfirm(tv(question, { name: view.name }))) return false;
   try {
     await axios.delete(`${API}/${view.id}`);
     ToasterService.success(tv("View removed."));

@@ -9,6 +9,7 @@ import { t } from "../../../i18n/i18n";
 import { CT_API, QUIET, percentText, periodText } from "./corporateTaxShared";
 import { INPUT, LABEL, NOTE, TD, TH, num, shownNumber } from "./corporateTaxUi";
 import type { GroupPeriod } from "./CorporateTaxGroup";
+import { askConfirm } from "../../../Services/dialogs";
 
 /* ================= The tax group's own return (LEAD-30 step 2) ================= */
 
@@ -90,7 +91,7 @@ export const GroupReturnStatus: React.FC<{ view: GroupPeriod; canEdit: boolean; 
   const overdue = view.dueDate < todayIso();
 
   const remove = async () => {
-    if (!its || !window.confirm(t("Delete the draft of the group's return for {period}? Its adjustments go with it.", { period }))) return;
+    if (!its || !await askConfirm(t("Delete the draft of the group's return for {period}? Its adjustments go with it.", { period }), "Delete")) return;
     try {
       await axios.delete(`${url}/${its.id}`, QUIET);
       onDeleted();
@@ -200,8 +201,8 @@ export const GroupAdjustments: React.FC<{ view: GroupPeriod; canEdit: boolean; o
       setAsking(false);
     }
   };
-  const remove = (a: GroupAdjustment) => {
-    if (window.confirm(t("Remove the adjustment {name}?", { name: t(KINDS[a.kind]?.label ?? a.kind) }))) run(() => axios.delete(`${url}/${a.id}`, QUIET), "The adjustment could not be removed");
+  const remove = async (a: GroupAdjustment) => {
+    if (await askConfirm(t("Remove the adjustment {name}?", { name: t(KINDS[a.kind]?.label ?? a.kind) }), "Remove")) run(() => axios.delete(`${url}/${a.id}`, QUIET), "The adjustment could not be removed");
   };
   const company = (value: string, onChange: (id: string) => void, label: string) => (
     <label><span className={LABEL}>{t(label)}</span>

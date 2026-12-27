@@ -7,6 +7,7 @@ import { companyCurrency, currencyChoices, formatDate } from "../../company/form
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
+import { askConfirm } from "../../Services/dialogs";
 
 // Sales → Price Lists → Trade schemes (backlog 9.2.6 SAL-1): free goods (buy X get Y) and slab discounts by quantity or
 // value, for all customers or some, over a period. Quotations and orders take them when saved.
@@ -100,7 +101,7 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
   };
 
   const remove = async (s: Scheme) => {
-    if (!window.confirm(t("Delete trade scheme {code}? Documents that used it keep their lines.", { code: s.code }))) return;
+    if (!await askConfirm(t("Delete trade scheme {code}? Documents that used it keep their lines.", { code: s.code }), "Delete")) return;
     try {
       await axios.delete(`${API}/${s.id}`);
       load();

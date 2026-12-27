@@ -4,6 +4,7 @@ import { RefreshCw, X } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 type PasswordFormat = "DOB" | "NAME_DOB" | "CODE_DOB" | "EMPLOYEE_CODE";
 
@@ -70,7 +71,7 @@ const PayslipEmailDialog: React.FC<{ month: string; names: Record<number, { name
 
   const send = async (employeeIds?: number[]) => {
     const who = employeeIds ? `${employeeIds.length} employee(s)` : "everyone with a payslip";
-    if (!window.confirm(`Email the ${month} payslips to ${who}?`)) return;
+    if (!await askConfirm(`Email the ${month} payslips to ${who}?`)) return;
     setBusy(true);
     try {
       const params = new URLSearchParams({ month });

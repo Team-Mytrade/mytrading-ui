@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { askConfirm, showMessage } from "../../Services/dialogs";
 
 interface Template {
   id: number;
@@ -33,7 +34,7 @@ const TemplatesManager: React.FC<{
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.content.trim()) {
-      alert('Please fill in all fields');
+      showMessage('Please fill in all fields');
       return;
     }
     const newTemplate = { id: editingId ?? Date.now(), ...form };
@@ -50,8 +51,8 @@ const TemplatesManager: React.FC<{
     setEditingId(template.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this template?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this template?', "Delete")) {
       setTemplates(templates.filter((t) => t.id !== id));
       if (editingId === id) resetForm();
     }

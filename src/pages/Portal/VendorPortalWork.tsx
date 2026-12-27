@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, formatMoney, todayIso } from "../../company
 import { language } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { mv } from "./VendorPortalMoney";
+import { askConfirm } from "../../Services/dialogs";
 
 const PURCHASE = "/v1/api/purchase/portal";
 const FINANCE = "/v1/api/invoice/vendor-portal";
@@ -319,7 +320,7 @@ export function VendorShippingNotices() {
   const [rows, load] = useList<Notice>(`${PURCHASE}/shipping-notices`);
   const [creating, setCreating] = useState(false);
   const cancel = async (n: Notice) => {
-    if (!window.confirm(wv("Cancel this shipping notice?"))) return;
+    if (!await askConfirm(wv("Cancel this shipping notice?"))) return;
     try {
       await axios.post(`${PURCHASE}/shipping-notices/${n.id}/cancel`);
       load();

@@ -28,6 +28,7 @@ import { formatDate } from "../../company/format";
 
 import { EMPLOYEE_DOCUMENT_TYPES } from "./documentTypes";
 import { t } from "../../i18n/i18n";
+import { askConfirm, askText } from "../../Services/dialogs";
 type DocumentStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 interface Document {
@@ -181,7 +182,7 @@ const DocumentManagementPage: React.FC = () => {
     const canRemove = (doc: Document) => (viewedEmployeeId ? canDelete : doc.status !== 'APPROVED' || canDelete);
 
     const handleDelete = async (doc: Document) => {
-        if (!window.confirm('Are you sure you want to delete this document?')) return;
+        if (!await askConfirm('Are you sure you want to delete this document?', "Delete")) return;
 
         try {
             const ownPending = !viewedEmployeeId && doc.status !== 'APPROVED';
@@ -197,7 +198,7 @@ const DocumentManagementPage: React.FC = () => {
         // A rejection tells the employee why
         let comment: string | null = null;
         if (action === 'reject') {
-            comment = window.prompt('Why is this document rejected? The employee sees this note.');
+            comment = await askText('Why is this document rejected? The employee sees this note.');
             if (!comment?.trim()) return;
         }
         try {
@@ -220,7 +221,7 @@ const DocumentManagementPage: React.FC = () => {
 
     // HR sets the expiry date of a document uploaded without one (or renewed on paper)
     const setExpiry = async (doc: Document) => {
-        const value = window.prompt(t("Expiry date (YYYY-MM-DD); leave empty to clear it"), doc.expiryDate ?? "");
+        const value = await askText(t("Expiry date; leave empty to clear it"), doc.expiryDate?.slice(0, 10) ?? "", "date");
         if (value === null) return;
         const date = value.trim();
         if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {

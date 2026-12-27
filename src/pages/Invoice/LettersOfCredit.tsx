@@ -11,6 +11,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { INVOICE_API, apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { type BankAccount, bankAccountLabel, useBankAccounts } from "./bankShared";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = `${INVOICE_API}/letters-of-credit`;
 const INPUT =
@@ -179,15 +180,15 @@ export default function LettersOfCredit() {
     }
   };
 
-  const openLc = (lc: Lc) => {
-    if (!window.confirm(t("The bank has issued LC {number}? Its margin of {margin} and charges of {charges} leave {bank}.", {
+  const openLc = async (lc: Lc) => {
+    if (!await askConfirm(t("The bank has issued LC {number}? Its margin of {margin} and charges of {charges} leave {bank}.", {
       number: lc.lcNumber, margin: money(lc.marginAmount, companyCurrency()), charges: money(lc.openingCharges, companyCurrency()), bank: lc.issuingBank ?? "",
     }))) return;
     run(() => axios.post<Lc>(`${API}/${lc.id}/open`), "Letter of credit opened.", "The letter of credit could not be opened");
   };
 
   const remove = async (lc: Lc) => {
-    if (!window.confirm(t("Delete the draft LC {number}?", { number: lc.lcNumber }))) return;
+    if (!await askConfirm(t("Delete the draft LC {number}?", { number: lc.lcNumber }), "Delete")) return;
     try {
       await axios.delete(`${API}/${lc.id}`);
       setShown(null);

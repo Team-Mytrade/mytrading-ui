@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { askConfirm } from "../../Services/dialogs";
 
 interface Meeting {
   id: number;
@@ -61,8 +62,8 @@ const MeetingsPage: React.FC = () => {
     resetForm();
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this meeting?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this meeting?', "Delete")) {
       setMeetings(meetings.filter((m) => m.id !== id));
     }
   };

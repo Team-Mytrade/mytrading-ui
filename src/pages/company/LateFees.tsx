@@ -7,6 +7,7 @@ import { errorText } from "../../access/accessApi";
 import { formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = "/v1/api/invoice/late-fees";
 type Mode = "PERCENT" | "FIXED";
@@ -98,7 +99,7 @@ export default function LateFees({ editable }: { editable: boolean }) {
   };
 
   const chargeNow = async () => {
-    if (!window.confirm(tl("Charge this month's late fees now?"))) return;
+    if (!await askConfirm(tl("Charge this month's late fees now?"))) return;
     setBusy(true);
     try {
       const { data } = await axios.post<RunResult>(`${API}/charge`);

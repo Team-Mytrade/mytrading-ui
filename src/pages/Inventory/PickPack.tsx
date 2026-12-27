@@ -9,6 +9,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDateTime, formatNumber } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askText } from "../../Services/dialogs";
 
 const API = "/v1/api/inventory/pick-lists";
 const INPUT =
@@ -109,8 +110,8 @@ export default function PickPack() {
     packages: pkgs.map((p) => ({ packageType: p.packageType, weightKg: num(p.weightKg), lengthCm: num(p.lengthCm), widthCm: num(p.widthCm),
       heightCm: num(p.heightCm), contents: p.contents.trim() || null })),
   }), "Packing saved.", "The packing could not be saved");
-  const cancel = (list: PickList) => {
-    const reason = window.prompt(t("Why is pick list {number} cancelled?", { number: list.pickNumber }));
+  const cancel = async (list: PickList) => {
+    const reason = await askText(t("Why is pick list {number} cancelled?", { number: list.pickNumber }));
     if (!reason?.trim()) return;
     run(() => axios.post<PickList>(`${API}/${list.id}/cancel`, { reason }), "Pick list cancelled.", "The pick list could not be cancelled");
   };

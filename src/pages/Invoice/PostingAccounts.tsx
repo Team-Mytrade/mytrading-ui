@@ -14,6 +14,7 @@ import YearEndCloseCard from "./YearEndCloseCard";
 import PaymentApprovalCard from "./PaymentApprovalCard";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 interface PostingAccountView {
   role: string;
   label: string;
@@ -164,7 +165,7 @@ export default function PostingAccounts() {
   };
 
   const backfill = async () => {
-    if (!window.confirm("Post invoices, receipts, notes, bills and payments recorded before automatic postings? Documents already posted are skipped.")) return;
+    if (!await askConfirm("Post invoices, receipts, notes, bills and payments recorded before automatic postings? Documents already posted are skipped.")) return;
     setBackfilling(true);
     try {
       const { data } = await axios.post<BackfillResult>(`${INVOICE_API}/accounting/backfill`);

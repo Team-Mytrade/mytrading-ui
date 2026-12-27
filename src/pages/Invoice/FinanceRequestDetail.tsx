@@ -8,6 +8,7 @@ import { bankAccountLabel, type BankAccount } from "./bankShared";
 import FinanceApplication from "./FinanceApplication";
 import { FINANCE_API, HINT, INPUT, LABEL, TD, TH, num, type FinanceEvent, type FinanceRequest, type OnlineFinance } from "./invoiceFinanceShared";
 import { apart, tx } from "./invoiceFinanceText";
+import { askConfirm } from "../../Services/dialogs";
 
 type Kind = "fund" | "collected" | "partner-paid" | "repay" | "customer-paid" | "returned" | "decline" | "cancel";
 const TITLES: Record<Kind, string> = {
@@ -107,12 +108,12 @@ export default function FinanceRequestDetail({ request: r, banks, canChange, can
           {!r.recourse && active.length > 0 && button("returned")}
           {!r.recourse && Number(r.owed) === 0 && Number(r.due) === 0 && (
             <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-              onClick={() => { if (window.confirm(tx("Close {number}? Do this when its customers have paid the partner.", { number: apart(r.requestNumber) }))) void post("close"); }}>{tx("Close")}</button>
+              onClick={async () => { if (await askConfirm(tx("Close {number}? Do this when its customers have paid the partner.", { number: apart(r.requestNumber) }))) void post("close"); }}>{tx("Close")}</button>
           )}
         </>)}
         {r.undo && canApprove && (
           <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-            onClick={() => { if (window.confirm(tx("Undo the last step of {number}? Its entries and receipts are reversed.", { number: apart(r.requestNumber) }))) void post("undo"); }}>
+            onClick={async () => { if (await askConfirm(tx("Undo the last step of {number}? Its entries and receipts are reversed.", { number: apart(r.requestNumber) }))) void post("undo"); }}>
             <Undo2 className="h-4 w-4" /> {tx("Undo last step")}
           </button>
         )}

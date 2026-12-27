@@ -23,6 +23,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { companyCurrency, formatDate, formatTime, formatDateTime } from "../../company/format";
 
 import { t as tr } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 // Live map of vehicles whose drivers are on a trip (Driver Mode on their phone), plus past trips' routes.
 // Map tiles: OpenStreetMap (free; for heavy use switch to a commercial tile provider).
 
@@ -234,7 +235,7 @@ const LiveTracking: React.FC = () => {
   };
 
   const endTrip = async (trip: Trip) => {
-    if (!window.confirm(`End ${trip.driverName}'s trip on ${trip.vehiclePlate}? Their phone stops sharing its location.`)) return;
+    if (!await askConfirm(`End ${trip.driverName}'s trip on ${trip.vehiclePlate}? Their phone stops sharing its location.`)) return;
     setEnding(true);
     try {
       await axios.put(`${TRACKING_API}/trips/${trip.id}/end`);

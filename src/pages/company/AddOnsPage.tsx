@@ -9,6 +9,7 @@ import { LABEL, groupError } from "../Invoice/consolidation/consolidation";
 import { BADGE, REQUEST_STATUS } from "../../platform/partnersApi";
 import { AddonInstalled, AddonOffer, addonsApi, ax, rightWords } from "../../platform/addonsApi";
 import AddonFacts from "./AddonFacts";
+import { askConfirm } from "../../Services/dialogs";
 
 const EMPTY = "p-8 text-center text-sm text-slate-400";
 
@@ -70,12 +71,12 @@ const AddOnsPage: React.FC = () => {
   const agree = (o: AddonOffer) => o.installed
     ? run(() => addonsApi.update(o.id, o.version.id), ax("The new version is in use"), "The add-on could not be changed")
     : run(() => addonsApi.install(o.id, o.version.id), ax("{name} is installed", { name: o.version.name }), "The add-on could not be installed");
-  const newKey = (o: AddonOffer) => {
-    if (!window.confirm(ax("Make a new key for {name}? The old one stops, and the add-on works again once the new key is entered in it.", { name: o.version.name }))) return;
+  const newKey = async (o: AddonOffer) => {
+    if (!await askConfirm(ax("Make a new key for {name}? The old one stops, and the add-on works again once the new key is entered in it.", { name: o.version.name }))) return;
     run(() => addonsApi.newKey(o.id), ax("The old key no longer works"), "The add-on could not be changed");
   };
-  const remove = (o: AddonOffer) => {
-    if (!window.confirm(ax("Remove {name}? It is told nothing more, and its access ends within 15 minutes. What it already read stays with {partner}.", { name: o.version.name, partner: o.partnerName }))) return;
+  const remove = async (o: AddonOffer) => {
+    if (!await askConfirm(ax("Remove {name}? It is told nothing more, and its access ends within 15 minutes. What it already read stays with {partner}.", { name: o.version.name, partner: o.partnerName }), "Remove")) return;
     run(() => addonsApi.remove(o.id), ax("{name} is removed", { name: o.version.name }), "The add-on could not be changed");
   };
   // What the add-on is told now and wasn't before counts too, but the rights are what an administrator grants

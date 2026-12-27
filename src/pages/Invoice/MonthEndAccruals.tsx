@@ -8,6 +8,7 @@ import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { INVOICE_API, apiError, dateLabel, money } from "./invoiceShared";
 import ShortPathDialog, { PATH_INPUT, PathTexts, ShortPathRun, ShortPathSettings, pathWords } from "../../shortpaths/ShortPathDialog";
+import { askConfirm } from "../../Services/dialogs";
 
 interface Run extends ShortPathRun { month: string; entryId: number | null; entryNumber: string | null; months: number | null; takenBackAt: string | null; takenBackBy: string | null; takenBackFor: string | null }
 /** The real bill or expense: those dated in the month accrued for (inMonth), else the first one after it. */
@@ -158,7 +159,7 @@ export function PostedAccruals({ month, version, canTakeBack, onTakenBack, onOpe
 
   const takeBack = async ({ run }: Posted) => {
     const amount = money(run.amount ?? 0, run.currency ?? null);
-    if (!window.confirm(td("Take back the accrual of {amount} for {name}? The month then has no cost for it until its bill comes in. The rule doesn't accrue it again for this month.", { amount, name: run.customerName ?? "" }))) return;
+    if (!await askConfirm(td("Take back the accrual of {amount} for {name}? The month then has no cost for it until its bill comes in. The rule doesn't accrue it again for this month.", { amount, name: run.customerName ?? "" }))) return;
     setBusy(true);
     try {
       await axios.post(`${API}/runs/${run.id}/take-back`, {});

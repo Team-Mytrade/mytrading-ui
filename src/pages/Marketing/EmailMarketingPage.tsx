@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatDateTime } from "../../company/format";
+import { askConfirm } from "../../Services/dialogs";
 
 interface EmailCampaign {
   id: number;
@@ -69,8 +70,8 @@ const EmailMarketingPage: React.FC = () => {
     setEditingId(c.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this campaign?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this campaign?', "Delete")) {
       setCampaigns(campaigns.filter((c) => c.id !== id));
     }
   };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatDateTime } from "../../company/format";
+import { askConfirm } from "../../Services/dialogs";
 
 interface SMSCampaign {
   id: number;
@@ -60,8 +61,8 @@ const SMSCampaignPage: React.FC = () => {
     setEditingId(c.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this SMS campaign?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this SMS campaign?', "Delete")) {
       setCampaigns(campaigns.filter((c) => c.id !== id));
     }
   };

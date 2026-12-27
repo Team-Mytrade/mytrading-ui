@@ -8,6 +8,7 @@ import { bankAccountLabel, type BankAccount } from "./bankShared";
 import RepaymentPlan, { planBody, planReady, type PlanRow } from "./RepaymentPlan";
 import { FINANCE_API, HINT, INPUT, LABEL, TD, TH, nextRepayment, num, type BillFinanceRequest } from "./invoiceFinanceShared";
 import { apart, tx } from "./invoiceFinanceText";
+import { askConfirm } from "../../Services/dialogs";
 
 type Kind = "pay" | "repay" | "schedule" | "cancel";
 const TITLES: Record<Kind, string> = { pay: "Partner paid the vendor", repay: "Pay the partner back", schedule: "Change the dates", cancel: "Cancel request" };
@@ -59,7 +60,7 @@ export default function BillFinanceDetail({ request: r, banks, canChange, canApp
         {r.status === "FUNDED" && canApprove && button("schedule")}
         {r.undo && canApprove && (
           <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-            onClick={() => { if (window.confirm(tx("Undo the last step of {number}? Its entries and payments are reversed.", { number: apart(r.requestNumber) }))) void post("undo"); }}>
+            onClick={async () => { if (await askConfirm(tx("Undo the last step of {number}? Its entries and payments are reversed.", { number: apart(r.requestNumber) }))) void post("undo"); }}>
             <Undo2 className="h-4 w-4" /> {tx("Undo last step")}
           </button>
         )}

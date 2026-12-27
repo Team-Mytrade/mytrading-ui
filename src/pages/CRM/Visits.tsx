@@ -12,6 +12,7 @@ import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
 import { tv } from "./fieldVisits/visitShared";
+import { askText } from "../../Services/dialogs";
 
 // CRM → Visits (backlog 8.6.3 step 1): a rep's visits for the day on the phone — plan them, check in and out with
 // where they are (once they agreed to share it), say how it went and add a photo. Managers see their team's.
@@ -205,7 +206,7 @@ export default function Visits() {
   };
 
   const cancel = async (view: View) => {
-    const reason = window.prompt(t("Why is the visit cancelled? (optional)"));
+    const reason = await askText(t("Why is the visit cancelled? (optional)"));
     if (reason === null) return;
     try {
       setBusy(view.visit.id);

@@ -8,6 +8,7 @@ import { t } from "../../i18n/i18n";
 import { putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { useCrmSettings } from "./crmOwnership";
+import { askConfirm } from "../../Services/dialogs";
 
 // CRM → Tenders, the result (backlog 8.7.3 step 3). Submitted → Won (the awarded value and letter) or Lost (why, who won
 // and at what price). The deal follows on the server; when it can't, the answer says why (dealNote). A won tender's
@@ -174,7 +175,7 @@ export function ResultPanel<D>({ tender, competitors, canUpdate, onChanged, onCh
       ToasterService.error(t("The client isn't a customer yet"), t(tender.leadId ? "Convert its lead to a customer first." : "Choose the customer under Change the award first."));
       return;
     }
-    if (c.unpriced > 0 && !window.confirm(t("{count} BOQ lines have no price and go to the quotation at zero. Go on?", { count: String(c.unpriced) }))) return;
+    if (c.unpriced > 0 && !await askConfirm(t("{count} BOQ lines have no price and go to the quotation at zero. Go on?", { count: String(c.unpriced) }))) return;
     putQuoteRequestDraft({
       customerId: c.customerId, dealId: tender.dealId ?? null, subject: tender.title, currencyCode: c.currency ?? null,
       customerReference: tender.awardReference || tender.reference || "", customerReferenceDate: tender.decidedOn ?? "", notes: t("From tender {number}", { number: tender.tenderNumber }),
@@ -197,8 +198,8 @@ export function ResultPanel<D>({ tender, competitors, canUpdate, onChanged, onCh
     if (!project) return;
     if (await send("project", { code: project.code, name: project.name, startDate: project.startDate || null, endDate: project.endDate || null }, "Project made", "The project could not be made")) setProject(null);
   };
-  const takeBack = () => {
-    if (window.confirm(t("Take the result back? The tender waits for its result again, and its deal goes back to Negotiation."))) send("take-back", undefined, "Result taken back", "The result could not be taken back");
+  const takeBack = async () => {
+    if (await askConfirm(t("Take the result back? The tender waits for its result again, and its deal goes back to Negotiation."))) send("take-back", undefined, "Result taken back", "The result could not be taken back");
   };
   const otherCurrency = !!tender.currencyCode && tender.currencyCode !== companyCurrency();
 

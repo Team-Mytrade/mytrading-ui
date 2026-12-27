@@ -12,6 +12,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { QUIET, withDates } from "./corporateTax/corporateTaxShared";
+import { askConfirm } from "../../Services/dialogs";
 
 const BASE = "/v1/api/invoice/cash-flow";
 const INPUT =
@@ -294,16 +295,16 @@ export default function CashFlowForecast() {
       })
       .catch((err) => ToasterService.error(t("The stress test could not be worked out"), apiError(err, t("Please try again."))));
   };
-  const saveKept = () => {
+  const saveKept = async () => {
     const request = { name: name.trim(), weeks, minimumBalance: minimum === "" ? 0 : Number(minimum), changes: drafts.map(body), watched };
     const same = kept.find((s) => s.name.toLowerCase() === request.name.replace(/\s+/g, " ").toLowerCase());
-    if (same && same.id !== current?.id && !window.confirm(t("Replace the kept what if \"{name}\"?", { name: same.name }))) return;
+    if (same && same.id !== current?.id && !await askConfirm(t("Replace the kept what if \"{name}\"?", { name: same.name }))) return;
     (same ? axios.put<Saved>(`${BASE}/scenarios/${same.id}`, request) : axios.post<Saved>(`${BASE}/scenarios`, request))
       .then((r) => { setCurrent(r.data); setName(r.data.name); loadKept(); })
       .catch((err) => ToasterService.error(t("The what if could not be kept"), apiError(err, t("Please try again."))));
   };
-  const deleteKept = () => {
-    if (!current || !window.confirm(t("Delete the kept what if \"{name}\"?", { name: current.name }))) return;
+  const deleteKept = async () => {
+    if (!current || !await askConfirm(t("Delete the kept what if \"{name}\"?", { name: current.name }), "Delete")) return;
     axios.delete(`${BASE}/scenarios/${current.id}`)
       .then(() => { setCurrent(null); setName(""); setWatched(false); loadKept(); })
       .catch((err) => ToasterService.error(t("The what if could not be deleted"), apiError(err, t("Please try again."))));

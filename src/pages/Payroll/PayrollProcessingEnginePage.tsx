@@ -33,6 +33,7 @@ import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../componen
 
 import { t } from "../../i18n/i18n";
 import { WpsStateChip } from "./WpsStateChip";
+import { askText } from "../../Services/dialogs";
 export interface UploadedFile {
     fileName: string;
     type: string;
@@ -164,7 +165,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
     };
 
     const reopenRun = async (row: any) => {
-        const reason = window.prompt(`Reopen ${row.batchReference}? It goes back to "awaiting approval" so it can be corrected. Why?`);
+        const reason = await askText(`Reopen ${row.batchReference}? It goes back to "awaiting approval" so it can be corrected. Why?`);
         if (!reason || !reason.trim()) return;
         try {
             await axios.put(`/v1/api/payroll/batches/${row.batchReference}/reopen`, null, { params: { reason: reason.trim() } });

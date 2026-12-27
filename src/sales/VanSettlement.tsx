@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, formatMoney } from "../company/format";
 import { t } from "../i18n/i18n";
 import { apiError } from "../utils/apiError";
 import { vanMessage } from "./vanText";
+import { askConfirm } from "../Services/dialogs";
 
 // Sales → Van Sales → End of day (backlog 8.7.2 step 3): count the van against inventory's figures, then settle —
 // the differences post as stock adjustments in the van, what was counted goes home on an unload sheet (unless it stays
@@ -139,8 +140,8 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
   });
   const run = async (what: "save" | "settle" | "recount" | "cancel") => {
     if (!open || !draft) return;
-    if (what === "cancel" && !window.confirm(t("Cancel this count? Nothing has been posted from it."))) return;
-    if (what === "settle" && !window.confirm(t(draft.keepInVan
+    if (what === "cancel" && !await askConfirm(t("Cancel this count? Nothing has been posted from it."))) return;
+    if (what === "settle" && !await askConfirm(t(draft.keepInVan
       ? "Settle the van? Differences post as stock adjustments and the shift closes with the cash entered."
       : "Settle the van? Differences post as stock adjustments, what was counted goes home and the shift closes with the cash entered."))) return;
     setBusy(true);

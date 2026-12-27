@@ -7,6 +7,7 @@ import { formatDate, formatDateTime } from "../../company/format";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -182,7 +183,7 @@ export default function TenantClosureDialog({ tenant, closure, onClose, onChange
               )}
               {closure!.status === "DELETED" && closure!.finalExport && (
                 <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-                  onClick={() => window.confirm(t("Delete the final export? Download it and hand it over first: after this only backups hold the company's data, until they expire.")) &&
+                  onClick={async () => await askConfirm(t("Delete the final export? Download it and hand it over first: after this only backups hold the company's data, until they expire."), "Delete") &&
                     run(() => closureApi.deleteExport(tenant.tenantId), t("The final export was deleted."))}>
                   <Trash2 className="h-4 w-4" /> {t("Delete final export")}
                 </button>
@@ -195,7 +196,7 @@ export default function TenantClosureDialog({ tenant, closure, onClose, onChange
               )}
               {closure!.status === "SCHEDULED" && (
                 <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-                  onClick={() => window.confirm(t("Cancel the closure? The company gets back its previous status.")) &&
+                  onClick={async () => await askConfirm(t("Cancel the closure? The company gets back its previous status.")) &&
                     run(() => closureApi.cancel(tenant.tenantId), t("The closure was cancelled."))}>
                   <Undo2 className="h-4 w-4" /> {t("Cancel closure")}
                 </button>

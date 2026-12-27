@@ -15,6 +15,7 @@ import {
 } from '../../Services/FinalSettlementService';
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, STATS_ROW, TOOL_BUTTON } from './hrmsUi';
 import { SEPARATION_LABELS } from './settlementStatement';
+import { askConfirm } from "../../Services/dialogs";
 
 const showDate = (iso?: string | null) => (iso ? iso.split('-').reverse().join('/') : '-');
 const money = (n?: number | null) => (n == null ? '-' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -90,7 +91,7 @@ const FinalSettlementPage: React.FC = () => {
         if (chosen.length === 0) return ToasterService.warning('Choose the employees to settle');
         const exitIds = chosen.filter((c) => c.kind === 'FINAL').map((c) => c.exitRequestId);
         const instalmentIds = chosen.filter((c) => c.kind === 'SEVERANCE_INSTALMENT').map((c) => c.instalmentId!);
-        if (!window.confirm(`Pay the full and final settlement of ${chosen.length} item(s)? This creates a payroll batch and its bank sheet.`)) return;
+        if (!await askConfirm(`Pay the full and final settlement of ${chosen.length} item(s)? This creates a payroll batch and its bank sheet.`)) return;
         setRunning(true);
         try {
             const result = await FinalSettlementService.run(exitIds, instalmentIds);

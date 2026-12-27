@@ -19,6 +19,8 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // The app's own dialogs instead (src/Services/dialogs.ts)
+      'no-alert': 'error',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

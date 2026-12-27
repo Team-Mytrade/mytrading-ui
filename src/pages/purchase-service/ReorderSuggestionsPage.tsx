@@ -13,6 +13,7 @@ import { formatDate, formatMoney, formatNumber } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
 import { tu } from "../product-catalogue/productUnits";
+import { askConfirm } from "../../Services/dialogs";
 
 const BASE = "/v1/api/purchase/reorder";
 const INPUT =
@@ -296,7 +297,7 @@ export default function ReorderSuggestionsPage() {
       return;
     }
     const vendorsCount = new Set(lines.map((l) => `${l.vendorId}|${l.currency ?? ""}`)).size;
-    if (!window.confirm(t("Raise {orders} draft purchase order(s) for {lines} product(s)? They wait for approval as usual.",
+    if (!await askConfirm(t("Raise {orders} draft purchase order(s) for {lines} product(s)? They wait for approval as usual.",
       { orders: vendorsCount, lines: lines.length }))) return;
     setBusy(true);
     try {

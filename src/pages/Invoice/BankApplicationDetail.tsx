@@ -9,6 +9,7 @@ import { apiError, dateLabel, money, saveBlob, todayInput } from "./invoiceShare
 import { HINT, INPUT, LABEL, TD, TH, num } from "./invoiceFinanceShared";
 import { BANK_APPLICATION_API, LC_DOCUMENTS, type BankApplication } from "./bankApplicationShared";
 import { apart, tx } from "./bankApplicationText";
+import { askConfirm } from "../../Services/dialogs";
 
 type Step = "approve" | "given" | "send" | "check" | "answer" | "take" | "withdraw" | "cancel";
 
@@ -32,7 +33,7 @@ export default function BankApplicationDetail({ application: a, canChange, canAp
   const setA = (patch: Partial<typeof answer>) => setAnswer((was) => ({ ...was, ...patch }));
 
   const act = async (step: Step, body?: object, ask?: string) => {
-    if (ask && !window.confirm(ask)) return;
+    if (ask && !await askConfirm(ask)) return;
     try {
       setBusy(true);
       const r = (await axios.post<BankApplication>(`${BANK_APPLICATION_API}/${a.id}/${step}`, body ?? {})).data;

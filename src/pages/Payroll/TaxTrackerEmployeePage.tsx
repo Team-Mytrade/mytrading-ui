@@ -21,6 +21,7 @@ import PfStatement from "./PfStatement";
 import TaxStatement from "./TaxStatement";
 import { downloadStatementPdf } from "./statementPdf";
 import { EmployeeTaxDetail, MonthLine, SalaryStructure, TAX_TRACKER_API, chartColors, initials, isDarkTheme, money, monthLabel, paidShare } from "./taxTracker";
+import { askConfirm } from "../../Services/dialogs";
 
 // Payslip downloads ask for a blob, so an error's JSON body arrives as one too
 export const blobError = async (err: unknown, fallback: string) => {
@@ -262,7 +263,7 @@ const IndiaSalaryPage: React.FC = () => {
   const emailStatements = async () => {
     if (!detail) return;
     const who = detail.employee.employeeName;
-    if (!window.confirm(`${t("Email the salary statements for FY")} ${detail.financialYear} ${t("to")} ${who}?`)) return;
+    if (!await askConfirm(`${t("Email the salary statements for FY")} ${detail.financialYear} ${t("to")} ${who}?`)) return;
     try {
       setEmailing(true);
       const res = await axios.post<{ sentTo: string; passwordProtected: boolean }>(

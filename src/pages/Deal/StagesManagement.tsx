@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { askConfirm } from "../../Services/dialogs";
 
 interface Stage {
   id: number;
@@ -65,8 +66,8 @@ const StagesManagement: React.FC = () => {
     resetForm();
   };
 
-  const handleDeleteStage = (id: number) => {
-    if (confirm('Delete this stage?')) {
+  const handleDeleteStage = async (id: number) => {
+    if (await askConfirm('Delete this stage?', "Delete")) {
       setStages(stages.filter((s) => s.id !== id));
     }
   };

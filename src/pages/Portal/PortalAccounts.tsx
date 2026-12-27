@@ -13,6 +13,7 @@ import PortalOrderingSettings from "./PortalOrderingSettings";
 import { accountWith, ContactCustomersDialog, customersOf, InviteSeveralDialog, type PortalAccount as Account, type PortalCustomer as Customer } from "./PortalAccountDialogs";
 import { customerLabel } from "./portalCustomers";
 import { tv } from "./portalShared";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = "/v1/api/user/portal-accounts";
 const INPUT =
@@ -83,7 +84,7 @@ export default function PortalAccounts() {
   };
 
   const setActive = async (a: Account, active: boolean) => {
-    if (!active && !window.confirm(t("Stop portal access for {email}?", { email: a.email }))) return;
+    if (!active && !await askConfirm(t("Stop portal access for {email}?", { email: a.email }))) return;
     try {
       await axios.put(`${API}/${a.userId}/active`, { active });
       load();

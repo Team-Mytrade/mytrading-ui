@@ -7,6 +7,7 @@ import { errorText } from "../../access/accessApi";
 import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = "/v1/api/invoice/statement-runs";
 interface Settings { enabled: boolean; dayOfMonth: number; lastRunMonth: string | null }
@@ -72,7 +73,7 @@ export default function StatementRuns({ editable }: { editable: boolean }) {
   };
 
   const sendNow = async () => {
-    if (!window.confirm(ts("Send a statement now to every customer who owes you?"))) return;
+    if (!await askConfirm(ts("Send a statement now to every customer who owes you?"))) return;
     setBusy(true);
     try {
       const { data } = await axios.post<Run>(API, {});

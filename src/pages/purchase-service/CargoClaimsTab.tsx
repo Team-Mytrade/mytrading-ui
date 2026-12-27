@@ -11,6 +11,7 @@ import {
 } from "../../purchase/cargoInsuranceApi";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm, askText } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -172,7 +173,7 @@ function ClaimDetail({ id, onBack, onChanged }: { id: number; onBack: () => void
       setBusy(false);
     }
   };
-  const ask = (text: string) => { const v = window.prompt(text); return v && v.trim() ? v.trim() : null; };
+  const ask = async (text: string) => { const v = await askText(text); return v && v.trim() ? v.trim() : null; };
 
   if (!claim) return <div className={`${CARD} p-4 text-sm text-slate-500`}>{t("Loading…")}</div>;
   if (editing) return <ClaimForm shipmentId={claim.shipmentId} claim={claim} onDone={(c) => { setClaim(c); setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} />;
@@ -223,7 +224,7 @@ function ClaimDetail({ id, onBack, onChanged }: { id: number; onBack: () => void
             {c.status === "DRAFT" && canCreate && <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setEditing(true)}>{t("Change")}</button>}
             {c.status === "DRAFT" && canUpdate && (
               <button type="button" className={PRIMARY_BUTTON} disabled={busy} data-claim-submit
-                onClick={() => { const ref = window.prompt(t("The insurer's claim reference, if they gave one")); if (ref !== null) act(() => claimApi.submit(c.id, ref.trim() || null), "The claim could not be sent", "Claim sent to the insurer"); }}>
+                onClick={async () => { const ref = await askText(t("The insurer's claim reference, if they gave one")); if (ref !== null) act(() => claimApi.submit(c.id, ref.trim() || null), "The claim could not be sent", "Claim sent to the insurer"); }}>
                 {t("Sent to the insurer")}
               </button>
             )}
@@ -232,19 +233,19 @@ function ClaimDetail({ id, onBack, onChanged }: { id: number; onBack: () => void
             {c.status === "AGREED" && canApprove && <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={() => { setF({ date: today(), received: String(c.agreedBase ?? "") }); setStep("pay"); }} data-claim-pay>{t("Insurer paid")}</button>}
             {open && canApprove && (
               <button type="button" className={SECONDARY_BUTTON} disabled={busy} data-claim-refuse
-                onClick={() => { const r = ask(t("Why did the insurer refuse claim {number}?", { number: c.claimNumber })); if (r) act(() => claimApi.refuse(c.id, r), "The claim could not be changed", "Claim marked refused"); }}>
+                onClick={async () => { const r = await ask(t("Why did the insurer refuse claim {number}?", { number: c.claimNumber })); if (r) act(() => claimApi.refuse(c.id, r), "The claim could not be changed", "Claim marked refused"); }}>
                 {t("Insurer refused")}
               </button>
             )}
             {(c.status === "DRAFT" || open) && canUpdate && (
               <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-                onClick={() => { const r = ask(t("Why is claim {number} withdrawn?", { number: c.claimNumber })); if (r) act(() => claimApi.withdraw(c.id, r), "The claim could not be changed", "Claim withdrawn"); }}>
+                onClick={async () => { const r = await ask(t("Why is claim {number} withdrawn?", { number: c.claimNumber })); if (r) act(() => claimApi.withdraw(c.id, r), "The claim could not be changed", "Claim withdrawn"); }}>
                 {t("Withdraw")}
               </button>
             )}
             {c.status === "DRAFT" && canCreate && (
               <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-                onClick={() => { if (window.confirm(t("Delete draft claim {number}?", { number: c.claimNumber }))) act(() => claimApi.remove(c.id), "The claim could not be deleted", "Claim deleted").then((ok) => ok && onBack()); }}>
+                onClick={async () => { if (await askConfirm(t("Delete draft claim {number}?", { number: c.claimNumber }), "Delete")) act(() => claimApi.remove(c.id), "The claim could not be deleted", "Claim deleted").then((ok) => ok && onBack()); }}>
                 {t("Delete")}
               </button>
             )}
@@ -332,7 +333,7 @@ function ClaimDetail({ id, onBack, onChanged }: { id: number; onBack: () => void
                   {t(DOCUMENT_LABEL[d.kind] ?? d.kind)} · {formatNumber(Math.ceil(d.sizeBytes / 1024))} KB
                   {canCreate && ["DRAFT", "SUBMITTED", "SURVEYED"].includes(c.status) && (
                     <button type="button" className={ROW_ICON_BUTTON_DANGER} aria-label={t("Remove")}
-                      onClick={() => { if (window.confirm(t("Remove {name}?", { name: d.fileName }))) act(() => claimApi.removeDocument(c.id, d.id), "The document could not be removed", "Document removed"); }}>
+                      onClick={async () => { if (await askConfirm(t("Remove {name}?", { name: d.fileName }), "Remove")) act(() => claimApi.removeDocument(c.id, d.id), "The document could not be removed", "Document removed"); }}>
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}

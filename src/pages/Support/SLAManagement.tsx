@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { askConfirm, showMessage } from "../../Services/dialogs";
 
 interface SLA {
   id: number;
@@ -85,11 +86,11 @@ const SLAManagement: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      alert('Name is required');
+      showMessage('Name is required');
       return;
     }
     if (!formData.responseTime.trim() || !formData.resolutionTime.trim()) {
-      alert('Response and resolution times are required');
+      showMessage('Response and resolution times are required');
       return;
     }
     if (formMode === 'add') {
@@ -117,8 +118,8 @@ const SLAManagement: React.FC = () => {
     setFormMode('edit');
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this SLA?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this SLA?', "Delete")) {
       setSlas((prev) => prev.filter((s) => s.id !== id));
       if (editingId === id) resetForm();
     }

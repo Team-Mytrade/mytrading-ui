@@ -17,6 +17,7 @@ import { apiError, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
 import { BondPanel, Pricing, PricingTab } from "./TenderPricing";
 import { LostForm, ResultPanel, WonForm, tellDealNote } from "./TenderAward";
+import { askConfirm, askText } from "../../Services/dialogs";
 
 // CRM → Tenders (backlog 8.7.3 step 1): the tender register. Each tender has its client, deadline and deal (in a
 // Tenders pipeline when the company has one), its bill of quantities (BOQ) imported from Excel, a submission checklist
@@ -264,7 +265,7 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
       const rows = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[book.SheetNames[0]], { header: 1, raw: true, defval: "" });
       const read = readBoq(rows);
       if (read.lines.length === 0) { ToasterService.error(t("No BOQ lines with a quantity were found in the file")); return; }
-      if (lines.length > 0 && !window.confirm(t("Replace the {count} lines now in the BOQ?", { count: String(lines.length) }))) return;
+      if (lines.length > 0 && !await askConfirm(t("Replace the {count} lines now in the BOQ?", { count: String(lines.length) }))) return;
       change(read.lines);
       ToasterService.success(t("{count} lines read; check them and save", { count: String(read.lines.length) }) + (read.skipped ? ` · ${t("{count} rows skipped", { count: String(read.skipped) })}` : ""));
     } catch (err) {
@@ -434,7 +435,7 @@ function DetailView({ detail, canUpdate, products, customers, onClose, onEdit, o
   const [result, setResult] = useState<"won" | "lost" | null>(null);
   const unsaved = useRef(false);
   const onDirty = useCallback((dirty: boolean) => { unsaved.current = dirty; }, []);
-  const leaving = (go: () => void) => { if (!unsaved.current || window.confirm(t("Leave without saving your changes?"))) go(); };
+  const leaving = async (go: () => void) => { if (!unsaved.current || await askConfirm(t("Leave without saving your changes?"))) go(); };
   const baseUnits = useMemo(() => new Map(products.filter((p) => p.uom).map((p) => [p.id, p.uom as string])), [products]);
   const [busy, setBusy] = useState(false);
   const x = detail.tender;
@@ -443,10 +444,10 @@ function DetailView({ detail, canUpdate, products, customers, onClose, onEdit, o
   const act = async (path: string, ok: string, failed: string, ask: string, needsReason: boolean) => {
     let body: object | undefined;
     if (needsReason) {
-      const reason = window.prompt(t(ask));
+      const reason = await askText(t(ask));
       if (reason == null) return;
       body = { reason };
-    } else if (!window.confirm(t(ask))) return;
+    } else if (!await askConfirm(t(ask))) return;
     try {
       setBusy(true);
       const res = await axios.post<Detail>(`${API}/${x.id}/${path}`, body, QUIET);

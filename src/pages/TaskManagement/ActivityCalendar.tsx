@@ -6,6 +6,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import { DateSelectArg, EventClickArg } from "@fullcalendar/core";
+import { askConfirm } from "../../Services/dialogs";
 //import interactionPlugin from '@fullcalendar/interaction';
 
 interface CalendarEvent {
@@ -50,8 +51,8 @@ const ActivityCalendar: React.FC = () => {
     }
   };
 
-  const handleEventClick = (clickInfo: EventClickArg) => {
-    if (confirm(`Delete event "${clickInfo.event.title}"?`)) {
+  const handleEventClick = async (clickInfo: EventClickArg) => {
+    if (await askConfirm(`Delete event "${clickInfo.event.title}"?`, "Delete")) {
       setEvents(events.filter((e) => e.id !== clickInfo.event.id));
     }
   };

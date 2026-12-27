@@ -12,6 +12,7 @@ import { emptyDesign } from "./engine";
 import { sourceOf } from "./sources";
 import { CUSTOM_REPORTS_API, SavedDashboard, SavedReport, Tile, cellText, loadDesigns, tb, useCanRead } from "./builderShared";
 import { periodOfDesign, useReportResult } from "./ReportBuilder";
+import { askConfirm } from "../../../Services/dialogs";
 
 const INPUT = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const TOP = 10;
@@ -115,7 +116,7 @@ const CustomDashboards: React.FC = () => {
     }
   };
   const remove = async () => {
-    if (!open?.id || !window.confirm(tb(open.shared ? "Remove {name}? Everyone in the company loses it." : "Remove {name}?", { name: open.name }))) return;
+    if (!open?.id || !await askConfirm(tb(open.shared ? "Remove {name}? Everyone in the company loses it." : "Remove {name}?", { name: open.name }), "Remove")) return;
     try {
       await axios.delete(`${CUSTOM_REPORTS_API}/${open.id}`);
       ToasterService.success(tb("Removed."));

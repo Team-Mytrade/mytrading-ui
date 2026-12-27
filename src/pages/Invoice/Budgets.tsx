@@ -13,6 +13,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { BudgetWatchCard, useBudgetWatch } from "./budgetWatch";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const API_URL = `${INVOICE_API}/budgets`;
 const INPUT =
@@ -148,7 +149,7 @@ export default function Budgets() {
   };
 
   const remove = async (b: Budget) => {
-    if (!window.confirm(t("Delete the budget {name}?", { name: b.name }))) return;
+    if (!await askConfirm(t("Delete the budget {name}?", { name: b.name }), "Delete")) return;
     try {
       await axios.delete(`${API_URL}/${b.id}`);
       load();

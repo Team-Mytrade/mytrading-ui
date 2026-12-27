@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { formatDate } from "../../company/format";
+import { askConfirm, showMessage } from "../../Services/dialogs";
 
 interface Article {
   id: number;
@@ -69,11 +70,11 @@ const KnowledgeBase: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim()) {
-      alert('Title is required');
+      showMessage('Title is required');
       return;
     }
     if (!formData.category.trim()) {
-      alert('Category is required');
+      showMessage('Category is required');
       return;
     }
     if (formMode === 'add') {
@@ -101,8 +102,8 @@ const KnowledgeBase: React.FC = () => {
     setFormMode('edit');
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this article?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this article?', "Delete")) {
       setArticles((prev) => prev.filter((a) => a.id !== id));
       if (editingId === id) resetForm();
     }

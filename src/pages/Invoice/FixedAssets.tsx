@@ -12,6 +12,7 @@ import { CostCentre, INVOICE_API, apiError, costCentreLabel } from "./invoiceSha
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const API_URL = `${INVOICE_API}/fixed-assets`;
 const INPUT =
@@ -123,7 +124,7 @@ export default function FixedAssets() {
   };
 
   const remove = async (a: Asset) => {
-    if (!window.confirm(t("Remove {number}? Its posting is reversed.", { number: a.assetNumber }))) return;
+    if (!await askConfirm(t("Remove {number}? Its posting is reversed.", { number: a.assetNumber }), "Remove")) return;
     try {
       await axios.delete(`${API_URL}/${a.id}`);
       refresh();
@@ -134,7 +135,7 @@ export default function FixedAssets() {
 
   const run = async () => {
     if (!preview || preview.assets.length === 0) return;
-    if (!window.confirm(t("Post depreciation of {amount} up to {month}? Posted months can't be undone.", { amount: money(preview.total), month: preview.throughMonth }))) return;
+    if (!await askConfirm(t("Post depreciation of {amount} up to {month}? Posted months can't be undone.", { amount: money(preview.total), month: preview.throughMonth }))) return;
     setBusy(true);
     try {
       await axios.post(`${API_URL}/depreciation/run`, null, { params: { month: runMonth } });
@@ -149,7 +150,7 @@ export default function FixedAssets() {
 
   const dispose = async () => {
     if (!shown || !disposal) return;
-    if (!window.confirm(t("Dispose of {number}? This can't be undone.", { number: shown.assetNumber }))) return;
+    if (!await askConfirm(t("Dispose of {number}? This can't be undone.", { number: shown.assetNumber }))) return;
     setBusy(true);
     try {
       const saved = await axios.post<Asset>(`${API_URL}/${shown.id}/dispose`, {
