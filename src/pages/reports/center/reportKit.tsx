@@ -13,6 +13,8 @@ import { t } from "../../../i18n/i18n";
 import { BRANCH_PARAM, BranchViewPicker, viewedBranch } from "../../../company/branchView";
 import { branchLabel, useBranches } from "../../../company/branchesApi";
 import { ReportViewsMenu } from "./reportViews";
+import { ExplainButton } from "./ExplainReport";
+import { HighlightsButton } from "./ReportHighlights";
 
 /* ================= Periods ================= */
 
@@ -50,7 +52,7 @@ export const initialPeriod = (params: URLSearchParams, fallback: PeriodPreset = 
   return from && to && iso.test(from) && iso.test(to) ? periodOf(from, to, fallback) : periodFor(fallback);
 };
 
-const inputClass =
+export const inputClass =
   "h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20";
 
 export const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -288,11 +290,11 @@ export interface ReportColumn<T> {
   align?: "left" | "right";
 }
 
-const shown = <T,>(column: ReportColumn<T>, row: T): string | number | null | undefined => {
+const shown = <T,>(column: ReportColumn<T>, row: T, currency?: string): string | number | null | undefined => {
   const value = column.value(row);
   if (value === null || value === undefined || value === "" || !column.format) return value;
   const n = num(value);
-  if (column.format === "money") return money(n);
+  if (column.format === "money") return money(n, currency);
   if (column.format === "percent") return `${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
   return n.toLocaleString(undefined, { maximumFractionDigits: 3 });
 };
@@ -300,6 +302,8 @@ const shown = <T,>(column: ReportColumn<T>, row: T): string | number | null | un
 export interface ReportExport<T> {
   title: string;
   period: Period;
+  /** The money columns' currency; the company's by default. */
+  currency?: string;
   columns: ReportColumn<T>[];
   rows: T[];
   /** Shown under the rows in Excel and the PDF. */
@@ -339,13 +343,13 @@ export const exportExcel = <T,>({ title, period, columns, rows, totals, details 
 };
 
 /** Saves (or prints) the report as a PDF; asBlob hands the file back instead (to send it on, e.g. by WhatsApp). */
-export const exportPdf = async <T extends object>({ title, period, columns, rows, totals, details = [], compact, orientation }: ReportExport<T>, print = false,
+export const exportPdf = async <T extends object>({ title, period, currency, columns, rows, totals, details = [], compact, orientation }: ReportExport<T>, print = false,
   asBlob = false): Promise<Blob | void> => {
   return exportListingPdf<T>({
     title: t(title),
     subtitle: `${t("Period")}: ${periodLabel(period)}`,
     data: totals ? [...rows, totals] : rows,
-    columns: columns.map((c) => ({ header: t(c.label), accessor: (row: T) => shown(c, row), align: c.align ?? (c.format ? "right" : undefined) })),
+    columns: columns.map((c) => ({ header: t(c.label), accessor: (row: T) => shown(c, row, currency), align: c.align ?? (c.format ? "right" : undefined) })),
     // Filters are printed after the dates: without a range the PDF's header would say none was chosen
     metadata: [
       ...(details.length && period.from && period.to ? [{ label: "Range", value: `${formatDate(period.from)} to ${formatDate(period.to)}` }] : []),
@@ -370,7 +374,9 @@ export function ExportButtons<T extends object>({ report, modules, disabled }: {
   const canExport = useCanExport(modules);
   const [busy, setBusy] = useState(false);
   const { branches } = useBranches();
-  if (!canExport) return null;
+  // Unusual numbers (reports.highlights) are for everyone who sees the report: nothing leaves the company
+  const highlights = <HighlightsButton columns={report.columns} rows={report.rows} title={report.title} currency={report.currency} />;
+  if (!canExport) return highlights;
   // Viewed for one branch (BR-1 step 5): the export says which, so a printout isn't taken for the whole company
   const branch = viewedBranch();
   if (branch) {
@@ -389,6 +395,7 @@ export function ExportButtons<T extends object>({ report, modules, disabled }: {
   const off = disabled || busy;
   return (
     <>
+      {highlights}
       <button type="button" className={buttonClass} disabled={off} onClick={() => run(() => exportExcel(report))}>
         <ArrowDownTrayIcon className="h-4 w-4" />
         {t("Excel")}
@@ -401,6 +408,7 @@ export function ExportButtons<T extends object>({ report, modules, disabled }: {
         <PrinterIcon className="h-4 w-4" />
         {t("Print")}
       </button>
+      <ExplainButton report={report} periodText={periodLabel(report.period)} disabled={off} />
     </>
   );
 }

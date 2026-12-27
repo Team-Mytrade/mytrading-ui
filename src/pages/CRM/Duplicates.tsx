@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { DocumentDuplicateIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
+import { AuthContext } from "../../context/AuthContext";
 import { usePermissions } from "../../access/usePermissions";
+import { hasPermission } from "../../access/access";
 import { t } from "../../i18n/i18n";
 import { CrmMergeDialog, MERGE_MAX, MergeKind } from "./crmMerge";
+import MergeRule, { mergeRuleLabel } from "./MergeRule";
 import { LEAD_STATUS_OPTIONS, apiError, crmDate, fieldErrorOf } from "./crmShared";
 
 // CRM → Duplicates (backlog 8.4.12 / D3): leads and contacts that look alike, to merge or to leave as they are.
@@ -126,6 +129,8 @@ function GroupCard({ kind, group, busy, canMerge, canUpdate, onMerge, onDismiss,
 
 export default function Duplicates() {
   const { canUpdate, canDelete } = usePermissions();
+  const { access } = useContext(AuthContext);
+  const [ruleOpen, setRuleOpen] = useState(false);
   const [kind, setKind] = useState<MergeKind>("leads");
   const [found, setFound] = useState<Found | null | "failed">(null);
   const [merging, setMerging] = useState<number[] | null>(null);
@@ -175,9 +180,12 @@ export default function Duplicates() {
               ? "Leads with the same email, phone or name, however they are written, and leads that look like a customer."
               : "Contacts of one customer with the same email, phone or name, however they are written.")}
           </p>
-          <div role="group" aria-label={t("Show")} className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-transparent">
-            {tab("leads", "Leads")}
-            {tab("contacts", "Contacts")}
+          <div className="flex flex-wrap items-center gap-2">
+            {hasPermission(access, "CRM:ADMIN") && <button type="button" className={QUIET} onClick={() => setRuleOpen(true)}>{mergeRuleLabel()}</button>}
+            <div role="group" aria-label={t("Show")} className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-transparent">
+              {tab("leads", "Leads")}
+              {tab("contacts", "Contacts")}
+            </div>
           </div>
         </div>
         {found === null && <p className="text-sm text-gray-400">{t("Loading…")}</p>}
@@ -210,6 +218,7 @@ export default function Duplicates() {
           </>
         )}
       </div>
+      {ruleOpen && <MergeRule onClose={() => { setRuleOpen(false); load(); }} />}
       {merging && (
         <CrmMergeDialog kind={kind} ids={merging} onClose={() => setMerging(null)} onDone={() => {
           setMerging(null);

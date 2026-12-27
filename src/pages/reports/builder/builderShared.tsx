@@ -160,6 +160,19 @@ const AR: Record<string, string> = {
   "Kept in stock": "يُحفظ في المخزون",
   "Credit note": "إشعار دائن",
   "Debit note": "إشعار خصم",
+  // reports.from-question
+  "Ask for a report": "اطلب تقريرًا",
+  "For example: confirmed sales orders by customer this quarter, largest first": "مثلًا: أوامر البيع المؤكدة حسب العميل هذا الربع، الأكبر أولًا",
+  "Designing…": "جارٍ التصميم…",
+  "Design it": "صمّمه",
+  "AI is switched off for your company.": "الذكاء الاصطناعي متوقف لشركتك.",
+  "None of the lists you can open holds what was asked.": "لا تحتوي أي من القوائم التي يمكنك فتحها على ما طُلب.",
+  "A condition on {name} couldn't be used and was left out.": "تعذّر استخدام شرط على «{name}» فتُرك.",
+  "{name} isn't a number, so it can't be added up.": "«{name}» ليس رقمًا، فلا يمكن جمعه.",
+  "The period asked for isn't one the builder offers, so it opens with this month.": "الفترة المطلوبة ليست من فترات المصمم، لذا يُفتح التقرير على هذا الشهر.",
+  "Columns the AI named that aren't in the list were left out: {n}.": "تُركت أعمدة ذكرها الذكاء الاصطناعي وليست في القائمة: {n}.",
+  "Only your question and the names of the lists and columns you can open go to the AI, never your data. The report opens below for you to check, change and save; each design counts as one AI use.":
+    "لا يُرسل إلى الذكاء الاصطناعي إلا سؤالك وأسماء القوائم والأعمدة التي يمكنك فتحها، ولا تُرسل بياناتك أبدًا. يُفتح التقرير أدناه لتراجعه وتعدّله وتحفظه؛ وكل تصميم يُحسب استخدامًا واحدًا للذكاء الاصطناعي.",
 };
 export const tb = (text: string, vars?: Record<string, string | number>): string => {
   const own = language() === "ar" ? AR[text] : undefined;

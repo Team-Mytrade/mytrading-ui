@@ -20,8 +20,10 @@ import { apiError, contactsOfCustomers, fieldErrorOf } from "./crmShared";
 import { useMyUsername } from "./crmOwnership";
 import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
 import { CoverageBadge, TicketWarranty } from "./warranty";
+import SlaRisk from "../../smartchecks/SlaRisk";
 import WarrantyClaim from "../../smartchecks/WarrantyClaim";
 import TicketRules, { ticketRulesLabel } from "./TicketRules";
+import WarrantyRule, { Claim, ClaimDecision, claimEventWords, hasClaim, warrantyRuleLabel } from "./WarrantyRule";
 
 // CRM → Service tickets (backlog 8.5.7): complaints, repairs and questions after the sale. Staff open them (step 1), or
 // they come from a mailbox that opens tickets, from an email or WhatsApp conversation, or from the customer portal
@@ -64,6 +66,8 @@ interface Ticket {
   sourceKey?: string | null; answerBy?: string | null; customerWaiting?: boolean; lastCustomerAt?: string | null; firstAnswerAt?: string | null;
   // 8.6.4 step 2: what the serial was covered by when it was given (WARRANTY, EXPIRED, UNKNOWN)
   coverage?: string | null; warrantyUntil?: string | null;
+  // Short path C5: the warranty claim, once accepted or declined
+  claim?: Claim | null;
   // 8.6.4 step 3: the maintenance contract it falls under (coverage AMC)
   amcContractId?: number | null; amcContractNumber?: string | null;
 }
@@ -232,7 +236,8 @@ const eventWords = (e: TicketEvent) =>
   e.kind === "MESSAGE" ? t(WROTE_BY[e.channel ?? ""] ?? "Wrote")
     : e.kind === "REPLY" ? t(ANSWERED_BY[e.channel ?? ""] ?? "Answered")
       : e.kind === "OPENED" && e.channel ? `${t("Opened the ticket")} · ${label(CHANNEL_LABELS, e.channel)}`
-        : t(EVENT_TEXT[e.kind] ?? e.kind);
+        : e.kind === "CLAIM" ? claimEventWords(e.newStatus)
+          : t(EVENT_TEXT[e.kind] ?? e.kind);
 const WaitingBadge = () => (
   <span data-customer-waiting className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{t("Customer wrote")}</span>
 );
@@ -309,6 +314,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged 
       </dl>
       {ticket.serialNumber && ticket.coverage !== "AMC" && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
       {ticket.serialNumber && <WarrantyClaim ticketId={ticket.id} />}
+      {hasClaim(ticket) && <ClaimDecision<Ticket> ticketId={ticket.id} claim={ticket.claim} canChange={canUpdate && ticket.status !== "CLOSED"} onChanged={onChanged} />}
       {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{ticket.description}</p>}
       {ticket.resolution && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -402,6 +408,7 @@ export default function Tickets() {
   const { canCreate, canUpdate } = usePermissions();
   const { access } = useContext(AuthContext);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [claimRuleOpen, setClaimRuleOpen] = useState(false);
   const me = useMyUsername();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -550,9 +557,11 @@ export default function Tickets() {
               {t("Only mine")}
             </label>
             {hasPermission(access, "CRM:ADMIN") && <button type="button" onClick={() => setRulesOpen(true)} className={BUTTON}>{ticketRulesLabel()}</button>}
+            {hasPermission(access, "CRM:ADMIN") && <button type="button" onClick={() => setClaimRuleOpen(true)} className={BUTTON}>{warrantyRuleLabel()}</button>}
             {canCreate && <AddButton label={t("New ticket")} onClick={() => setDraft(blank(me))} />}
           </div>
         </div>
+        {board && <SlaRisk version={board} canUpdate={canUpdate} onChanged={load} onOpen={(id) => { params.set("show", String(id)); setParams(params, { replace: true }); }} />}
         <ReusableTable
           data={tickets}
           columns={columns}
@@ -571,6 +580,10 @@ export default function Tickets() {
       {rulesOpen && (
         <TicketRules open onClose={() => { setRulesOpen(false); load(); }}
           onOpenTicket={(id) => { setRulesOpen(false); params.set("show", String(id)); setParams(params, { replace: true }); }} />
+      )}
+      {claimRuleOpen && (
+        <WarrantyRule onClose={() => { setClaimRuleOpen(false); load(); }}
+          onOpenTicket={(id) => { setClaimRuleOpen(false); params.set("show", String(id)); setParams(params, { replace: true }); }} />
       )}
       {draft && <Editor draft={draft} customers={customers} leads={leads} saving={saving} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}
     </>

@@ -80,6 +80,7 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Under each product line: Free (stock not reserved, per warehouse), what is due from purchase orders and inbound shipments with dates, and the promise for the quantity: Can deliver now, Can promise <date>, or Short by.",
           "If you may see cost (finance viewers and sales approvers), the line also shows its cost after freight, duty and landed costs, the margin % and the floor price.",
           "A red Below the margin floor or Below the price list chip means saving will ask a sales approver.",
+          "With the smart check Win price per line on, Prices that won before under the lines suggests a price for each: what this customer accepted last, or the usual accepted price, kept below prices that were turned down. Use puts it on the line.",
         ],
       },
       {
@@ -179,6 +180,18 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Answer price requests by rule",
+        steps: [
+          "Click Answer price requests at the top right. Someone who may approve prices and discounts (Sales: approve) chooses Off, Try or On, the largest quotation and the most in a day. Start with Try: nothing is sent, and the list shows what the rule would have done and why it leaves the others.",
+          "When it is on, a customer who asks for prices by WhatsApp or email (for example: quote 10 pcs TAPE-48 and 3 cartons CB-40) gets the quotation in the same conversation about 5 minutes after their last message. What they add in those minutes joins the request.",
+          "Every line must be certain: the product's code, barcode or whole name, or words already remembered for this customer, with a quantity and a clear unit. Prices are the books' own, as on any quotation, and everything must be in stock now.",
+          "Left to a person: someone who never ordered, a second request within 24 hours, a photo, file or voice message, a question about a discount, delivery or payment, prices that need an approver, a total above the limit, and a conversation someone already answered. The list gives the reason.",
+          "If the quotation was made but couldn't be sent, it stays a draft: click Open the draft and send it yourself. If the list says it isn't certain that it went out, look at the conversation first.",
+          "The customer gets the lines, tax and total as text, not a PDF; send the PDF from Quotations if they want one. The quotation is marked Sent by rule on the Quotations page.",
+          "The first one, and then one in every so many, is marked To look at: open the conversation, check it and click Looked at.",
+        ],
+      },
+      {
         title: "Turn the customer's purchase order into a sales order",
         steps: [
           "Read their purchase order here like any request. It is recognised as an order and compared with the quotation it answers: the quotation number written on it, else the customer's open quotation with the most of the same items.",
@@ -271,6 +284,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         steps: [
           "Click Confirm order (reserve stock) and choose the warehouse the products come from.",
           "If the order is over the customer's available credit it shows Credit hold: a Sales Manager other than the person who raised it can Release credit hold with a reason.",
+          "With the smart check Credit hold advice on, Release credit hold also shows three ways out with figures: release, the lines that fit the credit left for a part delivery, and the advance that covers the rest, with one suggested.",
         ],
         who: "Sales Manager",
       },
@@ -789,7 +803,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       { title: "Export the history", steps: ["Click Export history.", "Choose the date range and format, and download."] },
     ],
     fields: [
-      { name: "Credit Limit", meaning: "Set on the customer. Empty means no limit." },
+      { name: "Credit Limit", meaning: "Set on the customer. Empty means no limit. Every amount on this page is in the customer's own currency." },
       { name: "Outstanding", meaning: "What the customer owes on unpaid invoices." },
       { name: "Available", meaning: "Credit limit minus outstanding, orders not invoiced yet and post-dated cheques that haven't cleared, plus money received and not used yet." },
     ],

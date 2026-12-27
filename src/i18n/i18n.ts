@@ -82,10 +82,13 @@ export const setCompanyLanguage = (value?: string | null) => {
  * The text in the current language, looked up by its English wording; {name} placeholders are filled from vars.
  * Untranslated text comes back as it is.
  */
-export const t = (text: string, vars?: Record<string, string | number>): string => {
+export const t = (text: string, vars?: Record<string, string | number>): string => tIn(current, text, vars);
+
+/** The same in a language other than the screen's, for a document printed in it. */
+export const tIn = (lang: Language, text: string, vars?: Record<string, string | number>): string => {
   if (!text || typeof text !== "string") return text;
-  const dictionary = DICTIONARIES[current];
-  const translated = dictionary ? dictionary[text] ?? lowerCased(current, dictionary).get(text.trim().toLowerCase()) ?? text : text;
+  const dictionary = DICTIONARIES[lang];
+  const translated = dictionary ? dictionary[text] ?? lowerCased(lang, dictionary).get(text.trim().toLowerCase()) ?? text : text;
   return vars ? translated.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match)) : translated;
 };
 

@@ -9,6 +9,7 @@ import { errorText } from "../../access/accessApi";
 import { usePermissions } from "../../access/usePermissions";
 import { companyDisplayName } from "../../company/companyApi";
 import { companyCurrency, formatDate, formatMoney, todayIso } from "../../company/format";
+import VendorSuggestion from "../../smartchecks/VendorSuggestion";
 import { currencies } from "../../company/regional";
 import { RFQ_BASE, Rfq, RfqVendor, rfqApi } from "../../purchase/rfqApi";
 import { VendorRecord } from "./purchaseOrderPdf";
@@ -371,6 +372,8 @@ export default function RfqPage() {
                   </label>
                 ))}
               </div>
+              <VendorSuggestion productIds={form.lines.map((l) => Number(l.productId)).filter((id) => id > 0)} vendorIds={form.vendorIds}
+                onAdd={(id) => setForm((f) => (f && !f.vendorIds.includes(id) ? { ...f, vendorIds: [...f.vendorIds, id] } : f))} />
             </div>
 
             <div>

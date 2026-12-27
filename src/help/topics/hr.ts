@@ -29,6 +29,16 @@ export const HR_TOPICS: HelpTopic[] = [
       },
       { title: "Check one", steps: ["Click Preview (or Download).", "Click Verify, or Reject with the reason."] },
       {
+        title: "Let a rule verify those that agree with their scan",
+        steps: [
+          "An administrator first ticks Also let AI read employee documents in Company Settings, under AI features. Scans are then sent to Anthropic's Claude to be read.",
+          "On Documents, click Verify by rule and choose Try: nothing is verified, and the list shows what the rule would have done.",
+          "Tick the documents the rule may verify and click Save. Choose On when the list looks right.",
+          "A document whose kind, number, dates and name all agree with its scan is verified within a few minutes and marked Verified by the rule. The others stay Pending, with the reason in the list.",
+          "Under To look at, open the scans the rule picked and click Looked at.",
+        ],
+      },
+      {
         title: "Expiry dates",
         steps: [
           "When uploading a passport, residence visa, residence ID (Emirates ID, iqama), work permit or licence, enter its Expiry date and Document number.",
@@ -39,12 +49,13 @@ export const HR_TOPICS: HelpTopic[] = [
     ],
     statuses: [
       { name: "Pending", meaning: "Uploaded, waiting for HR." },
-      { name: "Verified", meaning: "Checked by HR." },
+      { name: "Verified", meaning: "Checked by HR, or by the rule when it is marked so." },
       { name: "Rejected", meaning: "Not accepted; upload a new one." },
     ],
     rules: [
       "Exporting the list (PDF, Excel, print) needs the export right; deleting needs the delete right.",
       "A document can be recorded without its file (the number, issue and expiry dates only); add the scan later as a new upload.",
+      "The rule shows that a scan agrees with what was entered, not that the document is genuine. It never reads Aadhaar, PAN or certificates.",
       "HR (update right), the employee's manager and the employee get a reminder under the bell (and the company's alert channels) at the company's lead times, 60, 30 and 7 days before by default, and when it has expired. Uploading the renewed document with its new date, changing the date, or deleting the document clears it.",
     ],
     related: [{ route: "/employeeRecords", label: "Employees" }, { route: "/expiring-documents", label: "Expiring Documents" }],

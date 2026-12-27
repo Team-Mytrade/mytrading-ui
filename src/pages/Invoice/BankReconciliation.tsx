@@ -6,6 +6,7 @@ import BankRulesDialog from "./BankRulesDialog";
 import BankFeedPanel from "./BankFeedPanel";
 import AutoReceipt, { autoReceiptLabel } from "./AutoReceipt";
 import BankPayoutsDialog, { payoutDays } from "./BankPayoutsDialog";
+import { LineCoding, LineCodingHint, useBankCoding } from "./bankLineCoding";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -132,6 +133,12 @@ const BankReconciliation: React.FC = () => {
 
   const account = data?.account;
   const currency = account?.currency;
+  // Smart check bank.line-coding: the account lines like it went to before, read again with the page
+  const coding = useBankCoding(id, data);
+  const postLike = (line: StatementLine, c: LineCoding, everyTime: boolean) => {
+    setPosting(line);
+    setPostForm({ accountId: String(c.accountId), description: line.description ?? "", everyTime, matchText: everyTime ? c.words.join(" ") : ruleTextFrom(line.description) });
+  };
   const lines = useMemo(() => {
     const all = data?.statementLines ?? [];
     const shown = filter === "ALL" ? all : all.filter((line) => (filter === "MATCHED" ? line.matched : !line.matched));
@@ -483,6 +490,10 @@ const BankReconciliation: React.FC = () => {
                                   </button>
                                 )}
                               </span>
+                            )}
+                            {!line.hint.rule && coding.get(line.id) && (
+                              <LineCodingHint coding={coding.get(line.id)!} currency={currency} canPost={canCreate} busy={busy}
+                                onPost={(c, everyTime) => postLike(line, c, everyTime)} />
                             )}
                             {(line.hint.parties?.length ?? 0) > 0 && (
                               <span className="mt-1 flex flex-wrap gap-1.5">

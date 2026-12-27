@@ -9,10 +9,11 @@ import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath, hasModule } from "../../access/access";
 import {
   CHART_GRID, CHART_AXIS, CHART_LEGEND, CHART_HOVER, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, type DashboardTile, Panel, formatMoney, formatNumber, getList, monthKeyOf, monthsBack,
-  mostCommon, sourcesForModules, sum, useDashboardSources,
+  sourcesForModules, sum, useDashboardSources,
 } from "./dashboardKit";
 import { companyCurrency } from "../../company/format";
 import ProfitPanel from "./ProfitPanel";
+import { type OrderRates, loadOrderRates, orderAmount, orderRate } from "./orderRates";
 import { type ProfitOverview, loadProfit } from "./profitFigures";
 
 import { t } from "../../i18n/i18n";
@@ -30,16 +31,17 @@ const SOURCES = {
   finance: () => axios.get<FinanceReport>("/v1/api/invoice/reports/finance").then((r) => r.data ?? {}),
   tax: () => axios.get<TaxReport>("/v1/api/invoice/reports/tax").then((r) => r.data ?? {}),
   orders: () => getList<PurchaseOrder>("/v1/api/purchase/purchase-orders"),
+  orderRates: loadOrderRates,
   stock: () => getList<StockLevel>("/v1/api/inventory/stock-levels"),
   products: () => getList<Product>("/v1/api/common/products"),
 };
 const LABELS: Record<keyof typeof SOURCES | "profit", string> = {
-  sales: "sales report", finance: "finance report", tax: "tax report", orders: "purchase orders",
+  sales: "sales report", finance: "finance report", tax: "tax report", orders: "purchase orders", orderRates: "purchase order exchange rates",
   stock: "stock levels", products: "products", profit: "profit",
 };
 
 const SOURCE_MODULES: Record<keyof typeof SOURCES, string> = {
-  sales: "SALES", finance: "INVOICE", tax: "INVOICE", orders: "PURCHASE", stock: "INVENTORY", products: "PRODUCT_CATALOGUE",
+  sales: "SALES", finance: "INVOICE", tax: "INVOICE", orders: "PURCHASE", orderRates: "PURCHASE", stock: "INVENTORY", products: "PRODUCT_CATALOGUE",
 };
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -72,14 +74,17 @@ export default function ReportsDashboard() {
   const orders = ((data.orders as PurchaseOrder[] | undefined) ?? []).filter((o) => o.status !== "CANCELLED");
   const stock = (data.stock as StockLevel[] | undefined) ?? [];
   const products = (data.products as Product[] | undefined) ?? [];
-  const currency = mostCommon(orders.map((o) => o.currency), companyCurrency());
+  const orderRates = data.orderRates as OrderRates | undefined;
+  // Everything here is in the company's currency; purchase orders at finance's rate of their date
+  const currency = companyCurrency();
+  const unrated = orders.filter((o) => orderRate(o, orderRates) === null).length;
 
   const stockValue = useMemo(() => {
     const cost = new Map(products.map((p) => [p.id, p.standardCost]));
     return stock.reduce((t, s) => t + num(s.quantity) * num(cost.get(s.productId)), 0);
   }, [stock, products]);
   const lowStock = stock.filter((s) => s.reorderLevel != null && num(s.available ?? num(s.quantity) - num(s.reserved)) <= num(s.reorderLevel)).length;
-  const purchaseTotal = sum(orders, (o) => o.totalAmount);
+  const purchaseTotal = sum(orders, (o) => orderAmount(o, o.totalAmount, orderRates));
 
   const trend = useMemo(() => {
     const salesByMonth = byMonthKey(sales?.monthlySales);
@@ -88,9 +93,9 @@ export default function ReportsDashboard() {
       month: label,
       sales: salesByMonth.get(key) ?? 0,
       billed: billedByMonth.get(key) ?? 0,
-      purchases: sum(orders.filter((o) => monthKeyOf(o.orderDate) === key), (o) => o.totalAmount),
+      purchases: sum(orders.filter((o) => monthKeyOf(o.orderDate) === key), (o) => orderAmount(o, o.totalAmount, orderRates)),
     }));
-  }, [sales, finance, orders]);
+  }, [sales, finance, orders, orderRates]);
   const hasTrend = trend.some((t) => t.sales || t.billed || t.purchases);
 
   const taxTrend = useMemo(() => {
@@ -120,7 +125,7 @@ export default function ReportsDashboard() {
           <KpiCard label={t("Sales")} value={sales ? money(sales.totalSales) : "—"}
             hint={sales ? t("{orders} orders · {customers} customers", { orders: formatNumber(num(sales.totalOrders)), customers: formatNumber(num(sales.totalCustomers)) }) : undefined} icon={ShoppingCart} tone="emerald" loading={loading} />
           <KpiCard label={t("Purchases")} value={data.orders ? money(purchaseTotal) : "—"}
-            hint={data.orders ? t("{count} purchase orders", { count: formatNumber(orders.length) }) : undefined} icon={ShoppingBag} tone="indigo" loading={loading} />
+            hint={!data.orders ? undefined : unrated ? t("{count} order(s) without an exchange rate left out", { count: formatNumber(unrated) }) : t("{count} purchase orders", { count: formatNumber(orders.length) })} icon={ShoppingBag} tone="indigo" loading={loading} />
           <KpiCard label={t("Stock Value")} value={data.stock && data.products ? money(stockValue) : "—"}
             hint={data.stock ? t("{count} record(s) at or below reorder level", { count: formatNumber(lowStock) }) : undefined} icon={companyCurrency() === "INR" ? IndianRupee : Banknote} tone="amber" loading={loading} />
           <KpiCard label={t("Receivables")} value={finance ? money(finance.outstandingAmount) : "—"}

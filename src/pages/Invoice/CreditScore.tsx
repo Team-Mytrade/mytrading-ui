@@ -10,6 +10,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, STATS_ROW, TOOL_INPUT } 
 import { t } from "../../i18n/i18n";
 import { CreditGrade, CreditReason, GRADE_TONES, reasonText } from "./creditGradeShared";
 import { useTextMatch } from "../../names/arabicNames";
+import LimitRaiseButton, { RaisedByRule, useRaised } from "./LimitRaise";
 
 type Row = {
   customerId: number;
@@ -82,6 +83,7 @@ export default function CreditScore() {
   const [group, setGroup] = useState<Focus | "">("");
   const [confirming, setConfirming] = useState<number | null>(null);
   const [applying, setApplying] = useState<number | null>(null);
+  const raised = useRaised();
 
   const applyLimit = async (r: Row) => {
     setApplying(r.customerId);
@@ -187,6 +189,7 @@ export default function CreditScore() {
             {focus != null && (
               <button type="button" className={SECONDARY_BUTTON} onClick={() => setFocus(null)}>{t("Show all customers")}</button>
             )}
+            <LimitRaiseButton onOpenCustomer={(id) => { setGroup(""); setGrade(""); setSearch(""); setFocus(id); }} />
             <button type="button" className={SECONDARY_BUTTON} onClick={() => void load()} disabled={loading}>
               <RefreshCw className="h-4 w-4" /> {t("Refresh")}
             </button>
@@ -244,7 +247,10 @@ export default function CreditScore() {
                     <td className="px-2 py-2 text-right whitespace-nowrap">
                       {r.overdue > 0 ? <span className="text-rose-700">{money(r.overdue)}</span> : "—"}
                     </td>
-                    <td className="px-2 py-2 text-right whitespace-nowrap">{r.creditLimit == null ? t("None") : money(r.creditLimit)}</td>
+                    <td className="px-2 py-2 text-right whitespace-nowrap">
+                      <div>{r.creditLimit == null ? t("None") : money(r.creditLimit)}</div>
+                      <RaisedByRule raised={raised.get(r.customerId)} limit={r.creditLimit} />
+                    </td>
                     <td className="px-2 py-2 text-right whitespace-nowrap">
                       <div className="font-semibold">{r.suggestedLimit > 0 ? money(r.suggestedLimit) : t("Cash or advance")}</div>
                       <div className={CHANGE_LABELS[r.change].tone}>{t(CHANGE_LABELS[r.change].label)}</div>

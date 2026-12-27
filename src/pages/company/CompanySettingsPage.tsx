@@ -25,6 +25,7 @@ import YourPartner from "./YourPartner";
 import OutsideServices from "./OutsideServices";
 
 import { t } from "../../i18n/i18n";
+import EmployeeDocumentsAi from "./EmployeeDocumentsAi";
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -811,7 +812,7 @@ function SecuritySection({ editable }: { editable: boolean }) {
   );
 }
 
-interface AiStatus { enabled: boolean; changedBy: string | null; changedAt: string | null; usedThisMonth: number; monthlyLimit: number | null; resetsOn: string | null }
+interface AiStatus { enabled: boolean; changedBy: string | null; changedAt: string | null; usedThisMonth: number; monthlyLimit: number | null; resetsOn: string | null; employeeDocuments?: boolean }
 
 /**
  * AI features (7.2.3): off until an administrator turns them on, since documents (vendor bills) are then sent to
@@ -853,6 +854,7 @@ function AiSection({ editable }: { editable: boolean }) {
       <p className="mt-1 text-[11px] text-slate-500 dark:text-gray-400">
         {t("Ask MyTrade answers questions from the reports each person can open; the figures a question needs are sent with it. Nothing is changed.")}
       </p>
+      {ai.enabled && <EmployeeDocumentsAi<AiStatus> allowed={!!ai.employeeDocuments} editable={editable && !saving} onChanged={setAi} />}
       <p className="mt-2 text-xs text-slate-600 dark:text-gray-300">
         {ai.monthlyLimit != null
           ? t("{used} of {limit} AI uses this month.", { used: ai.usedThisMonth, limit: ai.monthlyLimit })

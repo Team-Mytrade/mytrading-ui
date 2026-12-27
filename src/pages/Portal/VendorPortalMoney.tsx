@@ -41,6 +41,7 @@ const AR: Record<string, string> = {
   "Returned": "أُرجع",
   "Amount": "المبلغ",
   "Nothing received yet.": "لم يُستلم شيء بعد.",
+  "Rejected at delivery": "مرفوض عند التسليم",
   "Nothing returned.": "لم يُرجع شيء.",
   "Could not be loaded": "تعذّر التحميل",
   "Our bill": "فاتورتنا",
@@ -106,7 +107,7 @@ interface Receipt { id: number; receiptNumber: string; receiptDate: string; purc
 interface ReturnLine { productCode: string | null; productName: string | null; unitOfMeasure: string | null; quantity: number; unitPrice: number | null; amount: number | null }
 interface ReturnRow {
   id: number; returnNumber: string; returnDate: string; receiptNumber: string | null; poNumber: string | null; reason: string | null; resolution: string | null;
-  status: string; totalAmount: number | null; debitNoteNumber: string | null; notes: string | null; items: ReturnLine[];
+  status: string; totalAmount: number | null; debitNoteNumber: string | null; notes: string | null; rejectedGoods?: boolean; items: ReturnLine[];
 }
 const REASON: Record<string, string> = { DAMAGED: "Damaged", DEFECTIVE: "Defective", WRONG_ITEM: "Wrong item", EXCESS_QUANTITY: "Excess quantity", QUALITY_ISSUE: "Quality issue", OTHER: "Other" };
 
@@ -158,7 +159,7 @@ export function VendorDeliveries() {
                   <td className={TD}>{l.productName ?? "—"}</td>
                   <td className={`${TD} text-end`}>{formatNumber(l.quantity)} {l.unitOfMeasure ?? ""}</td>
                   <td className={`${TD} whitespace-nowrap text-end`}>{l.amount == null ? "—" : formatMoney(l.amount)}</td>
-                  <td className={TD}>{i === 0 ? mv(REASON[r.reason ?? ""] ?? r.reason ?? "—") : ""}{i === 0 && r.notes && <div className="text-xs text-slate-500">{r.notes}</div>}</td>
+                  <td className={TD}>{i === 0 ? mv(REASON[r.reason ?? ""] ?? r.reason ?? "—") : ""}{i === 0 && r.rejectedGoods && <div className="text-xs font-medium text-amber-700">{mv("Rejected at delivery")}</div>}{i === 0 && r.notes && <div className="text-xs text-slate-500">{r.notes}</div>}</td>
                   <td className={TD}>{i === 0 ? (r.resolution === "REPLACEMENT"
                     ? `${mv("Replacement")}${r.status === "REPLACED" ? ` · ${mv("Replaced")}` : ""}`
                     : `${mv("Debit note")}${r.debitNoteNumber ? ` ${r.debitNoteNumber}` : ""}`) : ""}</td>

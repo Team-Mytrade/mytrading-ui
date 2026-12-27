@@ -152,7 +152,7 @@ export default function RepMode() {
                           : readStored(repKey(tenant, userId, "order", c.id)) ? <span className="text-cyan-700"> · {t("order not sent")}</span> : null}
                       </span>
                     </span>
-                    {Number(c.outstandingBalance) > 0 && <span className="shrink-0 text-sm font-medium">{formatMoney(c.outstandingBalance, {})}</span>}
+                    {Number(c.outstandingBalance) > 0 && <span className="shrink-0 text-sm font-medium">{formatMoney(c.outstandingBalance, { currency: c.currencyCode })}</span>}
                     <ChevronRightIcon className="h-5 w-5 shrink-0 text-slate-400 rtl:rotate-180" />
                   </button>
                 </li>
@@ -182,7 +182,7 @@ function CustomerCard({ customer, tenant, userId, rights, onOrder, onCollect }: 
   const phone = phoneDigits(customer.phone);
   const nothing = useBlocked(addressesOf([], [customer.phone]), true);
   const address = addressText(customer);
-  // The balance and limit are kept in the company's currency
+  // The balance and limit are kept in the customer's currency
   const owed = Number(customer.outstandingBalance) || 0;
   const limit = customer.creditLimit == null ? null : Number(customer.creditLimit);
   const today = todayIso();
@@ -207,10 +207,10 @@ function CustomerCard({ customer, tenant, userId, rights, onOrder, onCollect }: 
       </section>
 
       {customer.figuresShown !== false && <section className={`${PHONE_CARD} grid grid-cols-2 gap-3 text-sm`}>
-        <div><p className="text-xs text-slate-500">{t("Owes")}</p><p className="text-lg font-semibold">{formatMoney(owed, {})}</p></div>
+        <div><p className="text-xs text-slate-500">{t("Owes")}</p><p className="text-lg font-semibold">{formatMoney(owed, { currency: customer.currencyCode })}</p></div>
         <div>
           <p className="text-xs text-slate-500">{t("Available credit")}</p>
-          <p className={`text-lg font-semibold ${limit != null && limit - owed <= 0 ? "text-rose-600" : ""}`}>{limit == null ? t("No limit") : formatMoney(Math.max(0, limit - owed), {})}</p>
+          <p className={`text-lg font-semibold ${limit != null && limit - owed <= 0 ? "text-rose-600" : ""}`}>{limit == null ? t("No limit") : formatMoney(Math.max(0, limit - owed), { currency: customer.currencyCode })}</p>
         </div>
         {overdue.length > 0 && <p className="col-span-2 font-medium text-rose-600">{t(overdue.length === 1 ? "{count} overdue invoice" : "{count} overdue invoices", { count: overdue.length })}</p>}
       </section>}

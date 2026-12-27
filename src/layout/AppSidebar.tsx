@@ -384,6 +384,7 @@ export const navItems: NavItem[] = [
       { name: "Financial Statements", path: "/financialStatements", icon: FileSpreadsheet, section: "Accounting" },
       { name: "Month Close", path: "/monthClose", permission: "INVOICE:APPROVE", icon: CalendarCheck, section: "Accounting" },
       { name: "Government filings", path: "/government-filings", permission: "INVOICE:VIEW|HRM:APPROVE", icon: Landmark, section: "Accounting" },
+      { name: "Management Pack", path: "/managementPack", permission: "INVOICE:APPROVE", icon: PieChart, section: "Accounting" },
       { name: "Audit Pack", path: "/auditPack", permission: "INVOICE:APPROVE", icon: FileSpreadsheet, section: "Accounting" },
       { name: "Consolidation", path: "/consolidation", permission: "INVOICE:APPROVE", icon: Network, section: "Accounting" },
       { name: "Fixed Assets", path: "/fixedAssets", icon: Building2, section: "Accounting" },

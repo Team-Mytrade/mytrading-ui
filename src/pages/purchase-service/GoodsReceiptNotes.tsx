@@ -3,6 +3,7 @@ import { SparklesIcon } from "@heroicons/react/24/outline";
 import PurchaseResourcePage, { PurchaseResourceConfig } from "../Purchase/PurchaseResourcePage";
 import { goodsReceiptNoteConfig } from "../Purchase/purchaseResourceConfigs";
 import { usePermissions } from "../../access/usePermissions";
+import { tellRejectedReturn } from "./RejectedReturns";
 import DeliveryNoteReader, { DeliveryNoteDraft } from "./DeliveryNoteReader";
 import { todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
@@ -15,6 +16,8 @@ export default function GoodsReceiptNotes() {
 
   const config = useMemo<PurchaseResourceConfig>(() => ({
     ...goodsReceiptNoteConfig,
+    // Short path P7: what the rule did with the rejected goods
+    afterSubmit: ({ savedRow }) => tellRejectedReturn(savedRow.rejectedReturn),
     renderHeaderActions: canCreate
       ? () => (
           <button type="button" onClick={() => setReading(true)}

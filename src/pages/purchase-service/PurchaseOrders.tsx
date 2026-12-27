@@ -9,6 +9,7 @@ import { usePermissions } from "../../access/usePermissions";
 import OrderFromRequisition, { ApprovedByRule, FromRequisitionResult, fromRequisitionLabel, fromRequisitionMessage } from "./OrderFromRequisition";
 import { PieChart } from "lucide-react";
 import { SpendAnalysisDialog, findingCount, sa, useSpendAnalysis } from "./spendAnalysis";
+import PoLateRisk from "../../smartchecks/PoLateRisk";
 
 const PURCHASE = "/v1/api/purchase";
 
@@ -155,6 +156,7 @@ export default function PurchaseOrders() {
 
   const shown = useMemo<PurchaseResourceConfig>(() => ({
     ...config,
+    renderAboveList: () => <PoLateRisk />,
     renderHeaderActions: () => (
       <>
         {spend && (

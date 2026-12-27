@@ -29,7 +29,7 @@ interface Customer {
   currencyCode?: string;
   addresses?: unknown[];
 }
-interface Receivable { customerId?: number; balanceAmount?: number }
+interface Receivable { customerId?: number; currency?: string | null; balanceAmount?: number; companyBalance?: number | null }
 
 const SOURCES = {
   customers: () => getList<Customer>("/v1/api/common/customers"),
@@ -80,11 +80,26 @@ export default function CommonDashboard() {
   const receivableByCustomer = useMemo(() => {
     const rows = data.receivables as Receivable[] | undefined;
     if (!rows) return null;
-    const map = new Map<number, number>();
-    rows.forEach((r) => r.customerId != null && map.set(r.customerId, (map.get(r.customerId) ?? 0) + num(r.balanceAmount)));
+    const map = new Map<number, { total: number; company: number; currencies: Set<string> }>();
+    rows.forEach((r) => {
+      if (r.customerId == null || !num(r.balanceAmount)) return;
+      const own = map.get(r.customerId) ?? { total: 0, company: 0, currencies: new Set<string>() };
+      own.total += num(r.balanceAmount);
+      own.company += num(r.companyBalance ?? r.balanceAmount);
+      own.currencies.add(r.currency || companyCurrency());
+      map.set(r.customerId, own);
+    });
     return map;
   }, [data.receivables]);
-  const balanceOf = (c: Customer) => (receivableByCustomer ? receivableByCustomer.get(c.id) ?? 0 : num(c.outstandingBalance));
+  // In the customer's own currency, as their limit is; with invoices in another one, the figure invoicing keeps on the customer
+  const balanceOf = (c: Customer) => {
+    if (!receivableByCustomer) return num(c.outstandingBalance);
+    const own = receivableByCustomer.get(c.id);
+    if (!own) return 0;
+    return [...own.currencies].every((code) => code === (c.currencyCode || companyCurrency())) ? own.total : num(c.outstandingBalance);
+  };
+  // In the company's currency, to add up and compare customers
+  const companyBalanceOf = (c: Customer) => (receivableByCustomer ? receivableByCustomer.get(c.id)?.company ?? 0 : num(c.outstandingBalance));
 
   const active = customers.filter((c) => c.active !== false && (c.status ?? "ACTIVE") === "ACTIVE");
   const onHold = customers.filter((c) => c.status === "CREDIT_HOLD" || c.status === "BLOCKED");
@@ -105,7 +120,7 @@ export default function CommonDashboard() {
   }, [customers]);
 
   const topBalances = [...customers].filter((c) => balanceOf(c) > 0)
-    .sort((a, b) => balanceOf(b) - balanceOf(a)).slice(0, 6);
+    .sort((a, b) => companyBalanceOf(b) - companyBalanceOf(a)).slice(0, 6);
 
   const countOrNull = (key: "taxTypes" | "taxDetails" | "products" | "productVendors" | "categories") =>
     (typeof data[key] === "number" ? (data[key] as number) : null);
@@ -129,7 +144,7 @@ export default function CommonDashboard() {
           hint={data.customers ? `${formatNumber(customers.length)} in total` : undefined} icon={UserCheck} tone="blue" loading={loading} />
         <KpiCard label={t("On Hold or Blocked")} value={data.customers ? formatNumber(onHold.length) : "—"} hint={t("Can't take new orders")} icon={AlertTriangle} tone="red" loading={loading} />
         {figures && <KpiCard label={t("Over Credit Limit")} value={data.customers ? formatNumber(overLimit.length) : "—"}
-          hint={data.customers ? `${formatMoney(customers.reduce((t, c) => t + balanceOf(c), 0), currency, true)} outstanding` : undefined}
+          hint={data.customers ? `${formatMoney(customers.reduce((t, c) => t + companyBalanceOf(c), 0), receivableByCustomer ? companyCurrency() : currency, true)} outstanding` : undefined}
           icon={CreditCard} tone="amber" loading={loading} />}
         <KpiCard label={t("Incomplete Records")} value={data.customers ? formatNumber(incomplete.length) : "—"} hint={t("Missing GSTIN, email, phone or address")}
           icon={ClipboardX} tone="purple" loading={loading} />
