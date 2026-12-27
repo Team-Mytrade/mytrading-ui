@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { askConfirm } from "../../Services/dialogs";
 
 interface Call {
   id: number;
@@ -70,8 +71,8 @@ const CallsPage: React.FC = () => {
     setEditingId(call.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this call record?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this call record?', "Delete")) {
       setCalls(calls.filter((c) => c.id !== id));
     }
   };

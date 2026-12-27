@@ -12,6 +12,7 @@ import { ExportButtons, ReportColumn, TotalCard, num, useCanExport } from "../re
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { language, t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const MODULES = ["INVOICE"];
 const API = `${INVOICE_API}/projects`;
@@ -295,7 +296,7 @@ export function ProjectLabour({ projectId, code, costCodes, onChanged }: { proje
                     <td className={TD}>{dateLabel(e.date)}</td><td className={TD}>{e.worker}</td><td className={TD}>{codeLabel(costCodes, e.costCodeId)}</td>
                     <td className={TDE}>{plain(e.hours)}</td><td className={TDE}>{money(e.rate)}</td><td className={TDE}>{money(e.amount)}</td><td className={TD}>{e.notes ?? "—"}</td>
                     <td className={TDE}>{canDelete && <button type="button" className={ROW_ICON_BUTTON_DANGER} title={tx("Remove")} aria-label={tx("Remove")} disabled={busy}
-                      onClick={() => window.confirm(tx("Remove these hours? Their posting is reversed.")) && send(axios.delete(`${url}/${e.id}`))}><Trash2 className="h-4 w-4" /></button>}</td>
+                      onClick={async () => await askConfirm(tx("Remove these hours? Their posting is reversed."), "Remove") && send(axios.delete(`${url}/${e.id}`))}><Trash2 className="h-4 w-4" /></button>}</td>
                   </tr>
                 ))}
               </tbody>

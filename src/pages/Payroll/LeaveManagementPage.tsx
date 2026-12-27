@@ -27,6 +27,7 @@ import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { AuthContext } from '../../context/AuthContext';
 import { Employee } from '../../shared/types/employee.types';
 import { LeaveRequest, LeaveBalance, LeaveType, LeaveStatus } from '../../shared/types/leave.types';
+import { showMessage } from "../../Services/dialogs";
 
 const LEAVE_API_URL = "/v1/api/payroll/leave";
 const EMPLOYEE_API_URL = "/v1/api/common/employee";
@@ -102,7 +103,7 @@ const LeaveManagementPage: React.FC = () => {
             setIsModalOpen(false);
             fetchLeaveData();
         } catch {
-            alert("Application offline. Local sync only.");
+            showMessage("Application offline. Local sync only.");
             setIsModalOpen(false);
         }
     };

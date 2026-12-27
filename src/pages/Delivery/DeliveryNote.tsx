@@ -41,6 +41,7 @@ import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
+import { askConfirm } from "../../Services/dialogs";
 // A delivery note records what was handed over to the customer. Goods issues are raised against it.
 
 const API = {
@@ -314,7 +315,7 @@ const DeliveryNote: React.FC = () => {
     const message = partial
       ? `Confirm ${note.deliveryNo} as partly delivered? The delivered quantities leave stock; the rest can go on another delivery order.`
       : `Confirm ${note.deliveryNo} as delivered? The goods leave stock and the dispatch can be invoiced.`;
-    if (!window.confirm(message)) return;
+    if (!await askConfirm(message)) return;
     try {
       const { data } = await axios.post<DeliveryNoteRecord>(`${API.note(note.id)}/confirm`);
       toast.success(data.salesDispatchNumber

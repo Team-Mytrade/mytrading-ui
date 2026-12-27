@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { askConfirm } from "../../Services/dialogs";
 
 interface Reminder {
   id: number;
@@ -72,8 +73,8 @@ const RemindersPage: React.FC = () => {
     setEditingId(reminder.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this reminder?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this reminder?', "Delete")) {
       setReminders(reminders.filter((r) => r.id !== id));
     }
   };

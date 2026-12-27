@@ -8,6 +8,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { apiError, ATTENDANCE_API } from "./attendanceApi";
 import { t } from "../../i18n/i18n";
+import { askConfirm, askText } from "../../Services/dialogs";
 
 const API = `${ATTENDANCE_API}/month-locks`;
 
@@ -121,7 +122,7 @@ const AttendanceMonthLockPage: React.FC = () => {
   useEffect(() => { if (canApprove) load(month); }, [month, canApprove]);
 
   const lock = async () => {
-    if (!window.confirm(`Lock attendance for ${month}? Punches, regularizations, on-duty and leave for its days are refused until it is unlocked.`)) return;
+    if (!await askConfirm(`Lock attendance for ${month}? Punches, regularizations, on-duty and leave for its days are refused until it is unlocked.`)) return;
     setBusy(true);
     try {
       const { data } = await axios.post<LockView>(`${API}/${month}/lock`);
@@ -135,7 +136,7 @@ const AttendanceMonthLockPage: React.FC = () => {
   };
 
   const unlock = async (m: string) => {
-    const reason = window.prompt(`Unlock ${m}? Why?`);
+    const reason = await askText(`Unlock ${m}? Why?`);
     if (!reason || !reason.trim()) return;
     setBusy(true);
     try {

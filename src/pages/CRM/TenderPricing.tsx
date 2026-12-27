@@ -6,6 +6,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { formatAmount, formatDate, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError, fieldErrorOf } from "./crmShared";
+import { askConfirm } from "../../Services/dialogs";
 import BoqPricingAdvice, { BoqSuggestion, adviceNote } from "../../smartchecks/BoqPricingAdvice";
 import { st } from "../../smartchecks/smartCheckWords";
 
@@ -232,8 +233,8 @@ export function PricingTab({ tender, lines, canUpdate, baseUnits, onSaved, onDir
       setBusy(false);
     }
   };
-  const takeOut = (make: () => void) => {
-    if (pricing.unpriced > 0 && !window.confirm(t("{count} lines have no price and stay blank. Export anyway?", { count: String(pricing.unpriced) }))) return;
+  const takeOut = async (make: () => void) => {
+    if (pricing.unpriced > 0 && !await askConfirm(t("{count} lines have no price and stay blank. Export anyway?", { count: String(pricing.unpriced) }))) return;
     make();
   };
 

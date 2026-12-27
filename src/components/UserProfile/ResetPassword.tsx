@@ -7,6 +7,7 @@ import Input from "../form/input/InputField";
 import Label from "../form/Label";
 import { ToasterService } from "../../Services/ToasterService";
 import placeholderImage from "../../images/img-placeholder.png";
+import { showMessage } from "../../Services/dialogs";
 
 interface UserDetails {
   country?: string;
@@ -218,11 +219,11 @@ export default function ResetPasswordCard() {
 
   const handleSave = async () => {
     if (!user) {
-      alert("Please log in to reset your password.");
+      showMessage("Please log in to reset your password.");
       return;
     }
     if (!user.userId) {
-      alert("User ID not available. Please try logging in again.");
+      showMessage("User ID not available. Please try logging in again.");
       window.location.href = appUrl("/signin"); 
       return;
     }

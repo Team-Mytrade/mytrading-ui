@@ -37,6 +37,15 @@ export const leftOf = (order: PackOrder, line: PackOrderLine, queued: Queued[]) 
   Math.max(0, line.pending - queued.filter((q) => !q.refused && q.body.purchaseOrderId === order.id)
     .flatMap((q) => q.body.items).filter((i) => i.purchaseOrderLineItemId === line.id).reduce((sum, i) => sum + i.acceptedQuantity, 0));
 
+/** What is wrong with the quantities typed on a line, or null. Shown beside them while typing. */
+export const quantityWarning = (entry: LineEntry, left: number): string | null => {
+  const received = whole(entry.received);
+  const rejected = whole(entry.rejected);
+  if (!Number.isInteger(received) || received < 0 || !Number.isInteger(rejected) || rejected < 0) return t("Enter whole quantities");
+  if (received > left) return t("Only {count} still to come", { count: left });
+  return rejected > received ? t("More rejected than received") : null;
+};
+
 /** The lines to send, or what is wrong (the same rules as the Goods Receipt form and the service). */
 export const buildLines = (order: PackOrder, draft: ReceiveDraft, products: Map<number, PackProduct>, queued: Queued[]): { lines: ReceiptLine[] } | { problem: string } => {
   const lines: ReceiptLine[] = [];

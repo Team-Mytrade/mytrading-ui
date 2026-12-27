@@ -8,6 +8,7 @@ import { apiError } from "../../utils/apiError";
 import { formatDate, formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 // Times from the server are UTC without a zone mark (like the audit log); shown in the company's zone
 const utc = (value: string | null | undefined) => (value ? `${value}Z` : null);
@@ -120,7 +121,7 @@ export default function ApiKeysPage() {
   };
 
   const revoke = async (key: ApiKey) => {
-    if (!window.confirm(t("Revoke \"{name}\"? Programs using it stop working within 15 minutes.", { name: key.name }))) return;
+    if (!await askConfirm(t("Revoke \"{name}\"? Programs using it stop working within 15 minutes.", { name: key.name }))) return;
     try {
       await axios.post(`${BASE}/${key.id}/revoke`);
       ToasterService.success(t("API key revoked."));

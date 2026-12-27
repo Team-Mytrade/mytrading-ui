@@ -105,6 +105,9 @@ export interface PriceApprovalInfo {
   priceApprovalNote?: string | null;
 }
 
+// Checking saves nothing: no "Saved successfully" (AuthContext)
+const CHECK_ONLY = { quiet: true } as object;
+
 export const quoteCheckApi = {
   /** A quotation's lines (Sales). */
   quote: (body: {
@@ -115,10 +118,10 @@ export const quoteCheckApi = {
     discountAmount?: number | null;
     additionalDiscount?: number | null;
     lines: QuoteLineInput[];
-  }) => axios.post<CheckResult>("/v1/api/sales/quotations/line-check", body).then((r) => r.data),
+  }) => axios.post<CheckResult>("/v1/api/sales/quotations/line-check", body, CHECK_ONLY).then((r) => r.data),
   /** A deal's lines (CRM; a line without a price is judged at the price its quotation would take). */
   deal: (body: { customerId: number | null; currencyCode: string | null; lines: { productId: number; quantity: number; expectedPrice: number | null }[] }) =>
-    axios.post<CheckResult>("/v1/api/crm/deals/line-check", body).then((r) => r.data),
+    axios.post<CheckResult>("/v1/api/crm/deals/line-check", body, CHECK_ONLY).then((r) => r.data),
   rules: () => axios.get<PricingRules>("/v1/api/sales/pricing-settings").then((r) => r.data),
   saveRules: (body: PricingRules) => axios.put<PricingRules>("/v1/api/sales/pricing-settings", body).then((r) => r.data),
   approve: (id: number, reason: string) =>

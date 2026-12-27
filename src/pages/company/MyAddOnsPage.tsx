@@ -8,6 +8,7 @@ import { INPUT, LABEL, groupError } from "../Invoice/consolidation/consolidation
 import { BADGE } from "../../platform/partnersApi";
 import { ACTION_WORDS, ADDON_STATUS, Addon, AddonChoices, AddonForm, AddonVersion, EVENT_WORDS, MODULE_WORDS, VERSION_STATUS, addonsApi, ax, byModule } from "../../platform/addonsApi";
 import AddonFacts from "./AddonFacts";
+import { askConfirm } from "../../Services/dialogs";
 
 const EMPTY: AddonForm = { name: "", summary: "", description: "", setup: "", websiteUrl: "", supportEmail: "", webhookUrl: "", permissions: [], events: [] };
 const EMAIL = /^[^\s@]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
@@ -163,7 +164,7 @@ const MyAddOnsPage: React.FC = () => {
                 <span className="flex flex-wrap gap-2">
                   {a.live && a.status !== "STOPPED" && <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => run(() => addonsApi.offer(a.id, a.status === "UNLISTED"), "Saved")}>{ax(a.status === "UNLISTED" ? "Offer again" : "Stop offering")}</button>}
                   {a.next && editable && <button type="button" className={SECONDARY_BUTTON} disabled={busy}
-                    onClick={() => window.confirm(ax("Drop the draft of {name}?", { name: v.name })) && run(() => addonsApi.discard(a.id), "Draft dropped")}>{ax("Drop the draft")}</button>}
+                    onClick={async () => await askConfirm(ax("Drop the draft of {name}?", { name: v.name })) && run(() => addonsApi.discard(a.id), "Draft dropped")}>{ax("Drop the draft")}</button>}
                   {editable && <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => edit(a)}>{ax(a.next ? "Edit" : "New version")}</button>}
                   {a.next?.status === "DRAFT" && <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={() => run(() => addonsApi.submit(a.id), "Sent to MyTrade")}>{ax("Send for review")}</button>}
                   {!editable && <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => run(() => addonsApi.takeBack(a.id), "Taken back")}>{ax("Take back")}</button>}

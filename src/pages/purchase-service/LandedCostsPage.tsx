@@ -13,6 +13,7 @@ import { companyCurrency, formatDate, formatDateTime, formatMoney, formatNumber,
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -135,7 +136,7 @@ export default function LandedCostsPage() {
   };
 
   const post = async (v: LandedCostVoucher) => {
-    if (!window.confirm(t("Post {number}? It raises the stock's cost, books the charges and makes the bills; it can't be changed afterwards.", { number: v.voucherNumber }))) return;
+    if (!await askConfirm(t("Post {number}? It raises the stock's cost, books the charges and makes the bills; it can't be changed afterwards.", { number: v.voucherNumber }))) return;
     setBusy(true);
     try {
       const posted = await landedCostApi.post(v.id);
@@ -151,7 +152,7 @@ export default function LandedCostsPage() {
   };
 
   const remove = async (v: LandedCostVoucher) => {
-    if (!window.confirm(t("Delete the draft {number}?", { number: v.voucherNumber }))) return;
+    if (!await askConfirm(t("Delete the draft {number}?", { number: v.voucherNumber }), "Delete")) return;
     try {
       await landedCostApi.remove(v.id);
       if (shown?.id === v.id) {

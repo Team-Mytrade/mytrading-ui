@@ -7,6 +7,7 @@ import { apiError } from "../../utils/apiError";
 import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE } from "./hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm, askText } from "../../Services/dialogs";
 
 // A paid month and whether a Super Admin closed it (GET /v1/api/payroll/month-close)
 export interface PayrollMonth {
@@ -61,7 +62,7 @@ export default function PayrollMonthCloseCard({ months, reload }: { months: Payr
   const [busy, setBusy] = useState<string | null>(null);
 
   const close = async (m: PayrollMonth) => {
-    if (!window.confirm(`${t("Close payroll for")} ${m.month}? ${t("No run, rollback, run reopening or input file can change it until a Super Admin reopens it.")}`)) return;
+    if (!await askConfirm(`${t("Close payroll for")} ${m.month}? ${t("No run, rollback, run reopening or input file can change it until a Super Admin reopens it.")}`)) return;
     setBusy(m.month);
     try {
       await axios.post(`${API}/${m.month}/close`);
@@ -75,7 +76,7 @@ export default function PayrollMonthCloseCard({ months, reload }: { months: Payr
   };
 
   const reopen = async (m: PayrollMonth) => {
-    const reason = window.prompt(`${t("Reopen payroll for")} ${m.month}? ${t("Why?")}`);
+    const reason = await askText(`${t("Reopen payroll for")} ${m.month}? ${t("Why?")}`);
     if (!reason || !reason.trim()) return;
     setBusy(m.month);
     try {

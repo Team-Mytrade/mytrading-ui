@@ -98,6 +98,7 @@ const email = (value: unknown): string | null => text(value)?.toLowerCase() ?? n
 /** Vendor master (owned by the common service; Purchase and Finance share it). */
 const vendorConfig: PurchaseResourceConfig = {
   title: "Vendors",
+  singular: "Vendor",
   formSubtitle: "Add or update a supplier record.",
   description: "Manage the vendors Purchase and Finance use.",
   endpoint: VENDORS,

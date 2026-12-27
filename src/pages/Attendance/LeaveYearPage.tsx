@@ -11,6 +11,7 @@ import { apiError, ATTENDANCE_API, formatDays, leaveTypeLabel } from "./attendan
 import { t } from "../../i18n/i18n";
 import { Link } from "react-router-dom";
 import CompOffRequestModal from "./CompOffRequestModal";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = `${ATTENDANCE_API}/leave-lifecycle`;
 
@@ -94,7 +95,7 @@ const LeaveYearPage: React.FC = () => {
   };
 
   const closeYear = async () => {
-    if (!window.confirm(`Close the ${year} leave year? Days left over are carried forward to ${year + 1} (up to each policy's limit), marked for encashment where allowed, or lapse. This can't be undone.`)) return;
+    if (!await askConfirm(`Close the ${year} leave year? Days left over are carried forward to ${year + 1} (up to each policy's limit), marked for encashment where allowed, or lapse. This can't be undone.`)) return;
     setBusy("close");
     try {
       const res = await axios.post<YearEndResult>(`${API}/year-end`, null, { params: { year } });

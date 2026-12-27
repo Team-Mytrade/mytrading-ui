@@ -11,6 +11,7 @@ import { hasPermission } from "../../access/access";
 import { formatDate, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const BASE = "/v1/api/invoice/marketplace-settlements";
 const INPUT =
@@ -73,7 +74,7 @@ export default function MarketplacePayouts() {
 
   const post = async (p: Payout) => {
     const bankName = banks.find((b) => String(b.id) === bank)?.accountName ?? t("the default bank account");
-    if (!window.confirm(t("Post payout {ref} of {amount} into {bank}? Its orders are paid, its refunds credited and paid back, and its fees booked.",
+    if (!await askConfirm(t("Post payout {ref} of {amount} into {bank}? Its orders are paid, its refunds credited and paid back, and its fees booked.",
       { ref: p.reference, amount: formatMoney(p.payout, { currency: p.currency }), bank: bankName }))) return;
     setBusy(true);
     try {

@@ -13,6 +13,7 @@ import { COVERS, COVER_HINT, CargoInsurer, CargoPolicy, cargoApi, coverLabel } f
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import CargoClaimsTab from "./CargoClaimsTab";
+import { askConfirm } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -95,8 +96,8 @@ export default function CargoInsurancePage() {
     }), "The insurer could not be saved", "Insurer saved");
     if (ok) setForm(null);
   };
-  const removeInsurer = (i: CargoInsurer) => {
-    if (!window.confirm(t("Remove {name} as a cargo insurer?", { name: i.vendorName }))) return;
+  const removeInsurer = async (i: CargoInsurer) => {
+    if (!await askConfirm(t("Remove {name} as a cargo insurer?", { name: i.vendorName }), "Remove")) return;
     run(() => cargoApi.deleteInsurer(i.id), "The insurer could not be removed", "Insurer removed");
   };
   const saveUplift = () => run(() => cargoApi.saveSettings({ upliftPercent: Number(uplift) }), "The setting could not be saved", "Saved");

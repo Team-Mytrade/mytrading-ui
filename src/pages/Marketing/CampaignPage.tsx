@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatMoney } from "../../company/format";
+import { askConfirm } from "../../Services/dialogs";
 
 interface Campaign {
   id: number;
@@ -60,8 +61,8 @@ const CampaignPage: React.FC = () => {
     setEditingId(campaign.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Are you sure you want to delete this campaign?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Are you sure you want to delete this campaign?', "Delete")) {
       setCampaigns(campaigns.filter((c) => c.id !== id));
     }
   };

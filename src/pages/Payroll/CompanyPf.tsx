@@ -11,6 +11,7 @@ import { PF_COLORS, PfBars } from "./PfStatement";
 import PfReturn from "./PfReturn";
 
 import SubmitButton from "../../components/common/SubmitButton";
+import { askConfirm } from "../../Services/dialogs";
 interface CompanyMonth {
   month: string;
   employees: number;
@@ -199,7 +200,7 @@ const CompanyPf: React.FC<{ fy: string; department: string; onLoaded?: (d: Compa
   };
 
   const removeChallan = async () => {
-    if (!open || !window.confirm(t("Take off the challan recorded for this month?"))) return;
+    if (!open || !await askConfirm(t("Take off the challan recorded for this month?"))) return;
     try {
       await axios.delete(`${API}/challans/${open.month}`);
       ToasterService.success(t("Challan taken off"));

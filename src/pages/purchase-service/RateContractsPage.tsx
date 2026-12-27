@@ -17,6 +17,7 @@ import {
 import ShortPathDialog, { ShortPathRun, ShortPathSettings } from "../../shortpaths/ShortPathDialog";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { ApprovedByRule } from "./OrderFromRequisition";
+import { askConfirm, askText } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -160,19 +161,19 @@ export default function RateContractsPage() {
   };
 
   const approve = async (c: RateContract) => {
-    if (!window.confirm(td("Approve {number} with {vendor}, up to {amount}? It can't be changed after that.",
+    if (!await askConfirm(td("Approve {number} with {vendor}, up to {amount}? It can't be changed after that.",
       { number: c.contractNumber, vendor: c.vendorName ?? "", amount: formatMoney(c.value, { currency: c.currency }) }))) return;
     const next = await act(() => rateContractApi.approve(c.id), "The contract could not be approved");
     if (next) ToasterService.success(td(next.state === "FIRST_APPROVED" ? "First approval given: a second person must approve it." : "The contract is approved: orders can be placed on it."));
   };
 
   const end = async (c: RateContract) => {
-    const reason = window.prompt(td("Why is {number} ended? No more orders can be placed on it.", { number: c.contractNumber }));
+    const reason = await askText(td("Why is {number} ended? No more orders can be placed on it.", { number: c.contractNumber }));
     if (reason?.trim()) await act(() => rateContractApi.end(c.id, reason.trim()), "The contract could not be ended");
   };
 
   const remove = async (c: RateContract) => {
-    if (!window.confirm(td("Delete {number}?", { number: c.contractNumber }))) return;
+    if (!await askConfirm(td("Delete {number}?", { number: c.contractNumber }), "Delete")) return;
     setBusy(true);
     try {
       await rateContractApi.remove(c.id);

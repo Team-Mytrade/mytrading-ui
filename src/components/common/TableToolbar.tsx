@@ -8,6 +8,7 @@ import {
   ShareIcon,
 } from "@heroicons/react/24/outline";
 import { usePermissions } from "../../access/usePermissions";
+import { t } from "../../i18n/i18n";
 import "../../styles/Statscard.css";
 
 export interface TableToolbarProps {
@@ -95,7 +96,7 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
   };
 
   return (
-    <div className="stats-card-actions" aria-label="List tools">
+    <div className="stats-card-actions" aria-label={t("List tools")}>
       {/* 1. Choose Columns */}
       <button
         ref={columnsButtonRef}
@@ -103,8 +104,8 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
         className="stats-card-actions__button"
         data-table-tool="columns"
         onClick={onListView ?? toggleColumns}
-        title="Choose columns"
-        aria-label="Choose columns"
+        title={t("Choose columns")}
+        aria-label={t("Choose columns")}
       >
         <ListBulletIcon />
       </button>
@@ -115,8 +116,8 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
           type="button"
           className="stats-card-actions__button"
           onClick={handleShare}
-          title="Export"
-          aria-label="Export table"
+          title={t("Export")}
+          aria-label={t("Export table")}
         >
           <ArrowDownTrayIcon />
         </button>
@@ -128,8 +129,8 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
           type="button"
           className="stats-card-actions__button"
           onClick={(event) => notifyTable("share", event.currentTarget)}
-          title="Share"
-          aria-label="Share table"
+          title={t("Share")}
+          aria-label={t("Share table")}
         >
           <ShareIcon />
         </button>
@@ -142,8 +143,8 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
           type="search"
           value={quickSearch}
           onChange={(event) => handleQuickSearch(event.target.value)}
-          placeholder="Search table..."
-          aria-label="Search table"
+          placeholder={t("Search table...")}
+          aria-label={t("Search table")}
           autoFocus
         />
       )}
@@ -151,8 +152,8 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
         type="button"
         className="stats-card-actions__button"
         onClick={onSearch ?? toggleQuickSearch}
-        title="Search"
-        aria-label="Search"
+        title={t("Search")}
+        aria-label={t("Search")}
       >
         <MagnifyingGlassIcon />
       </button>
@@ -165,8 +166,8 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
           type="button"
           className="stats-card-actions__button"
           onClick={onFilter ?? toggleColumnFilters}
-          title="Filter"
-          aria-label="Filter"
+          title={t("Filter")}
+          aria-label={t("Filter")}
         >
           <FunnelIcon />
         </button>
@@ -177,8 +178,8 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
         type="button"
         className="stats-card-actions__button"
         onClick={handleRefresh}
-        title="Refresh"
-        aria-label="Refresh"
+        title={t("Refresh")}
+        aria-label={t("Refresh")}
       >
         <ArrowPathIcon />
       </button>

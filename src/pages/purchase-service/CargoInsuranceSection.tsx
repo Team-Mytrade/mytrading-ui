@@ -9,6 +9,7 @@ import { COVERS, COVER_HINT, CargoPolicy, ShipmentCover, WHO_INSURES, cargoApi, 
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { ShipmentClaims } from "./CargoClaimsTab";
+import { askConfirm, askText } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -55,23 +56,23 @@ export default function CargoInsuranceSection({ shipmentId, shipmentStatus }: { 
 
   const getQuotes = () => act(() => cargoApi.quote(shipmentId, { cover: askCover || null, sumInsured: sumInsured.trim() ? Number(sumInsured) : null }),
     "Quotes could not be asked for");
-  const take = (q: CargoPolicy) => {
+  const take = async (q: CargoPolicy) => {
     let number: string | undefined;
     if (!q.fromInsurerSystem) {
-      const typed = window.prompt(t("The policy or certificate number {insurer} gave you", { insurer: q.insurerName }));
+      const typed = await askText(t("The policy or certificate number {insurer} gave you", { insurer: q.insurerName }));
       if (!typed || !typed.trim()) return;
       number = typed.trim();
     }
     act(() => cargoApi.bind(q.id, number), "The cover could not be taken", "The shipment is insured");
   };
-  const cancel = () => {
+  const cancel = async () => {
     if (!policy) return;
-    const reason = window.prompt(t("Why is policy {number} cancelled?", { number: policy.policyNumber ?? "" }));
+    const reason = await askText(t("Why is policy {number} cancelled?", { number: policy.policyNumber ?? "" }));
     if (reason && reason.trim()) act(() => cargoApi.cancel(policy.id, reason.trim()), "The policy could not be cancelled", "Policy cancelled");
   };
-  const postPremium = () => {
+  const postPremium = async () => {
     if (!policy) return;
-    if (!window.confirm(t("Put the premium {amount} into the cost of the goods received, billed by {insurer}?", { amount: money(policy.premium), insurer: policy.insurerName }))) return;
+    if (!await askConfirm(t("Put the premium {amount} into the cost of the goods received, billed by {insurer}?", { amount: money(policy.premium), insurer: policy.insurerName }))) return;
     act(() => cargoApi.postPremium(policy.id), "The premium could not be posted", "Premium put into stock cost");
   };
 

@@ -5,6 +5,7 @@ import { INPUT, LABEL, groupError } from "../Invoice/consolidation/consolidation
 import { BADGE } from "../../platform/partnersApi";
 import { ADDON_STATUS, Addon, AddonVersion, VERSION_STATUS, addonsApi, ax, rightWords } from "../../platform/addonsApi";
 import AddonFacts from "../company/AddonFacts";
+import { askConfirm } from "../../Services/dialogs";
 
 /** Platform → Partners: the partners' add-ons to review, and those companies use, which the platform can stop everywhere. */
 const PartnerAddons: React.FC = () => {
@@ -34,9 +35,9 @@ const PartnerAddons: React.FC = () => {
     if (!answer) return ToasterService.error(ax("Tell the partner why."));
     run(() => addonsApi.refuse(a.id, v.id, answer), "Add-on refused");
   };
-  const stop = (a: Addon, name: string, answer: string) => {
+  const stop = async (a: Addon, name: string, answer: string) => {
     if (!answer) return ToasterService.error(ax("Say why."));
-    if (!window.confirm(ax("Stop {name}? It is removed from {count} companies at once, and its access ends within 15 minutes.", { name, count: a.installs }))) return;
+    if (!await askConfirm(ax("Stop {name}? It is removed from {count} companies at once, and its access ends within 15 minutes.", { name, count: a.installs }))) return;
     run(() => addonsApi.stop(a.id, answer), "Add-on stopped");
   };
 

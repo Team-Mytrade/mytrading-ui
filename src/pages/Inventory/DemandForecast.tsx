@@ -14,6 +14,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { t, useLanguage } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
 import BranchTransfers from "../../smartchecks/BranchTransfers";
+import { askConfirm } from "../../Services/dialogs";
 
 /**
  * Seasonal demand forecast (LEAD-10 step 1): the products that sold most with their next 13 weeks, one product's weeks
@@ -200,8 +201,8 @@ export default function DemandForecast() {
       .catch((e) => ToasterService.error(apiError(e, t("Could not save the event"))));
   };
 
-  const deleteEvent = (e: EventView) => {
-    if (!window.confirm(t("Delete the event {name}?", { name: e.name }))) return;
+  const deleteEvent = async (e: EventView) => {
+    if (!await askConfirm(t("Delete the event {name}?", { name: e.name }), "Delete")) return;
     axios.delete(`${BASE}/events/${e.id}`).then(() => { loadCalendar(); loadOverview(); })
       .catch((err) => ToasterService.error(apiError(err, t("Could not delete the event"))));
   };

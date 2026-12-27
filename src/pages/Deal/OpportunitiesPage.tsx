@@ -18,6 +18,7 @@ import {
 } from "@heroicons/react/24/outline";
 import StatsCard from "../../components/common/Statscard";
 import { formatMoney, formatNumber } from "../../company/format";
+import { askConfirm } from "../../Services/dialogs";
 
 interface Opportunity {
   id: number;
@@ -88,8 +89,8 @@ const OpportunitiesPage: React.FC = () => {
     setShowModal(true);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm("Delete this opportunity?")) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm("Delete this opportunity?", "Delete")) {
       setOpportunities((prev) => prev.filter((op) => op.id !== id));
     }
   };

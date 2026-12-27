@@ -7,6 +7,7 @@ import { apiError } from "../../utils/apiError";
 import { DEAL_STAGE_OPTIONS, fieldErrorOf } from "./crmShared";
 import { CUSTOM_PREFIX, FIELD_LABELS, PIPELINES_API, Pipeline, PipelineStage, Pipelines, isOpenMeaning, usePipelines } from "./pipelines";
 import { fieldLabel, useCustomFields } from "../../customfields/customFields";
+import { askConfirm } from "../../Services/dialogs";
 
 // CRM Settings → Pipelines (backlog 8.6.2): the company's pipelines and their stages, for CRM admins. Each stage stands
 // for one of the fixed stages (reports, credit checks and stock holds go by that), may have its own probability, and
@@ -135,7 +136,7 @@ export default function CrmPipelines() {
   };
 
   const destroy = async () => {
-    if (draft.id == null || !window.confirm(t('Delete pipeline "{name}"?', { name: draft.name }))) return;
+    if (draft.id == null || !await askConfirm(t('Delete pipeline "{name}"?', { name: draft.name }), "Delete")) return;
     try {
       setBusy(true);
       const res = await axios.delete<Pipelines>(`${PIPELINES_API}/${draft.id}`);

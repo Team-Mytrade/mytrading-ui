@@ -16,6 +16,7 @@ import {
 } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 
@@ -130,7 +131,7 @@ export default function RolesPage() {
   };
 
   const remove = async (r: RoleAccess) => {
-    if (!window.confirm(`Delete the role "${r.roleName}"?`)) return;
+    if (!await askConfirm(`Delete the role "${r.roleName}"?`, "Delete")) return;
     try {
       await userAdminApi.deleteRole(r.id);
       ToasterService.success("Role deleted.");

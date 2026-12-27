@@ -126,6 +126,14 @@ const reasonLabel =(reason?: string) => REASONS.find((r) => r.id === reason)?.na
 const most = (line: ReturnableLine, rejected: boolean) =>
   rejected ? Math.min(line.rejectedQuantity ?? 0, line.rejectedReturnableQuantity ?? 0) : Math.min(line.acceptedQuantity, line.returnableQuantity);
 
+/** What is wrong with a line's return quantity, or null. */
+const returnProblem = (line: ReturnableLine, typed: string | undefined, rejected: boolean): string | null => {
+  const quantity = Number(typed) || 0;
+  const maximum = most(line, rejected);
+  if (quantity < 0) return t("Can't be negative");
+  return quantity > maximum ? t("Maximum {max}", { max: maximum }) : null;
+};
+
 type Confirm = { kind: "post" | "replace" | "cancel"; row: PurchaseReturn } | null;
 
 /**
@@ -140,6 +148,7 @@ const PurchaseReturns: React.FC = () => {
   const [viewing, setViewing] = useState<PurchaseReturn | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
+  const [warehouseNames, setWarehouseNames] = useState<Record<string, string>>({});
 
   // Short path P7: rejected goods returned by rule
   const [showRule, setShowRule] = useState(false);
@@ -169,6 +178,13 @@ const PurchaseReturns: React.FC = () => {
   useEffect(() => {
     fetchRows();
   }, [fetchRows]);
+
+  // Someone without the Inventory module can't read the warehouses: they see the warehouse's number
+  useEffect(() => {
+    axios.get<{ id: number; name?: string }[]>("/v1/api/inventory/warehouses")
+      .then((r) => setWarehouseNames(Object.fromEntries((Array.isArray(r.data) ? r.data : []).filter((w) => w.name).map((w) => [String(w.id), String(w.name)]))))
+      .catch(() => undefined);
+  }, []);
 
   /** Rejected goods go back as they came: every one that isn't on a return yet, for a debit note. */
   const chooseGoods = (toRejected: boolean, of: ReturnableLine[]) => {
@@ -236,16 +252,12 @@ const PurchaseReturns: React.FC = () => {
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!grnId) return ToasterService.error("Choose the goods receipt the items came in on");
+    const wrong = lines.find((line) => returnProblem(line, quantities[line.grnItemId], rejected));
+    if (wrong) return ToasterService.error(`${wrong.productName}: ${returnProblem(wrong, quantities[wrong.grnItemId], rejected)}`);
     const items = lines
-      .map((line) => ({ grnItemId: line.grnItemId, quantity: Number(quantities[line.grnItemId]) || 0, line }))
+      .map((line) => ({ grnItemId: line.grnItemId, quantity: Number(quantities[line.grnItemId]) || 0 }))
       .filter((item) => item.quantity > 0);
     if (items.length === 0) return ToasterService.error("Enter a quantity for at least one item");
-    const tooMany = items.find((item) => item.quantity > most(item.line, rejected));
-    if (tooMany) {
-      const maximum = most(tooMany.line, rejected);
-      if (rejected) return ToasterService.error(td("Only {count} rejected {name} can be returned", { count: maximum, name: tooMany.line.productName ?? "" }));
-      return ToasterService.error(`Only ${maximum} of ${tooMany.line.productName} can be returned`);
-    }
     const payload = {
       grnId: Number(grnId),
       rejectedGoods: rejected,
@@ -253,7 +265,7 @@ const PurchaseReturns: React.FC = () => {
       resolution: form.resolution,
       returnDate: form.returnDate || null,
       notes: form.notes.trim() || null,
-      items: items.map(({ grnItemId, quantity }) => ({ grnItemId, quantity })),
+      items,
     };
     setBusy(true);
     try {
@@ -392,7 +404,7 @@ const PurchaseReturns: React.FC = () => {
       sortable: true,
       render: (row) => (
         <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[row.status]?.tone ?? ""}`}>
-          {row.status === "RETURNED" && row.resolution === "REPLACEMENT" ? "Awaiting replacement" : STATUS_STYLE[row.status]?.label ?? row.status}
+          {t(row.status === "RETURNED" && row.resolution === "REPLACEMENT" ? "Awaiting replacement" : STATUS_STYLE[row.status]?.label ?? row.status)}
         </span>
       ),
     },
@@ -468,7 +480,7 @@ const PurchaseReturns: React.FC = () => {
           {[["OPEN", "Open"], ["DRAFT", "Drafts"], ["RETURNED", "Sent back"], ["REPLACED", "Replaced"], ["CANCELLED", "Cancelled"], ["ALL", "All"]].map(([value, label]) => (
             <button key={value} type="button" onClick={() => setStatusFilter(value)}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -532,6 +544,7 @@ const PurchaseReturns: React.FC = () => {
                     <tbody className="divide-y divide-slate-100">
                       {lines.map((line) => {
                         const maximumReturn = most(line, rejected);
+                        const problem = returnProblem(line, quantities[line.grnItemId], rejected);
                         return (
                         <tr key={line.grnItemId}>
                           <td className="px-3 py-2">
@@ -544,18 +557,19 @@ const PurchaseReturns: React.FC = () => {
                           <td className="px-3 py-2 text-right">
                             <input
                               type="number"
-                              min={0}
-                              max={maximumReturn}
+                              step="any"
                               disabled={maximumReturn === 0}
                               value={quantities[line.grnItemId] ?? ""}
                               onChange={(event) => {
                                 const value = event.target.value;
-                                const quantity = value === "" ? "" : String(Math.min(Math.max(0, Number(value) || 0), maximumReturn));
-                                setQuantities((current) => ({ ...current, [line.grnItemId]: quantity }));
+                                setQuantities((current) => ({ ...current, [line.grnItemId]: value }));
                               }}
-                              className="w-20 rounded-md border border-slate-300 px-2 py-1 text-right text-sm focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50"
-                              aria-label={`Quantity of ${line.productName} to return`}
+                              className={`w-20 rounded-md border px-2 py-1 text-right text-sm focus:ring-1 disabled:bg-slate-50 ${problem ? "border-red-400 focus:border-red-400 focus:ring-red-400" : "border-slate-300 focus:border-cyan-500 focus:ring-cyan-500"}`}
+                              aria-label={t("Quantity of {name} to return", { name: line.productName ?? "" })}
+                              aria-invalid={Boolean(problem)}
+                              aria-describedby={problem ? `return-problem-${line.grnItemId}` : undefined}
                             />
+                            {problem && <p id={`return-problem-${line.grnItemId}`} className="mt-1 text-xs text-red-600 dark:text-red-400">{problem}</p>}
                           </td>
                         </tr>
                         );
@@ -610,12 +624,12 @@ const PurchaseReturns: React.FC = () => {
           viewing && (
             <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
               <div className="grid gap-2 sm:grid-cols-3">
-                <div><span className="block text-xs text-slate-400">{t("Status")}</span>{STATUS_STYLE[viewing.status]?.label}</div>
-                <div><span className="block text-xs text-slate-400">{t("Settled by")}</span>{viewing.resolution === "DEBIT_NOTE" ? `Debit note ${viewing.debitNoteNumber ?? ""}` : t("Replacement")}</div>
+                <div><span className="block text-xs text-slate-400">{t("Status")}</span>{t(STATUS_STYLE[viewing.status]?.label ?? "")}</div>
+                <div><span className="block text-xs text-slate-400">{t("Settled by")}</span>{viewing.resolution === "DEBIT_NOTE" ? `${t("Debit note")} ${viewing.debitNoteNumber ?? ""}` : t("Replacement")}</div>
                 <div><span className="block text-xs text-slate-400">{t("Value")}</span>{money(viewing.totalAmount)}</div>
                 <div><span className="block text-xs text-slate-400">{t("Sent back")}</span>{viewing.returnedAt ? dateLabel(viewing.returnedAt.slice(0, 10)) : "—"}</div>
                 <div><span className="block text-xs text-slate-400">{t("Replacement received")}</span>{viewing.replacedAt ? dateLabel(viewing.replacedAt.slice(0, 10)) : "—"}</div>
-                <div><span className="block text-xs text-slate-400">{t("Warehouse")}</span>{viewing.warehouseId ?? "—"}</div>
+                <div><span className="block text-xs text-slate-400">{t("Warehouse")}</span>{viewing.warehouseId == null ? "—" : warehouseNames[String(viewing.warehouseId)] ?? `#${viewing.warehouseId}`}</div>
               </div>
               <RejectedMarks rejected={viewing.rejectedGoods} byRule={viewing.byRule} />
               {viewing.debitNoteError && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{t("Debit note not recorded:")} {viewing.debitNoteError}</p>}
@@ -636,7 +650,7 @@ const PurchaseReturns: React.FC = () => {
                       <td className="py-2 text-right">{item.quantity} {item.unitOfMeasure}</td>
                       <td className="py-2 text-right">{money(item.amount)}</td>
                       <td className="py-2 pl-3 text-xs text-slate-500">
-                        {viewing.rejectedGoods ? td("Never in stock") : item.replacementReceivedAt ? "Replacement received" : item.stockReturnedAt ? "Left stock" : "Not moved yet"}
+                        {viewing.rejectedGoods ? td("Never in stock") : t(item.replacementReceivedAt ? "Replacement received" : item.stockReturnedAt ? "Left stock" : "Not moved yet")}
                       </td>
                     </tr>
                   ))}

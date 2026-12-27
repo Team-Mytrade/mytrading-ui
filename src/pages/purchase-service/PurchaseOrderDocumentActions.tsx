@@ -59,12 +59,12 @@ export default function PurchaseOrderDocumentActions({
     try {
       await axios.post(`${PURCHASE}/purchase-orders/${id}/${closing}`, { reason });
       ToasterService.success(closing === "cancel"
-        ? `${String(row.poNumber || "The order")}: ${t("cancelled")}`
-        : `${String(row.poNumber || "The order")}: ${t("closed short")}`);
+        ? `${String(row.poNumber || t("The order"))}: ${t("cancelled")}`
+        : `${String(row.poNumber || t("The order"))}: ${t("closed short")}`);
       setClosing(null);
       await refreshRows();
     } catch (err) {
-      ToasterService.error(closing === "cancel" ? "The order could not be cancelled" : "The order could not be closed",
+      ToasterService.error(closing === "cancel" ? t("The order could not be cancelled") : t("The order could not be closed"),
         errorText(err, "Please try again."));
     }
   };
@@ -83,7 +83,7 @@ export default function PurchaseOrderDocumentActions({
   const markSent = async () => {
     try {
       await axios.put(`${PURCHASE}/purchase-orders/${id}/sent`);
-      ToasterService.success(`${String(row.poNumber || "The order")} is marked as sent to the vendor.`);
+      ToasterService.success(t("{name} is marked as sent to the vendor.", { name: String(row.poNumber || t("The order")) }));
       setEmailing(null);
       await refreshRows();
     } catch (err) {

@@ -9,6 +9,7 @@ import { formatDateTime } from "../../company/format";
 import { apiError, dateLabel, money } from "./invoiceShared";
 import { BANK_API } from "./bankShared";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 // Bank & Cash → Reconcile, the account's live bank feed (backlog 7.1.5). A finance admin connects it with the bank's
 // consent; then the bank's booked transactions come in by themselves each day (and on Fetch now) and Auto-match runs.
@@ -128,8 +129,8 @@ const BankFeedPanel: React.FC<{ bankAccountId: string; currency?: string | null;
     onFetched();
   }, "The bank could not be read").then(() => { load(); if (reads) loadReads(); });
 
-  const disconnect = () => {
-    if (!window.confirm(t("Disconnect the bank feed? Nothing more comes in by itself; the lines already there stay."))) return;
+  const disconnect = async () => {
+    if (!await askConfirm(t("Disconnect the bank feed? Nothing more comes in by itself; the lines already there stay."))) return;
     act(async () => {
       setFeed((await axios.delete<Feed>(`${BANK_API}/${bankAccountId}/feed`, QUIET)).data);
       ToasterService.success(t("Bank feed disconnected"));

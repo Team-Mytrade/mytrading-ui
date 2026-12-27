@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PageMeta from '../../components/common/PageMeta';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
+import { askConfirm } from "../../Services/dialogs";
 
 interface Contact {
   id: number;
@@ -56,8 +57,8 @@ const ContactsPage: React.FC = () => {
   };
 
   // Delete contact
-  const handleDelete = (id: number) => {
-    if (window.confirm('Delete this contact?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this contact?', "Delete")) {
       setContacts(contacts.filter((c) => c.id !== id));
     }
   };

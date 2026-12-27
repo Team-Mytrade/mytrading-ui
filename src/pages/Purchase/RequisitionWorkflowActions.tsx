@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
 import CloseButton from "../../components/common/CloseButton";
 import { ToasterService } from "../../Services/ToasterService";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { t } from "../../i18n/i18n";
+import { apiError } from "../../utils/apiError";
+import { AuthContext } from "../../context/AuthContext";
 import {usePermissions} from "../../access/usePermissions"
 import { submittedMessage } from "../purchase-service/RequisitionAutoApprove";
 
@@ -12,9 +15,15 @@ const BASE = "/v1/api/purchase/purchase-requisitions";
 
 type ActionKey = "submit" | "approve" | "reject" | "cancel";
 
+// When each requisition was submitted here: Approve then appears about where Submit was, so a double-click on
+// Submit must not approve. Outside the component, whose row is drawn again when the list reloads.
+const submittedAt = new Map<string, number>();
+const DOUBLE_CLICK_MS = 1500;
+
 type Action = {
   key: ActionKey;
   label: string;
+  /** The message when done, with {name} for the requisition. */
   done: string;
   /** "primary" = coloured pill in the row, "menu" = inside the ⋯ menu. */
   place: "primary" | "menu";
@@ -43,30 +52,36 @@ export default function RequisitionWorkflowActions({
   row,
   refreshRows,
 }: {
-  row: { id?: unknown; status?: unknown; requisitionNumber?: unknown };
+  row: { id?: unknown; userId?: unknown; status?: unknown; requisitionNumber?: unknown };
   refreshRows: () => Promise<void>;
 }) {
   // Submit and cancel are POSTs (PURCHASE:CREATE); approve and reject need PURCHASE:APPROVE
   const { canCreate, canApprove } = usePermissions("PURCHASE");
+  const { access } = useContext(AuthContext);
   const [busy, setBusy] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [menuAt, setMenuAt] = useState<{ top: number; left: number } | null>(null);
   const [confirm, setConfirm] = useState<ActionKey | null>(null);
   const [reason, setReason] = useState("");
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const status = String(row.status ?? "").toUpperCase();
-  const prName = String(row.requisitionNumber || "this requisition");
+  const prName = String(row.requisitionNumber || t("this requisition"));
+
+  // The requester is an employee; nobody approves their own (the server refuses it)
+  const isOwn = access.employeeId != null && Number(row.userId) === access.employeeId;
+  const waiting = status === "SUBMITTED" || status === "IN_REVIEW";
 
   const actions: Action[] = [];
   if (status === "DRAFT") {
-    actions.push({ key: "submit", label: "Submit", done: "submitted for approval", place: "primary", className: PILL.cyan });
+    actions.push({ key: "submit", label: "Submit", done: "{name} submitted for approval", place: "primary", className: PILL.cyan });
   }
-  if ((status === "SUBMITTED" || status === "IN_REVIEW") && canApprove) {
-    actions.push({ key: "approve", label: "Approve", done: "approved", place: "primary", className: PILL.green });
-    actions.push({ key: "reject", label: "Reject", done: "rejected", place: "primary", className: PILL.redOutline });
+  if (waiting && canApprove && !isOwn) {
+    actions.push({ key: "approve", label: "Approve", done: "{name} approved", place: "primary", className: PILL.green });
+    actions.push({ key: "reject", label: "Reject", done: "{name} rejected", place: "primary", className: PILL.redOutline });
   }
   if (status === "DRAFT" || status === "SUBMITTED") {
-    actions.push({ key: "cancel", label: "Cancel requisition", done: "cancelled", place: "menu", className: "" });
+    actions.push({ key: "cancel", label: "Cancel requisition", done: "{name} cancelled", place: "menu", className: "" });
   }
 
   const primary = actions.filter((action) => action.place === "primary");
@@ -95,30 +110,33 @@ export default function RequisitionWorkflowActions({
       const { data: saved } = await axios.post(`${BASE}/${row.id}/${key}`, null, {
         params: reasonText ? { reason: reasonText } : undefined,
       });
+      if (key === "submit") submittedAt.set(String(row.id), Date.now());
       // A rule may approve a small one at once, or say why an approver has to (short path P1)
       const byRule = key === "submit" ? submittedMessage(prName, saved?.byRule) : null;
-      if (!byRule) ToasterService.success(`${prName} ${action.done}`);
+      if (!byRule) ToasterService.success(t(action.done, { name: prName }));
       else if (byRule.done) ToasterService.success(byRule.title, byRule.text, 5000);
       else ToasterService.info(byRule.title, byRule.text, 5000);
       setConfirm(null);
       setReason("");
       await refreshRows();
+      if (key === "submit") submittedAt.set(String(row.id), Date.now());
     } catch (err) {
-      const data = axios.isAxiosError(err) ? err.response?.data : undefined;
-      ToasterService.error(data?.error || data?.message || `Could not ${action.label.toLowerCase()}`);
+      ToasterService.error(apiError(err, t("{name} could not be updated", { name: prName })));
     } finally {
       setBusy(false);
     }
   };
 
-  // Submit and Approve run straight away; Reject and Cancel ask first.
+  // Submit runs straight away; Approve is confirmed, and Reject and Cancel ask for a reason.
   const onAction = (key: ActionKey) => {
     setMenuAt(null);
+    if ((key === "approve" || key === "reject") && Date.now() - (submittedAt.get(String(row.id)) ?? 0) < DOUBLE_CLICK_MS) return;
     if (key === "reject" || key === "cancel") {
       setReason("");
       setConfirm(key);
       return;
     }
+    if (key === "approve") return setApproving(true);
     run(key);
   };
 
@@ -128,13 +146,30 @@ export default function RequisitionWorkflowActions({
     setMenuAt({ top: rect.bottom + 4, left: Math.max(8, rect.right - 170) });
   };
 
-  if (!actions.length) return null;
+  const showOwn = isOwn && waiting && canApprove;
+  if (!actions.length && !showOwn) return null;
 
   const isReject = confirm === "reject";
   const reasonMissing = isReject && !reason.trim();
 
   return (
     <>
+      {showOwn && <span className="whitespace-nowrap text-[11px] text-slate-400 dark:text-gray-500">{t("Your own request")}</span>}
+      {createPortal(
+        <ConfirmDialog
+          isOpen={approving}
+          variant="success"
+          title={t("Approve {name}?", { name: prName })}
+          message="It can then be ordered."
+          confirmLabel="Approve"
+          onConfirm={() => {
+            setApproving(false);
+            void run("approve");
+          }}
+          onCancel={() => setApproving(false)}
+        />,
+        document.body
+      )}
       {primary.map((action) => (
         <button
           key={action.key}
@@ -146,7 +181,7 @@ export default function RequisitionWorkflowActions({
           }}
           className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium leading-5 transition disabled:opacity-50 ${action.className}`}
         >
-          {action.label}
+          {t(action.label)}
         </button>
       ))}
 
@@ -187,7 +222,7 @@ export default function RequisitionWorkflowActions({
                 onClick={() => onAction(action.key)}
                 className="block w-full px-3 py-1.5 text-left text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
               >
-                {action.label}
+                {t(action.label)}
               </button>
             ))}
           </div>,
@@ -209,14 +244,14 @@ export default function RequisitionWorkflowActions({
             >
               <div className="flex items-start justify-between gap-3">
                 <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                  {isReject ? `Reject ${prName}?` : `Cancel ${prName}?`}
+                  {t(isReject ? "Reject {name}?" : "Cancel {name}?", { name: prName })}
                 </h3>
                 <CloseButton onClick={() => setConfirm(null)} disabled={busy} />
               </div>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {isReject
+                {t(isReject
                   ? "The requester will see this reason."
-                  : "A cancelled requisition can't be submitted or turned into a purchase order."}
+                  : "A cancelled requisition can't be submitted or turned into a purchase order.")}
               </p>
 
               <label className="mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -247,7 +282,7 @@ export default function RequisitionWorkflowActions({
                   disabled={busy || reasonMissing}
                   className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {busy ? "Please wait..." : isReject ? "Reject" : "Cancel requisition"}
+                  {t(busy ? "Please wait..." : isReject ? "Reject" : "Cancel requisition")}
                 </button>
               </div>
             </div>

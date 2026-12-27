@@ -15,6 +15,7 @@ import VariationImpact from "../../smartchecks/VariationImpact";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { language, t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const MODULES = ["INVOICE"];
 const INPUT =
@@ -392,8 +393,8 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
     };
     send(variation.id ? axios.put(`${api}/variations/${variation.id}`, request) : axios.post(`${api}/variations`, request), () => setVariation(null));
   };
-  const decide = (v: Variation, approve: boolean) => {
-    if (!window.confirm(tx(approve ? "Approve this variation? It can't be changed afterwards." : "Reject this variation? It can't be changed afterwards."))) return;
+  const decide = async (v: Variation, approve: boolean) => {
+    if (!await askConfirm(tx(approve ? "Approve this variation? It can't be changed afterwards." : "Reject this variation? It can't be changed afterwards."))) return;
     send(axios.post(`${api}/variations/${v.id}/${approve ? "approve" : "reject"}`, {}));
   };
   const startClaim = (type: string) => {
@@ -579,7 +580,7 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
                       }))}
                       {v.status === "DRAFT" && canApprove && icon("Approve", Check, () => decide(v, true))}
                       {v.status === "DRAFT" && canApprove && icon("Reject", X, () => decide(v, false), true)}
-                      {v.status === "DRAFT" && canDelete && icon("Delete", Trash2, () => window.confirm(tx("Delete this variation?")) && send(axios.delete(`${api}/variations/${v.id}`)), true)}
+                      {v.status === "DRAFT" && canDelete && icon("Delete", Trash2, async () => await askConfirm(tx("Delete this variation?"), "Delete") && send(axios.delete(`${api}/variations/${v.id}`)), true)}
                     </td>
                   </tr>
                   {openVariation === v.id && (
@@ -684,10 +685,10 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
                     {m.status === "PLANNED" && canUpdate && icon("Edit", Pencil, () => setMilestone({
                       id: m.id, title: m.title, due: m.due ?? "", note: m.note ?? "", parts: Object.fromEntries(m.lines.map((l) => [l.billItemId, trim(num(l.quantity))])),
                     }))}
-                    {m.status === "PLANNED" && canDelete && icon("Delete", Trash2, () => window.confirm(tx("Delete this milestone?")) && send(axios.delete(`${api}/milestones/${m.id}`)), true)}
+                    {m.status === "PLANNED" && canDelete && icon("Delete", Trash2, async () => await askConfirm(tx("Delete this milestone?"), "Delete") && send(axios.delete(`${api}/milestones/${m.id}`)), true)}
                     {m.status === "DONE" && canApprove && icon("Sign off", PenLine, () => setSigning({ milestone: m, signedBy: "", on: todayIso(), reference: "" }))}
                     {m.status === "DONE" && canUpdate && icon("Not done after all", Undo2, () => send(axios.put(`${api}/milestones/${m.id}/done`, { done: false })))}
-                    {m.status === "SIGNED" && m.claimNumber === null && canApprove && icon("Take back the sign-off", Undo2, () => window.confirm(tx("Take back the sign-off of this milestone?")) && send(axios.post(`${api}/milestones/${m.id}/take-back`, {})))}
+                    {m.status === "SIGNED" && m.claimNumber === null && canApprove && icon("Take back the sign-off", Undo2, async () => await askConfirm(tx("Take back the sign-off of this milestone?")) && send(axios.post(`${api}/milestones/${m.id}/take-back`, {})))}
                   </td>
                 </tr>
               ))}
@@ -823,7 +824,7 @@ export default function ProjectBilling({ projectId, code, costCodes, onChanged }
                         {progress && icon("Show", Eye, () => setShown(shown === c.id ? null : c.id))}
                         {c.status === "DRAFT" && canUpdate && icon("Edit", Pencil, () => editClaim(c))}
                         {c.status === "DRAFT" && canCreate && icon("Make invoice", FileText, () => send(axios.post(`${api}/claims/${c.id}/invoice`, {}), undefined, "Draft invoice made. Check and issue it on Invoices."))}
-                        {c.status === "DRAFT" && canDelete && icon("Delete", Trash2, () => window.confirm(tx("Delete this claim?")) && send(axios.delete(`${api}/claims/${c.id}`)), true)}
+                        {c.status === "DRAFT" && canDelete && icon("Delete", Trash2, async () => await askConfirm(tx("Delete this claim?"), "Delete") && send(axios.delete(`${api}/claims/${c.id}`)), true)}
                       </td>
                     </tr>
                     {shown === c.id && <tr><td colSpan={9} className="bg-slate-50/60 dark:bg-[#202020]">{claimDetail(c)}</td></tr>}

@@ -15,6 +15,7 @@ import {
 import CorporateTaxBooks from "./CorporateTaxBooks";
 import CorporateTaxFreeZone from "./CorporateTaxFreeZone";
 import { INPUT, LABEL, NOTE, num, shownNumber } from "./corporateTaxUi";
+import { askConfirm } from "../../../Services/dialogs";
 
 /** The free zone card names these accounts itself, with a choice beside each. */
 const SAID_BELOW = "Income without a place";
@@ -73,8 +74,8 @@ const CorporateTaxReturn: React.FC<{ id: number; canEdit: boolean; onBack: () =>
       const body = { kind: adjustment.kind, description: adjustment.description, amount: num(adjustment.amount), stream: view.freeZone ? adjustment.stream : null };
       return adjustment.id ? axios.put(`${CT_API}/returns/${id}/adjustments/${adjustment.id}`, body, QUIET) : axios.post(`${CT_API}/returns/${id}/adjustments`, body, QUIET);
     }, "The adjustment could not be saved", () => setAdjustment(null));
-  const removeAdjustment = (line: CtLine) => {
-    if (!window.confirm(t("Remove the adjustment {name}?", { name: line.label }))) return;
+  const removeAdjustment = async (line: CtLine) => {
+    if (!await askConfirm(t("Remove the adjustment {name}?", { name: line.label }), "Remove")) return;
     run(() => axios.delete(`${CT_API}/returns/${id}/adjustments/${line.adjustmentId}`, QUIET), "The adjustment could not be removed");
   };
   const saveZone = (patch: Partial<CtFreeZoneChoices>) =>
@@ -85,7 +86,7 @@ const CorporateTaxReturn: React.FC<{ id: number; canEdit: boolean; onBack: () =>
       return axios.get<CtReturn>(`${CT_API}/returns/${id}`);
     }, "The treatment could not be saved");
   const remove = async () => {
-    if (!window.confirm(t("Delete the draft return of {period}? Its adjustments go with it.", { period: periodText(view) }))) return;
+    if (!await askConfirm(t("Delete the draft return of {period}? Its adjustments go with it.", { period: periodText(view) }), "Delete")) return;
     try {
       setBusy(true);
       await axios.delete(`${CT_API}/returns/${id}`, QUIET);

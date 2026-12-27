@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { formatDate } from "../../company/format";
+import { askConfirm, showMessage } from "../../Services/dialogs";
 
 interface Ticket {
   id: number;
@@ -85,11 +86,11 @@ const TicketSupport: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.subject.trim()) {
-      alert('Subject is required');
+      showMessage('Subject is required');
       return;
     }
     if (!formData.assignedTo.trim()) {
-      alert('Assigned To is required');
+      showMessage('Assigned To is required');
       return;
     }
 
@@ -121,8 +122,8 @@ const TicketSupport: React.FC = () => {
     setEditingTicketId(ticket.id);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this ticket?')) {
+  const handleDelete = async (id: number) => {
+    if (await askConfirm('Delete this ticket?', "Delete")) {
       setTickets((prev) => prev.filter((t) => t.id !== id));
       if (editingTicketId === id) resetForm();
     }

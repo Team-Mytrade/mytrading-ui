@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { t } from "../i18n/i18n";
+import { withoutFieldName } from "../utils/apiError";
 import { createRoot } from "react-dom/client";
 import {
   XMarkIcon,
@@ -109,9 +110,9 @@ const Toast: React.FC<ToastOptions & { onClose: () => void }> = ({
   return (
     <div
       className={`
-        fixed top-5 right-5 z-[9999] w-96 max-w-[calc(100vw-2rem)]
+        pointer-events-auto w-full
         transform transition-all duration-300 ease-out
-        ${isVisible ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}
+        ${isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}
       `}
     >
       <div className={`
@@ -131,7 +132,7 @@ const Toast: React.FC<ToastOptions & { onClose: () => void }> = ({
               {t(message)}
             </h4>
             {description && (
-              <p className={`text-sm ${config.messageColor}`}>
+              <p className={`whitespace-pre-line text-sm ${config.messageColor}`}>
                 {description && t(description)}
               </p>
             )}
@@ -164,6 +165,11 @@ let lastToastKey = "";
 
 export const ToasterService = {
   notify({ message, description, type = "info", duration = 3000 }: ToastOptions) {
+    if (type === "error") {
+      // Services name the field in front of its error ("status: ..."): that name means nothing on screen
+      if (typeof message === "string") message = withoutFieldName(message);
+      if (typeof description === "string") description = withoutFieldName(description);
+    }
     const key = `${type}|${message}|${description ?? ""}`;
     const now = Date.now();
     if (key === lastToastKey && now - lastToastAt < 1500) {
@@ -173,6 +179,13 @@ export const ToasterService = {
     lastToastKey = key;
     if (!toastContainer) {
       toastContainer = document.createElement("div");
+      // Bottom corner beside the sidebar: page and drawer buttons are at the top right and bottom right.
+      // On phones the bottom has action bars, so there it sits under the header.
+      toastContainer.className =
+        "pointer-events-none fixed inset-x-4 top-16 z-[100001] flex flex-col gap-2 " +
+        "sm:inset-x-auto sm:bottom-5 sm:left-5 sm:top-auto sm:w-96 lg:left-20";
+      toastContainer.setAttribute("role", "status");
+      toastContainer.setAttribute("aria-live", "polite");
       document.body.appendChild(toastContainer);
     }
 

@@ -9,6 +9,7 @@ import { ToasterService } from "../../../Services/ToasterService";
 import { apiError, money, monthLabel } from "../../Invoice/invoiceShared";
 import { Field, FilterBar, ReportWarnings, TotalCard, count, num, useSyncedParams } from "./reportKit";
 import { t } from "../../../i18n/i18n";
+import { askConfirm } from "../../../Services/dialogs";
 
 type DepositStatus = "NOTHING_DEDUCTED" | "NOT_DUE" | "DUE" | "OVERDUE" | "DEPOSITED" | "DEPOSITED_LATE" | "SHORT";
 type PanStatus = "VALID" | "MISSING" | "INVALID" | null;
@@ -353,7 +354,7 @@ const TdsRegister: React.FC = () => {
   };
 
   const removePayment = async () => {
-    if (!window.confirm(t("Take off the payment recorded for this month?"))) return;
+    if (!await askConfirm(t("Take off the payment recorded for this month?"))) return;
     try {
       await axios.delete(`${API}/deposits/${month}`);
       ToasterService.success(t("Payment taken off"));

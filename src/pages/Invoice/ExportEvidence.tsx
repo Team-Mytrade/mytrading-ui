@@ -8,6 +8,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { INVOICE_API, apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = `${INVOICE_API}/export-evidence`;
 const INPUT =
@@ -78,7 +79,7 @@ export default function ExportEvidence() {
   };
 
   const remove = async (row: ExportRow) => {
-    if (!window.confirm(t("Remove the proof of exit from {number}?", { number: row.invoiceNumber }))) return;
+    if (!await askConfirm(t("Remove the proof of exit from {number}?", { number: row.invoiceNumber }), "Remove")) return;
     try {
       await axios.delete(`${API}/${row.invoiceId}`);
       load();

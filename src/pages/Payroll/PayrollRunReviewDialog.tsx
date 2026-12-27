@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 interface ReviewRow {
   employeeId: number; employeeCode?: string | null; employeeName?: string | null; department?: string | null; month: string;
@@ -56,7 +57,7 @@ const PayrollRunReviewDialog: React.FC<{ reference: string; onClose: () => void;
 
   const sendBack = async () => {
     if (!note.trim()) return ToasterService.warning("Say what needs fixing in the note");
-    if (!window.confirm(`Send ${reference} back? Its salaries are rolled back so it can be run again.`)) return;
+    if (!await askConfirm(`Send ${reference} back? Its salaries are rolled back so it can be run again.`)) return;
     setBusy(true);
     try {
       await axios.put(`/v1/api/payroll/batches/${reference}/reject`, null, { params: { reason: note.trim() } });

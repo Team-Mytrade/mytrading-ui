@@ -6,7 +6,7 @@ import { Notice, PHONE_CARD, PHONE_INPUT, PHONE_PLAIN } from "../../../component
 import { AuthContext } from "../../../context/AuthContext";
 import { getSelectedTenant, hasPermission, pageDenied } from "../../../access/access";
 import { formatDate, formatDateTime } from "../../../company/format";
-import { fetchReceive, readReceivePack, ReceivePack, saveReceivePack } from "../../../offline/packs";
+import { fetchPending, fetchReceive, readReceivePack, ReceivePack, saveReceivePack } from "../../../offline/packs";
 import { discardReceipt, Queued, retryReceipt, sendQueued, SentReceipt, useQueuedReceipts } from "../../../offline/outbox";
 import { noAnswer, offlineOwner } from "../../../offline/store";
 import { readStored, writeStored } from "../../../offline/sendOnce";
@@ -107,7 +107,20 @@ export default function ReceiveGoods() {
   };
 
   const orders = useMemo(() => data?.orders ?? [], [data]);
-  const order = orders.find((o) => o.id === orderId) ?? null;
+  const listed = orders.find((o) => o.id === orderId) ?? null;
+  // What's left on the open order, read again: the list can be behind what was received
+  const [fresh, setFresh] = useState<{ orderId: number; pending: Record<number, number> } | null>(null);
+  useEffect(() => {
+    if (!orderId || from != null || !data) return;
+    let cancelled = false;
+    fetchPending(orderId).then((pending) => !cancelled && setFresh({ orderId, pending })).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId, from, data]);
+  const order = useMemo(() => listed && fresh?.orderId === listed.id && from == null
+    ? { ...listed, lines: listed.lines.map((l) => (l.id in fresh.pending ? { ...l, pending: fresh.pending[l.id], onlyOrdered: false } : l)) }
+    : listed, [listed, fresh, from]);
   const matches = useTextMatch(search);
   const found = useMemo(() => {
     const open = orders.filter((o) => o.lines.some((l) => leftOf(o, l, queued) > 0));

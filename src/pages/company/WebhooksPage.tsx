@@ -8,6 +8,7 @@ import { apiError } from "../../utils/apiError";
 import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 // Times from the server are UTC without a zone mark (like the audit log); shown in the company's zone
 const utc = (value: string | null | undefined) => (value ? `${value}Z` : null);
@@ -128,14 +129,14 @@ export default function WebhooksPage() {
     }
   };
 
-  const remove = (s: Subscription) => {
-    if (!window.confirm(t("Remove the webhook to {url}? Its delivery log goes too.", { url: s.url }))) return;
+  const remove = async (s: Subscription) => {
+    if (!await askConfirm(t("Remove the webhook to {url}? Its delivery log goes too.", { url: s.url }), "Remove")) return;
     run(() => axios.delete(`${BASE}/${s.id}`), "Webhook removed.");
     if (open === s.id) setOpen(null);
   };
 
-  const rollSecret = (s: Subscription) => {
-    if (!window.confirm(t("Make a new signing secret for {url}? The old one stops at once.", { url: s.url }))) return;
+  const rollSecret = async (s: Subscription) => {
+    if (!await askConfirm(t("Make a new signing secret for {url}? The old one stops at once.", { url: s.url }))) return;
     run(async () => {
       const { data } = await axios.post<{ secret: string }>(`${BASE}/${s.id}/secret`);
       setSecret({ url: s.url, secret: data.secret });

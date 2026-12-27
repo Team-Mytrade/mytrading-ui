@@ -10,6 +10,7 @@ import { hasPermission } from "../../access/access";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { tv } from "./portalShared";
 import VendorChangeRequestsPanel from "./VendorChangeRequestsPanel";
+import { askConfirm } from "../../Services/dialogs";
 
 const API = "/v1/api/user/vendor-portal-accounts";
 const INPUT =
@@ -80,7 +81,7 @@ export default function VendorPortalAccounts() {
   };
 
   const setActive = async (a: Account, active: boolean) => {
-    if (!active && !window.confirm(tv("Stop portal access for {email}?", { email: a.email }))) return;
+    if (!active && !await askConfirm(tv("Stop portal access for {email}?", { email: a.email }))) return;
     try {
       await axios.put(`${API}/${a.userId}/active`, { active });
       load();

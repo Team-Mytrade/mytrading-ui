@@ -5,6 +5,7 @@ import { t } from '../../i18n/i18n';
 import { ToasterService } from '../../Services/ToasterService';
 import { todayIso } from '../../utils/localDate';
 import { ATTENDANCE_API, apiError, formatDays } from './attendanceApi';
+import { askText } from "../../Services/dialogs";
 
 interface CompOffRequestRow {
   id: number;
@@ -124,7 +125,7 @@ const MyCompOffsCard: React.FC<{
 
   // A credited, unused comp-off: asked to be cancelled (the approver decides), or that request taken back
   const askCancel = async (id: number) => {
-    const reason = window.prompt(t('Why cancel this comp off? Your approver decides; until then it stays credited.'));
+    const reason = await askText(t('Why cancel this comp off? Your approver decides; until then it stays credited.'));
     if (reason == null) return;
     if (!reason.trim()) {
       ToasterService.error(t('Give a reason for cancelling.'));

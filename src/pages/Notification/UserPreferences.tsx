@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { showMessage } from "../../Services/dialogs";
 
 const UserPreferences: React.FC = () => {
   const [theme, setTheme] = useState("system");
@@ -18,7 +19,7 @@ const UserPreferences: React.FC = () => {
       notifications,
     };
     console.log("Saved Preferences:", preferences);
-    alert("Preferences saved successfully.");
+    showMessage("Preferences saved successfully.", "success");
     // TODO: POST to API endpoint
   };
 

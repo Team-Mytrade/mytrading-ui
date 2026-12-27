@@ -9,6 +9,7 @@ import {
   moveText, partRate, percentText, shownParts, zoneSentence,
 } from "./corporateTaxShared";
 import { INPUT, LABEL, NOTE, TD, TH, num } from "./corporateTaxUi";
+import { askConfirm } from "../../../Services/dialogs";
 
 type Run = (work: () => Promise<{ data: CtReturn }>, failed: string, done?: () => void) => void;
 
@@ -57,8 +58,8 @@ const CorporateTaxFreeZone: React.FC<{ view: CtReturn; zone: CtFreeZone; editabl
       const body = { revenue: move.revenue, from: move.from, to: move.to, amount: num(move.amount), description: move.description };
       return move.id ? axios.put(`${base}/moves/${move.id}`, body, QUIET) : axios.post(`${base}/moves`, body, QUIET);
     }, "The move could not be saved", () => setMove(null));
-  const removeMove = (m: CtMove) => {
-    if (window.confirm(t("Take back the move {name}?", { name: m.description }))) run(() => axios.delete(`${base}/moves/${m.id}`, QUIET), "The move could not be taken back");
+  const removeMove = async (m: CtMove) => {
+    if (await askConfirm(t("Take back the move {name}?", { name: m.description }))) run(() => axios.delete(`${base}/moves/${m.id}`, QUIET), "The move could not be taken back");
   };
   const saveKey = () =>
     key &&

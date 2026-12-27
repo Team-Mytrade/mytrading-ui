@@ -9,6 +9,7 @@ import { CARD, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDAR
 import {
   CUSTOM_FIELDS_API, CUSTOM_RECORDS, CustomField, CustomFieldType, CustomRecord, FIELD_TYPES, fieldLabel, forgetCustomFields, tc,
 } from "../../customfields/customFields";
+import { askConfirm } from "../../Services/dialogs";
 
 // Settings → Custom fields (COM-5, backlog 7.1.8): company administrators.
 
@@ -75,8 +76,8 @@ export default function CustomFieldsManager() {
     changed((await axios.put<CustomField[]>(`${CUSTOM_FIELDS_API}/${f.id}/move`, null, { params: { by } })).data);
   }, "The field could not be saved");
 
-  const remove = (f: CustomField) => {
-    if (!window.confirm(tc("Remove the field {name}?", { name: f.label }))) return;
+  const remove = async (f: CustomField) => {
+    if (!await askConfirm(tc("Remove the field {name}?", { name: f.label }), "Remove")) return;
     void run(async () => {
       await axios.delete(`${CUSTOM_FIELDS_API}/${f.id}`);
       ToasterService.success(tc("Field removed."));

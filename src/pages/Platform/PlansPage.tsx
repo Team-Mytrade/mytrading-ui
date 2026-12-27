@@ -13,6 +13,7 @@ import { currencies } from "../../company/regional";
 import { CARD, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -146,7 +147,7 @@ export default function PlansPage() {
   };
 
   const remove = async (plan: Plan) => {
-    if (!window.confirm(`${t("Delete plan")} ${plan.name}?`)) return;
+    if (!await askConfirm(`${t("Delete plan")} ${plan.name}?`, "Delete")) return;
     try {
       await plansApi.remove(plan.id);
       load();

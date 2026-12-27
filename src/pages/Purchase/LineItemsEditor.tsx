@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { formatMoney, companyCurrency, moneyDecimals, roundMoney } from "../../company/format";
 
+import { allowsFraction, numberProblem, numberText, QUANTITY_DECIMALS, quantityProblem } from "./lineNumbers";
 import { t } from "../../i18n/i18n";
 export type LineItem = {
   id?: number | string;
@@ -47,29 +48,9 @@ export const taxRateFromCode = (code: unknown): number | null => {
 
 const DEFAULT_UOM = ["PIECES", "KG", "LITER", "METER", "BOX", "PACK"];
 
-/** Units that can be measured in parts (2.5 KG). Everything else is counted in whole numbers. */
-const FRACTION_UOMS = ["KG", "KILOGRAM", "GRAM", "G", "LITER", "LITRE", "L", "ML", "METER", "METRE", "M"];
-export const allowsFraction = (uom: string) => FRACTION_UOMS.includes(String(uom || "").toUpperCase());
-
-/** Biggest number accepted in any box (stops typos like 10000000000). */
-const MAX_VALUE = 99999999;
-
 const toNumber = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
-};
-
-/** Keeps only digits and (when allowed) one dot with at most `decimals` digits after it. */
-const cleanNumberText = (raw: string, decimals: number) => {
-  let text = raw.replace(/[^\d.]/g, ""); // no minus, no "e", no letters
-  if (decimals === 0) return text.replace(/\./g, "");
-  const firstDot = text.indexOf(".");
-  if (firstDot >= 0) {
-    text = text.slice(0, firstDot + 1) + text.slice(firstDot + 1).replace(/\./g, "");
-    const [whole, part = ""] = text.split(".");
-    text = `${whole}.${part.slice(0, decimals)}`;
-  }
-  return text;
 };
 
 export const cellInput =
@@ -77,8 +58,9 @@ export const cellInput =
 const errorInput = "border-red-400 focus:border-red-400 focus:ring-red-100 dark:border-red-500";
 
 /**
- * Number box that can never hold a negative value.
- * - Minus, "+", "e" are blocked while typing and removed when pasting.
+ * Number box that keeps what is typed: a wrong number (-5, 2.5 pieces) stays, and `error` says why it can't be saved.
+ * - Anything that isn't a number is not taken, and the box says so; it is never turned into another number.
+ * - Prices and percentages take no more than `decimals` digits after the dot; quantities (`keepDecimals`) keep them.
  * - The box can be empty while typing (no stuck "0" in front); it becomes 0 when you leave it.
  * - Mouse wheel does not change the number by mistake.
  */
@@ -86,6 +68,7 @@ export function NumberCell({
   value,
   onValue,
   decimals,
+  keepDecimals,
   disabled,
   error,
   label,
@@ -93,11 +76,15 @@ export function NumberCell({
   value: unknown;
   onValue: (value: number) => void;
   decimals: number;
+  keepDecimals?: boolean;
   disabled?: boolean;
   error?: string | null;
   label: string;
 }) {
   const [text, setText] = useState(() => (value === "" || value == null ? "" : String(value)));
+  // Why the last key or paste was not taken
+  const [refused, setRefused] = useState<string | null>(null);
+  const messageId = useId();
 
   // When the value changes from outside (product picked, PR loaded), show it.
   useEffect(() => {
@@ -105,6 +92,7 @@ export function NumberCell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
+  const message = refused ?? error;
   return (
     <div>
       <input
@@ -112,27 +100,30 @@ export function NumberCell({
         inputMode={decimals > 0 ? "decimal" : "numeric"}
         value={text}
         aria-label={label}
-        aria-invalid={Boolean(error)}
-        title={error || undefined}
-        onKeyDown={(event) => {
-          if (["-", "+", "e", "E"].includes(event.key) || (decimals === 0 && event.key === ".")) event.preventDefault();
-        }}
+        aria-invalid={Boolean(message)}
+        aria-describedby={message ? messageId : undefined}
+        title={message || undefined}
         onChange={(event) => {
-          const cleaned = cleanNumberText(event.target.value, decimals);
-          if (toNumber(cleaned) > MAX_VALUE) return; // ignore keys that would make it too big
-          setText(cleaned);
-          onValue(toNumber(cleaned));
+          const next = numberText(event.target.value);
+          if (next === null) return setRefused(t("Numbers only"));
+          if (!keepDecimals && (next.split(".")[1] ?? "").length > decimals) {
+            return setRefused(t("At most {count} decimals", { count: decimals }));
+          }
+          setRefused(null);
+          setText(next);
+          onValue(toNumber(next));
         }}
         onBlur={() => {
           const final = toNumber(text);
+          setRefused(null);
           setText(text === "" ? "" : String(final));
           onValue(final);
         }}
         onWheel={(event) => (event.target as HTMLInputElement).blur()}
         disabled={disabled}
-        className={`${cellInput} text-right ${error ? errorInput : ""}`}
+        className={`${cellInput} text-right ${message ? errorInput : ""}`}
       />
-      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {message && <p id={messageId} className="mt-1 text-xs text-red-600 dark:text-red-400">{message}</p>}
     </div>
   );
 }
@@ -202,9 +193,10 @@ export default function LineItemsEditor({
     const quantity = toNumber(row.quantity);
     const lineValue = quantity * toNumber(row.unitPrice);
     return {
-      quantity: quantity <= 0 ? "Must be more than 0" : null,
-      unitPrice: showPricing && row.productId !== "" && toNumber(row.unitPrice) <= 0 ? "Enter a price" : null,
-      discountAmount: showPricing && toNumber(row.discountAmount) > lineValue ? "More than the line value" : null,
+      quantity: quantityProblem(row.quantity, row.unitOfMeasure),
+      unitPrice: !showPricing ? null : numberProblem(row.unitPrice) ?? (row.productId !== "" && toNumber(row.unitPrice) <= 0 ? t("Enter a price") : null),
+      discountAmount: !showPricing ? null : numberProblem(row.discountAmount) ?? (toNumber(row.discountAmount) > lineValue ? t("More than the line value") : null),
+      taxAmount: showPricing ? numberProblem(row.taxAmount) : null,
     };
   };
 
@@ -246,13 +238,13 @@ export default function LineItemsEditor({
               <tr>
                 <th className={`${headCell} min-w-[180px]`}>{t("Product")}</th>
                 {categories.length > 0 && <th className={headCell}>{t("Category")}</th>}
-                <th className={`${headCell} w-24 text-right`}>{t("Qty")}</th>
-                {showUom && <th className={`${headCell} w-28`}>{t("UOM")}</th>}
-                {showPricing && <th className={`${headCell} w-28 text-right`}>{t("Unit Price ({currency})", { currency: code })}</th>}
-                {showPricing && <th className={`${headCell} w-28 text-right`}>{t("Discount ({currency})", { currency: code })}</th>}
-                {showPricing && <th className={`${headCell} w-28 text-right`}>{t("Tax ({currency})", { currency: code })}</th>}
+                <th className={`${headCell} w-24 min-w-[88px] text-right`}>{t("Qty")}</th>
+                {showUom && <th className={`${headCell} w-36 min-w-[136px]`}>{t("UOM")}</th>}
+                {showPricing && <th className={`${headCell} w-28 min-w-[114px] text-right`}>{t("Unit Price ({currency})", { currency: code })}</th>}
+                {showPricing && <th className={`${headCell} w-28 min-w-[114px] text-right`}>{t("Discount ({currency})", { currency: code })}</th>}
+                {showPricing && <th className={`${headCell} w-28 min-w-[114px] text-right`}>{t("Tax ({currency})", { currency: code })}</th>}
                 {showPricing && <th className={`${headCell} w-32 text-right`}>{t("Line Total")}</th>}
-                <th className={headCell}>{t("Remarks")}</th>
+                <th className={`${headCell} min-w-[110px]`}>{t("Remarks")}</th>
                 <th className="w-10 px-3 py-2" />
               </tr>
             </thead>
@@ -263,7 +255,7 @@ export default function LineItemsEditor({
                 const usedElsewhere = new Set(
                   items.filter((_, i) => i !== index).map((other) => String(other.productId)).filter(Boolean)
                 );
-                const quantityDecimals = allowsFraction(row.unitOfMeasure) ? 3 : 0;
+                const quantityDecimals = allowsFraction(row.unitOfMeasure) ? QUANTITY_DECIMALS : 0;
                 const lineProduct = products.find((p) => String(p.id) === String(row.productId));
 
                 return (
@@ -289,7 +281,7 @@ export default function LineItemsEditor({
                         {products.map((p) => (
                           <option key={p.id} value={p.id} disabled={usedElsewhere.has(String(p.id))}>
                             {p.productName}
-                            {usedElsewhere.has(String(p.id)) ? " (already added)" : ""}
+                            {usedElsewhere.has(String(p.id)) ? ` (${t("already added")})` : ""}
                           </option>
                         ))}
                       </select>
@@ -317,6 +309,7 @@ export default function LineItemsEditor({
                         label={t("Quantity")}
                         value={row.quantity}
                         decimals={quantityDecimals}
+                        keepDecimals
                         onValue={(quantity) => updateRow(index, { quantity })}
                         disabled={disabled}
                         error={errors.quantity}
@@ -328,21 +321,19 @@ export default function LineItemsEditor({
                           value={row.unitOfMeasure}
                           onChange={(e) => {
                             const unitOfMeasure = e.target.value;
-                            // Switching KG → PIECES: 2.5 becomes 3, since pieces are whole.
-                            const quantity = allowsFraction(unitOfMeasure)
-                              ? toNumber(row.quantity)
-                              : Math.ceil(toNumber(row.quantity));
                             // COM-2: a price per PIECE becomes a price per CARTON of 24 (and back)
                             const size = (u: string) => Number(lineProduct?.units?.find((x) => x.unitCode === u)?.factor) || 1;
                             const price = toNumber(row.unitPrice);
                             const unitPrice = lineProduct?.units?.length && price > 0
                               ? Math.round((price / size(row.unitOfMeasure)) * size(unitOfMeasure) * 1000) / 1000
                               : row.unitPrice;
-                            updateRow(index, { unitOfMeasure, quantity, unitPrice });
+                            updateRow(index, { unitOfMeasure, unitPrice });
                           }}
                           disabled={disabled}
                           aria-label={t("Unit of measure")}
                           className={cellInput}
+                          // Arabic: the shared arrow space is too wide here and cut off KILOGRAM
+                          style={document.documentElement.dir === "rtl" ? { paddingLeft: "1.75rem", paddingRight: "0.5rem" } : undefined}
                         >
                           {lineProduct?.units?.length ? (
                             // COM-2: the product's base unit and its other units with their size
@@ -382,12 +373,12 @@ export default function LineItemsEditor({
                         ) : (
                         <td key={field} className="px-3 py-2">
                           <NumberCell
-                            label={field === "unitPrice" ? "Unit price" : field === "discountAmount" ? "Discount" : "Tax"}
+                            label={t(field === "unitPrice" ? "Unit price" : field === "discountAmount" ? "Discount" : "Tax")}
                             value={row[field] ?? 0}
                             decimals={moneyDecimals(currency)}
                             onValue={(amount) => updateRow(index, { [field]: amount })}
                             disabled={disabled}
-                            error={field === "taxAmount" ? null : errors[field]}
+                            error={errors[field]}
                           />
                         </td>
                         )

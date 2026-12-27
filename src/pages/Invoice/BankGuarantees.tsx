@@ -10,6 +10,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { INVOICE_API, apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { bankAccountLabel, useBankAccounts } from "./bankShared";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 // Finance → Bank Guarantees (backlog 9.3.6 FIN-5): bonds the bank gave for the company (performance, bid, advance
 // payment...), the margin it holds and its charges; issue, extend, release or record a claim.
@@ -111,7 +112,7 @@ export default function BankGuarantees() {
   };
 
   const remove = async (g: Guarantee) => {
-    if (!window.confirm(t("Delete draft guarantee {number}?", { number: g.guaranteeNumber }))) return;
+    if (!await askConfirm(t("Delete draft guarantee {number}?", { number: g.guaranteeNumber }), "Delete")) return;
     try {
       await axios.delete(`${API}/${g.id}`);
       load();

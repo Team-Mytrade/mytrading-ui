@@ -19,6 +19,7 @@ import TradeSchemeReport from "./TradeSchemeReport";
 import PromoEffect from "../../smartchecks/PromoEffect";
 import SchemeAdvice from "../../smartchecks/SchemeAdvice";
 import { useTextMatch } from "../../names/arabicNames";
+import { askConfirm } from "../../Services/dialogs";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -141,7 +142,7 @@ export default function PriceListsPage() {
   };
 
   const removeList = async (list: PriceList) => {
-    if (!window.confirm(t("Delete the price list {name}? Its customers then get the default list or the catalogue price.", { name: list.name }))) return;
+    if (!await askConfirm(t("Delete the price list {name}? Its customers then get the default list or the catalogue price.", { name: list.name }), "Delete")) return;
     try {
       await pricingApi.deleteList(list.id);
       ToasterService.success("Price list deleted.");
@@ -174,7 +175,7 @@ export default function PriceListsPage() {
   };
 
   const removePrice = async (price: CustomerPrice) => {
-    if (!window.confirm(t("Remove this customer price?"))) return;
+    if (!await askConfirm(t("Remove this customer price?"), "Remove")) return;
     try {
       await pricingApi.deleteCustomerPrice(price.id);
       load();

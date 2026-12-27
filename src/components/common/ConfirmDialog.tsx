@@ -17,6 +17,10 @@ interface ConfirmDialogProps {
     confirmLabel?: string;
     cancelLabel?: string;
     variant?: ConfirmDialogVariant;
+    /** Only the confirm button, for a message that asks nothing. */
+    hideCancel?: boolean;
+    /** Shown under the message, such as a box to type in (data-autofocus takes the focus). */
+    children?: React.ReactNode;
     onConfirm: () => void;
     onCancel: () => void;
 }
@@ -62,15 +66,23 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     confirmLabel = "Confirm",
     cancelLabel = "Cancel",
     variant = "danger",
+    hideCancel = false,
+    children,
     onConfirm,
     onCancel,
 }) => {
     const cancelBtnRef = useRef<HTMLButtonElement>(null);
+    const confirmBtnRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
 
     // Focus cancel button when dialog opens (best practice for destructive dialogs)
     useEffect(() => {
         if (isOpen) {
-            setTimeout(() => cancelBtnRef.current?.focus(), 50);
+            setTimeout(() => {
+                const field = panelRef.current?.querySelector<HTMLInputElement>("[data-autofocus]");
+                (field ?? cancelBtnRef.current ?? confirmBtnRef.current)?.focus();
+                field?.select();
+            }, 50);
         }
     }, [isOpen]);
 
@@ -111,7 +123,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             />
 
             {/* Dialog Panel */}
-            <div data-overlay-panel className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-fade-in">
+            <div ref={panelRef} data-overlay-panel className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-fade-in">
                 {/* Close button */}
                 <button
                     onClick={onCancel}
@@ -132,28 +144,32 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                         <div className="flex-1 min-w-0">
                             <h3
                                 id="confirm-dialog-title"
-                                className="text-lg font-semibold text-gray-900"
+                                className="pe-6 text-lg font-semibold text-gray-900"
                             >
                                 {t(title || defaultTitle)}
                             </h3>
-                            <p className="mt-1 text-sm text-gray-600 leading-relaxed">
-                                {t(message)}
-                            </p>
+                            {message && (
+                                <p className="mt-1 whitespace-pre-line break-words text-sm text-gray-600 leading-relaxed">
+                                    {t(message)}
+                                </p>
+                            )}
+                            {children}
                         </div>
                     </div>
                 </div>
 
                 {/* Footer */}
                 <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3 border-t border-gray-200">
-                    <button
+                    {!hideCancel && <button
                         ref={cancelBtnRef}
                         type="button"
                         onClick={onCancel}
                         className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-300 transition-colors"
                     >
                         {t(cancelLabel)}
-                    </button>
+                    </button>}
                     <button
+                        ref={confirmBtnRef}
                         type="button"
                         onClick={onConfirm}
                         className={`px-4 py-2 text-sm font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ${config.confirmBtn}`}

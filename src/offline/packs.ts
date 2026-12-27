@@ -36,6 +36,8 @@ export interface PackOrderLine {
   unitOfMeasure?: string;
   unitFactor?: number | null;
   pending: number;
+  /** The service sent neither what came nor what is left: `pending` is what was ordered. */
+  onlyOrdered?: boolean;
 }
 export interface PackOrder {
   id: number;
@@ -53,9 +55,13 @@ const listOf = <T,>(data: unknown): T[] => {
 
 type ApiProduct = PackProduct & { active?: boolean | null };
 type ApiWarehouse = PackWarehouse & { active?: boolean; vendorOwned?: boolean };
+interface ApiOrderLine {
+  id: number; productId: number; productCode?: string; productName?: string; unitOfMeasure?: string; unitFactor?: number | null;
+  quantity?: number; receivedQuantity?: number | null; pendingQuantity?: number | null;
+}
 interface ApiOrder {
   id: number; poNumber?: string; expectedDeliveryDate?: string | null; vendor?: { name?: string; legalName?: string } | null;
-  items?: { id: number; productId: number; productCode?: string; productName?: string; unitOfMeasure?: string; unitFactor?: number | null; quantity?: number; receivedQuantity?: number; pendingQuantity?: number }[];
+  items?: ApiOrderLine[];
 }
 
 export const fetchProducts = async (): Promise<PackProduct[]> =>
@@ -72,13 +78,26 @@ export const fetchWarehouses = async (): Promise<PackWarehouse[]> =>
 export const fetchOnHand = async (warehouseId: number): Promise<PackOnHand[]> =>
   listOf<PackOnHand>((await axios.get("/v1/api/inventory/stock-adjustments/count/on-hand", { params: { warehouseId } })).data);
 
+/** What's still to come on a line: the service's own figure, else what was ordered less what came. */
+const pendingOf = (l: ApiOrderLine): Pick<PackOrderLine, "pending" | "onlyOrdered"> => ({
+  pending: Math.max(0, l.pendingQuantity != null ? Number(l.pendingQuantity) : Number(l.quantity ?? 0) - Number(l.receivedQuantity ?? 0)),
+  onlyOrdered: l.pendingQuantity == null && l.receivedQuantity == null,
+});
+
+/** What's still to come on one order now, by line, as the Goods Receipt form reads it. Lines it says nothing about are left out. */
+export const fetchPending = async (orderId: number): Promise<Record<number, number>> => {
+  const order = (await axios.get<{ items?: ApiOrderLine[]; lineItems?: ApiOrderLine[] }>(`/v1/api/purchase/purchase-orders/${orderId}`, { quiet: true } as object)).data;
+  return Object.fromEntries((order.items ?? order.lineItems ?? []).map((l) => [l.id, pendingOf(l)] as const)
+    .filter(([, p]) => !p.onlyOrdered).map(([id, p]) => [id, p.pending]));
+};
+
 /** Orders with something still to come, and what's still to come on them. */
 export const fetchReceivable = async (): Promise<PackOrder[]> =>
   listOf<ApiOrder>((await axios.get("/v1/api/purchase/purchase-orders/receivable")).data).map((o) => ({
     id: o.id, poNumber: o.poNumber ?? `#${o.id}`, vendorName: o.vendor?.name || o.vendor?.legalName || "", expected: o.expectedDeliveryDate,
     lines: (o.items ?? []).map((l) => ({
       id: l.id, productId: l.productId, productCode: l.productCode, productName: l.productName, unitOfMeasure: l.unitOfMeasure, unitFactor: l.unitFactor,
-      pending: Math.max(0, l.pendingQuantity != null ? Number(l.pendingQuantity) : Number(l.quantity ?? 0) - Number(l.receivedQuantity ?? 0)),
+      ...pendingOf(l),
     })).filter((l) => l.pending > 0),
   })).filter((o) => o.lines.length > 0);
 

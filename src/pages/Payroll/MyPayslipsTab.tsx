@@ -6,6 +6,7 @@ import PayslipPreviewModal from "../../components/Payroll/PayslipPreviewModal";
 import PayslipZipDialog from "../../components/Payroll/PayslipZipDialog";
 
 import { t } from "../../i18n/i18n";
+import { showMessage } from "../../Services/dialogs";
 interface MyPayslipsTabProps {
     employeeId: number;
     employeeName?: string;
@@ -48,7 +49,7 @@ const MyPayslipsTab: React.FC<MyPayslipsTabProps> = ({ employeeId, employeeName 
             setPreviewData(res.data);
         } catch (error) {
             console.error("Failed to load payslip preview:", error);
-            alert("Failed to load payslip preview details.");
+            showMessage("Failed to load payslip preview details.");
         } finally {
             setPreviewLoading(false);
         }
@@ -70,7 +71,7 @@ const MyPayslipsTab: React.FC<MyPayslipsTabProps> = ({ employeeId, employeeName 
             window.URL.revokeObjectURL(url);
         } catch (error) {
             console.error("Error downloading payslip:", error);
-            alert("Failed to download payslip.");
+            showMessage("Failed to download payslip.");
         }
     };
 

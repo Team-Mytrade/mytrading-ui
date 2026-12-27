@@ -15,6 +15,7 @@ import { Column, DateUnit, Design, MEASURE_LABEL, Measure, OPERATORS, Operator, 
 import { Row, SOURCES, Source, sourceOf } from "./sources";
 import { CUSTOM_REPORTS_API, SavedReport, cellText, loadDesigns, tb, useCanRead } from "./builderShared";
 import AskForReport from "./AskForReport";
+import { askConfirm } from "../../../Services/dialogs";
 
 const INPUT = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -316,7 +317,7 @@ const ReportBuilder: React.FC = () => {
     }
   };
   const remove = async () => {
-    if (!open?.id || !window.confirm(tb(open.shared ? "Remove {name}? Everyone in the company loses it." : "Remove {name}?", { name: open.name }))) return;
+    if (!open?.id || !await askConfirm(tb(open.shared ? "Remove {name}? Everyone in the company loses it." : "Remove {name}?", { name: open.name }), "Remove")) return;
     try {
       await axios.delete(`${CUSTOM_REPORTS_API}/${open.id}`);
       ToasterService.success(tb("Removed."));

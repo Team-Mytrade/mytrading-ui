@@ -4,6 +4,7 @@ import axios from "axios";
 import { ToasterService } from "../../Services/ToasterService";
 import { pathWords } from "../../shortpaths/ShortPathDialog";
 import { apiError } from "../../utils/apiError";
+import { askConfirm } from "../../Services/dialogs";
 
 // Its own Arabic (the shared dictionary is edited by other work at the same time)
 const td = pathWords({
@@ -20,7 +21,7 @@ const td = pathWords({
 export default function EmployeeDocumentsAi<T>({ allowed, editable, onChanged }: { allowed: boolean; editable: boolean; onChanged: (status: T) => void }) {
   const [saving, setSaving] = useState(false);
   const change = async (next: boolean) => {
-    if (next && !window.confirm(td("Let AI read employee documents? Scans of passports, IDs and visas hold personal details and will be sent to Anthropic, outside your servers, once HR uses the rule. Check that your company may do this. You can stop it at any time."))) return;
+    if (next && !await askConfirm(td("Let AI read employee documents? Scans of passports, IDs and visas hold personal details and will be sent to Anthropic, outside your servers, once HR uses the rule. Check that your company may do this. You can stop it at any time."))) return;
     setSaving(true);
     try {
       const { data } = await axios.put<T>("/v1/api/user/company/ai/employee-documents", { allowed: next });

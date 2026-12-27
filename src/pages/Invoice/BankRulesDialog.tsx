@@ -10,6 +10,7 @@ import { t } from "../../i18n/i18n";
 import { GeneralAccount, accountLabel, apiError, dateLabel, money } from "./invoiceShared";
 import { DialogFooter } from "./invoiceUi";
 import { BANK_RULES_API, BankRule, BankRuleRequest } from "./bankShared";
+import { askConfirm } from "../../Services/dialogs";
 
 interface RuleForm {
   name: string;
@@ -130,7 +131,7 @@ const BankRulesDialog: React.FC<{
   };
 
   const remove = async (rule: BankRule) => {
-    if (!window.confirm(t("Delete the bank rule “{name}”? What it posted stays posted.", { name: rule.name }))) return;
+    if (!await askConfirm(t("Delete the bank rule “{name}”? What it posted stays posted.", { name: rule.name }), "Delete")) return;
     setBusy(true);
     try {
       await axios.delete(`${BANK_RULES_API}/${rule.id}`);

@@ -114,6 +114,7 @@ const parentOptionsFor = (form: PurchaseRecord, all: SelectOption[]): SelectOpti
 /** Product categories (owned by the common service). */
 const productCategoryConfig: PurchaseResourceConfig = {
   title: "Product Categories",
+  singular: "Product Category",
   formSubtitle: "Add or update a product category.",
   description: "Manage the product categories every module uses.",
   endpoint: CATEGORIES,

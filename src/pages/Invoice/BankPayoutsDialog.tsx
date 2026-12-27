@@ -27,6 +27,7 @@ import {
   toSettlementRows,
 } from "./bankShared";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 const STATUS_TONE: Record<string, string> = {
   READY: "border-cyan-200 bg-cyan-50 text-cyan-700",
@@ -79,7 +80,7 @@ const BankPayoutsDialog: React.FC<Props> = ({ bankAccountId, bankAccountName, cu
   }, [load]);
 
   const remove = async (payout: PayoutView) => {
-    if (!window.confirm(t("Remove the {count} report line(s) of this payout? Import the report again to bring them back.", { count: payout.lines }))) return;
+    if (!await askConfirm(t("Remove the {count} report line(s) of this payout? Import the report again to bring them back.", { count: payout.lines }), "Remove")) return;
     setBusy(true);
     try {
       await axios.delete(`${BANK_API}/${bankAccountId}/settlements`, { params: { key: payout.key } });

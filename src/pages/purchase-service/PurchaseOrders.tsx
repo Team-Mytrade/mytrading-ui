@@ -8,6 +8,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import OrderFromRequisition, { ApprovedByRule, FromRequisitionResult, fromRequisitionLabel, fromRequisitionMessage } from "./OrderFromRequisition";
 import { PieChart } from "lucide-react";
+import { t } from "../../i18n/i18n";
 import { SpendAnalysisDialog, findingCount, sa, useSpendAnalysis } from "./spendAnalysis";
 import PoLateRisk from "../../smartchecks/PoLateRisk";
 
@@ -75,7 +76,7 @@ export default function PurchaseOrders() {
         if (cancelled) return;
 
         if (PR_CLOSED_STATUSES.includes(String(data.status || "").toUpperCase())) {
-          ToasterService.error(`Requisition ${data.requisitionNumber || prefillId} is ${data.status}; a PO cannot be created from it.`);
+          ToasterService.error(t("Requisition {name} is {status}; a PO cannot be created from it.", { name: data.requisitionNumber || prefillId, status: t(String(data.status)) }));
           return;
         }
 
@@ -134,7 +135,7 @@ export default function PurchaseOrders() {
             notes: data.notes ?? "",
             items,
           },
-          formSubtitle: `Creating a purchase order from ${data.requisitionNumber || `requisition #${data.id}`}.`,
+          formSubtitle: t("Creating a purchase order from {name}.", { name: String(data.requisitionNumber || `#${data.id}`) }),
           autoOpenCreate: true,
           autoOpenCreateKey: `po-from-pr-${data.id}`,
         });

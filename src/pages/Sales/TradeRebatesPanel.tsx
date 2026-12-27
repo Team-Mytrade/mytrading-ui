@@ -7,6 +7,7 @@ import { errorText } from "../../access/accessApi";
 import { formatDate, formatMoney, formatNumber } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 
 // Trade scheme period rebates for finance (9.2.6 SAL-1 step 2): each customer's progress, the monthly accrual and the
 // settlement by credit note. Shown to finance viewers (INVOICE:VIEW); booking needs INVOICE:APPROVE.
@@ -62,7 +63,7 @@ export default function TradeRebatesPanel() {
   };
 
   const settle = async (p: Progress) => {
-    if (!window.confirm(t("Settle {customer}'s rebate on {code}: {amount} by credit note against the period's invoices?",
+    if (!await askConfirm(t("Settle {customer}'s rebate on {code}: {amount} by credit note against the period's invoices?",
       { customer: p.customerName ?? `#${p.customerId}`, code: p.schemeCode, amount: money(p.earned) }))) return;
     try {
       setBusy(true);

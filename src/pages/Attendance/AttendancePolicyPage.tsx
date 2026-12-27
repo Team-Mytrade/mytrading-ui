@@ -13,6 +13,7 @@ import { apiError } from "./attendanceApi";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { askConfirm } from "../../Services/dialogs";
 const ATTENDANCE_POLICY_URL = '/v1/api/attendance/attendance-policies';
 const ASSIGNMENT_API_URL = '/v1/api/attendance/employee-attendance-policy-assignments';
 
@@ -204,7 +205,7 @@ const AttendancePolicyPage: React.FC = () => {
   };
 
   const handleSoftDelete = async (policy: AttendancePolicyModel) => {
-    if (!window.confirm(`Stop using '${policy.policyName}' as the company default? Employees without an assigned policy won't be able to punch until another policy is the default.`)) return;
+    if (!await askConfirm(`Stop using '${policy.policyName}' as the company default? Employees without an assigned policy won't be able to punch until another policy is the default.`)) return;
     try {
       await axios.delete(`${ATTENDANCE_POLICY_URL}/${policy.id}`);
       ToasterService.success(`'${policy.policyName}' is no longer the default.`);

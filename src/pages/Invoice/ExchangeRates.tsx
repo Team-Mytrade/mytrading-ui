@@ -10,6 +10,7 @@ import { INVOICE_API, apiError, dateLabel, todayInput } from "./invoiceShared";
 import CurrencyExposureCard from "./CurrencyExposureCard";
 
 import { t } from "../../i18n/i18n";
+import { askConfirm } from "../../Services/dialogs";
 interface Rate {
   id: number;
   currency: string;
@@ -87,7 +88,7 @@ const ExchangeRates: React.FC = () => {
   };
 
   const remove = async (rate: Rate) => {
-    if (!window.confirm(`Remove the ${rate.currency} rate of ${dateLabel(rate.rateDate)}? Documents that used it keep their rate.`)) return;
+    if (!await askConfirm(`Remove the ${rate.currency} rate of ${dateLabel(rate.rateDate)}? Documents that used it keep their rate.`, "Remove")) return;
     try {
       await axios.delete(`${API}/${rate.id}`);
       await load();

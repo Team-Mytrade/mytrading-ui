@@ -19,6 +19,7 @@ import { requestApprovedAtOnce } from "./AttendanceRule";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { askConfirm, askText } from "../../Services/dialogs";
 // On-duty visits and work-from-home days. Missed punches are corrected on the regularization page.
 const BASE_REQUESTS_URL = '/v1/api/attendance/requests';
 
@@ -289,7 +290,7 @@ const AttendanceRequestsPage: React.FC = () => {
   };
 
   const handleCancelRequest = async (row: AttendanceRequestModel) => {
-    if (!window.confirm(`Withdraw request #${row.id}?`)) return;
+    if (!await askConfirm(`Withdraw request #${row.id}?`)) return;
     try {
       await axios.put(`${BASE_REQUESTS_URL}/${row.id}/cancel/${employeeId}`);
       ToasterService.success('Request withdrawn.');
@@ -301,7 +302,7 @@ const AttendanceRequestsPage: React.FC = () => {
 
   // Approved days still to come: asked to be cancelled (the approver decides), or that request taken back
   const requestCancellation = async (row: AttendanceRequestModel) => {
-    const reason = window.prompt(t("Why cancel the approved days still to come? Your approver decides; until then they stay approved."));
+    const reason = await askText(t("Why cancel the approved days still to come? Your approver decides; until then they stay approved."));
     if (reason == null) return;
     if (!reason.trim()) {
       ToasterService.error(t("Give a reason for cancelling."));
@@ -317,7 +318,7 @@ const AttendanceRequestsPage: React.FC = () => {
   };
 
   const withdrawCancellation = async (row: AttendanceRequestModel) => {
-    if (!window.confirm(t("Take back your request to cancel these days? They stay approved."))) return;
+    if (!await askConfirm(t("Take back your request to cancel these days? They stay approved."))) return;
     try {
       await axios.put(`${BASE_REQUESTS_URL}/${row.id}/cancellation-request/withdraw`, null, { params: { employeeId } });
       ToasterService.success(t("Cancellation request taken back."));

@@ -6,6 +6,7 @@ import { formatDate, formatDateTime, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { INVOICE_API, apiError } from "./invoiceShared";
 import { Plan, Row, tc } from "./collectionsShared";
+import { askText } from "../../Services/dialogs";
 
 const API = `${INVOICE_API}/collections/plans`;
 const INPUT =
@@ -195,8 +196,8 @@ export const PlansCard: React.FC<{ plans: Plan[]; canWork: boolean; canSetUp: bo
       setBusy(false);
     }
   };
-  const cancel = (p: Plan) => {
-    const reason = window.prompt(tc("Why is it cancelled?"))?.trim();
+  const cancel = async (p: Plan) => {
+    const reason = (await askText(tc("Why is it cancelled?")))?.trim();
     if (reason) run(() => axios.post(`${API}/${p.id}/cancel`, { reason }), tc("Plan cancelled"));
   };
 
