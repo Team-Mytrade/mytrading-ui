@@ -18,6 +18,7 @@ import NameWithArabic from "../../names/NameWithArabic";
 import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 import DataQuality from "../../smartchecks/DataQuality";
 import DuplicateMasters from "../../smartchecks/DuplicateMasters";
+import MissingNames from "../../names/MissingNames";
 import { st } from "../../smartchecks/smartCheckWords";
 import { ProductUnitRow, ProductUnitsEditor, tu, unitsError, unitsPayload, unitsSummary } from "./productUnits";
 /* ------------------------------------------------------------------ */
@@ -875,7 +876,7 @@ export default function Products() {
       setCreatedProduct(savedRow);
       setPostCreateImageFile(null);
     },
-    renderAboveList: () => <><DataQuality kind="products" /><DuplicateMasters kind="products" /></>,
+    renderAboveList: () => <><DataQuality kind="products" /><DuplicateMasters kind="products" /><MissingNames kind="products" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
     renderSearchExtras: () => (
       <button
         type="button"

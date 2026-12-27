@@ -300,6 +300,15 @@ export const HR_TOPICS: HelpTopic[] = [
       { title: "Download", steps: ["Click Download Payslip on the row.", "Download Range (ZIP): choose From Month and To Month for one ZIP of payslips (needs the export right)."] },
       { title: "Make them again", who: "HR & Payroll Manager", steps: ["Click Generate Payslips and choose the month: the month's payslips are made again."] },
       {
+        title: "Have payslips in English and Arabic",
+        who: "HR & Payroll Manager",
+        steps: [
+          "Click Generate Payslips, choose the month and set Payslip language to English and Arabic: the month's payslips are made again with the Arabic next to the English, and every later run's come out the same way.",
+          "For the company's Arabic name and address, fill in Registered name in Arabic and the address in Arabic in the company settings. For an employee's, open the employee and fill in Name in Arabic under Gulf payroll details.",
+          "Emails with these payslips are in both languages too.",
+        ],
+      },
+      {
         title: "Email them",
         who: "HR & Payroll Manager",
         steps: [
@@ -318,7 +327,12 @@ export const HR_TOPICS: HelpTopic[] = [
       { name: "Processed", meaning: "Paid in a payroll run." },
       { name: "Draft", meaning: "Not run yet." },
     ],
-    rules: ["India payslips show the employee's UAN and PF number, all but the last 4 characters hidden, when they are filled in on the employee; Gulf payslips have neither."],
+    rules: [
+      "Each salary is shown in the currency it is paid in. When a month has salaries in several currencies, Total Disbursement gives one figure for each, never added together, and the Excel file has a Currency column.",
+      "India payslips show the employee's UAN and PF number, all but the last 4 characters hidden, when they are filled in on the employee; Gulf payslips have neither.",
+      "Amounts are in the currency the salary is paid in, which can differ from the company's for staff in another country.",
+      "In Arabic, the usual pay lines (basic, housing, transport, overtime, gratuity, pension, loan instalment and so on) are translated; a line your company named itself is shown as typed.",
+    ],
     related: [{ route: "/payrollEngine", label: "Payroll Engine" }],
     flows: ["hire-to-pay"],
   },

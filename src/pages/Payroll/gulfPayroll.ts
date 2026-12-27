@@ -39,6 +39,7 @@ export interface GulfDetails {
   qatarVisaId: string;
   bankShortName: string;
   companyHousing: string;
+  nameArabic: string;
 }
 
 export const EMPTY_GULF: GulfDetails = {
@@ -55,6 +56,7 @@ export const EMPTY_GULF: GulfDetails = {
   qatarVisaId: "",
   bankShortName: "",
   companyHousing: "",
+  nameArabic: "",
 };
 
 // The banks' short names in Qatar's wage protection system, as its file specification lists them. Suggestions only:
@@ -93,6 +95,7 @@ export const GULF_LABELS: Record<string, string> = {
   qatarVisaId: "Visa number",
   bankShortName: "Bank short name (WPS)",
   companyHousing: "Company housing, worth a month",
+  nameArabic: "Name in Arabic",
 };
 
 /** A Gulf field as shown: the nationality by name, the pension fund by its full name, the rest as stored. */
@@ -135,6 +138,7 @@ export const gulfToCountryData = (country: string, gulf: GulfDetails): Record<st
     if (national) data.companyHousing = gulf.companyHousing.replace(/[\s,]/g, "");
   }
   if (national && (country === "AE" || country === "SA")) data.pensionRegistrationDate = gulf.pensionRegistrationDate;
+  data.nameArabic = gulf.nameArabic.trim().replace(/\s+/g, " ");
   return Object.fromEntries(Object.entries(data).filter(([, value]) => value));
 };
 
@@ -154,6 +158,10 @@ export const gulfErrors = (country: string, gulf: GulfDetails): Record<string, s
   const errors: Record<string, string> = {};
   if (!isGcc(country)) return errors;
   if (!gulf.nationality) errors.nationality = "Choose the nationality";
+  const nameArabic = gulf.nameArabic.trim();
+  if (nameArabic && (nameArabic.length > 150 || !/\p{Script=Arabic}/u.test(nameArabic))) {
+    errors.nameArabic = "Enter the name in Arabic letters, up to 150 characters";
+  }
   const iban = gulf.iban.replace(/\s+/g, "").toUpperCase();
   if (!iban) errors.iban = "Enter the IBAN the salary is paid to";
   else if (!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(iban)) errors.iban = "Enter the IBAN (2 letters, 2 check digits, then the account)";

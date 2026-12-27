@@ -161,6 +161,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Read several cheques with AI",
+        steps: [
+          "When a customer hands over a set of cheques, for example post-dated cheques for the coming months, click Read cheques. Drop photos or PDFs (several cheques on a page, or one per photo; up to 6 files), then click Read the cheques. Each file is one AI use.",
+          "Each cheque is a line: number, date, bank, amount and customer (found from the drawer, or choose it). The line says what to look at: the amount in words isn't the figures, made out to someone else or to cash, not signed, dated more than 6 months ago (3 in India), already on a receipt, or read twice.",
+          "Correct a line and it is checked again. Clean lines start ticked; tick the others yourself once you have checked them.",
+          "Choose Received on and Deposit into, and whether each cheque goes on the customer's oldest open invoices (otherwise it is kept as their credit). Click Record receipts: one receipt per ticked cheque. Cheques dated after Received on wait on Cheques until they clear.",
+        ],
+      },
+      {
         title: "A cheque dated later",
         steps: ["Choose cheque as the method and enter the Cheque date and Drawn on (bank).", "Dated after the payment date, it is post-dated: the invoices are settled now and the cheque waits on Cheques until it clears or bounces."],
       },
@@ -803,6 +812,53 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { route: "/invoices", label: "Invoices" },
       { route: "/bankAccounts", label: "Bank & Cash" },
       { route: "/portal-accounts", label: "Customer Portal" },
+    ],
+  },
+  {
+    id: "cash-position",
+    route: "/cashPosition",
+    module: "Invoice",
+    title: "Cash Position",
+    summary: "How much money is in each bank and cash account at the end of a day, and what came in and went out since the day before, a week before, a month before or any other day. Also by branch, and for the parent of a group, every company's cash.",
+    who: FINANCE_WHO,
+    tasks: [
+      {
+        title: "See today's cash",
+        steps: [
+          "Open Cash Position: it shows today against yesterday.",
+          "Read What moved: how much cash went up or down, which kind of business most of it came from and went to, and the five largest amounts each way. Click an amount to open its journal entry.",
+          "Under By account, click an account to open its bank reconciliation.",
+        ],
+      },
+      {
+        title: "Look at another day or a longer time",
+        steps: [
+          "Choose the day under At the end of.",
+          "Under Compare with, choose Previous day, A week before, A month before, or Another day and its date.",
+        ],
+      },
+      {
+        title: "See the whole group's cash",
+        steps: [
+          "Sign in to the group's parent company with the right to approve in the Invoice module.",
+          "Scroll to Group: each company's cash is in the parent's currency, at the exchange rate of the day you chose.",
+        ],
+      },
+    ],
+    rules: [
+      "The figures come from the books. A receipt or payment that isn't recorded yet isn't in them; bank statement lines the books don't have yet are counted next to the account.",
+      "Money moved between your own accounts shows on both accounts, and isn't money in or money out of the company.",
+      "A document corrected or taken back within the days shown counts once, with its last amount.",
+      "A post-dated cheque counts on the day it clears, not when you receive or give it.",
+      "By branch shows what each branch's own receipts and payments left in the accounts. Opening balances have no branch.",
+      "Someone who works in some branches only sees the money of those branches and what has no branch, and not the group.",
+      "In the group, a company without an exchange rate is shown in its own currency and left out of the total. Money between the companies is counted in both.",
+      "You can compare with a day at most 92 days earlier.",
+    ],
+    related: [
+      { route: "/bankAccounts", label: "Bank & Cash" },
+      { route: "/cashFlowForecast", label: "Cash Flow Forecast", why: "Where cash goes in the coming weeks." },
+      { route: "/consolidation", label: "Consolidation" },
     ],
   },
   {

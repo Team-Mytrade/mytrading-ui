@@ -28,6 +28,7 @@ import {
 } from "./reportKit";
 import { TEAM_FILTER, useTeams } from "../../CRM/crmTeams";
 import { usePipelines } from "../../CRM/pipelines";
+import LostThemes from "../../../smartchecks/LostThemes";
 import { t } from "../../../i18n/i18n";
 
 // The CRM team reports (backlog 8.3.7): forecast by close month, by owner, by lead source, and win / loss reasons.
@@ -810,6 +811,7 @@ export const CrmWinLoss: React.FC = () => {
           <TotalCard label="Leads lost" value={String(report?.leadsLost ?? 0)} hint={t("Marked Lost in the period")} />
         </div>
         <BarList title="Why deals were lost" rows={chart} empty={loading ? "Loading…" : "No deals lost in this period"} />
+        <LostThemes />
         <Note text="Deals won or lost in the period, and leads marked Lost in it, by the reason picked (CRM Settings → Lost reasons). Share: of the deals closed, or of the leads lost. A lead's value is its expected value." />
         <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="count" defaultSortOrder="desc" emptyState={<Empty />} />
       </div>

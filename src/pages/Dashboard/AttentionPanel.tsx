@@ -1,19 +1,22 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import {
   AlertTriangle, BellRing, CalendarCheck, Container, CalendarClock, CheckCircle2, ChevronDown, ClipboardCheck, ClipboardPen, FilePen,
   FileText, HandCoins, LogOut, Mail, PackageCheck, PackageX, RefreshCw, Truck, UserX, Wallet, type LucideIcon,
 } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { getSelectedTenant, hasModule, hasPermission, type AccessInfo } from "../../access/access";
-import { DASH_CARD, formatMoney, getList, parseDate } from "./dashboardKit";
-
+import { DASH_CARD, formatMoney, listOf, parseDate } from "./dashboardKit";
+import TodayList from "../../smartchecks/TodayList";
+import { readOnce, type Read } from "../../smartchecks/readOnce";
+import { useCheck } from "../../smartchecks/SmartCheckPanels";
 import { t } from "../../i18n/i18n";
+
 /**
  * "Needs your attention": one strip across the modules with the work waiting for the signed-in user.
  * Only queues the user can act on are checked (module enabled + permission); a queue that fails to
- * load is left out quietly, and empty queues are hidden.
+ * load is left out quietly, and empty queues are hidden. With the smart check "What needs me today" on, the most urgent
+ * of it is listed above the queues, one by one.
  */
 
 interface Item {
@@ -25,11 +28,11 @@ interface Item {
   module: string;
   permission: string;
   // Count (and an optional money hint) of what is waiting
-  load: () => Promise<{ count: number; amount?: number }>;
+  load: (read: Read) => Promise<{ count: number; amount?: number }>;
 }
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const count = async <T,>(url: string, keep: (row: T) => boolean = () => true) => ({ count: (await getList<T>(url)).filter(keep).length });
+const count = async <T,>(read: Read, url: string, keep: (row: T) => boolean = () => true) => ({ count: listOf<T>(await read(url)).filter(keep).length });
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const withinDays = (value: string | undefined, days: number) => {
   const d = parseDate(value);
@@ -42,59 +45,59 @@ const withinDays = (value: string | undefined, days: number) => {
 type Row = Record<string, unknown>;
 const ITEMS: Item[] = [
   { key: "leave", label: "Leave requests to approve", icon: CalendarCheck, tone: "violet", route: "/att_leaveManagerDashboard",
-    module: "ATTENDANCE", permission: "ATTENDANCE:APPROVE", load: () => count("/v1/api/attendance/leave-approvals/pending") },
+    module: "ATTENDANCE", permission: "ATTENDANCE:APPROVE", load: (read) => count(read, "/v1/api/attendance/leave-approvals/pending") },
   { key: "regularization", label: "Attendance corrections to approve", icon: ClipboardPen, tone: "violet", route: "/att_leaveManagerDashboard",
-    module: "ATTENDANCE", permission: "ATTENDANCE:APPROVE", load: () => count("/v1/api/attendance/regularization/pending") },
+    module: "ATTENDANCE", permission: "ATTENDANCE:APPROVE", load: (read) => count(read, "/v1/api/attendance/regularization/pending") },
   { key: "attendance", label: "On-duty / WFH requests to approve", icon: CalendarClock, tone: "violet", route: "/att_leaveManagerDashboard",
-    module: "ATTENDANCE", permission: "ATTENDANCE:APPROVE", load: () => count("/v1/api/attendance/attendance-approvals/pending") },
+    module: "ATTENDANCE", permission: "ATTENDANCE:APPROVE", load: (read) => count(read, "/v1/api/attendance/attendance-approvals/pending") },
   { key: "exits", label: "Resignations to decide", icon: LogOut, tone: "amber", route: "/exitApprovals",
     module: "HRM", permission: "HRM:APPROVE",
-    load: () => count<Row>("/v1/api/payroll/exit/getAllExitRequests", (r) => ["SUBMITTED", "UNDER_REVIEW"].includes(String(r.status))) },
+    load: (read) => count<Row>(read, "/v1/api/payroll/exit/getAllExitRequests", (r) => ["SUBMITTED", "UNDER_REVIEW"].includes(String(r.status))) },
   { key: "requisitions", label: "Requisitions to approve", icon: ClipboardCheck, tone: "cyan", route: "/purchase-service/requisitions",
     module: "PURCHASE", permission: "PURCHASE:APPROVE",
-    load: () => count<Row>("/v1/api/purchase/purchase-requisitions", (r) => ["SUBMITTED", "IN_REVIEW"].includes(String(r.status))) },
+    load: (read) => count<Row>(read, "/v1/api/purchase/purchase-requisitions", (r) => ["SUBMITTED", "IN_REVIEW"].includes(String(r.status))) },
   { key: "pos", label: "Purchase orders to approve", icon: FileText, tone: "cyan", route: "/purchase-service/orders",
     module: "PURCHASE", permission: "PURCHASE:APPROVE",
-    load: () => count<Row>("/v1/api/purchase/purchase-orders",
+    load: (read) => count<Row>(read, "/v1/api/purchase/purchase-orders",
       (r) => r.status !== "CANCELLED" && ["PENDING", "IN_REVIEW"].includes(String(r.approvalStatus))) },
   { key: "shipments", label: "Inbound shipments overdue", icon: Container, tone: "amber", route: "/purchase-service/shipments",
-    module: "PURCHASE", permission: "PURCHASE:VIEW", load: () => count<Row>("/v1/api/purchase/shipments", (r) => r.overdue === true) },
+    module: "PURCHASE", permission: "PURCHASE:VIEW", load: (read) => count<Row>(read, "/v1/api/purchase/shipments", (r) => r.overdue === true) },
   { key: "grns", label: "Goods receipts in draft", icon: PackageCheck, tone: "cyan", route: "/purchase-service/goods-receipt-notes",
-    module: "PURCHASE", permission: "PURCHASE:UPDATE", load: () => count<Row>("/v1/api/purchase/grns", (r) => r.status === "DRAFT") },
+    module: "PURCHASE", permission: "PURCHASE:UPDATE", load: (read) => count<Row>(read, "/v1/api/purchase/grns", (r) => r.status === "DRAFT") },
   { key: "orders", label: "Sales orders to confirm", icon: FilePen, tone: "emerald", route: "/sales-orders",
-    module: "SALES", permission: "SALES:UPDATE", load: () => count<Row>("/v1/api/sales/sales-orders", (r) => r.status === "DRAFT") },
+    module: "SALES", permission: "SALES:UPDATE", load: (read) => count<Row>(read, "/v1/api/sales/sales-orders", (r) => r.status === "DRAFT") },
   { key: "dispatches", label: "Dispatches to confirm", icon: Truck, tone: "emerald", route: "/sales-orders",
-    module: "SALES", permission: "SALES:UPDATE", load: () => count("/v1/api/sales/dispatch/dispatches?status=DRAFT") },
+    module: "SALES", permission: "SALES:UPDATE", load: (read) => count(read, "/v1/api/sales/dispatch/dispatches?status=DRAFT") },
   { key: "toInvoice", label: "Dispatches to invoice", icon: FileText, tone: "cyan", route: "/invoices",
-    module: "INVOICE", permission: "INVOICE:CREATE", load: () => count("/v1/api/invoice/invoices/pending-dispatches") },
+    module: "INVOICE", permission: "INVOICE:CREATE", load: (read) => count(read, "/v1/api/invoice/invoices/pending-dispatches") },
   { key: "draftInvoices", label: "Draft invoices to issue", icon: FilePen, tone: "cyan", route: "/invoices",
-    module: "INVOICE", permission: "INVOICE:UPDATE", load: () => count<Row>("/v1/api/invoice/invoices", (r) => r.status === "DRAFT") },
+    module: "INVOICE", permission: "INVOICE:UPDATE", load: (read) => count<Row>(read, "/v1/api/invoice/invoices", (r) => r.status === "DRAFT") },
   { key: "overdue", label: "Overdue customer invoices", icon: HandCoins, tone: "red", route: "/accountsReceivable",
     module: "INVOICE", permission: "INVOICE:VIEW",
-    load: async () => {
-      const report = (await axios.get<{ overdueInvoices?: { balanceAmount?: number }[] }>("/v1/api/invoice/reports/finance")).data ?? {};
+    load: async (read) => {
+      const report = ((await read("/v1/api/invoice/reports/finance")) ?? {}) as { overdueInvoices?: { balanceAmount?: number }[] };
       const rows = report.overdueInvoices ?? [];
       return { count: rows.length, amount: rows.reduce((t, r) => t + num(r.balanceAmount), 0) };
     } },
   { key: "bills", label: "Vendor bills overdue or due this week", icon: Wallet, tone: "amber", route: "/accountsPayable",
     module: "INVOICE", permission: "INVOICE:VIEW",
-    load: async () => {
-      const rows = (await getList<Row>("/v1/api/invoice/accounts-payable")).filter((r) => num(r.balance) > 0 && withinDays(r.dueDate as string, 7));
+    load: async (read) => {
+      const rows = listOf<Row>(await read("/v1/api/invoice/accounts-payable")).filter((r) => num(r.balance) > 0 && withinDays(r.dueDate as string, 7));
       return { count: rows.length, amount: rows.reduce((t, r) => t + num(r.companyBalance ?? r.balance), 0) };
     } },
   { key: "stock", label: "Products to reorder", icon: PackageX, tone: "red", route: "/stock-level",
     module: "INVENTORY", permission: "INVENTORY:VIEW",
-    load: () => count<Row>("/v1/api/inventory/stock-levels", (r) => {
+    load: (read) => count<Row>(read, "/v1/api/inventory/stock-levels", (r) => {
       const available = num(r.available ?? num(r.quantity) - num(r.reserved));
       return available <= 0 || (r.reorderLevel != null && available <= num(r.reorderLevel));
     }) },
   { key: "batches", label: "Batches expiring within 30 days", icon: AlertTriangle, tone: "amber", route: "/batch",
-    module: "INVENTORY", permission: "INVENTORY:VIEW", load: () => count<Row>("/v1/api/inventory/batches", (r) => withinDays(r.expiryDate as string, 30)) },
+    module: "INVENTORY", permission: "INVENTORY:VIEW", load: (read) => count<Row>(read, "/v1/api/inventory/batches", (r) => withinDays(r.expiryDate as string, 30)) },
   { key: "creditHold", label: "Customers on credit hold", icon: UserX, tone: "amber", route: "/customer-management",
-    module: "CRM", permission: "CRM:VIEW", load: () => count<Row>("/v1/api/common/customers", (r) => r.status === "CREDIT_HOLD") },
+    module: "CRM", permission: "CRM:VIEW", load: (read) => count<Row>(read, "/v1/api/common/customers", (r) => r.status === "CREDIT_HOLD") },
   { key: "invites", label: "Users who haven't set a password", icon: Mail, tone: "violet", route: "/role_config",
     module: "USERS", permission: "USERS:UPDATE",
-    load: () => count<Row>("/v1/api/user/access/users", (r) => r.active === true && r.invitePending === true) },
+    load: (read) => count<Row>(read, "/v1/api/user/access/users", (r) => r.active === true && r.invitePending === true) },
 ];
 
 const TONES: Record<Item["tone"], string> = {
@@ -120,10 +123,15 @@ export default function AttentionPanel() {
   const [results, setResults] = useState<Record<string, { count: number; amount?: number }>>({});
   const [loading, setLoading] = useState(true);
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [read, setRead] = useState<Read | null>(null);
+  // Everyone may ask whether it is on (its settings are the administrators')
+  const ranked = useCheck<{ on?: boolean }>(items.length ? "/v1/api/user/company/smart-checks/on?id=assistant.attention" : null)?.on === true;
 
   const load = useCallback(async () => {
     setLoading(true);
-    const settled = await Promise.allSettled(items.map((item) => item.load()));
+    const reader = readOnce();
+    setRead(() => reader);
+    const settled = await Promise.allSettled(items.map((item) => item.load(reader)));
     const next: Record<string, { count: number; amount?: number }> = {};
     settled.forEach((r, i) => { if (r.status === "fulfilled") next[items[i].key] = r.value; });
     setResults(next);
@@ -146,7 +154,7 @@ export default function AttentionPanel() {
   };
 
   return (
-    <section className={`mb-3 flex-none px-4 py-3 ${DASH_CARD}`} aria-label={t("Needs your attention")}>
+    <section className={`mb-3 min-w-0 flex-none px-4 py-3 ${DASH_CARD}`} aria-label={t("Needs your attention")}>
       <div className="flex items-center justify-between gap-3">
         <button type="button" onClick={toggle} className="flex min-w-0 items-center gap-2 text-left" aria-expanded={!collapsed}>
           <span className={`grid h-7 w-7 flex-none place-items-center rounded-lg ${waiting.length ? "bg-amber-50 text-amber-600" : "bg-emerald-50 text-emerald-600"}`}>
@@ -164,8 +172,9 @@ export default function AttentionPanel() {
         </button>
       </div>
 
+      {!collapsed && ranked && read && <TodayList read={read} onChanged={load} />}
       {!collapsed && !loading && waiting.length > 0 && (
-        <div className="mt-3 flex max-h-[7.5rem] flex-wrap gap-2 overflow-y-auto">
+        <div className={`mt-3 flex gap-2 ${ranked ? "overflow-x-auto pb-1 [&>button]:flex-none" : "max-h-[7.5rem] flex-wrap overflow-y-auto"}`}>
           {waiting.map((item) => {
             const r = results[item.key];
             return (

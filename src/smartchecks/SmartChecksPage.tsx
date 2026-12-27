@@ -70,10 +70,14 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "Suggests this week's vendor payments: overdue bills first, then early-payment discounts that end this week, then bills due this week, as far as the cash above your minimum balance goes." },
   { id: "field.visit-plan", name: "Day plan for each rep", where: "CRM → My day, under Today's visits",
     about: "Chooses up to eight visits for today from visits planned, customers not seen for a month, quotations waiting for an answer and overdue invoices, and puts them in route order from your last check-in." },
+  { id: "project.go-no-go", name: "Bid or no bid", where: "CRM → Tenders, a tender's Details while it is being prepared",
+    about: "Scores a tender being prepared out of 100 on fit, margin, past wins, capacity and time left, and says bid, think it over or don't bid." },
   { id: "crm.win-chance", name: "Learned win chance", where: "Deals, at the top (for people who see all deals)",
     about: "Works out each pipeline stage's chance of winning from your own deals won and lost in the last two years, beside the fixed percentage, and weighs the open pipeline both ways. It changes no deal or stage." },
   { id: "crm.pipeline-forecast", name: "Pipeline forecast", where: "Deals, above the list, under the learned win chance (for people who see all deals)",
     about: "Adds up the value likely won this month, next month, this quarter and next quarter: deals already won, plus each open deal's value times the win chance learned for its stage, moved later by how late each rep's deals are usually won. Shows it per rep and lists the deals that will likely slip out of this month. It changes no deal." },
+  { id: "crm.lost-reasons", name: "Lost deal themes", where: "Reports, on Win / Loss Reasons (for people who see all deals)",
+    about: "Groups the deals lost in the last 15 months by why, from the reason picked and the words in the note, and shows what is rising, which product, sales person or competitor stands out, and who won instead. It changes no deal." },
   { id: "project.cost-at-completion", name: "Cost at completion", where: "Projects, on a project's Costs tab",
     about: "Forecasts each cost code's final cost from what it has cost against the work done (the latest progress claim, else the time gone), and the profit that leaves. It changes nothing in the books." },
   { id: "sales.dispatch-priority", name: "Dispatch first", where: "Sales Orders, at the top",
@@ -82,6 +86,8 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "Offers what customers often buy with the items on the sale, from the till's own sales; one click adds it." },
   { id: "field.order-suggestion", name: "Usual order per shop", where: "Point of Sale (vans too), under the customer",
     about: "When a customer is chosen at the till, lists what they usually buy and are due for again, with their usual quantity and what is left in the van. One click adds it to the sale." },
+  { id: "field.van-load", name: "Suggested van load", where: "Van Sales, the load sheet form",
+    about: "Works out what a van will probably sell on the day from the shops due for a visit, what they usually take and its other sales, less what is already in the van. One click puts it on the load sheet." },
   { id: "inventory.slotting", name: "Better places for what is picked often", where: "Bins & Putaway, Bins",
     about: "Suggests bins sooner on the pick walk for what is picked often, and names products picked together that lie far apart." },
   { id: "audit.samples", name: "Samples to check first", where: "Audit Pack",
@@ -134,6 +140,8 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "Lists logins nobody uses, modules people may change but don't work in, and rights that are safer with two people, such as entering a payment and approving it. It takes no right away." },
   { id: "assistant.approval-helper", name: "Approval helper", where: "Approvals, and where credit holds, quotation prices, purchase orders and leave are decided",
     about: "Beside each thing you decide, suggests approving it, looking closer or holding it, with the reasons: how the customer pays, the margin, usual prices and sizes, stock, what a bill still owes, leave left and who else is away." },
+  { id: "assistant.attention", name: "What needs me today", where: "Home, inside Needs your attention",
+    about: "One ranked list for each person of what waits for them: approvals, late orders, customers and bills to settle, a cash shortage ahead, products out of stock, late shipments and their own tasks. Each has its reason and a button for the next step. People see only what their role lets them act on." },
 ];
 
 const INPUT =

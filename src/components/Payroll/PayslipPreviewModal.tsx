@@ -41,6 +41,9 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
     const deductions: any[] = payslipData?.deductions ?? [];
     const contributions = deductions.filter((d) => isContribution(lineName(d)));
     const taxesAndDeductions = deductions.filter((d) => !isContribution(lineName(d)));
+    // What the salary is paid in, as on the PDF: staff in another country aren't paid in the company's currency
+    const currency: string = payslipData?.currency || companyCurrency();
+    const money = (amount: Parameters<typeof formatMoney>[0]) => formatMoney(amount, { currency });
     const sumOf = (lines: any[]) => lines.reduce((total, d) => total + (Number(d.amount) || 0), 0);
 
     return (
@@ -118,6 +121,12 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                                 <span className="text-gray-500 dark:text-gray-400">Name:</span>
                                                 <span className="font-medium text-gray-900 dark:text-white">{payslipData.employeeName || 'N/A'}</span>
                                             </div>
+                                            {payslipData.employeeNameArabic && (
+                                                <div className="flex justify-between">
+                                                    <span className="text-gray-500 dark:text-gray-400">Name in Arabic:</span>
+                                                    <span dir="rtl" className="font-medium text-gray-900 dark:text-white">{payslipData.employeeNameArabic}</span>
+                                                </div>
+                                            )}
                                             <div className="flex justify-between">
                                                 <span className="text-gray-500 dark:text-gray-400">Employee Code:</span>
                                                 <span className="font-medium text-gray-900 dark:text-white">{payslipData.employeeCode || payslipData.employeeId || 'N/A'}</span>
@@ -183,10 +192,13 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                                     <span className="text-gray-500 dark:text-gray-400">Account No:</span>
                                                     <span className="font-medium text-gray-900 dark:text-white">{payslipData.accountNumber || 'N/A'}</span>
                                                 </div>
-                                                <div className="flex justify-between">
-                                                    <span className="text-gray-500 dark:text-gray-400">IFSC Code:</span>
-                                                    <span className="font-medium text-gray-900 dark:text-white">{payslipData.ifscCode || 'N/A'}</span>
-                                                </div>
+                                                {/* An Indian bank's code: payslips elsewhere have none */}
+                                                {payslipData.ifscCode && (
+                                                    <div className="flex justify-between">
+                                                        <span className="text-gray-500 dark:text-gray-400">IFSC Code:</span>
+                                                        <span className="font-medium text-gray-900 dark:text-white">{payslipData.ifscCode}</span>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -209,13 +221,13 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                                 {payslipData.earnings?.map((e: any, i: number) => (
                                                     <div key={i} className="flex justify-between">
                                                         <span className="text-gray-600 dark:text-gray-300">{e.componentName || e.name || e.earningName}</span>
-                                                        <span className="font-medium text-gray-900 dark:text-white">{formatMoney(e.amount)}</span>
+                                                        <span className="font-medium text-gray-900 dark:text-white">{money(e.amount)}</span>
                                                     </div>
                                                 ))}
                                             </div>
                                             <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700 flex justify-between">
                                                 <span className="font-bold text-gray-800 dark:text-gray-100">Total Earnings (A)</span>
-                                                <span className="font-bold text-gray-900 dark:text-white">{formatMoney((payslipData.totalEarnings ?? payslipData.grossSalary))}</span>
+                                                <span className="font-bold text-gray-900 dark:text-white">{money(payslipData.totalEarnings ?? payslipData.grossSalary)}</span>
                                             </div>
                                         </div>
 
@@ -232,7 +244,7 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                                             section.lines.map((d: any, i: number) => (
                                                                 <div key={i} className="flex justify-between">
                                                                     <span className="text-gray-600 dark:text-gray-300">{lineName(d)}</span>
-                                                                    <span className="font-medium text-gray-900 dark:text-white">{formatMoney(d.amount)}</span>
+                                                                    <span className="font-medium text-gray-900 dark:text-white">{money(d.amount)}</span>
                                                                 </div>
                                                             ))
                                                         ) : (
@@ -241,7 +253,7 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                                     </div>
                                                     <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 flex justify-between">
                                                         <span className="font-bold text-gray-800 dark:text-gray-100">{section.total}</span>
-                                                        <span className="font-bold text-gray-900 dark:text-white">{formatMoney(sumOf(section.lines))}</span>
+                                                        <span className="font-bold text-gray-900 dark:text-white">{money(sumOf(section.lines))}</span>
                                                     </div>
                                                 </div>
                                             ))}
@@ -249,11 +261,11 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                     </div>
                                     <div className="bg-gray-50 dark:bg-[#222222] px-6 py-4 border-t border-gray-200 dark:border-gray-700 grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-6 gap-y-3 text-sm items-center">
                                         <span className="text-gray-700 dark:text-gray-200">Net Salary Payable ( A - B - C )</span>
-                                        <span className="font-bold text-cyan-700 dark:text-cyan-300 text-xl">{formatMoney(payslipData.netSalary)}</span>
-                                        {amountInWords(payslipData.netSalary, companyCurrency()) && (
+                                        <span className="font-bold text-cyan-700 dark:text-cyan-300 text-xl">{money(payslipData.netSalary)}</span>
+                                        {amountInWords(payslipData.netSalary, currency) && (
                                             <>
                                                 <span className="text-gray-700 dark:text-gray-200">Net Salary in words</span>
-                                                <span className="font-semibold text-gray-900 dark:text-white">{amountInWords(payslipData.netSalary, companyCurrency())}</span>
+                                                <span className="font-semibold text-gray-900 dark:text-white">{amountInWords(payslipData.netSalary, currency)}</span>
                                             </>
                                         )}
                                     </div>
@@ -265,18 +277,18 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                                                 {payslipData.employerContributions.map((d: any, i: number) => (
                                                     <div key={i} className="flex justify-between">
                                                         <span className="text-gray-600 dark:text-gray-300">{lineName(d)}</span>
-                                                        <span className="font-medium text-gray-900 dark:text-white">{formatMoney(d.amount)}</span>
+                                                        <span className="font-medium text-gray-900 dark:text-white">{money(d.amount)}</span>
                                                     </div>
                                                 ))}
                                             </div>
                                             <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 flex justify-between">
                                                 <span className="font-bold text-gray-800 dark:text-gray-100">Total Employer Contributions</span>
-                                                <span className="font-bold text-gray-900 dark:text-white">{formatMoney(sumOf(payslipData.employerContributions))}</span>
+                                                <span className="font-bold text-gray-900 dark:text-white">{money(sumOf(payslipData.employerContributions))}</span>
                                             </div>
                                         </div>
                                     )}
                                     <div className="px-6 py-3 text-xs text-gray-600 dark:text-gray-300">
-                                        <span className="font-semibold">**Note:</span> <i>All amounts displayed in this payslip are in <b>{companyCurrency()}</b></i>
+                                        <span className="font-semibold">**Note:</span> <i>All amounts displayed in this payslip are in <b>{currency}</b></i>
                                     </div>
                                 </div>
                             </div>

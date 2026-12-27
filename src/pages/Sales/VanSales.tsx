@@ -19,6 +19,7 @@ import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { vanMessage } from "../../sales/vanText";
 import VanSettlementTab from "../../sales/VanSettlement";
+import VanLoadPlan from "../../smartchecks/VanLoadPlan";
 
 // Sales → Van Sales (backlog 8.7.2 step 1): vans (a POS till whose warehouse is the van, the home warehouse it loads
 // from, its sales person) and load sheets, posted as warehouse transfers line by line. Step 2: money collected on the
@@ -543,6 +544,9 @@ export default function VanSales() {
             <label className="block"><span className={LABEL}>{t("Date")}</span>
               <input type="date" className={INPUT} value={loadDraft.loadDate} onChange={(e) => setLoadDraft({ ...loadDraft, loadDate: e.target.value })} /></label>
           </div>
+          <VanLoadPlan vanId={loadDraft.vanId} date={loadDraft.loadDate} lines={loadDraft.lines} productName={productName}
+            drafts={loads.filter((l) => l.kind !== "UNLOAD" && l.status === "DRAFT" && String(l.vanId) === loadDraft.vanId && l.id !== loadDraft.id).map((l) => l.loadNumber)}
+            onUse={(lines) => setLoadDraft((d) => (d ? { ...d, lines } : d))} />
           <div>
             <span className={LABEL}>{t("Products to load")}</span>
             {loadDraft.lines.map((l, i) => (

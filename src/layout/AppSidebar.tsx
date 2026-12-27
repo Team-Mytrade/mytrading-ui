@@ -372,6 +372,7 @@ export const navItems: NavItem[] = [
       { name: "Vendor Payments", path: "/vendorPayments", icon: Banknote, section: "Payables" },
       { name: "Accounts Payable", path: "/accountsPayable", icon: Wallet, section: "Payables" },
       { name: "Bank & Cash", path: "/bankAccounts", icon: PiggyBank, section: "Banking" },
+      { name: "Cash Position", path: "/cashPosition", icon: Wallet, section: "Banking" },
       { name: "Cheques", path: "/cheques", icon: Coins, section: "Banking" },
       { name: "Online Payments", path: "/onlinePayments", icon: CreditCard, section: "Banking" },
       { name: "Cash Flow Forecast", path: "/cashFlowForecast", icon: TrendingUp, section: "Banking" },

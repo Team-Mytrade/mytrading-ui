@@ -258,6 +258,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/recurringInvoices", "INVOICE"],
   ["/salesCommission", "INVOICE"],
   ["/marketplacePayouts", "INVOICE"],
+  ["/cashPosition", "INVOICE"],
   ["/cashFlowForecast", "INVOICE"],
   ["/billReader", "INVOICE"],
   ["/exchangeRates", "INVOICE"],

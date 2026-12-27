@@ -952,7 +952,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       },
       {
         title: "Submit it",
-        steps: ["Tick each checklist item as it is done; add or remove items to suit the tender.", "When everything is ticked, click Mark submitted."],
+        steps: ["With the smart check Bid or no bid on, the Details tab scores the tender out of 100 (fit, margin, past wins, capacity, time) and says Bid, Think it over or Don't bid; No bid records the choice not to.", "Tick each checklist item as it is done; add or remove items to suit the tender.", "When everything is ticked, click Mark submitted."],
       },
       {
         title: "Record the result",
