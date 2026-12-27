@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ReorderAgentPanel from "./ReorderAgentPanel";
+import ReorderLevels from "../../smartchecks/ReorderLevels";
 import axios from "axios";
 import { CheckCircle2, ChevronDown, ChevronRight, PackageSearch, Pin, RefreshCw, ShoppingCart } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -402,6 +403,8 @@ export default function ReorderSuggestionsPage() {
             </div>
           )}
         </section>
+
+        <ReorderLevels serviceLevel={service} coverDays={cover} />
 
         <ReorderAgentPanel canApprove={canApprove} canCreate={canCreate} openRuns={params.get("agent") === "runs"} onRan={load} />
 

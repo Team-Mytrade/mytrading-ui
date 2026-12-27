@@ -81,7 +81,7 @@ const HINT: Record<string, string> = {
   WAITING: "It is here, but still a draft or waiting for approval.", CANCELLED: "It was cancelled here.", NETTED: "Our bill already left this return out.",
 };
 const STATE: Record<State, string> = {
-  MATCHED: "Matched", NUMBER_DIFFERS: "Same amount and day, but another number here", TOGETHER: "Several payments of ours as one", TAX_KEPT: "Less the tax we kept back",
+  MATCHED: "Matched", NUMBER_DIFFERS: "Same amount and day, but another number here", TOGETHER: "Several payments of ours as one", TAX_KEPT: "Less the tax or discount we kept back",
   AMOUNT_DIFFERS: "Amount differs", TWICE: "On the statement twice", NOT_IN_BOOKS: "Not in our books",
 };
 const WHY: Record<Left["why"], string> = { NOT_ON_STATEMENT: "Not on their statement", DUPLICATE: "Entered here twice?", ON_ITS_WAY: "Paid just before the statement ended: probably on its way" };

@@ -44,10 +44,15 @@ interface VendorPayment {
   rejectReason?: string | null;
   // India: kept back as tax
   tdsAmount?: number | null;
+  // The part of the amount settled by an early-payment discount, and the same in the company's currency
+  discountTaken?: number | null;
+  companyDiscount?: number | null;
   // Whether it pays its bill (not awaiting approval, rejected or a cancelled cheque)
   active?: boolean;
 }
 
+/** What was paid: the amount without the discount taken. */
+const paidPart = (payment: VendorPayment) => Math.round((Number(payment.amountPaid || 0) - Number(payment.discountTaken || 0)) * 1000) / 1000;
 const awaiting = (payment: VendorPayment) => payment.approvalStatus === "PENDING" || payment.approvalStatus === "REJECTED";
 // A cleared or cancelled cheque's payment stays as it is; one awaiting approval or rejected is withdrawn, not edited
 const locked = (payment: VendorPayment) => payment.chequeStatus === "CLEARED" || payment.chequeStatus === "CANCELLED"
@@ -89,6 +94,8 @@ const emptyPayForm = () => ({
   tdsReason: "",
   // Amount per bill (purchase invoice id)
   amounts: {} as Record<string, string>,
+  // Early-payment discount per bill, on top of its amount
+  discounts: {} as Record<string, string>,
 });
 
 interface Payable {
@@ -104,6 +111,7 @@ const emptyForm = () => ({
   vendorId: "",
   invoiceId: "",
   amountPaid: "",
+  discountTaken: "",
   paymentDate: todayInput(),
   paymentMethod: "BANK_TRANSFER",
   bankAccountId: "",
@@ -190,9 +198,13 @@ const VendorPayments: React.FC = () => {
   const openAdvised = (vendorId: number, lines: AdviceLine[]) => {
     const fresh = emptyPayForm();
     const amounts: Record<string, string> = {};
-    lines.forEach((l) => { amounts[String(l.billId)] = String(l.pay); });
+    const discounts: Record<string, string> = {};
+    lines.forEach((l) => {
+      amounts[String(l.billId)] = String(l.pay);
+      if (Number(l.saving) > 0) discounts[String(l.billId)] = String(l.saving);
+    });
     const total = Math.round(lines.reduce((sum, l) => sum + Number(l.pay), 0) * 1000) / 1000;
-    setPayForm({ ...fresh, vendorId: String(vendorId), currency: lines[0]?.currency ?? "", amounts, total: String(total),
+    setPayForm({ ...fresh, vendorId: String(vendorId), currency: lines[0]?.currency ?? "", amounts, discounts, total: String(total),
       bankAccountId: bankAccounts ? defaultBankAccountId(bankAccounts, fresh.paymentMethod) : "" });
     setPayOpen(true);
   };
@@ -204,17 +216,19 @@ const VendorPayments: React.FC = () => {
   const payCurrency = payForm.currency || billCurrencies[0] || "";
   const billsToPay = vendorBills.filter((row) => (row.purchaseInvoice?.currency || "") === payCurrency || billCurrencies.length <= 1);
   const allocated = billsToPay.reduce((sum, row) => sum + Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0), 0);
+  const discountOf = (row: Payable) => Number(payForm.discounts[String(row.purchaseInvoice?.id)] || 0);
+  const discounted = billsToPay.reduce((sum, row) => sum + discountOf(row), 0);
   const payTotal = Number(payForm.total || 0);
   const extra = Math.round((payTotal - allocated) * 1000) / 1000;
 
-  const chooseVendor = (vendorId: string) => setPayForm((current) => ({ ...current, vendorId, currency: "", amounts: {}, skipTds: false, tdsReason: "" }));
+  const chooseVendor = (vendorId: string) => setPayForm((current) => ({ ...current, vendorId, currency: "", amounts: {}, discounts: {}, skipTds: false, tdsReason: "" }));
 
   // Spreads the amount paid over the bills, the oldest due first
   const fillOldestFirst = () => {
     let rest = payTotal;
     const amounts: Record<string, string> = {};
     for (const row of billsToPay) {
-      const take = Math.min(rest, Number(row.balance || 0));
+      const take = Math.min(rest, Number(row.balance || 0) - discountOf(row));
       if (take > 0) amounts[String(row.purchaseInvoice?.id)] = String(Math.round(take * 1000) / 1000);
       rest -= take;
     }
@@ -225,7 +239,9 @@ const VendorPayments: React.FC = () => {
     event.preventDefault();
     if (!payForm.vendorId) return ToasterService.error("Choose the vendor");
     if (!payTotal || payTotal <= 0) return ToasterService.error("Enter the amount paid");
-    const over = billsToPay.find((row) => Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0) - Number(row.balance || 0) > 0.001);
+    if (billsToPay.some((row) => discountOf(row) < 0)) return ToasterService.error(t("The discount can't be negative"));
+    if (billsToPay.some((row) => discountOf(row) > 0 && !(Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0) > 0))) return ToasterService.error(t("Enter what is paid on a bill with a discount"));
+    const over = billsToPay.find((row) => Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0) + discountOf(row) - Number(row.balance || 0) > 0.001);
     if (over) return ToasterService.error(`Only ${money(over.balance, over.purchaseInvoice?.currency)} is due on ${over.purchaseInvoice?.invoiceNumber ?? "that bill"}`);
     if (extra < -0.001) return ToasterService.error(`The bills take ${money(allocated, payCurrency)}, more than the ${money(payTotal, payCurrency)} paid`);
     const vendor = vendors.find((row) => String(row.id) === payForm.vendorId);
@@ -243,7 +259,8 @@ const VendorPayments: React.FC = () => {
         chequeDate: payForm.paymentMethod === "CHEQUE" && payForm.chequeDate ? payForm.chequeDate : null,
         ...(payForm.skipTds ? { skipTds: true, tdsReason: payForm.tdsReason.trim() || null } : {}),
         allocations: billsToPay
-          .map((row) => ({ invoiceId: row.purchaseInvoice?.id, amount: Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0) }))
+          .map((row) => ({ invoiceId: row.purchaseInvoice?.id, amount: Number(payForm.amounts[String(row.purchaseInvoice?.id)] || 0),
+            ...(discountOf(row) > 0 ? { discount: discountOf(row) } : {}) }))
           .filter((line) => line.amount > 0),
       });
       const bills = data.payments?.length ?? 0;
@@ -255,7 +272,7 @@ const VendorPayments: React.FC = () => {
         return;
       }
       ToasterService.success(`${money(payTotal, payCurrency)} paid`,
-        [bills ? `${bills} ${t(bills === 1 ? "bill" : "bills")}` : "", data.advance ? `${money(data.advance.amount, data.advance.currency)} ${t("kept as an advance")}` : ""]
+        [bills ? `${bills} ${t(bills === 1 ? "bill" : "bills")}` : "", discounted > 0 ? `${t("Discount taken")}: ${money(discounted, payCurrency)}` : "", data.advance ? `${money(data.advance.amount, data.advance.currency)} ${t("kept as an advance")}` : ""]
           .filter(Boolean).join(" · "));
       setPayOpen(false);
       await fetchAll();
@@ -335,7 +352,8 @@ const VendorPayments: React.FC = () => {
     setForm({
       vendorId: payment.vendor?.id ? String(payment.vendor.id) : "",
       invoiceId: payment.invoice?.id ? String(payment.invoice.id) : "",
-      amountPaid: String(payment.amountPaid ?? ""),
+      amountPaid: payment.amountPaid == null ? "" : String(paidPart(payment)),
+      discountTaken: payment.discountTaken ? String(payment.discountTaken) : "",
       paymentDate: payment.paymentDate ?? todayInput(),
       paymentMethod: payment.paymentMethod || "BANK_TRANSFER",
       bankAccountId: payment.bankAccountId != null ? String(payment.bankAccountId) : "",
@@ -357,11 +375,15 @@ const VendorPayments: React.FC = () => {
     if (!form.invoiceId) return ToasterService.error("Choose the bill being paid");
     const amount = Number(form.amountPaid);
     if (!amount || amount <= 0) return ToasterService.error("Enter the amount paid");
-    if (selectedBill && amount - selectedBill.available > 0.001) {
+    const discount = Number(form.discountTaken || 0);
+    if (discount < 0) return ToasterService.error(t("The discount can't be negative"));
+    if (selectedBill && amount + discount - selectedBill.available > 0.001) {
       return ToasterService.error(`Only ${money(selectedBill.available)} is due on this bill`);
     }
     const common = {
-      amountPaid: amount,
+      // The amount settles the bill, the discount included
+      amountPaid: Math.round((amount + discount) * 1000) / 1000,
+      discountTaken: discount,
       paymentDate: form.paymentDate || null,
       paymentMethod: form.paymentMethod,
       bankAccountId: form.bankAccountId ? Number(form.bankAccountId) : null,
@@ -396,7 +418,7 @@ const VendorPayments: React.FC = () => {
     setBusy(true);
     try {
       await axios.post(`${API_URL}/${payment.id}/approve`);
-      ToasterService.success(`${money(payment.amountPaid, payment.invoice?.currency)} ${t("approved and paid")}`);
+      ToasterService.success(`${money(paidPart(payment), payment.invoice?.currency)} ${t("approved and paid")}`);
       await fetchAll();
     } catch (err) {
       ToasterService.error(apiError(err, "Could not approve the payment"));
@@ -447,7 +469,7 @@ const VendorPayments: React.FC = () => {
     // Totals in the company's currency: payments at their rate, bills still owed at theirs
     // Only payments that pay their bill: not a cancelled cheque, nor one awaiting approval or rejected
     const standing = payments.filter((payment) => payment.active !== false && payment.chequeStatus !== "CANCELLED" && !awaiting(payment));
-    const paid = (payment: VendorPayment) => Number(payment.companyAmount ?? payment.amountPaid ?? 0);
+    const paid = (payment: VendorPayment) => payment.companyAmount == null ? paidPart(payment) : Number(payment.companyAmount) - Number(payment.companyDiscount || 0);
     return {
       count: standing.length,
       total: standing.reduce((sum, payment) => sum + paid(payment), 0),
@@ -496,10 +518,11 @@ const VendorPayments: React.FC = () => {
       sortable: true,
       headerClassName: "text-right",
       className: "text-right",
-      sortValueGetter: (row) => Number(row.amountPaid || 0),
+      sortValueGetter: (row) => paidPart(row),
       render: (row) => (
         <span className={`text-sm font-semibold ${row.approvalStatus === "REJECTED" ? "text-slate-400 line-through" : "text-slate-900"}`}>
-          {money(row.amountPaid, row.invoice?.currency)}
+          {money(paidPart(row), row.invoice?.currency)}
+          {Number(row.discountTaken || 0) > 0 && <span className="block text-xs font-normal text-emerald-700">{t("Discount taken")} {money(row.discountTaken, row.invoice?.currency)}</span>}
           {Number(row.tdsAmount || 0) > 0 && <span className="block text-xs font-normal text-slate-500">TDS {money(row.tdsAmount, row.invoice?.currency)}</span>}
           {row.approvalStatus === "PENDING" && <span className="block text-xs font-medium text-amber-700">{t("Awaiting approval")}</span>}
           {row.approvalStatus === "REJECTED" && (
@@ -709,6 +732,8 @@ const VendorPayments: React.FC = () => {
               )}
               <FloatingInput label={t("Amount paid")} name="amountPaid" type="number" required value={form.amountPaid}
                 onChange={(event) => setForm((current) => ({ ...current, amountPaid: event.target.value }))} />
+              <FloatingInput label={t("Early-payment discount")} name="discountTaken" type="number" value={form.discountTaken}
+                onChange={(event) => setForm((current) => ({ ...current, discountTaken: event.target.value }))} />
               <FloatingInput label={t("Payment date")} name="paymentDate" type="date" value={form.paymentDate}
                 onChange={(event) => setForm((current) => ({ ...current, paymentDate: event.target.value }))} />
               <FloatingSelect1 label={t("Method")} name="paymentMethod" value={form.paymentMethod} options={PAYMENT_METHOD_OPTIONS} includeEmptyOption={false}
@@ -753,7 +778,7 @@ const VendorPayments: React.FC = () => {
               {billCurrencies.length > 1 && (
                 <FloatingSelect1 label={t("Currency")} name="payCurrency" value={payCurrency} includeEmptyOption={false}
                   options={billCurrencies.map((code) => ({ id: code, name: code || t("Company currency") }))}
-                  onChange={(event) => setPayForm((current) => ({ ...current, currency: event.target.value, amounts: {} }))} />
+                  onChange={(event) => setPayForm((current) => ({ ...current, currency: event.target.value, amounts: {}, discounts: {} }))} />
               )}
               {payForm.vendorId && (
                 <div className="sm:col-span-2">
@@ -775,6 +800,7 @@ const VendorPayments: React.FC = () => {
                               <th className="px-3 py-2 font-medium">{t("Bill")}</th>
                               <th className="px-3 py-2 font-medium">{t("Due")}</th>
                               <th className="px-3 py-2 text-right font-medium">{t("Owed")}</th>
+                              <th className="px-3 py-2 text-right font-medium">{t("Early-payment discount")}</th>
                               <th className="px-3 py-2 text-right font-medium">{t("Pay now")}</th>
                             </tr>
                           </thead>
@@ -786,6 +812,12 @@ const VendorPayments: React.FC = () => {
                                   <td className="px-3 py-2 text-slate-800">{row.purchaseInvoice?.invoiceNumber ?? row.id}</td>
                                   <td className="px-3 py-2 text-slate-500">{dateLabel(row.dueDate)}</td>
                                   <td className="px-3 py-2 text-right text-slate-600">{money(row.balance, row.purchaseInvoice?.currency)}</td>
+                                  <td className="px-3 py-2 text-right">
+                                    <input type="number" min={0} max={row.balance} step="any" value={payForm.discounts[id] ?? ""}
+                                      aria-label={`${t("Early-payment discount")} ${row.purchaseInvoice?.invoiceNumber ?? ""}`}
+                                      onChange={(event) => setPayForm((current) => ({ ...current, discounts: { ...current.discounts, [id]: event.target.value } }))}
+                                      className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-right text-sm focus:border-cyan-500 focus:outline-none" />
+                                  </td>
                                   <td className="px-3 py-2 text-right">
                                     <input type="number" min={0} max={row.balance} step="any" value={payForm.amounts[id] ?? ""}
                                       aria-label={`${t("Pay now")} ${row.purchaseInvoice?.invoiceNumber ?? ""}`}
@@ -803,8 +835,14 @@ const VendorPayments: React.FC = () => {
                   {payTotal > 0 && (
                     <p className={`mt-2 text-sm ${extra < -0.001 ? "text-red-600" : "text-slate-600"}`}>
                       {t("Bills")}: {money(allocated, payCurrency)}
+                      {discounted > 0 && <> · {t("Discount taken")}: {money(discounted, payCurrency)}</>}
                       {extra > 0.001 && <> · {t("Kept as an advance")}: <strong>{money(extra, payCurrency)}</strong></>}
                       {extra < -0.001 && <> · {t("More than the amount paid")}</>}
+                    </p>
+                  )}
+                  {discounted > 0 && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      {t("The vendor's discount for paying early: it closes the bill with the payment and is booked as purchase discounts. If the vendor sends a tax credit note for it, enter a debit note instead, so the VAT is corrected too.")}
                     </p>
                   )}
                 </div>

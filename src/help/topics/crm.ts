@@ -384,6 +384,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Tap a visit to open it on Visits, where you check in and out.",
           "Tap a task, lead or deal to open its record; the phone button calls.",
           "Tap the circle beside a task when it is done. Undo takes it back.",
+          "With the smart check Day plan for each rep on, Suggested route for today lists up to eight stops in route order from your last check-in, each with its reason; tap Plan to add one to today's visits.",
           "The round arrow at the top reads everything again; coming back to the page after a minute does too.",
         ],
       },

@@ -476,6 +476,14 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Once items are on the sale, up to 3 others show under the search box. Click one to add it.",
         ],
       },
+      {
+        title: "Start from the shop's usual order",
+        steps: [
+          "Switch on Usual order per shop under Company → Smart checks.",
+          "Choose the customer: under it is what they usually buy and are due for again, with the usual quantity.",
+          "Click + on an item, or Add all, then change the quantities as the shop asks. When the van holds less than the usual, only what is there is added.",
+        ],
+      },
     ],
     fields: [
       { name: "Prices", meaning: "Till prices can include tax (shelf prices); the invoice shows them net plus tax." },
