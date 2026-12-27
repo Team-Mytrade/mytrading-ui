@@ -286,7 +286,7 @@ export const ProofOfDelivery: React.FC<ProofListProps> = ({ proofs, query, listU
         ))}
       </div>
       {zoom && (
-        <div data-overlay className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" onClick={() => setZoom(null)} role="dialog" aria-modal="true">
+        <div data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" onClick={() => setZoom(null)} role="dialog" aria-modal="true">
           <button type="button" className="absolute end-4 top-4 rounded-full bg-white/90 p-1.5" aria-label={tp("Close")} onClick={() => setZoom(null)}>
             <XIcon className="h-5 w-5" />
           </button>

@@ -58,8 +58,8 @@ import { CrmRecordPopup } from "./crmRecordPopup";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
-import { NextStepCell, useNextActions } from "./nextAction";
 import { LeadGradeCell, LeadScorePanel, ls, useLeadScores } from "./leadScore";
+import { NextStepCell, nextActionText, useNextActions } from "./nextAction";
 import { countries } from "../../company/regional";
 import { addressStyle } from "../../company/regionalAddress";
 import { OnboardingCheck, OnboardingCheckPanel, useDebouncedCheck } from "./CrmOnboarding";
@@ -865,6 +865,11 @@ const Leads: React.FC = () => {
       sortable: true,
       sortValueGetter: (l) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 } as Record<string, number>)[nextSteps[l.id as number]?.priority ?? "LOW"] ?? 3,
       render: (l) => <NextStepCell s={nextSteps[l.id as number]} />,
+      // In Row Details: the step itself, not the priority number the column sorts by
+      detailFormatter: (l) => {
+        const step = nextSteps[l.id as number];
+        return step ? nextActionText(step).title : "-";
+      },
     } as ColumnDef<Lead>,
     ...(leadScores.on
       ? [{
@@ -1050,7 +1055,7 @@ const Leads: React.FC = () => {
 
   const modalShell = (title: string, subtitle: string, onClose: () => void, body: React.ReactNode) =>
     createPortal(
-      <div data-overlay-dim data-overlay className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
+      <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
         <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-auto">
           <div data-overlay-header className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
             <div>

@@ -226,7 +226,7 @@ export default function TasksCalendar({ tasks, people, canUpdate, canCreate, onM
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label={t("Whose tasks")}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+            className="h-8 rounded-lg border border-slate-200 bg-white pl-2 pr-8 text-xs text-slate-700 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
             <option value="">{t("Everyone shown")}</option>
             {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
