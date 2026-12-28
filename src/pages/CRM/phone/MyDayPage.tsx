@@ -16,13 +16,14 @@ import { phoneDigits } from "../../Sales/rep/repApi";
 import PhoneNotifications, { canTurnOnPush, usePush } from "../../../pwa/PhoneNotifications";
 import { t } from "../../../i18n/i18n";
 import VisitDayPlan from "../../../smartchecks/VisitDayPlan";
+import MeetingBriefButton, { useBriefOn } from "../../../smartchecks/MeetingBrief";
 
 // CRM → My day (backlog 8.6.3 step 2): a sales person's day on the phone — today's visits, tasks due or late, new leads,
 // deals about to close and what is new under the bell. Only their own. Full screen, like Rep Mode.
 
 interface Some<T> { rows: T[]; total: number }
 interface DayVisit {
-  visit: { id: number; partyName?: string | null; partyType: string; plannedDate: string; plannedTime?: string | null; purpose?: string | null };
+  visit: { id: number; partyId: number; partyName?: string | null; partyType: string; plannedDate: string; plannedTime?: string | null; purpose?: string | null };
   status: string;
 }
 interface DayTask {
@@ -98,6 +99,7 @@ export default function MyDayPage() {
   const tenant = access.superAdmin ? getSelectedTenant() : access.tenantId;
   const mayFinish = hasPermission(access, "CRM:UPDATE") && !pageDenied(access, "/activities", "UPDATE") && !pageDenied(access, "/crm-phone", "UPDATE");
 
+  const briefOn = useBriefOn();
   const [day, setDay] = useState<Day | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -246,8 +248,8 @@ export default function MyDayPage() {
                     {day.visits.map(({ visit, status }) => {
                       const look = VISIT_STATUS[status] ?? VISIT_STATUS.PLANNED;
                       return (
-                        <li key={visit.id}>
-                          <Link to={`/crm-visits?day=${visit.plannedDate}`} className="flex items-center gap-3 py-2.5" data-day-visit={status}>
+                        <li key={visit.id} className="flex items-center gap-3">
+                          <Link to={`/crm-visits?day=${visit.plannedDate}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5" data-day-visit={status}>
                             <span className="w-16 shrink-0 text-sm font-semibold">{visit.plannedTime ? formatTime(visit.plannedTime) : t("Any time")}</span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-medium">{visit.partyName}</span>
@@ -256,6 +258,9 @@ export default function MyDayPage() {
                             </span>
                             <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${look.tone}`}>{t(look.label)}</span>
                           </Link>
+                          {briefOn && visit.partyType === "CUSTOMER" && (status === "PLANNED" || status === "CHECKED_IN") && (
+                            <MeetingBriefButton variant="link" customerId={visit.partyId} name={visit.partyName} />
+                          )}
                         </li>
                       );
                     })}

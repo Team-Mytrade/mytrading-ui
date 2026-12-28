@@ -57,6 +57,7 @@ import TasksCalendar from "./TasksCalendar";
 
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
+import BestTimes from "../../smartchecks/BestTimes";
 import { useLocation, useNavigate } from "react-router";
 import type { ActivityStart } from "../../voice/commandDraft";
 const API_BASE = "/v1/api/crm/activities";
@@ -621,6 +622,7 @@ const Tasks: React.FC = () => {
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-4">
         <div className="py-4 px-3">
+          <BestTimes onMoved={() => fetchAll()} />
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-[17px]">
             <StatsCard
               label={t("Total Tasks")}

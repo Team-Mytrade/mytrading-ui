@@ -1037,7 +1037,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "The bank issued it", who: "Finance Manager", steps: ["Open the draft and click Issued by the bank: the margin and charges leave the bank account."] },
-      { title: "Documents arrive", steps: ["Enter when each document was Received on and any Discrepancy, then Save documents."] },
+      { title: "Documents arrive", steps: ["Enter when each document was Received on and any Discrepancy, then Save documents.", "With LC document check on (Company → Smart checks), open Check against the LC's terms and type what the papers say: it names what the bank would likely refuse. Nothing typed there is kept."] },
       {
         title: "The bank paid the vendor",
         who: "Finance Manager",
