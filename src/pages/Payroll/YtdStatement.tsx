@@ -105,11 +105,14 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
   if (loading && !data) return <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>;
   if (!data) return <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{error ?? t("The YTD statement could not be loaded.")}</div>;
 
+  // In what the salaries were paid in, which isn't always the company's currency
+  const pay = (value?: number | null) => money(value, data.currency ?? undefined);
+
   const cell = (line: Line, m: StatementMonth) => {
     const v = line.months?.[m.month];
     if (!paidLike(m.status) && m.status !== "FORECAST") return <span className="text-slate-300 dark:text-gray-600">—</span>;
     if (v == null) return <span className="text-slate-300 dark:text-gray-600">—</span>;
-    return m.status === "FORECAST" ? <span className="italic text-orange-600 dark:text-orange-400">{money(v)}</span> : money(v);
+    return m.status === "FORECAST" ? <span className="italic text-orange-600 dark:text-orange-400">{pay(v)}</span> : pay(v);
   };
   // On a phone: one card per month (paid, from the old system or forecast) with its lines
   const cardMonths = shown.filter((m) => m.status !== "NOT_PAID");
@@ -127,7 +130,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
           </span>
         </div>
         <div className={`mt-1 text-lg font-semibold tabular-nums ${forecastMonth ? "italic text-orange-600 dark:text-orange-400" : "text-cyan-700 dark:text-cyan-300"}`}>
-          {data.netPay.months?.[m.month] == null ? "—" : money(data.netPay.months[m.month])}
+          {data.netPay.months?.[m.month] == null ? "—" : pay(data.netPay.months[m.month])}
           <span className="ml-1 text-[11px] font-normal not-italic text-slate-500 dark:text-gray-400">{t("net pay")}</span>
         </div>
         {groups.map((g) => (
@@ -135,7 +138,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
             <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t(g.title)}</div>
             {g.lines.filter((l) => l.months?.[m.month] != null).map((l) => (
               <div key={l.name} className="flex justify-between text-xs text-slate-600 dark:text-gray-300">
-                <span>{l.name}</span><span className="tabular-nums">{money(l.months[m.month])}</span>
+                <span>{l.name}</span><span className="tabular-nums">{pay(l.months[m.month])}</span>
               </div>
             ))}
           </div>
@@ -160,7 +163,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
         : kind === "total" ? "bg-white font-semibold text-slate-900 dark:bg-[#191919] dark:text-white"
         : "bg-white text-slate-700 hover:bg-slate-50 dark:bg-[#191919] dark:text-gray-300 dark:hover:bg-[#222]"}>
       <td className={`${sticky} px-3 py-1.5 text-left ${kind !== "line" ? "border-t border-slate-200 dark:border-gray-700" : "pl-6"}`}>{line.name}</td>
-      <td className={`${td} font-semibold ${kind !== "line" ? "border-t border-slate-200 dark:border-gray-700" : ""}`}>{money(line.total)}</td>
+      <td className={`${td} font-semibold ${kind !== "line" ? "border-t border-slate-200 dark:border-gray-700" : ""}`}>{pay(line.total)}</td>
       {shown.map((m) => <td key={m.month} className={`${td} ${kind !== "line" ? "border-t border-slate-200 dark:border-gray-700" : ""}`}>{cell(line, m)}</td>)}
       {laterLabel && <td className={`${td} text-slate-300 dark:text-gray-600 ${kind !== "line" ? "border-t border-slate-200 dark:border-gray-700" : ""}`}>—</td>}
     </tr>
@@ -169,10 +172,10 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Metric label={t("Earned this year")} value={money(data.earned)} note={`${data.monthsPaid} ${t("of 12 months paid")}`} />
-        <Metric label={t("Deductions")} value={money(data.deductions)} />
-        <Metric label={t("Take-home")} value={money(data.takeHome)} />
-        <Metric label={t("Employer contributions")} value={money(data.employerContributions)} note={t("In the CTC, not paid out")} />
+        <Metric label={t("Earned this year")} value={pay(data.earned)} note={`${data.monthsPaid} ${t("of 12 months paid")}`} />
+        <Metric label={t("Deductions")} value={pay(data.deductions)} />
+        <Metric label={t("Take-home")} value={pay(data.takeHome)} />
+        <Metric label={t("Employer contributions")} value={pay(data.employerContributions)} note={t("In the CTC, not paid out")} />
       </div>
 
       <div className={`${CARD} overflow-hidden`}>

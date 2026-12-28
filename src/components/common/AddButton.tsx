@@ -17,10 +17,12 @@ type AddButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   label?: string;
   // Permission (in the page's module) the button needs; hidden without it. null shows it to everyone.
   permission?: PermissionAction | null;
+  // Shows just "+ Add" where the page already says what is added; the full label stays as the tooltip and for screen readers.
+  short?: boolean;
 };
 
 export const AddButton = forwardRef<HTMLButtonElement, AddButtonProps>(
-  ({ label = "Add", className = "", type = "button", permission = "CREATE", ...props }, ref) => {
+  ({ label = "Add", className = "", type = "button", permission = "CREATE", short = false, ...props }, ref) => {
     const { can } = usePermissions();
     if (permission && !can(permission)) return null;
     return (
@@ -28,16 +30,18 @@ export const AddButton = forwardRef<HTMLButtonElement, AddButtonProps>(
         ref={ref}
         type={type}
         className={[
-          "inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition-colors",
+          "app-add-button inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition-colors",
           ADD_BUTTON_COLORS,
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
           "disabled:cursor-not-allowed disabled:opacity-50",
           className,
         ].join(" ")}
+        title={short ? t(label) : undefined}
+        aria-label={short ? t(label) : undefined}
         {...props}
       >
         <PlusIcon className="h-4 w-4" aria-hidden="true" />
-        <span>{t(label)}</span>
+        <span>{t(short ? "Add" : label)}</span>
       </button>
     );
   }

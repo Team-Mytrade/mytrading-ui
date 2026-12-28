@@ -125,7 +125,8 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
         </div>
         {(actions || showAddButton) && (
           <div className="page-breadcrumb__actions">
-            {actions || <AddButton onClick={onAddClick} label={addButtonLabel} className={`h-9 ${addButtonClassName}`.trim()} />}
+            {actions}
+            {showAddButton && <AddButton onClick={onAddClick} label={addButtonLabel} className={`h-9 ${addButtonClassName}`.trim()} />}
           </div>
         )}
       </div>

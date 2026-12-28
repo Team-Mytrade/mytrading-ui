@@ -259,7 +259,7 @@ export const HR_TOPICS: HelpTopic[] = [
         title: "Books and payment",
         steps: [
           "On Batch History, a run shows Waiting for the books until it is posted: click Post to the ledger.",
-          "Download Bank Report for the bank transfer file.",
+          "Download Bank Report for the bank transfer file. Its last column, Currency, says what each Net Salary is in; someone paid in two currencies has a row for each.",
           "When the salaries are paid, click Record Payment: Paid on and Paid from. It clears the run's salaries payable.",
         ],
       },
@@ -377,6 +377,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "Figures come from processed payslips. Each salary counts in the department and location it was paid under.",
       "Months not paid yet show a dash.",
       "The PF and Income tax tabs can be narrowed by department only, not by location.",
+      "When people are paid in more than one currency, the statement shows one at a time: choose the Currency at the top (the company's own comes first). Amounts in different currencies are never added up. A line below the cards says what was paid in each, and Download Excel has a sheet for each currency.",
     ],
     related: [
       { route: "/employeePayslips", label: "Payslips" },
@@ -748,7 +749,7 @@ export const HR_TOPICS: HelpTopic[] = [
     ],
     fields: [
       { name: "Cost to company", meaning: "Gross pay plus the employer's PF and ESI." },
-      { name: "Avg yearly CTC", meaning: "The average yearly CTC of the department's employees." },
+      { name: "Avg yearly CTC", meaning: "The average yearly CTC of the department's employees whose CTC is in the currency shown." },
     ],
     rules: [
       "Filter by Location as well as Department, and Group by Department, Location or Department and location. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.",
@@ -756,6 +757,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "Periods are whole months, as salaries are paid by month.",
       "Only months with a payroll run count; a month without one shows nothing.",
       "With more than seven departments, the smallest are put together as Other in the chart.",
+      "When people are paid in more than one currency, the page shows one at a time: choose the Currency at the top (the company's own comes first). Amounts in different currencies are never added up. A line below the cards says what was paid in each, and the export has a sheet for each currency.",
     ],
     related: [
       { route: "/departmentSummary", label: "Department Summary" },

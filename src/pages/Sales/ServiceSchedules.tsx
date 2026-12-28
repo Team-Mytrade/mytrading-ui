@@ -647,7 +647,7 @@ const ServiceSchedules: React.FC = () => {
       <PageMeta title={t("Service Schedules")} description="Manage service schedules" />
       <PageBreadcrumb
         pageTitle="Service Schedules"
-        actions={<AddButton onClick={openCreate} label={t("Add schedule")} />}
+        actions={<AddButton short onClick={openCreate} label={t("Add schedule")} />}
       />
 
       <div className="w-full max-w-none space-y-6 px-0 py-6 sm:py-8">

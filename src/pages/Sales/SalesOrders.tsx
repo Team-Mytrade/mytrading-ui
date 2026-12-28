@@ -1982,7 +1982,7 @@ const SalesOrders: React.FC = () => {
               { label: portalAutoConfirmLabel(), onClick: () => setPortalConfirmOpen(true) },
               { label: confirmDispatchLabel(), onClick: () => setConfirmDispatchOpen(true) },
             ]} />
-            <AddButton onClick={openCreate} label={t("Add Order")} />
+            <AddButton short onClick={openCreate} label={t("Add Order")} />
           </div>
         }
       />

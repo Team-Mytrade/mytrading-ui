@@ -289,6 +289,7 @@ export const ar: Record<string, string> = {
   State: "المنطقة",
   Country: "الدولة",
   Currency: "العملة",
+  "These figures are in {currency} only. Net pay in each currency:": "هذه الأرقام بعملة {currency} فقط. صافي الأجر بكل عملة:",
   Method: "طريقة الدفع",
   "Payment date": "تاريخ الدفع",
   "Payment Date": "تاريخ الدفع",
@@ -8126,8 +8127,8 @@ export const ar: Record<string, string> = {
   "Damaged Product": "منتج تالف",
   "Customer Changed Mind": "غيّر العميل رأيه",
   "Late Delivery": "تأخر التسليم",
-  "Sales order returns by their request date and counter returns by their day. Values are what each return refunds, with tax, in the company currency; rejected returns are listed but not counted.":
-    "مرتجعات أوامر البيع حسب تاريخ طلبها، ومرتجعات نقطة البيع حسب يومها. القيمة هي ما يردّه كل إرجاع، مع الضريبة، بعملة الشركة؛ وتُعرض المرتجعات المرفوضة ولا تُحتسب.",
+  "Sales order returns by their request date and counter returns by their day. Values are what each return refunds, with tax, in the company currency; rejected returns, and till returns waiting for a supervisor, are listed but not counted.":
+    "مرتجعات أوامر البيع حسب تاريخ طلبها، ومرتجعات نقطة البيع حسب يومها. القيمة هي ما يردّه كل إرجاع، مع الضريبة، بعملة الشركة؛ وتُعرض المرتجعات المرفوضة، ومرتجعات نقطة البيع التي تنتظر المشرف، ولا تُحتسب.",
   "Search returns or customers": "ابحث في المرتجعات أو العملاء",
 
   "Profit Bridge": "تحليل تغيّر الربح",

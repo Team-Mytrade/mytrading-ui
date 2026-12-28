@@ -303,7 +303,7 @@ const SalesChannels: React.FC = () => {
       <PageMeta title={t("Sales Channels")} description="Manage sales channels" />
       <PageBreadcrumb
         pageTitle="Sales Channels"
-        actions={<AddButton onClick={openCreate} label={t("Add Sales Channel")} />}
+        actions={<AddButton short onClick={openCreate} label={t("Add Sales Channel")} />}
       />
 
       {/* Added 'sales-module' class just in case you want the CSS fallback, 

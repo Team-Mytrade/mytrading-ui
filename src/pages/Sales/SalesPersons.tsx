@@ -483,7 +483,7 @@ const SalesPersons: React.FC = () => {
       <PageMeta title={t("Sales Persons")} description="Manage sales persons" />
       <PageBreadcrumb
         pageTitle="Sales Persons"
-        actions={<AddButton onClick={openCreate} label={t("Add Sales Person")} />}
+        actions={<AddButton short onClick={openCreate} label={t("Add Sales Person")} />}
       />
 
       <div className="w-full max-w-none px-0 py-8">

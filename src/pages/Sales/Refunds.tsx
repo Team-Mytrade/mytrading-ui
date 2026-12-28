@@ -448,7 +448,7 @@ const Refunds: React.FC = () => {
       <PageMeta title={t("Refunds")} description="Manage sales refunds" />
       <PageBreadcrumb
         pageTitle="Refunds"
-        actions={<AddButton onClick={openCreate} label={t("Add Refund")} />}
+        actions={<AddButton short onClick={openCreate} label={t("Add Refund")} />}
       />
 
       <div className="w-full max-w-none px-0 py-8">

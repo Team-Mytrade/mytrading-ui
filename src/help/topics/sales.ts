@@ -37,7 +37,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       {
         title: "Make a quotation",
         steps: [
-          "Click Add Quotation (or open a deal in CRM and create the quotation from it: the customer and lines are filled in).",
+          "Click Add (or open a deal in CRM and create the quotation from it: the customer and lines are filled in).",
           "Choose the customer: type a name or code. The currency comes from the customer.",
           "Set the Sales Person, Quote Date and Valid Until.",
           "Add the lines: product or service, quantity, price and discount. Prices come from the customer's own price or price list, else the catalogue.",
@@ -272,7 +272,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       {
         title: "Add an order",
         steps: [
-          "Click Add Order, or convert an accepted quotation.",
+          "Click Add, or convert an accepted quotation.",
           "Choose the customer, order date and due date; the currency comes from the customer.",
           "Add the items with quantities and prices (at least one is required).",
           "Check the billing and shipping addresses and where the goods go (for a designated zone, enter it; for imports, the customs entry no.).",
@@ -292,7 +292,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         title: "Have ordinary repeat orders confirmed as they are saved",
         steps: [
           "Click Rules, then Quick order. Choose Try, enter the Largest order the rule may confirm, and Save.",
-          "In Add Order leave Quotation empty, choose the customer, and add the products under Items. Prices come from the price list.",
+          "Click Add, leave Quotation empty, choose the customer, and add the products under Items. Prices come from the price list.",
           "After some days look at the list: what the rule would have confirmed, and what it left to a person and why.",
           "Switch it to On. An order that meets the rule is confirmed and its stock reserved at once; any other stays a draft, with the reason.",
         ],
@@ -525,14 +525,14 @@ export const SALES_TOPICS: HelpTopic[] = [
         title: "Set up a van",
         steps: [
           "Make a warehouse for the van in Inventory, then a till for it under Point of Sale that sells from that warehouse.",
-          "Here, on the Vans tab, click New van: give a code and name, choose that till and the warehouse it loads from.",
+          "Here, on the Vans tab, click Add: give a code and name, choose that till and the warehouse it loads from.",
           "Choose the sales person who drives it and add the vehicle number.",
         ],
       },
       {
         title: "Load a van",
         steps: [
-          "Click New load sheet, choose the van and the date.",
+          "On the Load sheets tab, click Add, choose the van and the date.",
           "Add the products and how many go into the van, and save.",
           "Open the sheet and click Load the van: the goods move from the home warehouse into the van.",
         ],
@@ -864,7 +864,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       {
         title: "Record a return",
         steps: [
-          "Click Add Return Request.",
+          "Click Add.",
           "Choose the sales order (only delivered or invoiced orders) and the item, and enter the return quantity.",
           "Choose the reason and the resolution: Refund the customer, or Exchange (send the same items again).",
           "Leave Refund Amount blank to use the value of the returned items.",
@@ -931,7 +931,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     summary: "Money given back for approved returns. Mark each refund Processed once it is paid, or Failed if it didn't go through.",
     who: SALES_WHO,
     tasks: [
-      { title: "Add a refund", steps: ["Click Add Refund.", "Choose the return request (only approved ones not yet refunded).", "Enter the amount, refund date and payment method.", "Save. It is Pending."] },
+      { title: "Add a refund", steps: ["Click Add.", "Choose the return request (only approved ones not yet refunded).", "Enter the amount, refund date and payment method.", "Save. It is Pending."] },
       { title: "Mark it paid", steps: ["Change the status to Processed. The return becomes Completed and finance raises the credit note."] },
     ],
     statuses: [
@@ -953,7 +953,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     tasks: [
       {
         title: "Book a visit",
-        steps: ["Click Add schedule.", "Choose the service order and the customer.", "Choose the assigned employee, the scheduled date and the start and end times.", "Add remarks and save."],
+        steps: ["Click Add.", "Choose the service order and the customer.", "Choose the assigned employee, the scheduled date and the start and end times.", "Add remarks and save."],
       },
       { title: "Update the job", steps: ["Click Set status and choose the new status."] },
       { title: "Book a similar visit", steps: ["Click Copy to create on an existing schedule and change what differs."] },
@@ -977,7 +977,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     summary: "Service visits with a notice to the assigned employee, so nobody forgets the job.",
     who: SALES_WHO,
     tasks: [
-      { title: "Add a reminder", steps: ["Click Add Notify.", "Choose the sales order, the customer and the assigned employee.", "Set the scheduled date and remarks, and save: the employee is notified."] },
+      { title: "Add a reminder", steps: ["Click Add.", "Choose the sales order, the customer and the assigned employee.", "Set the scheduled date and remarks, and save: the employee is notified."] },
       { title: "Change who goes", steps: ["Edit the schedule and choose another employee."] },
     ],
     related: [{ route: "/service-schedules", label: "Service Schedules" }],
@@ -990,7 +990,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     summary: "The people who sell. Each sales person is a user with a region; orders, targets and commission are recorded against them.",
     who: SALES_WHO,
     tasks: [
-      { title: "Add a sales person", steps: ["Click Add Sales Person.", "Select the user and the region.", "Save."] },
+      { title: "Add a sales person", steps: ["Click Add.", "Select the user and the region.", "Save."] },
       { title: "Stop using a sales person", steps: ["Change their status to Inactive; they stay on the orders they already have."] },
     ],
     statuses: [
@@ -1010,7 +1010,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     title: "Sales Channels",
     summary: "The ways you sell (direct, online and so on). Choose the channel on each order to see which ones bring the sales.",
     who: SALES_WHO,
-    tasks: [{ title: "Add a channel", steps: ["Click Add Sales Channel.", "Enter the channel name, choose the channel type and add contact info.", "Save."] }],
+    tasks: [{ title: "Add a channel", steps: ["Click Add.", "Enter the channel name, choose the channel type and add contact info.", "Save."] }],
     related: [{ route: "/sales-orders", label: "Sales Orders" }],
   },
   {
@@ -1023,12 +1023,12 @@ export const SALES_TOPICS: HelpTopic[] = [
     tasks: [
       {
         title: "Set a target",
-        steps: ["Click Add Target.", "Choose the sales person and target type.", "Enter the target amount, year and month (or a date range).", "Save."],
+        steps: ["Click Add.", "Choose the sales person and target type.", "Enter the target amount, year and month (or a date range).", "Save."],
       },
       { title: "Update progress", steps: ["Edit the target and enter the achieved amount: the status follows the amounts.", "Or click Mark achieved when it is reached."] },
       {
         title: "Set targets from recent sales",
-        steps: ["Open Suggested targets under the month-end forecast (an administrator switches it on in Company → Smart checks).", "Pick the month.", "Compare each person's suggestion, likely range and past targets met with any target already set.", "Click Use to save a suggestion as the person's revenue target, or type your own with Add Target."],
+        steps: ["Open Suggested targets under the month-end forecast (an administrator switches it on in Company → Smart checks).", "Pick the month.", "Compare each person's suggestion, likely range and past targets met with any target already set.", "Click Use to save a suggestion as the person's revenue target, or type your own with Add."],
       },
     ],
     fields: [{ name: "Achievement %", meaning: "Achieved amount ÷ target amount." }],

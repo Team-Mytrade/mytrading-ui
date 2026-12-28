@@ -42,7 +42,7 @@ import type { HelpFlow, HelpTopic } from "../../help/types";
 // The app's standard card (tables, stat cards, dashboards): soft green with a raised shadow, #272727 in dark mode.
 // Set here for every element (links and headers too), since the global card rule only reaches plain divs.
 const CARD =
-  "rounded-2xl border border-[#dcedc8] bg-[#f1f8e9] shadow-[0_2px_4px_rgba(15,23,42,0.06),0_10px_24px_rgba(15,23,42,0.08)] dark:border-[#363636] dark:bg-[#272727] dark:shadow-[0_1px_2px_rgba(0,0,0,0.45),0_8px_20px_rgba(0,0,0,0.25)]";
+  "rounded-2xl border border-[var(--page-edge)] bg-[var(--page-paper)] [box-shadow:var(--page-shadow)] dark:border-[#363636] dark:bg-[#272727] dark:shadow-[0_1px_2px_rgba(0,0,0,0.45),0_8px_20px_rgba(0,0,0,0.25)]";
 // Gradients straight from the company's brand colour (Tailwind's gradient stops don't read the brand variables)
 const HERO: React.CSSProperties = {
   backgroundImage: "linear-gradient(135deg, rgb(var(--cyan-700, 14 116 144)) 0%, rgb(var(--cyan-500, 6 182 212)) 55%, rgb(var(--cyan-400, 34 211 238)) 100%)",

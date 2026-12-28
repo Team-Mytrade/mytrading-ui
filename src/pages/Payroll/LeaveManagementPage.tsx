@@ -114,28 +114,27 @@ const LeaveManagementPage: React.FC = () => {
     }), [balances]);
 
     return (
-        <div className="leave-mgmt-page p-6 space-y-8 bg-[#F8FAFC] min-h-screen">
+        <div className="leave-mgmt-page space-y-6">
             <PageMeta title={t("Time-Off Hub")} description="Premium leave management and balance tracking" />
 
-            <div className="flex justify-between items-end">
-                <PageBreadcrumb pageTitle="Time-Off Hub" />
+            <PageBreadcrumb pageTitle="Time-Off Hub" actions={
                 <button
                     onClick={() => setIsModalOpen(true)}
-                    className="bg-gray-900 hover:bg-gray-800 text-white px-8 py-4 rounded-2xl font-black flex items-center gap-3 transition-all shadow-xl uppercase tracking-widest text-[11px]"
+                    className="app-add-button flex items-center gap-2 rounded-lg border text-sm transition-colors"
                 >
                     <Plus size={18} />
                     {t("Submit Request")}
                 </button>
-            </div>
+            } />
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 {/* Sidebar: Balances & Stats */}
                 <div className="lg:col-span-4 space-y-6">
                     <BalanceCard title={t("Annual Quotient")} count={balances.annual} icon={<Calendar />} color="indigo" />
                     <BalanceCard title={t("Health Reserve")} count={balances.sick} icon={<ShieldAlert />} color="rose" />
                     <BalanceCard title={t("Casual Buffer")} count={balances.casual} icon={<History />} color="blue" />
 
-                    <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-6">
+                    <div className="bg-white p-8 rounded-xl border border-gray-100 shadow-sm space-y-6">
                         <div className="flex justify-between items-center">
                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest italic">{t("Utilization Index")}</span>
                             <span className="text-indigo-600 font-extrabold text-sm">{stats.utilization}%</span>
@@ -167,7 +166,7 @@ const LeaveManagementPage: React.FC = () => {
                 </div>
 
                 {/* Main: History & Progression */}
-                <div className="lg:col-span-8 bg-white rounded-[2.5rem] border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+                <div className="lg:col-span-8 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
                     <div className="p-8 border-b border-gray-50 flex items-center justify-between">
                         <div>
                             <h3 className="text-xl font-black text-gray-800 uppercase italic leading-none">{t("Application History")}</h3>
@@ -318,7 +317,7 @@ const BalanceCard: React.FC<{ title: string, count: number, icon: React.ReactNod
     return (
         <motion.div
             whileHover={{ y: -5 }}
-            className={`bg-gradient-to-br ${colors[color]} p-8 rounded-[2.5rem] text-white shadow-2xl relative overflow-hidden group`}
+            className={`bg-gradient-to-br ${colors[color]} p-8 rounded-xl text-white shadow-2xl relative overflow-hidden group`}
         >
             <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-125 transition-transform duration-500">
                 {React.cloneElement(icon as React.ReactElement<any>, { size: 100 })}

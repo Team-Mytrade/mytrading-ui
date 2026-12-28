@@ -1501,6 +1501,8 @@ const AR: Record<string, string> = {
   "Its own money is enough from now on, never below {a}": "أمواله تكفيه من الآن، ولا تقل عن {a}",
   "covered from {m}": "يُغطّى من {m}",
   "ends at {a}": "ينتهي عند {a}",
+  "No amount in it has a month yet": "لا مبلغ فيه له شهر بعد",
+  "some amounts have no month": "بعض المبالغ بلا شهر",
   "Advance {n}": "الدفعة المقدمة {n}",
   "Progress claim {n}": "مطالبة الأعمال {n}",
   "Retention release {n}": "رد المحتجزات {n}",

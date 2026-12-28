@@ -450,7 +450,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Sales order returns count on their request date, counter returns on the day they were made.",
-      "Rejected returns are listed (struck through) but not counted in the totals.",
+      "Rejected returns are listed (struck through) but not counted in the totals. A till return waiting for a supervisor (Awaiting approval) isn't counted either, until it is approved.",
       "Return reasons reads the reason picked and the words in the note (at the till, the reason typed), in English or Arabic. It always covers the last 15 months, whatever Period says. A return can count under several reasons, and walk-in customers are not compared as one customer.",
     ],
     related: [
@@ -1634,6 +1634,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "Filter by Location too, and group By location or By department and location. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.",
       "Only salaries of processed payroll runs count. A run still waiting for approval is left out, with a warning.",
       "If the employee list can't be read, employees show by their number.",
+      "When people are paid in more than one currency, the register shows one at a time: choose the Currency beside the filters (the company's own comes first). Amounts in different currencies are never added up. Excel, PDF and Print have the currency shown.",
     ],
     related: [
       { route: "/payrollSummary", label: "Payroll Summary" },
@@ -1659,7 +1660,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       {
         title: "Set the overtime budgets",
         steps: [
-          "Click Set budgets. The departments in the report are listed; enter each one's monthly overtime budget.",
+          "Click Set budgets. The departments in the report are listed; enter each one's monthly overtime budget and its Currency. A department that pays in two currencies can have a budget in each.",
           "Clear an amount or click Remove to drop a budget, then click Save budgets.",
         ],
       },
@@ -1673,6 +1674,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       { name: "Budget", meaning: "The department's monthly overtime budget times the months chosen; Over budget is overtime pay above it." },
     ],
     rules: [
+      "When people are paid in more than one currency, the report shows one at a time: choose the Currency beside the filters (the company's own comes first). Amounts in different currencies are never added up, and overtime is only compared with a budget in the same currency. Excel, PDF and Print have the currency shown.",
       "Filter by Location too; the rows stay by department, as overtime budgets are per department. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.",
       "Only salaries of processed payroll runs count. A run still waiting for approval is left out, with a warning.",
     ],
@@ -2978,7 +2980,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "What to do with slow stock: on Stock Aging. A transfer needs a warehouse that sold the product in the last 90 days and holds less than its days of cover; a return needs a goods receipt at most 120 days old with no sale since. The discount is the holding cost rate over the months the rest would take to sell (at most 24), rounded to 5% and kept between 5% and 50%; at least 25% for stock not sold in a year. The 200 products with the most slow stock are shown.",
       "Cost at completion: on a project's Costs tab. From 10% of the work done, the rest of each cost code's budget is scaled by how it has cost so far (never more than double or less than half), and never below what is spent and agreed with subcontractors.",
       "LC document check: on an open letter of credit, under its documents. Documents must reach the bank within 21 days of shipment and before the LC expires; insurance covers at least 110% of the invoice. The day of shipment comes from the order's inbound shipment when you type none. Goods, ports, names and special conditions are not compared: read those yourself.",
-      "Cash curve: on a project's Costs tab, before VAT or GST. Claims and milestones come in after the credit days and this customer's usual delay, less the retention and the advance taken back; the rest of the contract, subcontracts and the cost still expected are spread over the days to the end date. Invoices more than 90 days overdue and amounts without a date are named and left out.",
+      "Cash curve: on a project's Costs tab, before VAT or GST. Claims and milestones come in after the credit days and this customer's usual delay, less the retention and the advance taken back; the rest of the contract, subcontracts and the cost still expected are spread over the days to the end date. Invoices more than 90 days overdue and amounts without a date are named and left out. Tax the customer keeps back and small differences written off are not money in.",
       "Cut plan: at the top of Batches. It never joins a length from two drums, leaves out expired batches, and uses only the free quantity. An end shorter than the length you enter counts as a short end.",
       "Unusual sign-ins: at the top of the Audit Log. It reads the last 30 days of sign-ins, and the 90 days before to know each person's usual networks. A network is new when neither the person nor a colleague used it before; people known for less than two weeks and people who use many networks are left out. Addresses from which 3 or more people normally sign in count as an office. It can't tell the country of an address.",
       "Service level risk: above the list on Service Tickets, when CRM Settings has service levels. It compares with your tickets resolved in the last year (same priority, and same category when there are 10 or more); fewer than 10 say nothing. A person's pace is the most tickets they resolved in any seven days of the last eight weeks. Tickets waiting on the customer are left out. Colleagues are named only to people who see every ticket, and it doesn't know who is on leave.",

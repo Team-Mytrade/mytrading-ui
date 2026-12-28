@@ -748,7 +748,7 @@ const SalesTargets: React.FC = () => {
       <PageMeta title={t("Sales Targets")} description="Manage sales targets" />
       <PageBreadcrumb
         pageTitle="Sales Targets"
-        actions={<AddButton onClick={openCreate} label={t("Add Target")} />}
+        actions={<AddButton short onClick={openCreate} label={t("Add Target")} />}
       />
 
       {/* Added 'sales-module' class to activate legacy CSS dark mode fallback */}

@@ -6,8 +6,11 @@ import PageMeta from "../../../components/common/PageMeta";
 import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../../components/common/Table";
 import { ToasterService } from "../../../Services/ToasterService";
-import { apiError, money, monthLabel } from "../../Invoice/invoiceShared";
-import { BarList, ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
+import { apiError, money as moneyIn, monthLabel } from "../../Invoice/invoiceShared";
+import { companyCurrency, currencyChoices } from "../../../company/format";
+import CurrenciesNote from "../../Payroll/CurrenciesNote";
+import { currenciesOf, payCurrency, type CurrencyAmount } from "../../Payroll/payCurrency";
+import { BarList, ExportButtons, Field, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, initialPeriod, inputClass, num, useSyncedParams } from "./reportKit";
 import { language, t } from "../../../i18n/i18n";
 
 interface Cell {
@@ -56,11 +59,18 @@ interface Report {
   warnings: string[];
   // Every location paid in the period, for the filter
   locations?: string[];
+  // What every figure above was paid in, and the overtime pay in each currency (never added up)
+  currency?: string | null;
+  overtimeByCurrency?: CurrencyAmount[];
+  // Every department of the period and what it pays in
+  paidIn?: { department: string; currency?: string | null }[];
 }
 
 interface BudgetLine {
   department: string;
   monthlyAmount: number | string;
+  // None: the company's own (budgets from before it was asked)
+  currency?: string | null;
 }
 
 type View = "department" | "month";
@@ -93,6 +103,7 @@ const AR: Record<string, string> = {
   "Some payroll runs in this period are waiting for approval, so their salaries are left out.": "بعض مسيرات الرواتب في هذه الفترة بانتظار الموافقة، لذا لم تُحتسب رواتبها.",
   "Overtime hours could not be read from the Attendance module for some months.": "تعذّرت قراءة ساعات العمل الإضافي من وحدة الحضور لبعض الأشهر.",
   "Some months are not locked in the Attendance module yet, so their overtime hours are not counted.": "بعض الأشهر لم تُقفل بعد في وحدة الحضور، لذا لا تُحتسب ساعات عملها الإضافي.",
+  "These figures are in {currency} only. Overtime pay in each currency:": "هذه الأرقام بعملة {currency} فقط. أجر العمل الإضافي بكل عملة:",
   "Hours need the Attendance module (its locked months).": "تتطلب الساعات وحدة الحضور (أشهرها المقفلة).",
   "No overtime or absence in approved payroll runs of this period": "لا يوجد عمل إضافي أو غياب في رواتب معتمدة لهذه الفترة",
   "Overtime pay is every earning named overtime in the approved payroll runs; hours come from the Attendance module's locked months. Loss of pay is the pay held back for absent days and unpaid leave; sick leave cost is the paid sick days at the month's gross pay per working day. The budget is each department's monthly overtime budget times the months chosen.":
@@ -118,6 +129,8 @@ const OvertimeAbsence: React.FC = () => {
   const [departments, setDepartments] = useState<string[]>([]);
   const [location, setLocation] = useState(params.get("location") ?? "");
   const [locations, setLocations] = useState<string[]>([]);
+  const [chosenCurrency, setChosenCurrency] = useState(params.get("currency") ?? "");
+  const [paidIn, setPaidIn] = useState<{ department: string; currency?: string | null }[]>([]);
   const [loading, setLoading] = useState(false);
   const [budgets, setBudgets] = useState<BudgetLine[]>([]);
   const [editing, setEditing] = useState(false);
@@ -129,11 +142,18 @@ const OvertimeAbsence: React.FC = () => {
     try {
       setLoading(true);
       const res = await axios.get<Report>("/v1/api/payroll/reports/overtime-absence", {
-        params: { from, to, department: department || undefined, location: location || undefined }, skipSessionExpiredHandling: true,
+        params: { from, to, department: department || undefined, location: location || undefined, currency: chosenCurrency || companyCurrency(), companyCurrency: companyCurrency() },
+        skipSessionExpiredHandling: true,
       } as object);
       const data = res.data && Array.isArray(res.data.departments) ? res.data : null;
       setReport(data);
-      if (data && !department && !location) setDepartments(data.departments.map((d) => d.department).sort());
+      if (data?.paidIn) {
+        setPaidIn(data.paidIn);
+        setDepartments([...new Set(data.paidIn.map((d) => d.department))].sort());
+      } else if (data && !department && !location) {
+        setPaidIn(data.departments.map((d) => ({ department: d.department })));
+        setDepartments(data.departments.map((d) => d.department).sort());
+      }
       if (data && Array.isArray(data.locations)) setLocations(data.locations);
     } catch (err) {
       setReport(null);
@@ -141,7 +161,7 @@ const OvertimeAbsence: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [from, to, department, location]);
+  }, [from, to, department, location, chosenCurrency]);
 
   useEffect(() => {
     load();
@@ -153,11 +173,19 @@ const OvertimeAbsence: React.FC = () => {
   }, []);
   useEffect(loadBudgets, [loadBudgets]);
 
-  useSyncedParams(setParams, { from: period.from, to: period.to, department: department || undefined, location: location || undefined });
+  useSyncedParams(setParams, { from: period.from, to: period.to, department: department || undefined, location: location || undefined, currency: chosenCurrency || undefined });
 
+  // One currency at a time, the company's own first: amounts in different ones are never added up
+  const currencies = currenciesOf((report?.overtimeByCurrency ?? []).map((c) => c.currency));
+  const several = currencies.length > 1;
+  const currency = payCurrency(report?.currency);
+  const money = (v?: number | null) => moneyIn(v, currency);
+
+  // A budget for each currency a department pays in
   const startEditing = () => {
-    const known = new Set(budgets.map((b) => b.department));
-    const extra = departments.filter((d) => d !== "No department" && !known.has(d)).map((d) => ({ department: d, monthlyAmount: "" }));
+    const known = new Set(budgets.map((b) => `${b.department}|${payCurrency(b.currency)}`));
+    const extra = paidIn.map((d) => ({ department: d.department, currency: payCurrency(d.currency), monthlyAmount: "" }))
+      .filter((d) => d.department !== "No department" && !known.has(`${d.department}|${d.currency}`));
     setBudgets([...budgets, ...extra]);
     setEditing(true);
   };
@@ -166,7 +194,7 @@ const OvertimeAbsence: React.FC = () => {
     try {
       setSaving(true);
       const lines = budgets.filter((b) => b.department.trim() && String(b.monthlyAmount).trim() !== "")
-        .map((b) => ({ department: b.department.trim(), monthlyAmount: Number(b.monthlyAmount) }));
+        .map((b) => ({ department: b.department.trim(), monthlyAmount: Number(b.monthlyAmount), currency: payCurrency(b.currency) }));
       const res = await axios.put<BudgetLine[]>("/v1/api/payroll/reports/overtime-absence/budgets", lines);
       setBudgets(Array.isArray(res.data) ? res.data : []);
       setEditing(false);
@@ -236,6 +264,8 @@ const OvertimeAbsence: React.FC = () => {
     { label: `${tx("Sick leave cost")} (${tx("days")})`, value: (r) => num(r.sickDays), format: "number" },
     { label: tx("Sick leave cost"), value: (r) => num(r.sickCost), format: "money" },
   ];
+  // Excel has bare numbers: say what they are in, unless it can only be the company's currency
+  const inCurrency = { currency, details: several || currency !== companyCurrency() ? [{ label: "Currency", value: currency }] : [] };
   const empty = (
     <div className="flex flex-col items-center justify-center py-8">
       <ClockIcon className="mb-3 h-12 w-12 text-gray-400" />
@@ -256,22 +286,31 @@ const OvertimeAbsence: React.FC = () => {
               {editing ? t("Cancel") : tx("Set budgets")}
             </button>
             {view === "department"
-              ? <ExportButtons modules={MODULES} disabled={loading || deptRows.length === 0} report={{ title: tx("Overtime & Absence"), period, columns: exportDept, rows: deptRows }} />
-              : <ExportButtons modules={MODULES} disabled={loading || monthRows.length === 0} report={{ title: tx("Overtime & Absence"), period, columns: exportMonth, rows: monthRows }} />}
+              ? <ExportButtons modules={MODULES} disabled={loading || deptRows.length === 0} report={{ title: tx("Overtime & Absence"), period, columns: exportDept, rows: deptRows, ...inCurrency }} />
+              : <ExportButtons modules={MODULES} disabled={loading || monthRows.length === 0} report={{ title: tx("Overtime & Absence"), period, columns: exportMonth, rows: monthRows, ...inCurrency }} />}
           </div>
         }>
           <PeriodPicker value={period} onChange={setPeriod} />
-          <select className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm" value={department} aria-label={t("Department")}
-            onChange={(e) => setDepartment(e.target.value)}>
-            <option value="">{tx("All departments")}</option>
-            {departments.map((d) => <option key={d} value={d}>{deptLabel(d)}</option>)}
-          </select>
-          {locations.length > 0 && (
-            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm" value={location} aria-label={t("Location")}
-              onChange={(e) => setLocation(e.target.value)}>
-              <option value="">{tx("All locations")}</option>
-              {locations.map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
+          <Field label="Department">
+            <select className={`${inputClass} min-w-[11rem]`} value={department} onChange={(e) => setDepartment(e.target.value)}>
+              <option value="">{tx("All departments")}</option>
+              {departments.map((d) => <option key={d} value={d}>{deptLabel(d)}</option>)}
             </select>
+          </Field>
+          {locations.length > 0 && (
+            <Field label="Location">
+              <select className={`${inputClass} min-w-[11rem]`} value={location} onChange={(e) => setLocation(e.target.value)}>
+                <option value="">{tx("All locations")}</option>
+                {locations.map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
+              </select>
+            </Field>
+          )}
+          {several && (
+            <Field label="Currency">
+              <select className={`${inputClass} min-w-[6rem]`} value={currency} onChange={(e) => setChosenCurrency(e.target.value)}>
+                {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
           )}
         </FilterBar>
 
@@ -282,10 +321,16 @@ const OvertimeAbsence: React.FC = () => {
             <h3 className="mb-3 text-sm font-semibold text-slate-900">{tx("Overtime budgets")}</h3>
             <div className="space-y-2">
               {budgets.map((b, i) => (
-                <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+                <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_110px_200px_auto] sm:items-end">
                   <label className="text-xs text-slate-600">{t("Department")}
                     <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" value={b.department}
                       onChange={(e) => setBudgets(budgets.map((x, j) => (j === i ? { ...x, department: e.target.value } : x)))} />
+                  </label>
+                  <label className="text-xs text-slate-600">{t("Currency")}
+                    <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm" value={payCurrency(b.currency)}
+                      onChange={(e) => setBudgets(budgets.map((x, j) => (j === i ? { ...x, currency: e.target.value } : x)))}>
+                      {currencyChoices(b.currency, ...currencies).map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
                   </label>
                   <label className="text-xs text-slate-600">{tx("Monthly overtime budget")}
                     <input type="number" min="0" step="0.01" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-right text-sm" value={b.monthlyAmount}
@@ -299,7 +344,7 @@ const OvertimeAbsence: React.FC = () => {
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
-                onClick={() => setBudgets([...budgets, { department: "", monthlyAmount: "" }])}>{tx("Add department")}</button>
+                onClick={() => setBudgets([...budgets, { department: "", monthlyAmount: "", currency }])}>{tx("Add department")}</button>
               <button type="button" disabled={saving} className="rounded-lg bg-cyan-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-cyan-700 disabled:opacity-50"
                 onClick={saveBudgets}>{tx("Save budgets")}</button>
             </div>
@@ -314,6 +359,9 @@ const OvertimeAbsence: React.FC = () => {
           <TotalCard label={tx("Loss of pay")} tone="slate" value={money(report?.lossOfPayAmount)} hint={`${qty(report?.lossOfPayDays)} ${tx("days")}`} />
           <TotalCard label={tx("Sick leave cost")} tone="red" value={money(report?.sickCost)} hint={`${qty(report?.sickDays)} ${tx("days")}`} />
         </div>
+
+        {several && <CurrenciesNote paid={report?.overtimeByCurrency ?? []} shown={currency}
+          says={tx("These figures are in {currency} only. Overtime pay in each currency:", { currency })} />}
 
         <BarList title={tx("Overtime pay by department")} rows={chart} empty={loading ? "Loading…" : tx("No overtime or absence in approved payroll runs of this period")} />
 

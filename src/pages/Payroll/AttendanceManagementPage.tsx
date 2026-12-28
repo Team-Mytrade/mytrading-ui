@@ -131,25 +131,24 @@ const AttendanceManagementPage: React.FC = () => {
     }, [filteredRecords]);
 
     return (
-        <div className="attendance-mgmt-page p-6 space-y-8 bg-[#F8FAFC] min-h-screen font-sans">
+        <div className="attendance-mgmt-page space-y-6 font-sans">
             <PageMeta title={t("Attendance Control")} description="Operational attendance and presence management" />
 
-            <div className="flex justify-between items-end">
-                <PageBreadcrumb pageTitle="Attendance Control" />
-                <div className="flex gap-3">
-                    <button className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-5 py-2.5 rounded-xl font-medium flex items-center gap-2 shadow-sm text-sm transition-all">
+            <PageBreadcrumb pageTitle="Attendance Control" actions={
+                <div className="flex gap-2">
+                    <button className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 transition-colors hover:bg-gray-50">
                         <Upload size={16} />
                         {t("Sync Logs")}
                     </button>
                     {canCreate && (<button
                         onClick={() => { setEditingRecord(null); setFormData({ ...formData, employee: { id: 0 } }); setShowModal(true); }}
-                        className="bg-gray-900 hover:bg-gray-800 text-white px-5 py-2.5 rounded-xl font-medium flex items-center gap-2 shadow-lg hover:shadow-xl transition-all text-sm"
+                        className="app-add-button flex items-center gap-2 rounded-lg border text-sm transition-colors"
                     >
                         <Plus size={16} />
                         {t("Manual Log")}
                     </button>)}
                 </div>
-            </div>
+            } />
 
             {/* View Selector & Search */}
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
@@ -298,7 +297,7 @@ const AttendanceManagementPage: React.FC = () => {
                             exit={{ opacity: 0 }}
                             className="p-8 space-y-8"
                         >
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                                 <InsightChart title={t("Volume Frequency")} subtitle={t("Daily presence traffic volume")}>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <AreaChart data={chartData(records)}>

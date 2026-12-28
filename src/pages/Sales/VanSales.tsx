@@ -354,7 +354,7 @@ export default function VanSales() {
             ))}
           </div>
           {tab === "loads" && canCreate && activeVans.length > 0 && (
-            <AddButton label={t("New load sheet")} onClick={() => setLoadDraft({ vanId: activeVans.length === 1 ? String(activeVans[0].id) : "", loadDate: today, note: "", lines: [{ productId: "", quantity: "" }] })} />
+            <AddButton short label={t("New load sheet")} onClick={() => setLoadDraft({ vanId: activeVans.length === 1 ? String(activeVans[0].id) : "", loadDate: today, note: "", lines: [{ productId: "", quantity: "" }] })} />
           )}
           {tab === "collections" && (
             <div className="flex flex-wrap items-center gap-2">
@@ -368,7 +368,7 @@ export default function VanSales() {
             </div>
           )}
           {tab === "vans" && isAdmin && (
-            <AddButton label={t("New van")} onClick={() => setVanDraft({ code: "", name: "", tillId: "", homeWarehouseId: "", salesPersonId: "", vehicleNumber: "", active: true })} />
+            <AddButton short label={t("New van")} onClick={() => setVanDraft({ code: "", name: "", tillId: "", homeWarehouseId: "", salesPersonId: "", vehicleNumber: "", active: true })} />
           )}
         </div>
         {tab === "loads" && !loading && vans.length === 0 && (

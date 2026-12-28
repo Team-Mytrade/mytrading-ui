@@ -1804,7 +1804,7 @@ const Quotations: React.FC = () => {
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <ActionButton icon={BoltIcon} label={acceptToOrderLabel()} onClick={() => setRuleOpen(true)} />
-            {canCreate && <AddButton onClick={openCreate} label={t("Add Quotation")} />}
+            {canCreate && <AddButton short onClick={openCreate} label={t("Add Quotation")} />}
           </div>
         }
       />
