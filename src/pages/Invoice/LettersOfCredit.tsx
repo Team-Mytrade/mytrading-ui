@@ -12,6 +12,7 @@ import { INVOICE_API, apiError, dateLabel, money, todayInput } from "./invoiceSh
 import { type BankAccount, bankAccountLabel, useBankAccounts } from "./bankShared";
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import LcDocumentCheck from "../../smartchecks/LcDocumentCheck";
 
 const API = `${INVOICE_API}/letters-of-credit`;
 const INPUT =
@@ -529,6 +530,7 @@ function LcDetail({ lc, busy, canUpdate, canApprove, canDelete, onBack, onEdit, 
         )}
         {lc.status === "OPEN" && <p className="mt-1 text-xs text-slate-500">{t("A discrepant document stops payments until the discrepancy is cleared or waived.")}</p>}
       </div>
+      {lc.status === "OPEN" && <LcDocumentCheck key={lc.id} lc={lc} documentName={(type) => t(DOCUMENT_TYPES[type] ?? type)} />}
 
       <div>
         <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-gray-200">{t("Payments under the LC")}</h3>

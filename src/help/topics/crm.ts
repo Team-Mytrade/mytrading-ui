@@ -310,6 +310,14 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Click a task to open it, or click an empty part of a day to add a task at 10:00 that day.",
         ],
       },
+      {
+        title: "Call when the customer usually answers",
+        steps: [
+          "Switch on Best time to call under Company → Smart checks.",
+          "At the top of Tasks click Show beside Best time to call: the call follow-ups of the next two weeks, and overdue ones, that are set outside the hours their customer or lead usually answers.",
+          "Each row shows when they usually answer and a better time; click Move to set the follow-up to it, or open the task and pick your own time.",
+        ],
+      },
     ],
     statuses: [
       { name: "Pending", meaning: "Still to do." },
@@ -321,6 +329,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "The completed time can't be before the scheduled time.",
       "My tasks shows only the tasks assigned to you.",
       "When CRM Settings shows sales people only their own, you see the tasks assigned to you, added by you or on a lead you can see, and every task about a customer.",
+      "Best time to call learns from the last year: WhatsApp and email the customer or lead sent, calls and meetings logged in Interactions, and call tasks marked done on the day they were due. Messages sent to them don't count. Hours go in 2-hour bands; a usual band needs at least 4 such times and 40% of them, and a usual weekday likewise. Move needs the right to edit CRM records and changes only the task's time; its reminder comes again for the new time.",
     ],
     related: [
       { route: "/communication-history", label: "Interactions", why: "Record what was said." },
@@ -429,6 +438,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Choose the day and, if you like, the time and the purpose.",
           "A manager can choose who makes the visit; otherwise it is yours.",
           "Click Plan the visit. It shows on that day's list.",
+          "With the smart check Meeting brief on, Prepare on a customer's visit (here and on My day) opens one page with what to raise first, then late invoices, open orders, tickets, deals and tasks, and the last contacts. Print puts it on paper.",
         ],
       },
       {

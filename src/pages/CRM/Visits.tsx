@@ -11,6 +11,7 @@ import { formatDate, todayIso } from "../../company/format";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
+import MeetingBriefButton, { useBriefOn } from "../../smartchecks/MeetingBrief";
 import { tv } from "./fieldVisits/visitShared";
 import { askText } from "../../Services/dialogs";
 
@@ -85,6 +86,7 @@ export default function Visits() {
   const [failed, setFailed] = useState(false);
   const [consent, setConsent] = useState<Consent | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const briefOn = useBriefOn();
   const [planning, setPlanning] = useState<Partial<{ partyType: string; partyId: string; plannedDate: string; plannedTime: string; purpose: string; rep: string }> | null>(null);
   const [asking, setAsking] = useState<View | null>(null);
   const [closing, setClosing] = useState<{ view: View; outcome: string } | null>(null);
@@ -315,6 +317,9 @@ export default function Visits() {
               {v.cancelReason && <p className="mt-2 text-xs text-slate-500">{v.cancelReason}</p>}
 
               <div className="mt-3 grid gap-2">
+                {briefOn && v.partyType === "CUSTOMER" && (view.status === "PLANNED" || view.status === "CHECKED_IN") && (
+                  <MeetingBriefButton variant="link" customerId={v.partyId} name={v.partyName} />
+                )}
                 {view.mine && view.status === "PLANNED" && isToday && (
                   <button type="button" className={PHONE_GREEN} disabled={busy === v.id} onClick={() => void checkIn(view)} data-check-in>
                     <MapPinIcon className="h-5 w-5" /> {t(busy === v.id ? "Finding your location…" : "Check in")}
