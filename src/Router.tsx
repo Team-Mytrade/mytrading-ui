@@ -164,6 +164,7 @@ const UserPreferences = lazy(() => import("./pages/Notification/UserPreferences"
 // Demo-only pages (OPS-6): "Coming soon" or their real replacement, see access/comingSoon.ts
 import { Unfinished } from "./pages/ComingSoonPage";
 const CrmViewPage = lazy(() => import("./pages/CRM/CrmViewPage"));
+const BriefPage = lazy(() => import("./pages/CRM/BriefPage"));
 const CustomerViewPage = lazy(() => import("./pages/common/CustomerViewPage"));
 const SalesChannels = lazy(() => import("./pages/Sales/SalesChannels"));
 const AttendanceRecordPage = lazy(() => import("./pages/Attendance/AttendanceRecordPage"));
@@ -417,6 +418,7 @@ export default function AppRouter() {
           {/* Customers have their own view; the other CRM records keep the generic one */}
           <Route path="/crm-view/customers/:id" element={<CustomerViewPage />} />
           <Route path="/crm-view/:requestFrom/:id" element={<CrmViewPage />} />
+          <Route path="/crm-brief/:kind/:id" element={<BriefPage />} />
           <Route path="/crm_dashboard" element={<CrmDashboardPage />} />
           <Route path="/customers/new" element={<CustomerFormPage />} />
           <Route path="/customers/edit/:id" element={<CustomerFormPage />} />

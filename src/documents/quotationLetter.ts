@@ -10,6 +10,11 @@ import { amountInWords } from "../utils/amountInWords";
 import { formatAmount, formatNumber } from "../company/format";
 
 export interface LetterLine {
+  /** The client's own item number (a bill of quantities); the column shows only when a line has one */
+  item?: string;
+  /** A heading above this line, and the total of its section under it */
+  heading?: string;
+  subtotal?: [label: string, value: number];
   name: string;
   /** More lines under the name (description, code, remarks) */
   detail?: string;
@@ -153,17 +158,23 @@ export function drawQuotationLetter(frame: DocumentFrame, quotation: LetterQuota
   const showDiscount = quotation.lines.some((line) => line.discount);
   const showTax = quotation.lines.some((line) => line.tax);
   const cur = quotation.currency;
-  const head = ["SN", "Description", "Qty", `Rate (${cur})`, ...(showDiscount ? ["Disc."] : []), ...(showTax ? ["Tax"] : []), `Amount (${cur})`];
+  const showItem = quotation.lines.some((line) => line.item);
+  const head = ["SN", ...(showItem ? ["Item"] : []), "Description", "Qty", `Rate (${cur})`, ...(showDiscount ? ["Disc."] : []), ...(showTax ? ["Tax"] : []), `Amount (${cur})`];
   const amountColumn = head.length - 1;
-  const body: RowInput[] = quotation.lines.map((line, index) => [
+  const body: RowInput[] = quotation.lines.flatMap((line, index): RowInput[] => [
+    ...(line.heading ? [[{ content: line.heading, colSpan: head.length, styles: { fontStyle: "bold" as const, halign: "left" as const } }]] : []), [
     `${index + 1}.`,
+    ...(showItem ? [line.item || ""] : []),
     [line.name, line.detail].filter(Boolean).join("\n"),
     [formatNumber(line.quantity, 3), line.unit].filter(Boolean).join(" "),
     formatAmount(line.rate, cur),
     ...(showDiscount ? [line.discount || ""] : []),
     ...(showTax ? [line.tax || ""] : []),
     formatAmount(line.amount, cur),
-  ]);
+  ], ...(line.subtotal ? [[
+    { content: line.subtotal[0], colSpan: amountColumn, styles: { halign: "right" as const, fontStyle: "bold" as const } },
+    { content: formatAmount(line.subtotal[1], cur), styles: { fontStyle: "bold" as const } },
+  ]] : [])]);
   const foot: RowInput[] = [
     ...quotation.totals.map(([text, value]) => [
       { content: text, colSpan: amountColumn, styles: { halign: "right" as const, fontStyle: "normal" as const } },
@@ -173,11 +184,12 @@ export function drawQuotationLetter(frame: DocumentFrame, quotation: LetterQuota
   ];
   const columnStyles: Record<number, { cellWidth?: number | "auto"; halign?: "left" | "center" | "right" }> = {
     0: { cellWidth: 12, halign: "center" },
-    1: { cellWidth: "auto" },
-    2: { cellWidth: 17, halign: "center" },
-    3: { cellWidth: 26, halign: "right" },
   };
-  let column = 4;
+  let column = 1;
+  if (showItem) columnStyles[column++] = { cellWidth: 17, halign: "center" };
+  columnStyles[column++] = { cellWidth: "auto" };
+  columnStyles[column++] = { cellWidth: 17, halign: "center" };
+  columnStyles[column++] = { cellWidth: 26, halign: "right" };
   if (showDiscount) columnStyles[column++] = { cellWidth: 17, halign: "right" };
   if (showTax) columnStyles[column++] = { cellWidth: 14, halign: "right" };
   columnStyles[column] = { cellWidth: 30, halign: "right" };

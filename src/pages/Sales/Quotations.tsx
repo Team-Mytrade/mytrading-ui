@@ -4,7 +4,7 @@ import { jsPDF } from "jspdf";
 import { printPdfBlob } from "../../utils/pdfDocument";
 import { openDocumentPdf, type DocumentFrame } from "../../documents/documentPdf";
 import { drawQuotationLetter, letterDate } from "../../documents/quotationLetter";
-import autoTable from "jspdf-autotable";
+import autoTable, { type RowInput } from "jspdf-autotable";
 import { arabicNameFinder, withArabic, type ArabicNameFinder } from "../../names/arabicNames";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -16,6 +16,7 @@ import {
   EnvelopeIcon,
   ChatBubbleLeftRightIcon,
   PrinterIcon,
+  TableCellsIcon,
   BoltIcon,
 } from "@heroicons/react/24/outline";
 import QuotationEmailDialog from "../../components/quotation/QuotationEmailDialog";
@@ -67,6 +68,10 @@ import PriceApprovalPanel, { priceCleared } from "../../components/quoting/Price
 import { brandShade } from "../../company/brand";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { takeQuoteRequestDraft } from "../../sales/quoteRequestDraft";
+import { boqFields, hasBoqRows, printedRemark, printedRows } from "../../sales/boqLines";
+import { boqText } from "../../sales/boqWords";
+import { useCheck } from "../../smartchecks/SmartCheckPanels";
+import BoqFillDialog from "./BoqFillDialog";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
 import { ActionButton } from "../Invoice/invoiceUi";
@@ -112,6 +117,10 @@ type QuotationItem = {
   additionalDiscount: number;
   // SAL-1: the trade scheme that made the line or gave its discount
   schemeCode?: string | null;
+  // The client's bill of quantities (sales/boqLines): section and item number, and the rows of their file it answers
+  boqSection?: string | null;
+  boqItem?: string | null;
+  boqSource?: string | null;
 };
 
 type QuotationItemPayload = Omit<QuotationItem, "categoryId" | "productId" | "serviceItemId"> & {
@@ -414,6 +423,9 @@ const quotationItemAmount = (item: QuotationItemPayload) => {
   return taxable + (taxable * Number(item.taxRate || 0)) / 100;
 };
 
+/** Printed over lines without a section, after the client's sections */
+const OTHER_ITEMS = "Other items";
+
 type QuotationPdfLogo = { dataUrl: string | null; format: CompanyLogo["format"]; width: number; height: number };
 
 /** The company's logo when it has one, else the app logo, sized for the PDF header. */
@@ -478,6 +490,13 @@ const drawQuotationPdf = (
       if (Number(item.additionalDiscount || 0)) parts.push(formatAmount(item.additionalDiscount, reportCurrency));
       return parts.join(" + ") || undefined;
     };
+    const letterLines: { line: QuotationItem; heading?: string; subtotal?: [string, number] }[] = [];
+    let heading: string | undefined;
+    printedRows(items, taxable).forEach((row) => {
+      if (row.kind === "SECTION") heading = row.title ?? OTHER_ITEMS;
+      else if (row.kind === "SUBTOTAL") letterLines[letterLines.length - 1].subtotal = [`Total ${row.title ?? OTHER_ITEMS}`, row.amount];
+      else { letterLines.push({ line: row.line, heading }); heading = undefined; }
+    });
     drawQuotationLetter(frame, {
       number: quotation.quoteNumber || String(quotation.id),
       date: quotation.quoteDate,
@@ -492,9 +511,10 @@ const drawQuotationPdf = (
         ? `Your ref: ${quotation.customerReference}${quotation.customerReferenceDate ? ` of ${letterDate(quotation.customerReferenceDate)}` : ""}`
         : undefined,
       subject: quotation.subject,
-      lines: items.map((item) => ({
+      lines: letterLines.map(({ line: item, heading, subtotal }) => ({
+        heading, subtotal, item: item.boqItem || undefined,
         name: itemName(item, "Item"),
-        detail: [item.description && item.description !== item.productName ? item.description : "", item.remarks].filter(Boolean).join("\n"),
+        detail: [item.description && item.description !== item.productName ? item.description : "", printedRemark(item)].filter(Boolean).join("\n"),
         quantity: Number(item.quantity || 0),
         unit: item.unitCode || item.uom || undefined,
         rate: Number(item.unitPrice || 0),
@@ -585,11 +605,21 @@ const drawQuotationPdf = (
   const subjectTableEnd = tableEnd();
   autoTable(doc, { ...reportTableOptions, startY: subjectStartY, margin: { ...reportTableOptions.margin, left: 118 }, tableWidth: 78, head: [["TOTALS", "AMOUNT"]], body: [["Subtotal", `${reportCurrency} ${money(resolvedTotals.subTotal)}`], ["Item discount", `- ${reportCurrency} ${money(resolvedTotals.discountAmount)}`], ["Additional discount", `- ${reportCurrency} ${money(resolvedTotals.additionalDiscount)}`], ...(taxRows ?? [["Tax", resolvedTotals.taxAmount] as [string, number]]).map(([label, value]) => [label, `${reportCurrency} ${money(value)}`]), ["GRAND TOTAL", `${reportCurrency} ${money(resolvedTotals.grandTotal)}`]], columnStyles: { 0: { cellWidth: 43 }, 1: { cellWidth: 35, halign: "right", fontStyle: "bold" } } });
   reportY = Math.max(subjectTableEnd, tableEnd()) + 6;
-  autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["#", "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "ADD. DISC.", "TAX", "AMOUNT"]], body: (quotation.items || []).map((item, index) => [
+  const theirItems = (quotation.items || []).some((item) => item.boqItem);
+  autoTable(doc, { ...reportTableOptions, startY: reportY, head: [["#", ...(theirItems ? ["ITEM"] : []), theirItems ? "DESCRIPTION" : "ITEM / DESCRIPTION", "QTY", "RATE", "DISC.", "ADD. DISC.", "TAX", "AMOUNT"]], body: printedRows(quotation.items || [], quotationItemAmount).map((row): RowInput => {
+    if (row.kind === "SECTION") return [{ content: row.title ?? OTHER_ITEMS, colSpan: theirItems ? 9 : 8, styles: { fontStyle: "bold", halign: "left", fillColor: [226, 232, 240] } }];
+    if (row.kind === "SUBTOTAL") return [{ content: `Total ${row.title ?? OTHER_ITEMS}`, colSpan: theirItems ? 8 : 7, styles: { fontStyle: "bold", halign: "right" } }, { content: `${reportCurrency} ${money(row.amount)}`, styles: { fontStyle: "bold" } }];
+    const { line: item, index } = row;
+    return [
     String(index + 1),
-    [itemName(item, "Quotation item"), [item.productCode, item.categoryName, item.unitCode || item.uom].filter(Boolean).join(" | "), item.description && item.description !== item.productName ? item.description : "", item.remarks ? `Remarks: ${item.remarks}` : ""].filter(Boolean).join("\n"),
+    ...(theirItems ? [item.boqItem || ""] : []),
+    [itemName(item, "Quotation item"), [item.productCode, item.categoryName, item.unitCode || item.uom].filter(Boolean).join(" | "), item.description && item.description !== item.productName ? item.description : "", printedRemark(item) ? `Remarks: ${printedRemark(item)}` : ""].filter(Boolean).join("\n"),
     String(item.quantity || 0), `${reportCurrency} ${money(item.unitPrice)}`, `${Number(item.discountPercentage || 0)}%`, `${reportCurrency} ${money(item.additionalDiscount)}`, `${Number(item.taxRate || 0)}%`, `${reportCurrency} ${money(quotationItemAmount(item))}`
-  ]), columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 55 }, 2: { cellWidth: 11, halign: "right" }, 3: { cellWidth: 22, halign: "right" }, 4: { cellWidth: 13, halign: "right" }, 5: { cellWidth: 20, halign: "right" }, 6: { cellWidth: 11, halign: "right" }, 7: { cellWidth: 27, halign: "right" } }, didDrawPage: drawReportHeader });
+    ];
+  }), columnStyles: Object.fromEntries([
+    { cellWidth: 8, halign: "center" as const }, ...(theirItems ? [{ cellWidth: 14, halign: "center" as const }] : []), { cellWidth: theirItems ? 53 : 55 },
+    ...[theirItems ? 14 : 11, 22, 13, 20, 11, 27].map((cellWidth) => ({ cellWidth, halign: "right" as const })),
+  ].map((style, i) => [i, style])), didDrawPage: drawReportHeader });
   reportY = tableEnd() + 6;
   // Internal notes stay inside the company (the form says so): never on the customer's PDF
   const noteRows = [["Customer notes", quotation.customerNotes], ["Terms and conditions", quotation.termsAndConditions], ["Remarks", quotation.remarks]].filter(([, value]) => Boolean(value));
@@ -739,6 +769,9 @@ const toLine = (item: QuotationItem): QuotationLine => ({
   taxCode: item.taxCode || "",
   remarks: item.remarks || "",
   schemeCode: item.schemeCode || undefined,
+  boqSection: item.boqSection,
+  boqItem: item.boqItem,
+  boqSource: item.boqSource,
 });
 
 const ADDRESS_FIELDS = [
@@ -760,6 +793,7 @@ const Quotations: React.FC = () => {
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
   const [ruleOpen, setRuleOpen] = useState(false);
+  const [filling, setFilling] = useState<Quotation | null>(null);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [salesPersons, setSalesPersons] = useState<SalesPerson[]>([]);
@@ -1025,6 +1059,9 @@ const Quotations: React.FC = () => {
         remarks: line.remarks,
         // SAL-1: the server takes scheme lines back out and works the schemes out again
         schemeCode: line.schemeCode || null,
+        boqSection: line.boqSection || null,
+        boqItem: line.boqItem || null,
+        boqSource: line.boqSource || null,
         additionalDiscount: 0,
       })),
       quoteNumber: form.quoteNumber,
@@ -1194,10 +1231,11 @@ const Quotations: React.FC = () => {
       if (product) {
         const line: QuotationLine = { ...blankLine("PRODUCT"), ...productLinePatch(product), quantity, remarks: item.remarks || "" };
         if (item.unitCode) line.uom = item.unitCode;
+        Object.assign(line, boqFields(item.boq, product.id, line.uom));
         // The price the books gave, still following the customer, currency and quantity
         return item.unitPrice != null ? { ...line, unitPrice: Number(item.unitPrice), priceAuto: !item.fixedPrice } : line;
       }
-      return { ...blankLine("SERVICE"), productName: (item.name || "").slice(0, 250), quantity, unitPrice: item.fixedPrice ? Number(item.unitPrice) || 0 : 0, remarks: item.remarks || "" };
+      return { ...blankLine("SERVICE"), productName: (item.name || "").slice(0, 250), quantity, unitPrice: item.fixedPrice ? Number(item.unitPrice) || 0 : 0, remarks: item.remarks || "", ...boqFields(item.boq, null, "") };
     });
     openCreate();
     if (draft.customerId && customers.some((customer) => Number(customer.id) === Number(draft.customerId))) {
@@ -1502,6 +1540,9 @@ const Quotations: React.FC = () => {
     }
   };
 
+  // Smart check edition.boq-reading: the client's own Excel filled in with a quotation's rates; asked only when one could be
+  const boqState = useCheck<{ on: boolean; mostRows: number }>(canCreate && canExport && quotations.some((q) => hasBoqRows(q.items)) ? `${API_URL}/from-request/boq` : null);
+
   const columns: ColumnDef<Quotation>[] = [
     {
       key: "quoteNumber",
@@ -1710,6 +1751,17 @@ const Quotations: React.FC = () => {
           >
             <PrinterIcon className="h-4 w-4" />
           </button>)}
+          {boqState?.on && hasBoqRows(quotation.items) && (
+            <button
+              type="button"
+              data-fill-boq
+              onClick={() => setFilling(quotation)}
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 dark:text-slate-500 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-400"
+              title={boqText("Fill in the client's Excel")}
+            >
+              <TableCellsIcon className="h-4 w-4" />
+            </button>
+          )}
           {canCreate && ["DRAFT", "SENT", "VIEWED", "ACCEPTED"].includes(getQuotationStatus(quotation.status) || "DRAFT") && (
             <button
               type="button"
@@ -2043,6 +2095,7 @@ const Quotations: React.FC = () => {
         confirmBtnClass="bg-red-600 hover:bg-red-700 focus:ring-red-500 text-white"
       />
 
+      {filling && <BoqFillDialog quotationId={filling.id} mostRows={boqState?.mostRows ?? 2000} onClose={() => setFilling(null)} />}
       {emailing && (
         <QuotationEmailDialog
           quotation={emailing.quotation}

@@ -9,6 +9,10 @@ import { putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { useCrmSettings } from "./crmOwnership";
 import { askConfirm } from "../../Services/dialogs";
+import AwardUnits from "./AwardUnits";
+import { useCheck } from "../../smartchecks/SmartCheckPanels";
+import { BOQ_STATE, type BoqState } from "./tenderBoq";
+import { quotationLines, readUnits, toShow, type AwardedLine, type UnitRow } from "./tenderUnits";
 
 // CRM → Tenders, the result (backlog 8.7.3 step 3). Submitted → Won (the awarded value and letter) or Lost (why, who won
 // and at what price). The deal follows on the server; when it can't, the answer says why (dealNote). A won tender's
@@ -29,8 +33,7 @@ export interface ResultTender {
   quotationNumber?: string | null;
 }
 interface Rival { name: string; bidAmount?: number | string | null; winner?: boolean }
-interface ContractLine { id: number; itemCode?: string | null; description: string; unit?: string | null; quantity: number; productId?: number | null; unitPrice?: number | null }
-interface Contract { customerId?: number | null; currency?: string | null; awardValue: number; total: number; unpriced: number; lines: ContractLine[] }
+interface Contract { customerId?: number | null; currency?: string | null; awardValue: number; total: number; unpriced: number; lines: AwardedLine[] }
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v));
 const say = (err: unknown, fallback: string) => {
@@ -153,6 +156,8 @@ export function ResultPanel<D>({ tender, competitors, canUpdate, onChanged, onCh
   const [reading, setReading] = useState(false);
   const [project, setProject] = useState<{ code: string; name: string; startDate: string; endDate: string } | null>(null);
   const [mayMake, setMayMake] = useState<boolean | null>(null);
+  /** The awarded BOQ while its units are looked at */
+  const [units, setUnits] = useState<{ contract: Contract; rows: UnitRow[] } | null>(null);
   const won = tender.status === "WON";
   const currency = tender.currencyCode ?? companyCurrency();
   const winner = competitors.find((c) => c.winner);
@@ -176,13 +181,25 @@ export function ResultPanel<D>({ tender, competitors, canUpdate, onChanged, onCh
       return;
     }
     if (c.unpriced > 0 && !await askConfirm(t("{count} BOQ lines have no price and go to the quotation at zero. Go on?", { count: String(c.unpriced) }))) return;
+    let rows: UnitRow[];
+    try {
+      setReading(true);
+      rows = await readUnits(c.lines);
+    } catch (err) {
+      ToasterService.error(say(err, "The units of the BOQ could not be checked; try again shortly"));
+      return;
+    } finally {
+      setReading(false);
+    }
+    if (rows.some(toShow)) setUnits({ contract: c, rows });
+    else openQuotation(c, rows);
+  };
+  const boqReading = useCheck<BoqState>(tender.status === "WON" ? BOQ_STATE : null);
+  const openQuotation = (c: Contract, rows: UnitRow[]) => {
     putQuoteRequestDraft({
-      customerId: c.customerId, dealId: tender.dealId ?? null, subject: tender.title, currencyCode: c.currency ?? null,
+      customerId: c.customerId ?? null, dealId: tender.dealId ?? null, subject: tender.title, currencyCode: c.currency ?? null,
       customerReference: tender.awardReference || tender.reference || "", customerReferenceDate: tender.decidedOn ?? "", notes: t("From tender {number}", { number: tender.tenderNumber }),
-      lines: c.lines.map((l) => ({
-        productId: l.productId ?? null, name: l.description, quantity: l.quantity, unitCode: null, unitPrice: l.unitPrice ?? 0, fixedPrice: true,
-        remarks: [l.itemCode, l.productId ? l.description : null, l.unit].filter(Boolean).join(" · ").slice(0, 250),
-      })),
+      lines: quotationLines(rows, !!boqReading?.on),
     });
     navigate("/quotations?fromRequest=1");
   };
@@ -227,13 +244,15 @@ export function ResultPanel<D>({ tender, competitors, canUpdate, onChanged, onCh
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {won && sales.canCreate && <button type="button" className={SMALL} disabled={busy || reading} onClick={quote} data-tender-make-quotation>{t(tender.quotationNumber ? "Make another quotation" : "Make a quotation")}</button>}
+        {won && sales.canCreate && <button type="button" className={SMALL} disabled={busy || reading || !!units} onClick={quote} data-tender-make-quotation>{t(tender.quotationNumber ? "Make another quotation" : "Make a quotation")}</button>}
         {won && canUpdate && !tender.projectId && !project && mayMake !== false && !otherCurrency && <button type="button" className={SMALL} disabled={busy} onClick={startProject} data-tender-start-project>{t("Make a project")}</button>}
         {won && canUpdate && !tender.projectId && <button type="button" className={SMALL} disabled={busy} onClick={onChange} data-tender-change-award>{t("Change the award")}</button>}
         {canUpdate && !tender.projectId && <button type="button" className={SMALL} disabled={busy} onClick={takeBack} data-tender-take-back>{t("Take the result back")}</button>}
         {won && mayMake === false && <span className="text-xs text-slate-500">{t("Only a finance admin can make the project; ask one to open this tender.")}</span>}
         {won && otherCurrency && !tender.projectId && <span className="text-xs text-slate-500">{t("Projects are kept in {currency}; this tender is in {other}, so make a quotation.", { currency: companyCurrency(), other: tender.currencyCode ?? "" })}</span>}
       </div>
+      {won && units && <AwardUnits rows={units.rows} currency={units.contract.currency ?? companyCurrency()} onChange={(rows) => setUnits({ ...units, rows })}
+        onGo={() => openQuotation(units.contract, units.rows)} onClose={() => setUnits(null)} />}
       {project && (
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-4" data-tender-project-form>
           {field("Project code", <input className={INPUT} maxLength={12} value={project.code} onChange={(e) => setProject({ ...project, code: e.target.value.toUpperCase() })} data-tender-project-code />)}

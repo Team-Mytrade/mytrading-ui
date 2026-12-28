@@ -26,6 +26,7 @@ import OutsideServices from "./OutsideServices";
 
 import { t } from "../../i18n/i18n";
 import EmployeeDocumentsAi from "./EmployeeDocumentsAi";
+import AiUsagePanel from "./AiUsagePanel";
 import { askConfirm } from "../../Services/dialogs";
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -856,12 +857,14 @@ function AiSection({ editable }: { editable: boolean }) {
         {t("Ask MyTrade answers questions from the reports each person can open; the figures a question needs are sent with it. Nothing is changed.")}
       </p>
       {ai.enabled && <EmployeeDocumentsAi<AiStatus> allowed={!!ai.employeeDocuments} editable={editable && !saving} onChanged={setAi} />}
-      <p className="mt-2 text-xs text-slate-600 dark:text-gray-300">
-        {ai.monthlyLimit != null
-          ? t("{used} of {limit} AI uses this month.", { used: ai.usedThisMonth, limit: ai.monthlyLimit })
-          : t("{used} AI uses this month.", { used: ai.usedThisMonth })}
-        {ai.changedBy ? ` · ${t("changed by {name}", { name: ai.changedBy })}` : ""}
-      </p>
+      {ai.enabled ? <AiUsagePanel used={ai.usedThisMonth} limit={ai.monthlyLimit} resetsOn={ai.resetsOn} /> : (
+        <p className="mt-2 text-xs text-slate-600 dark:text-gray-300">
+          {ai.monthlyLimit != null
+            ? t("{used} of {limit} AI uses this month.", { used: ai.usedThisMonth, limit: ai.monthlyLimit })
+            : t("{used} AI uses this month.", { used: ai.usedThisMonth })}
+        </p>
+      )}
+      {ai.changedBy && <p className="mt-2 text-[11px] text-slate-500 dark:text-gray-400">{t("changed by {name}", { name: ai.changedBy })}</p>}
     </section>
   );
 }

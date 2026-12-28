@@ -9,6 +9,7 @@ import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { AuthContext } from "../../context/AuthContext";
 import {usePermissions} from "../../access/usePermissions"
+import { RequisitionItemsTable } from "./RequisitionItems";
 import { submittedMessage } from "../purchase-service/RequisitionAutoApprove";
 
 const BASE = "/v1/api/purchase/purchase-requisitions";
@@ -52,7 +53,7 @@ export default function RequisitionWorkflowActions({
   row,
   refreshRows,
 }: {
-  row: { id?: unknown; userId?: unknown; status?: unknown; requisitionNumber?: unknown };
+  row: { id?: unknown; userId?: unknown; status?: unknown; requisitionNumber?: unknown; items?: unknown };
   refreshRows: () => Promise<void>;
 }) {
   // Submit and cancel are POSTs (PURCHASE:CREATE); approve and reject need PURCHASE:APPROVE
@@ -167,7 +168,9 @@ export default function RequisitionWorkflowActions({
             void run("approve");
           }}
           onCancel={() => setApproving(false)}
-        />,
+        >
+          <div className="mt-3"><RequisitionItemsTable items={row.items} compact /></div>
+        </ConfirmDialog>,
         document.body
       )}
       {primary.map((action) => (
@@ -253,6 +256,7 @@ export default function RequisitionWorkflowActions({
                   ? "The requester will see this reason."
                   : "A cancelled requisition can't be submitted or turned into a purchase order.")}
               </p>
+              {isReject && <div className="mt-3"><RequisitionItemsTable items={row.items} compact /></div>}
 
               <label className="mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {t(isReject ? "Reason" : "Reason (optional)")}

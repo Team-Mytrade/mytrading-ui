@@ -2342,6 +2342,7 @@ const SalesOrders: React.FC = () => {
                 {directOrder && (
                   <DirectOrderItems customerId={form.customerId} currency={form.currencyCode} date={form.orderDate} lines={form.items} pricedFor={pricedFor}
                     onAdd={addDirect}
+                    onAmount={(key, quantity, unit) => setForm((current) => ({ ...current, items: current.items.map((i) => (i.key === key ? { ...i, quantity: String(quantity), uom: unit } : i)) }))}
                     onPrices={(prices, key) => {
                       setForm((current) => ({ ...current, items: current.items.map((i) => (i.key in prices ? { ...i, unitPrice: String(prices[i.key] ?? 0) } : i)) }));
                       setPricedFor(key);

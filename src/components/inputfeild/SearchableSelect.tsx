@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
+import { MOST_CLOSE, closeNote, useCloseProducts, type TypedAmount } from "../../smartchecks/plainSearch";
 import { CheckIcon, ChevronDownIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 export type SearchableOption = {
@@ -14,7 +15,8 @@ type SearchableSelectProps = {
   label: string;
   value: string | number | null | undefined;
   options: SearchableOption[];
-  onChange: (value: string) => void;
+  /** amounts: typed with a product found in plain words ("100 m"), only with productSearch. */
+  onChange: (value: string, amounts?: TypedAmount[]) => void;
   required?: boolean;
   placeholder?: string;
   /** Text shown when nothing matches. */
@@ -24,6 +26,10 @@ type SearchableSelectProps = {
    * Also shown as the box text while nothing is selected, so "empty" is a clear choice.
    */
   emptyOptionLabel?: string;
+  /** The options are products (values: their ids): those the words find in another order or spelling are listed below, never picked by themselves. */
+  productSearch?: boolean;
+  /** With productSearch: whose words, learned from their earlier requests, come first. */
+  customerId?: number | null;
 };
 
 /**
@@ -53,6 +59,8 @@ export default function SearchableSelect({
   placeholder = "Type to search",
   noResultsText = "No match found",
   emptyOptionLabel,
+  productSearch = false,
+  customerId,
 }: SearchableSelectProps) {
   const listId = useId();
   const inputId = useId();
@@ -65,6 +73,8 @@ export default function SearchableSelect({
   const [open, setOpen] = useState(false);
   // -1 = nothing highlighted, so an accidental Enter never picks a value.
   const [highlight, setHighlight] = useState(-1);
+  // Whether the arrow keys were used since the last letter: only then does Enter pick a close match
+  const [arrowed, setArrowed] = useState(false);
 
   // Keep the box text in step when the value changes from outside (edit, reset).
   useEffect(() => {
@@ -90,15 +100,24 @@ export default function SearchableSelect({
   // The "None" row (optional fields only) is shown when nothing is being searched.
   const showEmptyRow = Boolean(emptyOptionLabel) && (!term || Boolean(isShowingSelection));
   const rowOffset = showEmptyRow ? 1 : 0;
-  const rowCount = filtered.length + rowOffset;
+  const closeFrom = filtered.length + rowOffset;
+  const found = useCloseProducts(productSearch && open && !isShowingSelection ? term : "", filtered.length, customerId);
+  const close = useMemo(() => {
+    if (found.ids.length === 0) return [];
+    const byId = new Map(options.map((option) => [String(option.value), option]));
+    return found.ids.map((id) => byId.get(id)).filter((option): option is SearchableOption => !!option && !filtered.includes(option)).slice(0, MOST_CLOSE);
+  }, [found, options, filtered]);
+  const note = close.length > 0 ? closeNote(found) : "";
+  const rowCount = closeFrom + close.length;
+  const lit = highlight >= closeFrom && !arrowed ? -1 : highlight;
 
   // Keep the highlighted row visible while using the arrow keys.
   useEffect(() => {
-    if (highlight >= 0) listRef.current?.children[highlight]?.scrollIntoView({ block: "nearest" });
+    if (highlight >= 0) listRef.current?.querySelector(`[data-row="${highlight}"]`)?.scrollIntoView({ block: "nearest" });
   }, [highlight]);
 
-  const choose = (option: SearchableOption) => {
-    onChange(String(option.value));
+  const choose = (option: SearchableOption, amounts?: TypedAmount[]) => {
+    onChange(String(option.value), amounts);
     setQuery(option.label);
     setOpen(false);
   };
@@ -114,6 +133,7 @@ export default function SearchableSelect({
   const chooseRow = (index: number) => {
     if (showEmptyRow && index === 0) clear();
     else if (filtered[index - rowOffset]) choose(filtered[index - rowOffset]);
+    else if (close[index - closeFrom]) choose(close[index - closeFrom], found.amounts);
   };
 
   /** Leaving the box: accept an exact or single match, otherwise go back to the saved value. */
@@ -144,15 +164,16 @@ export default function SearchableSelect({
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
-      setHighlight((current) => Math.min(current + 1, rowCount - 1));
+      setArrowed(true);
+      setHighlight(Math.min(lit + 1, rowCount - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setHighlight((current) => Math.max(current - 1, 0));
+      setHighlight(Math.max(lit - 1, 0));
     } else if (event.key === "Enter") {
       // Enter picks the highlighted option and must NOT submit the form.
-      if (open && highlight >= 0 && highlight < rowCount) {
+      if (open && lit >= 0 && lit < rowCount) {
         event.preventDefault();
-        chooseRow(highlight);
+        chooseRow(lit);
       } else if (open) {
         event.preventDefault(); // nothing highlighted: do nothing, and don't submit the form
       }
@@ -194,6 +215,7 @@ export default function SearchableSelect({
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
+          setArrowed(false);
           // While typing, the best match is highlighted so Enter picks it.
           setHighlight(event.target.value.trim() ? 0 : -1);
         }}
@@ -257,6 +279,7 @@ export default function SearchableSelect({
         >
           {showEmptyRow && (
             <li
+              data-row={0}
               role="option"
               aria-selected={!selected}
               onMouseDown={(event) => event.preventDefault()}
@@ -270,7 +293,7 @@ export default function SearchableSelect({
               {!selected && <CheckIcon className="h-4 w-4 text-cyan-600" aria-hidden="true" />}
             </li>
           )}
-          {filtered.length === 0 ? (
+          {filtered.length === 0 && close.length > 0 ? null : filtered.length === 0 ? (
             <li className="px-4 py-2 text-slate-400 dark:text-gray-500">{noResultsText}</li>
           ) : (
             filtered.map((option, index) => {
@@ -279,6 +302,7 @@ export default function SearchableSelect({
               return (
                 <li
                   key={String(option.value)}
+                  data-row={row}
                   role="option"
                   aria-selected={isSelected}
                   // preventDefault keeps focus in the input, so the click is not lost to a blur.
@@ -294,6 +318,32 @@ export default function SearchableSelect({
                 </li>
               );
             })
+          )}
+          {close.length > 0 && (
+            <li role="presentation" className="px-4 pb-1 pt-2 text-xs font-semibold text-slate-500 dark:text-gray-400">{t("Also close")}</li>
+          )}
+          {close.map((option, index) => (
+            <li
+              key={String(option.value)}
+              data-row={closeFrom + index}
+              data-close-product
+              role="option"
+              aria-selected={false}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(option, found.amounts)}
+              className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 ${
+                closeFrom + index === lit ? "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300" : "text-slate-700 dark:text-gray-200"
+              }`}
+            >
+              <span>
+                {option.label}
+                {found.learned.includes(String(option.value)) && <span data-learned className="block text-xs text-slate-500 dark:text-gray-400">{t("Chosen for these words before")}</span>}
+              </span>
+              {option.keywords?.[0] && <span className="shrink-0 text-xs text-slate-400 dark:text-gray-500">{option.keywords[0]}</span>}
+            </li>
+          ))}
+          {note && (
+            <li role="presentation" data-close-note className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500 dark:border-gray-800 dark:text-gray-400">{note}</li>
           )}
         </ul>
       )}

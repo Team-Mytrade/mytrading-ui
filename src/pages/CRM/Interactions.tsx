@@ -48,6 +48,11 @@ import { formatDate as companyFormatDate } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import FollowUpOffer, { FollowUpTarget, LinkedFollowUps, openTasksOf } from "./FollowUpOffer";
 import { useMyUsername } from "./crmOwnership";
+import DictateButton from "../../voice/DictateButton";
+import NoteNextSteps from "./NoteNextSteps";
+import { NoteView, readNote } from "./noteText";
+import ToneStrip, { ToneLabel, ToneWords, useToneMarks } from "./ToneStrip";
+import { toneT } from "./toneText";
 interface CommunicationEntry {
   id: number;
   type: string;
@@ -102,7 +107,7 @@ const Interactions: React.FC = () => {
   const navigate = useNavigate();
   const { canCreate, canUpdate, canDelete } = usePermissions();
   // Opened from a customer, lead or contact page: only their history
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const scope = {
     customerId: Number(searchParams.get("customerId")) || null,
     leadId: Number(searchParams.get("leadId")) || null,
@@ -114,6 +119,8 @@ const Interactions: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [entries, setEntries] = useState<CommunicationEntry[]>([]);
+  // Conversations in which they write that they are unhappy or may leave (smart check crm.sentiment); null while it is off
+  const [tones, reloadTones] = useToneMarks("interactions", entries);
   const [form, setForm] = useState<Record<string, string | number>>({
     contactId: "",
     customerId: "",
@@ -135,6 +142,8 @@ const Interactions: React.FC = () => {
   const [showDeletePopup, setShowDeletePopup] = useState(false);
   const me = useMyUsername();
   const [followUp, setFollowUp] = useState<FollowUpTarget | null>(null);
+  // Instead of the follow-up offer, with the smart check crm.call-notes on: what the note says to do next
+  const [noteSteps, setNoteSteps] = useState<{ view: NoteView; subject: string; id: number } | null>(null);
   const [followUpTasks, setFollowUpTasks] = useState<Awaited<ReturnType<typeof openTasksOf>>>([]);
 
   useEffect(() => {
@@ -306,7 +315,10 @@ const Interactions: React.FC = () => {
       await fetchAllData();
       resetForm();
       // A new interaction offers to close the open tasks and plan the next follow-up
-      if (isNew) {
+      const note = isNew && createdId ? await readNote("interactions", createdId) : null;
+      if (note && createdId) {
+        setNoteSteps({ view: note, subject: String(subject), id: createdId });
+      } else if (isNew) {
         const target: FollowUpTarget = {
           leadId: leadId ? Number(leadId) : null,
           customerId: customerId ? Number(customerId) : null,
@@ -367,6 +379,23 @@ const Interactions: React.FC = () => {
       setSelectedEntry(entry);
     }
     setShowNotesModal(true);
+  };
+
+  // Opened at one conversation: /communication-history?show=<id>
+  const showId = Number(searchParams.get("show")) || null;
+  useEffect(() => {
+    if (!showId) return;
+    axios.get<CommunicationEntry>(`${API_BASE}${COMMUNICATIONS_API}/${showId}`).then((res) => {
+      setSelectedEntry(res.data);
+      setShowNotesModal(true);
+    }).catch((err) => ToasterService.error(toneT(apiError(err, "The interaction could not be opened"))));
+  }, [showId]);
+  const closeNotes = () => {
+    setShowNotesModal(false);
+    if (showId) {
+      searchParams.delete("show");
+      setSearchParams(searchParams, { replace: true });
+    }
   };
 
   const getTypeIcon = (type: string) => {
@@ -458,6 +487,7 @@ const Interactions: React.FC = () => {
           >
             {entry.subject}
           </div>
+          {tones?.[entry.id] && <div className="mt-0.5"><ToneLabel level={tones[entry.id].level} /></div>}
           {entry.notes && (
             <div
               className="text-xs text-gray-500 truncate mt-0.5 max-w-[220px]"
@@ -763,6 +793,7 @@ const Interactions: React.FC = () => {
             onChange={handleChange}
             rows={4}
           />
+          <DictateButton className="mt-2" value={String(form.notes ?? "")} disabled={isSaving} onChange={(text) => setForm((f) => ({ ...f, notes: text }))} />
         </div>,
       ],
     },
@@ -770,6 +801,9 @@ const Interactions: React.FC = () => {
 />
 
         <FollowUpOffer target={followUp} openTasks={followUpTasks} me={me} onClose={() => setFollowUp(null)} />
+        {noteSteps && (
+          <NoteNextSteps view={noteSteps.view} subject={noteSteps.subject} communicationId={noteSteps.id} planAnyway onClose={() => setNoteSteps(null)} />
+        )}
 
         {/* Notes View Modal */}
         {showNotesModal && selectedEntry && (
@@ -780,7 +814,7 @@ const Interactions: React.FC = () => {
                   {t("Interaction Notes")}
                 </h3>
                 <button
-                  onClick={() => setShowNotesModal(false)}
+                  onClick={closeNotes}
                   className="text-gray-400 hover:text-gray-600"
                 >
                   <XMarkIcon className="h-5 w-5" />
@@ -803,9 +837,10 @@ const Interactions: React.FC = () => {
                 <h4 className="text-base font-semibold text-gray-900 mb-3">
                   {selectedEntry.subject}
                 </h4>
+                {selectedEntry.chatWith && <ToneStrip kind="interactions" id={selectedEntry.id} onChanged={reloadTones} className="mb-3" />}
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-sm text-gray-700 whitespace-pre-wrap">
-                    {selectedEntry.notes ||
+                    {selectedEntry.notes ? <ToneWords text={selectedEntry.notes} mark={tones?.[selectedEntry.id]} /> :
                       "No notes available for this communication."}
                   </p>
                 </div>
@@ -839,7 +874,7 @@ const Interactions: React.FC = () => {
               </div>
               <div className="sticky bottom-0 bg-white flex justify-end p-5 border-t border-gray-100">
                 <button
-                  onClick={() => setShowNotesModal(false)}
+                  onClick={closeNotes}
                   className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200"
                 >
                   {t("Close")}

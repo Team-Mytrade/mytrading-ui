@@ -37,6 +37,12 @@ export const quantityProblem = (value: unknown, uom: string): string | null => {
   return numberProblem(quantity, QUANTITY_DECIMALS) ?? (quantity === 0 ? t("Must be more than 0") : null);
 };
 
+/** As quantityProblem, where only whole numbers are kept: requisitions and purchase orders (2.5 KILOGRAM can't be saved). */
+export const wholeQuantityProblem = (value: unknown, uom: string): string | null =>
+  allowsFraction(uom) && toNumber(value) >= 0 && tooManyDecimals(toNumber(value), 0)
+    ? t("Whole numbers only: use a smaller unit, such as GRAM")
+    : quantityProblem(value, uom);
+
 /** Typed or pasted text as a number's text, or null when it isn't one. "1,000" is 1000; "2,5" is refused, not 25. */
 export const numberText = (raw: string): string | null => {
   const text = raw.trim();
