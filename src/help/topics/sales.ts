@@ -54,6 +54,18 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Find a product in plain words",
+        steps: [
+          "Switch on Search in plain words under Company → Smart checks (a company administrator does this).",
+          "Type the product the way you say it, such as red cable 10 mm, or كابل أحمر 10 مم when it has an Arabic name. Words may be in any order, and one typing mistake in a word is fine.",
+          "Under your usual matches, Also close lists what else was found. Click the product, or go to it with the arrow keys and press Enter: it is never picked by itself.",
+          "Not used in the search names an amount no product has, such as 100 m. Nothing with names a word no product has. A product in another size is never shown.",
+          "Typed an amount as well, such as red cable 100 m? Once the product is picked, Use 100 METER fills in the quantity and unit with one tap. It is offered only in a unit the product is sold in.",
+          "Chosen for these words before marks the product your team chose for the same words in Quote from a request, the customer's own words first.",
+          "Sales Orders without a quotation and Rep Mode search the same way. A new product can take about 3 minutes to appear under Also close.",
+        ],
+      },
+      {
         title: "Send it to the customer",
         steps: [
           "Click Email quotation to the customer: the PDF goes with the email, and a draft becomes Sent.",
@@ -80,7 +92,7 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Under each product line: Free (stock not reserved, per warehouse), what is due from purchase orders and inbound shipments with dates, and the promise for the quantity: Can deliver now, Can promise <date>, or Short by.",
           "If you may see cost (finance viewers and sales approvers), the line also shows its cost after freight, duty and landed costs, the margin % and the floor price.",
           "A red Below the margin floor or Below the price list chip means saving will ask a sales approver.",
-          "With the smart check Win price per line on, Prices that won before under the lines suggests a price for each: what this customer accepted last, or the usual accepted price, kept below prices that were turned down. Use puts it on the line.",
+          "With the smart check Win price per line on, Prices that won before under the lines suggests a price for each: what this customer accepted last, or the usual accepted price, kept below prices that were turned down. Only quotations for half to twice the quantity count. Use puts it on the line.",
         ],
       },
       {
@@ -153,6 +165,30 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Correct the quantity and unit (a carton, a piece); the price and stock are worked out again.",
           "Price shows where it comes from: the customer's own price, a price list, or the catalogue. Stock shows In stock, From <date> (goods coming), or Short.",
           "Lines marked in amber need a look: no price in the books, not enough stock, or it can't arrive by the date wanted.",
+          "Asked in a unit you don't sell in? Tons become kilograms by themselves, and the line shows the sum. For others, such as m² of a tile sold in boxes, answer \"How many m² in 1 BOX?\" or type the quantity; until then the line can't go on. Boxes are rounded up. To be asked no more, add the unit (SQM) to the product.",
+        ],
+      },
+      {
+        title: "Read a contractor's bill of quantities (BOQ)",
+        steps: [
+          "An administrator switches on BOQ reading under Smart checks. It uses no AI.",
+          "Choose the Excel or CSV file, or copy the rows in Excel and paste them into The customer's words. Click Read the list.",
+          "Tick the sections for this quotation, at most 200 lines. Not used shows the totals, lump sums and rate only rows; a lump sum or rate only row can be added.",
+          "If the columns were taken wrongly, click Columns, say which is which and click Read again.",
+          "Click Show the lines and check them as any request. To choose and Unit to answer show only the lines that need you. Includes work marks lines that ask for laying or installing too: your price is for the goods only.",
+          "The same product in several sections stays on separate lines; Add up the same products makes one line of them, and Separate them again undoes it.",
+          "Open as quotation. Each line keeps the client's section and item number: the printed quotation shows the sections as headings with their totals, and the item numbers in a column. The × beside them on a line takes them off. For the next sections, come back to this page and click Continue with the file's name; it is kept only until you close or reload the page.",
+        ],
+      },
+      {
+        title: "Send the client's own Excel back with your rates",
+        steps: [
+          "Save the quotation made from the BOQ. On Quotations, open its actions and click Fill in the client's Excel (BOQ reading must be on).",
+          "Choose the client's file again; it isn't kept. It must be .xlsx or .xlsm: save an .xls or CSV file as .xlsx in Excel first.",
+          "Check the columns the rates and amounts go in, and the list. Rates are in the client's units, after line discounts and before tax: 591 boxes at 140 for their 850 m² is 97.341 per m².",
+          "Rates that are in the file already stay, unless you tick Write over rates that are in the file already. A rate that is a formula always stays. What isn't filled in is listed with the reason, such as another quantity in a revised file.",
+          "A discount on the whole quotation isn't in the rates: the page reminds you.",
+          "Click Download the filled file, open it in Excel and look it over before you send it. Only the rate and amount cells are changed. Quoted in parts? Fill the downloaded file again from the next quotation.",
         ],
       },
       {
@@ -692,6 +728,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         steps: [
           "Choose the customer (My customers shows the ones whose sales person you are) and tap New order.",
           "Scan items with the camera or a scanner, or type a barcode, code or name; set the quantities and units.",
+          "With Search in plain words switched on, type it as you say it, such as red cable 100 m: tap the product under Also close, then Use 100 METER.",
           "Check the total, the trade schemes it earns and any credit warning, add the customer's order number if they have one, and tap Send order.",
         ],
       },

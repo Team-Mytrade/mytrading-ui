@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SearchableSelect, { SearchableOption } from "../../components/inputfeild/SearchableSelect";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { cellInput, NumberCell, taxRateFromCode } from "../Purchase/LineItemsEditor";
@@ -8,6 +8,9 @@ import { PriceSource, pricingApi } from "../../sales/pricingApi";
 import { LineCheck } from "../../sales/quoteCheckApi";
 import { LineInsight } from "../../components/quoting/LineInsight";
 import ItemSuggestions from "../../smartchecks/ItemSuggestions";
+import { boqText } from "../../sales/boqWords";
+import AmountTap from "../../smartchecks/AmountTap";
+import { amountFor, type AmountOffer, type TypedAmount } from "../../smartchecks/plainSearch";
 
 import { t } from "../../i18n/i18n";
 /** One quotation line as edited on screen. Discount is a % of the line value, tax a % of what is left. */
@@ -35,6 +38,10 @@ export type QuotationLine = {
   priceListName?: string;
   /** SAL-1: the trade scheme that made this line (free goods) or gave its discount; saving works it out again. */
   schemeCode?: string;
+  /** From the client's bill of quantities: printed as section headings and item numbers; boqSource fills their file (sales/boqLines) */
+  boqSection?: string | null;
+  boqItem?: string | null;
+  boqSource?: string | null;
 };
 
 export type QuotationProduct = {
@@ -249,12 +256,29 @@ export default function QuotationItemsEditor({
   }, [reprice]);
 
   /** Picking a product copies its code, name, unit, price and GST % onto the line, then asks for the customer's rate. */
-  const pickProduct = (index: number, productId: string) => {
+  const pickProduct = (index: number, productId: string, amounts?: TypedAmount[]) => {
     const product = products.find((item) => String(item.id) === productId);
     // Clearing the product keeps the category chosen to look in
     const category = product ? {} : { categoryId: lines[index].categoryId, categoryName: lines[index].categoryName };
     update(index, { ...productLinePatch(product, lines[index].taxRate), ...category, priceAuto: !!product, priceSource: "CATALOGUE", priceListName: undefined });
     if (product) reprice([lines[index].key]);
+    const offer = amountFor(product, amounts);
+    setOffers((had) => ({ ...had, [lines[index].key]: offer && { ...offer, productId, was: num(lines[index].quantity) } }));
+  };
+
+  // The amount typed with a product ("red cable 100 m"), offered on its line until the quantity is changed
+  const [offers, setOffers] = useState<Record<string, (AmountOffer & { productId: string; was: number }) | null>>({});
+  const offerFor = (line: QuotationLine) => {
+    const offer = offers[line.key];
+    return offer && String(line.productId) === offer.productId && num(line.quantity) === offer.was && (offer.quantity !== offer.was || line.uom !== offer.unit) ? offer : null;
+  };
+  const takeOffer = (index: number, offer: AmountOffer) => {
+    const line = lines[index];
+    const product = products.find((item) => String(item.id) === String(line.productId));
+    const rate = num(line.unitPrice) / unitSize(product, line.uom) * unitSize(product, offer.unit);
+    update(index, { quantity: offer.quantity, ...(line.uom === offer.unit ? {} : { uom: offer.unit, unitPrice: Math.round(rate * 1000) / 1000 }) });
+    setOffers((had) => ({ ...had, [line.key]: null }));
+    reprice([line.key]);
   };
 
   /** A suggested product as a line of its own, priced like a picked one. */
@@ -398,6 +422,20 @@ export default function QuotationItemsEditor({
                     {index + 1}. {t(isService ? "Service" : "Product")}
                   </span>
                   <div className="min-w-0 flex-1">
+                    {(line.boqSection || line.boqItem) && (
+                      <div data-boq-place className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-gray-400">
+                        <span className="truncate" dir="auto">{[line.boqItem, line.boqSection].filter(Boolean).join(" · ")}</span>
+                        <button
+                          type="button"
+                          onClick={() => update(index, { boqSection: null, boqItem: null, boqSource: null })}
+                          title={boqText("Take the client's section and item number off this line")}
+                          aria-label={boqText("Take the client's section and item number off this line")}
+                          className="shrink-0 rounded px-1 text-slate-400 hover:text-rose-600"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    )}
                     {isService ? (
                       <input
                         value={line.productName}
@@ -422,13 +460,16 @@ export default function QuotationItemsEditor({
                           label={t("Product")}
                           value={line.productId ? String(line.productId) : ""}
                           options={productOptions(line, usedElsewhere)}
-                          onChange={(value) => pickProduct(index, value)}
+                          onChange={(value, amounts) => pickProduct(index, value, amounts)}
                           placeholder={t("Type a product name or code")}
+                          productSearch
+                          customerId={customerId}
                           noResultsText={line.categoryId ? t("No product in this category") : t("No match found")}
                         />
                       </div>
                     )}
                     {!isService && meta && <div className="mt-1 truncate px-0.5 text-[11px] text-slate-400 dark:text-gray-500">{meta}</div>}
+                    {!isService && offerFor(line) && <div className="mt-1"><AmountTap offer={offerFor(line)!} onUse={() => takeOffer(index, offerFor(line)!)} /></div>}
                     {!isService && lineProduct?.units?.length ? (
                       // COM-2: sold in its base unit or one of its other units; the rate follows the unit
                       <select

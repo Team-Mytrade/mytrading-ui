@@ -55,6 +55,16 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "She calls Anna from the list and marks the task done, then drives to her first visit.",
   },
+  "crm-brief": {
+    story: "Before her 10:30 visit Maria opens Al Noor Electronics and presses Brief.",
+    data: [
+      { label: "1", value: "Say when order SO-1182 will arrive · expected 20 Nov 2026, 4 of 10 pieces still to deliver" },
+      { label: "2", value: "Ask when the late invoices will be paid · late invoices: 2, the oldest is 38 days late" },
+      { label: "3", value: "Ask what they think of quotation QT-1042 · sent 17 Nov 2026, no answer yet" },
+      { label: "Last contact", value: "2 Nov 2026 · Visit · Ravi · Asked for a better price on TVs" },
+    ],
+    result: "She checks the delivery day with the warehouse before she leaves, so she has an answer ready.",
+  },
   "crm-visits": {
     story: "Maria plans her Tuesday round in Dubai and checks in at each shop on her phone.",
     data: [

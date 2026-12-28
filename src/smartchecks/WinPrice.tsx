@@ -102,7 +102,7 @@ export default function WinPrice({ quotationId, customerId, currency, lines, onU
           );
         })}
       </ul>
-      <p className="mt-1 opacity-80">{st("Per unit after the line's discount, from your quotations of the last year that were accepted or turned down, in this currency and unit. Use puts the price on the line before its discount.")}</p>
+      <p className="mt-1 opacity-80">{st("Per unit after the line's discount, from your quotations of the last year that were accepted or turned down, in this currency and unit, for half to twice the quantity. Use puts the price on the line before its discount.")}</p>
     </div>
   );
 }

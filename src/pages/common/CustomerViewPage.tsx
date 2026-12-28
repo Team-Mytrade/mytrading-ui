@@ -18,10 +18,11 @@ import CustomerCollections from "./CustomerCollections";
 import { CustomerHealthCard } from "../CRM/healthShared";
 import { NextActionBar } from "../CRM/nextAction";
 import { AiSummaryButton } from "../CRM/AiSummary";
-import { CustomerBrief } from "../../smartchecks/MeetingBrief";
+import { BriefButton } from "../CRM/BriefButton";
 import CustomerActivity from "./CustomerActivity";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
+import ToneStrip from "../CRM/ToneStrip";
 import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
@@ -280,6 +281,9 @@ export default function CustomerViewPage() {
               )}
             </section>
 
+            {/* They wrote that they are unhappy or may leave (smart check crm.sentiment) */}
+            <ToneStrip kind="customers" id={customer.id} />
+
             {/* Money: what they owe against their credit, and on what terms */}
             <div className={`grid grid-cols-2 gap-3 ${figures ? "lg:grid-cols-4" : ""}`}>
               {figures && <><div className={`${CARD} p-4`}>
@@ -457,7 +461,7 @@ export default function CustomerViewPage() {
             <CustomerCollections customerId={customer.id} customerName={customer.customerName} />
 
             {/* 8.6.5: the next best action, and how the customer is buying (CRM readers only) */}
-            <div className="flex flex-wrap justify-end gap-2"><CustomerBrief customerId={customer.id} name={customer.customerName} /><AiSummaryButton kind="customer" id={customer.id} name={customer.customerName} /></div>
+            <div className="flex flex-wrap justify-end gap-2"><BriefButton kind="customers" id={customer.id} /><AiSummaryButton kind="customer" id={customer.id} name={customer.customerName} /></div>
             <NextActionBar kind="customers" id={customer.id} customerId={customer.id} name={customer.customerName} />
             <CustomerHealthCard customerId={customer.id} customerName={customer.customerName} />
 

@@ -11,9 +11,11 @@ import { formatDate, todayIso } from "../../company/format";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
-import MeetingBriefButton, { useBriefOn } from "../../smartchecks/MeetingBrief";
 import { tv } from "./fieldVisits/visitShared";
 import { askText } from "../../Services/dialogs";
+import { BriefButton } from "./BriefButton";
+import NoteNextSteps from "./NoteNextSteps";
+import { NoteView, readNote } from "./noteText";
 
 // CRM → Visits (backlog 8.6.3 step 1): a rep's visits for the day on the phone — plan them, check in and out with
 // where they are (once they agreed to share it), say how it went and add a photo. Managers see their team's.
@@ -86,10 +88,11 @@ export default function Visits() {
   const [failed, setFailed] = useState(false);
   const [consent, setConsent] = useState<Consent | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
-  const briefOn = useBriefOn();
   const [planning, setPlanning] = useState<Partial<{ partyType: string; partyId: string; plannedDate: string; plannedTime: string; purpose: string; rep: string }> | null>(null);
   const [asking, setAsking] = useState<View | null>(null);
   const [closing, setClosing] = useState<{ view: View; outcome: string } | null>(null);
+  // What the outcome just saved says to do next (smart check crm.call-notes)
+  const [next, setNext] = useState<NoteView | null>(null);
   const [repFilter, setRepFilter] = useState("");
   const [customers, setCustomers] = useState<Party[]>([]);
   const [leads, setLeads] = useState<Party[]>([]);
@@ -175,6 +178,7 @@ export default function Visits() {
       replace(res.data);
       setClosing(null);
       ToasterService.success(t("Visit saved"));
+      setNext(await readNote("visits", view.visit.id));
     } catch (err) {
       failedWith(err, "Could not check out");
     } finally {
@@ -317,9 +321,7 @@ export default function Visits() {
               {v.cancelReason && <p className="mt-2 text-xs text-slate-500">{v.cancelReason}</p>}
 
               <div className="mt-3 grid gap-2">
-                {briefOn && v.partyType === "CUSTOMER" && (view.status === "PLANNED" || view.status === "CHECKED_IN") && (
-                  <MeetingBriefButton variant="link" customerId={v.partyId} name={v.partyName} />
-                )}
+                {(view.status === "PLANNED" || view.status === "CHECKED_IN") && <BriefButton kind={v.partyType === "LEAD" ? "leads" : "customers"} id={v.partyId} variant="wide" />}
                 {view.mine && view.status === "PLANNED" && isToday && (
                   <button type="button" className={PHONE_GREEN} disabled={busy === v.id} onClick={() => void checkIn(view)} data-check-in>
                     <MapPinIcon className="h-5 w-5" /> {t(busy === v.id ? "Finding your location…" : "Check in")}
@@ -389,6 +391,8 @@ export default function Visits() {
           </button>
         </Sheet>
       )}
+
+      {next && <NoteNextSteps view={next} onClose={() => setNext(null)} />}
 
       {planning && (
         <Sheet title={t("Plan a visit")} onClose={() => setPlanning(null)}>

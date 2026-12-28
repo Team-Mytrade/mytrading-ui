@@ -9,14 +9,17 @@ import {
   toNumberOrZero,
 } from "./PurchaseResourcePage";
 import LineItemsEditor, { LineItem, taxRateFromCode } from "../Purchase/LineItemsEditor";
-import { numberProblem, quantityProblem } from "./lineNumbers";
+import { numberProblem, wholeQuantityProblem } from "./lineNumbers";
+import RequisitionNote from "../../smartchecks/RequisitionNote";
 import GoodsReceiptEditor from "../purchase-service/GoodsReceiptEditor";
 import GoodsReceiptSyncAction from "../purchase-service/GoodsReceiptSyncAction";
 import RequesterField from "./RequesterField";
 import RequisitionWorkflowActions from "./RequisitionWorkflowActions";
+import RequisitionItems from "./RequisitionItems";
 import PurchaseOrderDocumentActions from "../purchase-service/PurchaseOrderDocumentActions";
 import VendorAnswerPanel from "../Portal/VendorAnswerPanel";
 import { PurchasePriceCheck } from "../../smartchecks/SmartCheckPanels";
+import LandedEstimate from "../../smartchecks/LandedEstimate";
 import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
 import { todayIso } from "../../utils/localDate";
 import { APP_ROUTES, recordLink } from "../../utils/appRoutes";
@@ -129,6 +132,20 @@ const RequisitionItemsEditor = ({ form, setForm, options }: RequisitionItemsEdit
     });
 
   return (
+    <>
+    <RequisitionNote
+      products={products.map((option) => ({
+        id: String(option.value), code: option.raw?.productCode, name: option.label, uom: String(option.raw?.uom || "PIECES"),
+        units: Array.isArray(option.raw?.units) ? option.raw.units : null, purchaseUnit: option.raw?.purchaseUnit ?? null,
+      }))}
+      items={items}
+      date={String(form.requiredByDate || "")}
+      notes={String(form.notes || "")}
+      onAdd={(add) => setForm((current) => ({
+        ...current, items: withProductDetails(add.items),
+        ...(add.date ? { requiredByDate: add.date } : {}), ...(add.notes ? { notes: add.notes } : {}),
+      }))}
+    />
     <LineItemsEditor
       items={items}
       onChange={(next) => setForm((current) => ({ ...current, items: withProductDetails(next) }))}
@@ -137,9 +154,13 @@ const RequisitionItemsEditor = ({ form, setForm, options }: RequisitionItemsEdit
         productName: option.label,
         uom: String(option.raw?.uom || "PIECES"),
         categoryId: option.raw?.productCategory?.id ?? option.raw?.category?.id ?? option.raw?.categoryId ?? "",
+        // The product's own units, as on the purchase order: that one is refused in any other
+        units: Array.isArray(option.raw?.units) ? option.raw.units : null,
+        purchaseUnit: option.raw?.purchaseUnit ?? null,
       }))}
       uomOptions={["PIECES", "BOX", "PACK", "KILOGRAM", "GRAM", "LITRE", "METER"]}
     />
+    </>
   );
 };
 
@@ -398,6 +419,8 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
   description: "Create purchase requisitions for products from Common > Products.",
   endpoint: `${PURCHASE}/purchase-requisitions`,
   getByIdEndpoint: (row) => `${PURCHASE}/purchase-requisitions/${row.id}`,
+  // Who asks, and for what: an approver decides on this
+  detailsExtra: (row) => <RequisitionItems row={row} />,
   // Opened from a link (e.g. PR number in a PO): show only that requisition.
   scope: { idParam: "requisitionId", nameParam: "requisitionNumber", label: "Requisition" },
   // Status flow: DRAFT -> SUBMITTED -> APPROVED / REJECTED; CANCELLED.
@@ -524,8 +547,8 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
     if (!items.length) return t("Add at least one product.");
     const problems: string[] = [];
     if (items.some((item) => toNumberOrZero(item.productId) <= 0)) problems.push(t("Select a product for every line."));
-    const badQuantity = items.find((item) => toNumberOrZero(item.quantity) !== 0 && quantityProblem(item.quantity, item.unitOfMeasure));
-    if (badQuantity) problems.push(`${badQuantity.productName || t("Product")}: ${quantityProblem(badQuantity.quantity, badQuantity.unitOfMeasure)}`);
+    const badQuantity = items.find((item) => toNumberOrZero(item.quantity) !== 0 && wholeQuantityProblem(item.quantity, item.unitOfMeasure));
+    if (badQuantity) problems.push(`${badQuantity.productName || t("Product")}: ${wholeQuantityProblem(badQuantity.quantity, badQuantity.unitOfMeasure)}`);
     if (items.some((item) => toNumberOrZero(item.quantity) === 0)) problems.push(t("Each line must have a quantity greater than zero."));
 
     const productIds = items.map((item) => String(item.productId || "")).filter(Boolean);
@@ -664,7 +687,7 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
   // PUR-1: what the vendor answered in the vendor portal
   // ... and what is above the usual price (smart check)
   detailsExtra: (row) => <>{String(row.status || "DRAFT").toUpperCase() === "DRAFT" && ["PENDING", "IN_REVIEW"].includes(String(row.approvalStatus))
-    && <ApprovalAdvice kind="orders" id={Number(row.id) || null} />}<PurchasePriceCheck orderId={Number(row.id) || null} /><VendorAnswerPanel row={row} /></>,
+    && <ApprovalAdvice kind="orders" id={Number(row.id) || null} />}<PurchasePriceCheck orderId={Number(row.id) || null} /><LandedEstimate kind="order" id={Number(row.id) || null} /><VendorAnswerPanel row={row} /></>,
   description: "Create and update purchase orders with vendor, requisition, terms, and totals.",
   formSubtitle: "Create a purchase order for an approved vendor.",
   formPresentation: "drawer",
@@ -891,8 +914,8 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
     if (items.some((item) => toNumberOrZero(item.productId) <= 0)) {
       problems.push(t("Select a product for every purchase-order line item."));
     }
-    const badQuantity = items.find((item) => toNumberOrZero(item.quantity) !== 0 && quantityProblem(item.quantity, item.unitOfMeasure));
-    if (badQuantity) problems.push(`${badQuantity.productName || t("Product")}: ${quantityProblem(badQuantity.quantity, badQuantity.unitOfMeasure)}`);
+    const badQuantity = items.find((item) => toNumberOrZero(item.quantity) !== 0 && wholeQuantityProblem(item.quantity, item.unitOfMeasure));
+    if (badQuantity) problems.push(`${badQuantity.productName || t("Product")}: ${wholeQuantityProblem(badQuantity.quantity, badQuantity.unitOfMeasure)}`);
     if (items.some((item) => toNumberOrZero(item.quantity) === 0)) {
       problems.push(t("Each purchase-order line item must have a quantity greater than zero."));
     }

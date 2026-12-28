@@ -2,7 +2,7 @@ import React, { useEffect, useId, useState } from "react";
 import { TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { formatMoney, companyCurrency, moneyDecimals, roundMoney } from "../../company/format";
 
-import { allowsFraction, numberProblem, numberText, QUANTITY_DECIMALS, quantityProblem } from "./lineNumbers";
+import { numberProblem, numberText, wholeQuantityProblem } from "./lineNumbers";
 import { t } from "../../i18n/i18n";
 export type LineItem = {
   id?: number | string;
@@ -193,7 +193,7 @@ export default function LineItemsEditor({
     const quantity = toNumber(row.quantity);
     const lineValue = quantity * toNumber(row.unitPrice);
     return {
-      quantity: quantityProblem(row.quantity, row.unitOfMeasure),
+      quantity: wholeQuantityProblem(row.quantity, row.unitOfMeasure),
       unitPrice: !showPricing ? null : numberProblem(row.unitPrice) ?? (row.productId !== "" && toNumber(row.unitPrice) <= 0 ? t("Enter a price") : null),
       discountAmount: !showPricing ? null : numberProblem(row.discountAmount) ?? (toNumber(row.discountAmount) > lineValue ? t("More than the line value") : null),
       taxAmount: showPricing ? numberProblem(row.taxAmount) : null,
@@ -255,7 +255,6 @@ export default function LineItemsEditor({
                 const usedElsewhere = new Set(
                   items.filter((_, i) => i !== index).map((other) => String(other.productId)).filter(Boolean)
                 );
-                const quantityDecimals = allowsFraction(row.unitOfMeasure) ? QUANTITY_DECIMALS : 0;
                 const lineProduct = products.find((p) => String(p.id) === String(row.productId));
 
                 return (
@@ -308,7 +307,7 @@ export default function LineItemsEditor({
                       <NumberCell
                         label={t("Quantity")}
                         value={row.quantity}
-                        decimals={quantityDecimals}
+                        decimals={0}
                         keepDecimals
                         onValue={(quantity) => updateRow(index, { quantity })}
                         disabled={disabled}

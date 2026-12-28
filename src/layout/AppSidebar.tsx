@@ -548,7 +548,7 @@ export const navItems: NavItem[] = [
   },
 ];
 
-// CRM detail pages use a shared route (`/crm-view/:requestFrom/:id`). Keep the
+// CRM detail pages and briefs use a shared route (`/crm-view/:requestFrom/:id`). Keep the
 // corresponding CRM module selected and expanded while viewing one of them.
 const crmDetailNavPaths: Record<string, string> = {
   segments: "/customer-segment",
@@ -648,7 +648,7 @@ const AppSidebar: React.FC = () => {
         return true;
       }
 
-      const detailMatch = location.pathname.match(/^\/crm-view\/([^/]+)\/[^/]+$/);
+      const detailMatch = location.pathname.match(/^\/crm-(?:view|brief)\/([^/]+)\/[^/]+$/);
       return detailMatch ? crmDetailNavPaths[detailMatch[1]] === path : false;
     },
     [location.pathname]

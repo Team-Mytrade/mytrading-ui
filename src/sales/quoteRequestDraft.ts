@@ -1,6 +1,8 @@
 // Quote from a request (10.2 LEAD-3): the checked lines handed to the quotation form (/quotations?fromRequest=1).
 // Kept in this tab's sessionStorage only for the hand-over; taken (and removed) by the form.
 
+import type { BoqDraft } from "./boqLines";
+
 export interface QuoteRequestDraftLine {
   /** A catalogue product, or null for an item to quote as a service line (typed name) */
   productId: number | null;
@@ -13,6 +15,8 @@ export interface QuoteRequestDraftLine {
   /** The price is agreed (a won tender, 8.7.3): it doesn't follow the customer, quantity or price lists */
   fixedPrice?: boolean;
   remarks: string;
+  /** From a bill of quantities: its section and item number, and which rows of the client's file it is */
+  boq?: BoqDraft | null;
 }
 
 export interface QuoteRequestDraft {

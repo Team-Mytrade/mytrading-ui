@@ -15,6 +15,8 @@ import Unsure from "../../../offline/Unsure";
 import DictateButton from "../../../voice/DictateButton";
 import SayValueButton from "../../../voice/SayValueButton";
 import { useTextMatch } from "../../../names/arabicNames";
+import AmountTap from "../../../smartchecks/AmountTap";
+import { MOST_CLOSE, amountFor, closeNote, useCloseProducts, type AmountOffer } from "../../../smartchecks/plainSearch";
 
 interface Line { productId: number; unitCode: string | null; quantity: string }
 interface Draft { lines: Line[]; remarks: string }
@@ -99,6 +101,22 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
     if (!search.trim()) return [];
     return (products ?? []).filter((p) => finds(p.productCode, p.productName, p.barcode)).slice(0, 8);
   }, [search, finds, products]);
+
+  // Found by the words in another order or spelling (smart check portal.product-search): Enter never adds one of these
+  const found = useCloseProducts(products ? search : "", matches.length, customer.id);
+  const close = useMemo(() => found.ids.map((id) => byId.get(Number(id))).filter((p): p is RepProduct => !!p && !matches.includes(p)).slice(0, MOST_CLOSE), [found, byId, matches]);
+  const [offer, setOffer] = useState<(AmountOffer & { productId: number }) | null>(null);
+  const chooseClose = (product: RepProduct) => {
+    // Not for one that was on the order already: it gets one more
+    const typed = draft.lines.some((l) => l.productId === product.id) ? null : amountFor(product, found.amounts);
+    setOffer(typed && { ...typed, productId: product.id });
+    choose(product);
+  };
+  /** The amount typed with the product of this line, until its quantity is changed. */
+  const offerFor = (l: Line) => {
+    const unit = l.unitCode ?? byId.get(l.productId)?.uom;
+    return offer && offer.productId === l.productId && Number(l.quantity) === 1 && !(offer.quantity === 1 && offer.unit === unit) ? offer : null;
+  };
 
   const setLine = (key: string, patch: Partial<Line>) => setDraft((d) => {
     const changed = d.lines.map((l) => (lineKey(l) === key ? { ...l, ...patch } : l));
@@ -263,7 +281,7 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
               const found = matchScan(products ?? [], search);
               if (found) add(found.product, found.unitCode);
               else if (matches.length === 1) choose(matches[0]);
-              else if (search.trim() && matches.length === 0) setNotFound(search.trim());
+              else if (search.trim() && matches.length === 0 && close.length === 0) setNotFound(search.trim());
             }} />
           <CameraScanButton onScan={scan} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-medium dark:border-gray-700" />
         </div>
@@ -280,6 +298,26 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
               </li>
             ))}
           </ul>
+        )}
+        {close.length > 0 && (
+          <div className="mt-3">
+            <p className="text-xs font-semibold text-slate-500">{t("Also close")}</p>
+            <ul className="divide-y divide-slate-100 dark:divide-gray-800">
+              {close.map((p) => (
+                <li key={p.id} data-close-product>
+                  <button type="button" onClick={() => chooseClose(p)} className="flex w-full items-center justify-between gap-3 py-2.5 text-start">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{p.productName}</span>
+                      <span className="block text-xs text-slate-500">{p.productCode}</span>
+                      {found.learned.includes(String(p.id)) && <span data-learned className="block text-xs text-slate-500">{t("Chosen for these words before")}</span>}
+                    </span>
+                    <PlusIcon className="h-5 w-5 shrink-0 text-cyan-600" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {closeNote(found) && <p data-close-note className="mt-1 text-xs text-slate-500">{closeNote(found)}</p>}
+          </div>
         )}
       </div>
 
@@ -306,6 +344,14 @@ export default function RepOrder({ customer, products, tenant, userId, salesPers
               </div>
               <button type="button" onClick={() => remove(lineKey(l))} aria-label={t("Remove")} className="rounded-lg p-1 text-slate-400 hover:text-rose-600"><TrashIcon className="h-5 w-5" /></button>
             </div>
+            {offerFor(l) && (
+              <div className="mt-3">
+                <AmountTap big offer={offerFor(l)!} onUse={() => {
+                  setLine(lineKey(l), { quantity: String(offer!.quantity), unitCode: offer!.unit === product.uom ? null : offer!.unit });
+                  setOffer(null);
+                }} />
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button type="button" aria-label={t("One less")} onClick={() => step(l, -1)} className="rounded-xl border border-slate-300 p-2.5 dark:border-gray-700"><MinusIcon className="h-5 w-5" /></button>
               <input type="number" inputMode="decimal" min={0} step="any" aria-label={t("Quantity")} value={l.quantity} onChange={(e) => setLine(lineKey(l), { quantity: e.target.value })}

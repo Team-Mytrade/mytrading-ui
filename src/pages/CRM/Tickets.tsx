@@ -14,6 +14,8 @@ import { hasPermission } from "../../access/access";
 import { AuthContext } from "../../context/AuthContext";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { formatDateTime } from "../../company/format";
+import ToneStrip, { ToneLabel, ToneWords, useToneMarks } from "./ToneStrip";
+import { ToneMark, toneT } from "./toneText";
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
 import { apiError, contactsOfCustomers, fieldErrorOf } from "./crmShared";
@@ -246,8 +248,8 @@ const WaitingBadge = () => (
   <span data-customer-waiting className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{t("Customer wrote")}</span>
 );
 
-function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged, onParts }: {
-  ticket: Ticket; sla?: TicketSla; canCreate: boolean; canUpdate: boolean; onClose: () => void; onEdit: () => void; onChanged: (t: Ticket) => void; onParts: () => void;
+function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEdit, onChanged, onParts }: {
+  ticket: Ticket; sla?: TicketSla; tone?: ToneMark; onTone: () => void; canCreate: boolean; canUpdate: boolean; onClose: () => void; onEdit: () => void; onChanged: (t: Ticket) => void; onParts: () => void;
 }) {
   const [comment, setComment] = useState("");
   const [answer, setAnswer] = useState("");
@@ -300,6 +302,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged,
         <span className={`text-xs ${PRIORITY_COLORS[ticket.priority] ?? ""}`}>{label(PRIORITY_LABELS, ticket.priority)}</span>
         <span className="text-xs text-slate-500">{label(CATEGORY_LABELS, ticket.category)} · {label(CHANNEL_LABELS, ticket.channel)}</span>
       </div>
+      <ToneStrip kind="tickets" id={ticket.id} version={ticket} onChanged={onTone} />
       {ticket.sourceKey && <Follows channel={ticket.channel} sourceKey={ticket.sourceKey} />}
       {sla && <SlaDetail sla={sla} />}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -323,7 +326,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged,
       <TicketAdvice<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged}
         onAnswer={canCreate && ticket.answerBy ? (text) => setAnswer((now) => (now.trim() ? `${now}\n\n${text}` : text)) : undefined} />
       <TicketParts ticketId={ticket.id} canCreate={canCreate} canUpdate={canUpdate} onChanged={onParts} />
-      {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">{ticket.description}</p>}
+      {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200"><ToneWords text={ticket.description} mark={tone} /></p>}
       {ticket.resolution && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
           <div className="text-xs font-semibold">{t("Resolution")}</div>
@@ -369,7 +372,7 @@ function Detail({ ticket, sla, canCreate, canUpdate, onClose, onEdit, onChanged,
                 </span>
                 <span>{formatDateTime(e.at)}</span>
               </div>
-              {e.text && <div className="mt-1 whitespace-pre-wrap break-words text-gray-800 dark:text-gray-100" dir="auto">{e.text}</div>}
+              {e.text && <div className="mt-1 whitespace-pre-wrap break-words text-gray-800 dark:text-gray-100" dir="auto">{e.kind === "MESSAGE" ? <ToneWords text={e.text} mark={tone} /> : e.text}</div>}
             </li>
           ))}
         </ol>
@@ -433,6 +436,10 @@ export default function Tickets() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const { board, byTicket, reload: reloadSla } = useTicketSla();
+  // Whose customer writes that they are unhappy or may leave (smart check crm.sentiment); null while it is off
+  const [tones, reloadTones] = useToneMarks("tickets", tickets);
+  const [unhappy, setUnhappy] = useState(false);
+  const shown = useMemo(() => (unhappy && tones ? tickets.filter((x) => tones[x.id]) : tickets), [unhappy, tones, tickets]);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -522,7 +529,9 @@ export default function Tickets() {
 
   const columns: ColumnDef<Ticket>[] = [
     { key: "ticketNumber", label: t("Ticket"), sortable: true, render: (r) => <span className="font-medium text-cyan-700">{r.ticketNumber}</span> },
-    { key: "subject", label: t("Subject"), sortable: true },
+    { key: "subject", label: t("Subject"), sortable: true, ...(tones ? {
+      render: (r: Ticket) => (tones[r.id] ? <span className="inline-flex flex-wrap items-center gap-1.5">{r.subject}<ToneLabel level={tones[r.id].level} /></span> : r.subject),
+    } : {}) },
     { key: "customerName", label: t("Customer / lead"), sortable: true, sortValueGetter: (r) => r.customerName || r.leadName || "", render: (r) => r.customerName || r.leadName || "—" },
     { key: "category", label: t("Category"), sortable: true, render: (r) => label(CATEGORY_LABELS, r.category) },
     { key: "priority", label: t("Priority"), sortable: true, render: (r) => <span className={PRIORITY_COLORS[r.priority] ?? ""}>{label(PRIORITY_LABELS, r.priority)}</span> },
@@ -553,7 +562,7 @@ export default function Tickets() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {board && board.open > 0 && (board.atRisk > 0 || board.breached > 0) && (
               <span data-sla-summary className="text-xs text-slate-600 dark:text-gray-300">
                 {board.breached > 0 && <span className="font-semibold text-rose-700">{t("{count} missed", { count: String(board.breached) })}</span>}
@@ -565,6 +574,12 @@ export default function Tickets() {
               <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
               {t("Only mine")}
             </label>
+            {tones && (
+              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200" title={toneT("From the customer's own words, by fixed rules. It can be wrong.")} data-tone-filter>
+                <input type="checkbox" checked={unhappy} onChange={(e) => setUnhappy(e.target.checked)} />
+                {toneT("Unhappy customers")}
+              </label>
+            )}
             {hasPermission(access, "CRM:ADMIN") && <button type="button" onClick={() => setRulesOpen(true)} className={BUTTON}>{ticketRulesLabel()}</button>}
             {hasPermission(access, "CRM:ADMIN") && <button type="button" onClick={() => setClaimRuleOpen(true)} className={BUTTON}>{warrantyRuleLabel()}</button>}
             {canCreate && <AddButton label={t("New ticket")} onClick={() => setDraft(blank(me))} />}
@@ -573,7 +588,7 @@ export default function Tickets() {
         <TicketTriage version={tickets} canUpdate={canUpdate} onChanged={load} onOpen={(id) => { params.set("show", String(id)); setParams(params, { replace: true }); }} />
         {board && <SlaRisk version={board} canUpdate={canUpdate} onChanged={load} onOpen={(id) => { params.set("show", String(id)); setParams(params, { replace: true }); }} />}
         <ReusableTable
-          data={tickets}
+          data={shown}
           columns={columns}
           pageSize={10}
           defaultSortKey="createdDate"
@@ -581,12 +596,12 @@ export default function Tickets() {
           loading={loading}
           searchFields={["ticketNumber", "subject", "customerName", "leadName", "serialNumber", "invoiceNumber"]}
           onRowClick={openTicket}
-          emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No tickets here.")}</div>}
+          emptyState={<div className="py-12 text-center text-sm text-slate-500">{unhappy && tones ? toneT("No tickets from unhappy customers here.") : t("No tickets here.")}</div>}
         />
         <PartsForecast version={partsVersion} />
       </div>
       {open && !draft && (
-        <Detail ticket={open} sla={byTicket.get(open.id)} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} onParts={() => setPartsVersion((n) => n + 1)} />
+        <Detail ticket={open} sla={byTicket.get(open.id)} tone={tones?.[open.id]} onTone={reloadTones} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} onParts={() => setPartsVersion((n) => n + 1)} />
       )}
       {rulesOpen && (
         <TicketRules open onClose={() => { setRulesOpen(false); load(); }}

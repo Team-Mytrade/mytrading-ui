@@ -8,7 +8,9 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { formatDate, formatMoney } from "../../company/format";
 import { t } from "../../i18n/i18n";
-import { NextStepCell, useNextActions } from "./nextAction";
+import { NextStepCell, NextStepFilter, useNextActions, useNextStepFilter } from "./nextAction";
+import { ToneLabel, useToneMarks } from "./ToneStrip";
+import { toneT } from "./toneText";
 import { Health, HEALTH_API, HEALTH_STATUSES, HealthBoard, healthReason, HealthPill, nextOrderText, ScoreBar } from "./healthShared";
 
 // CRM → Customer health (backlog 8.6.5 step 1): every customer's buying health, worst first, to know whom to call.
@@ -23,6 +25,12 @@ export default function CustomerHealth() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ALL");
   const nextSteps = useNextActions("customers");
+  const stepFilter = useNextStepFilter(nextSteps);
+  const showsStep = stepFilter.shows;
+  // Beside the health, which stays about buying; null while Tone alerts is off
+  const [tones] = useToneMarks("customers");
+  const [unhappy, setUnhappy] = useState(false);
+  const onlyUnhappy = unhappy && tones != null;
 
   useEffect(() => {
     axios.get<HealthBoard>(HEALTH_API).then((res) => setBoard(res.data))
@@ -30,13 +38,18 @@ export default function CustomerHealth() {
       .finally(() => setLoading(false));
   }, []);
 
-  const rows = useMemo(() => (board?.customers ?? []).filter((h) => (filter === "ALL" ? h.status !== "NO_SALES" : h.status === filter))
-    .map((h) => ({ ...h, id: h.customerId })), [board, filter]);
+  const rows = useMemo(() => (board?.customers ?? []).filter((h) => (filter === "ALL" ? onlyUnhappy || h.status !== "NO_SALES" : h.status === filter))
+    .filter((h) => showsStep(h.customerId)).filter((h) => !onlyUnhappy || tones?.[h.customerId])
+    .map((h) => ({ ...h, id: h.customerId })), [board, filter, showsStep, onlyUnhappy, tones]);
   const money = board?.amountsShown;
 
   const columns: ColumnDef<Row>[] = [
     { key: "customerName", label: t("Customer"), sortable: true, render: (h) => <span className="font-medium text-cyan-700">{h.customerName}</span> },
     { key: "status", label: t("Health"), sortable: true, render: (h) => <HealthPill status={h.status} /> },
+    ...(tones ? [{ key: "tone", label: toneT("What they say"), render: (h: Row) => {
+      const mark = tones[h.customerId];
+      return mark ? <span title={mark.words.join("\n")}><ToneLabel level={mark.level} /></span> : "—";
+    } } as ColumnDef<Row>] : []),
     { key: "score", label: t("Score"), sortable: true, render: (h) => <ScoreBar score={h.score} /> },
     { key: "lastPurchase", label: t("Last bought"), sortable: true,
       render: (h) => (h.lastPurchase ? <span title={formatDate(h.lastPurchase)}>{t("{days} days ago", { days: String(h.daysSince ?? 0) })}</span> : "—") },
@@ -68,6 +81,13 @@ export default function CustomerHealth() {
               </button>
             );
           })}
+          <NextStepFilter filter={stepFilter} kind="customers" />
+          {tones && (
+            <label className="flex h-8 items-center gap-2 px-1 text-xs text-gray-700 dark:text-gray-200" title={toneT("From the customer's own words, by fixed rules. It can be wrong.")} data-tone-filter>
+              <input type="checkbox" checked={unhappy} onChange={(e) => setUnhappy(e.target.checked)} className="h-4 w-4 accent-cyan-600" />
+              {toneT("Unhappy customers")}
+            </label>
+          )}
         </div>
         <ReusableTable
           data={rows}
@@ -76,7 +96,7 @@ export default function CustomerHealth() {
           loading={loading}
           searchFields={["customerName"]}
           onRowClick={(h) => navigate(`/crm-view/customers/${h.customerId}`)}
-          emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No customers here.")}</div>}
+          emptyState={<div className="py-12 text-center text-sm text-slate-500">{onlyUnhappy ? toneT("No unhappy customers here.") : t("No customers here.")}</div>}
         />
       </div>
     </>

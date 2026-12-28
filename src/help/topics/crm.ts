@@ -120,7 +120,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "The cards count the leads in the list (all of them, or only yours under My leads) and those New, Contacted and Qualified.",
-      "Next step suggests one thing to do per lead: an overdue task first, then a planned one; a lead nobody has contacted yet gets Call today; a qualified lead without a deal gets Make a deal; one with nothing done for your idle days gets Follow up. The red dot is urgent. Open the lead to act on it with one click.",
+      "Next step suggests one thing to do per lead: an overdue task first, then a planned one; a lead nobody has contacted yet gets Call today; a qualified lead without a deal gets Make a deal; one with nothing done for your idle days gets Follow up. The red dot is urgent. Open the lead to act on it with one click. With Better next steps on (Company → Smart checks), a lead waiting for an answer comes first, grade A leads are followed up sooner, and up to two more things to do are listed. The Next step filter then shows only high priority ones, those waiting for an answer, with an overdue task, or quiet. Not now, on the open record, hides the step for everyone for 3, 7 or 30 days and shows who did it, with Undo; it comes back sooner when what it is about changes, such as a new contact.",
       "When CRM Settings shows sales people only their own, you see the leads you own and the unassigned ones; CRM admins see all.",
       "Lead score starts every open lead at 50. Source, country, expected value and company name add or take away points according to how often such leads became customers in your company's leads won or lost in the last two years. With fewer than 20 of those, fixed starter points are used. Status, tasks done and messages in the last 30 days, an open deal, how long it has been quiet and whether it has an email and a phone always add fixed points. A is 70 or more, B 45 to 69, C below 45. It follows fixed rules and sends nothing to an AI. The panel says how the points did on your newest closed leads.",
       "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
@@ -266,7 +266,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     rules: [
       "The cards show the deals in the list (all of them, or only yours under My deals): all, active, pipeline value, weighted pipeline (each open deal × its probability) and average deal size.",
       "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
-      "Next step suggests one thing to do per deal: an overdue task first; then a close date that has passed; then a planned task; a qualified or negotiating deal without a quotation gets Send a quotation; one with nothing done for your idle days gets Follow up (the quotation, if it has one).",
+      "Next step suggests one thing to do per deal: an overdue task first; then a close date that has passed; then a planned task; a qualified or negotiating deal without a quotation gets Send a quotation; one with nothing done for your idle days gets Follow up (the quotation, if it has one). With Better next steps on (Company → Smart checks), it also sees a customer waiting for an answer, a quotation that expired, is about to, was rejected or was never sent, and a deal stuck in its stage. The deal then shows the suggestion too. The Next step filter then shows only high priority ones, those waiting for an answer, with a quotation to act on, with an overdue task, or quiet. Do these first, at the top on a computer, opens to your own most important steps. Not now, on the open record, hides the step for everyone for 3, 7 or 30 days and shows who did it, with Undo; it comes back sooner when what it is about changes, such as a new quotation. A waiting message, an overdue task and an accepted quotation can't be hidden.",
       "My deals, the owner and the close date filters apply to the cards, the board and the table alike.",
       "Each board column shows how many deals it has and their value in the company's currency; open stages also show the weighted value. Cancelled deals stay in their column but aren't counted.",
       "When CRM Settings shows sales people only their own, you see the deals you own and the unassigned ones; CRM admins see all.",
@@ -347,10 +347,10 @@ export const CRM_TOPICS: HelpTopic[] = [
       {
         title: "Record a conversation",
         steps: [
-          "Click New Communication.",
+          "Click New Interaction.",
           "Choose the lead or the customer (one is required) and, if you like, the contact person.",
           "Choose the type (Email, Call, Meeting, Video call, WhatsApp, Chat, SMS, Other) and the date and time.",
-          "Enter the subject and notes.",
+          "Enter the subject and notes. Dictate types what you say into the notes; check names and numbers before you save.",
           "Save.",
         ],
       },
@@ -363,6 +363,17 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Click Save to mark the ticked tasks done and add the new task, or Skip to leave everything as it is.",
         ],
       },
+      {
+        title: "Save what your note says to do next",
+        steps: [
+          "An administrator switches on Call and visit notes under Company → Smart checks. Next steps then opens in place of the Follow up window, also after Check out on Visits and Record Communication on Customers.",
+          "From your note lists the tasks and the promise to pay it found, each with your own words below it. Write plainly: \"Call back Thursday\", \"Send quotation tomorrow\", \"They will pay 5,000 on Sunday\".",
+          "Untick what is wrong, or press the pencil to change the title, type, time or amount. Another task adds one yourself.",
+          "Their deal shows a new expected close date or value the note mentions, old and new side by side. Nothing there is ticked for you; with several open deals, choose which one first. If the deal sounds lost, a link opens it, where you give the reason.",
+          "Under Open tasks, tick what is done now. Only a call or meeting that was due is ticked for you.",
+          "Press Save, or Skip to leave everything. Your note is saved either way, just as you wrote it.",
+        ],
+      },
       { title: "Read the notes", steps: ["Click View Notes on a row."] },
     ],
     rules: [
@@ -370,6 +381,10 @@ export const CRM_TOPICS: HelpTopic[] = [
       "The cards count all communications and the emails, calls and meetings.",
       "The new follow-up task is assigned to you and shows on Tasks; you get its reminder before it's due.",
       "An interaction counts as a follow-up: it closes the \"No follow-up\" bell alert on the lead or on the customer's open deals.",
+      "Next steps reads by fixed rules, in English, Arabic and common Hindi words: at most three tasks a note. What is already done, refused or asked is no task, and an unusual sentence may give none. A plan without a day is set for the next day and says so; \"next week\" means its Thursday.",
+      "The promise to pay shows only for a customer, and only to people who may also change invoices.",
+      "A deal change shows only to people who may edit deals. The value isn't offered when the deal's priced products make it, or when it is written in another currency. A note never changes the stage. If a colleague changed the deal meanwhile, it isn't saved and you are told.",
+      "Editing an interaction keeps the promise to pay logged with it.",
       "What was sent with Send a message is here by itself, with where it went. It can't be changed: it stays as it was sent.",
       "When CRM Settings shows sales people only their own, you see the interactions you logged, those on a lead you can see, and every one about a customer.",
     ],
@@ -393,7 +408,10 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Tap a visit to open it on Visits, where you check in and out.",
           "Tap a task, lead or deal to open its record; the phone button calls.",
           "Tap the circle beside a task when it is done. Undo takes it back.",
+          "With the smart check Call and visit notes on, Add a note appears on a call or meeting you just marked done. Type or dictate how it went: it is kept under Interactions, and Next steps then shows what it says to do.",
           "With the smart check Day plan for each rep on, Suggested route for today lists up to eight stops in route order from your last check-in, each with its reason; tap Plan to add one to today's visits.",
+          "With the smart check Better next steps on, Do these first lists your five most important steps across your leads, deals and customers; Show more gives up to 20. Late tasks stay in their own list below.",
+          "With the smart check Meeting brief on, the clipboard button beside a visit, or beside a call or meeting with a customer or lead, opens what to know before you go.",
           "The round arrow at the top reads everything again; coming back to the page after a minute does too.",
         ],
       },
@@ -423,6 +441,40 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "crm-brief",
+    route: "/crm-brief",
+    module: "CRM",
+    title: "Meeting brief",
+    summary: "One page before a call or visit: who they are, what is open, and up to five things to talk about.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Get ready for a call or visit",
+        steps: [
+          "An administrator switches on Meeting brief under Company → Smart checks.",
+          "Open a customer, lead or deal and press Brief. On Deals, the clipboard icon on a row does the same.",
+          "Read What to talk about first: problems to clear up, then what to sell. Each line says why it is there.",
+          "Look through the sections below it. New marks what came after the last call, meeting or visit.",
+          "Press a number or name to open that record, or Call beside a contact.",
+          "On a phone the sections below Last contact are folded: tap one to open it. The clipboard button on My day and Brief on a planned visit open the same page.",
+          "On a computer, Print puts it on A4 in black and white, with your name at the bottom.",
+        ],
+      },
+    ],
+    rules: [
+      "With Tone alerts on, a customer who wrote that they are unhappy or may leave comes first of all: Start with what went wrong, with their own words.",
+      "The points, in this order: a message waiting for an answer; a ticket waiting for us or open for more than 7 days; an order past its expected day; a missed promise to pay, or money more than 30 days late; a quotation without an answer; a deal expected to close within 7 days or already past it; buying much less; usual items due again; a maintenance contract ending within 60 days; a lead nobody has contacted. The first five that fit are shown.",
+      "You see only what you may open already. Orders, quotations and usual items need the right to view sales. Without finance rights you see that money is late, not how much.",
+      "A brief from a deal is about its customer, with that deal first; a deal with only a lead opens the lead's.",
+      "Usual items need at least three buying days in the last 180 days.",
+      "If something couldn't be read, the page says so and shows the rest. It is read when you open it; nothing is sent, changed or stored.",
+    ],
+    related: [
+      { route: "/crm-visits", label: "Visits", why: "Plan the visit and write what came of it." },
+      { route: "/communication-history", label: "Interactions", why: "Log the call afterwards, so the next brief knows it." },
+    ],
+  },
+  {
     id: "crm-visits",
     route: "/crm-visits",
     module: "CRM",
@@ -438,16 +490,15 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Choose the day and, if you like, the time and the purpose.",
           "A manager can choose who makes the visit; otherwise it is yours.",
           "Click Plan the visit. It shows on that day's list.",
-          "With the smart check Meeting brief on, Prepare on a customer's visit (here and on My day) opens one page with what to raise first, then late invoices, open orders, tickets, deals and tasks, and the last contacts. Print puts it on paper.",
         ],
       },
       {
         title: "Check in and out at the customer's",
         steps: [
-          "On the day, open Visits on your phone and click Check in on the visit.",
+          "On the day, open Visits on your phone and click Check in on the visit. With the smart check Meeting brief on, Brief on a planned visit shows what to talk about first.",
           "The first time, read what is shared and click Agree and check in; the browser then asks to allow your location.",
           "While you are there, Add a photo takes a picture with the camera (a shelf, a delivery, the shop front).",
-          "When you leave, click Check out, write how it went and what comes next, and click Check out again.",
+          "When you leave, click Check out, write how it went and what comes next, and click Check out again. With the smart check Call and visit notes on, Next steps then offers the tasks, promise to pay and deal changes your note mentions (Interactions help).",
         ],
       },
       {
@@ -465,6 +516,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "You check in only on the visit's own day, to one visit at a time, and only to your own visits.",
       "Where you checked in is shown only to you, whoever manages your team, and CRM administrators. Colleagues who see your visits see the times and how far you were from the usual place, not where you were.",
       "The first check-in at a customer or lead remembers where it is. Later check-ins say how far away you were; more than 300 m shows in amber.",
+      "A finished visit counts as contact, like a call: it closes the \"No follow-up\" bell alert and is known to the next step on the lead, deal or customer.",
       "Checking out needs the outcome. A photo is a JPG, PNG or WEBP picture up to 10 MB, and counts towards the company's storage.",
       "A planned visit whose day has passed shows as Missed: cancel it or plan it again.",
       "Location needs the site to be opened over https on the phone.",
@@ -538,6 +590,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Open CRM → Customer health. The customers who need attention come first.",
           "Click Slipping for those buying less or well past their usual reorder, or Due to reorder for those whose next order is due now.",
           "Read Why for the reason, then click the customer to open them and call, visit or send an offer.",
+          "With Tone alerts on, What they say shows who wrote that they are Unhappy or May leave; tick Unhappy customers to see only them. Health and score stay about buying, so a Healthy customer can still be unhappy.",
         ],
       },
       {
@@ -562,7 +615,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "The score (0–100) puts how recently, how often and how much they bought in the last 12 months against your other customers who bought then. It is relative: one customer's score can change when others buy more.",
       "Amounts show only to people who may see finance's figures.",
       "Summarise with AI (on the lead, on the customer, and the page icon in a deal's row) reads the record and its history — contacts, tasks, notes, stage moves, tickets, health — and writes where things stand, key facts, what is still open and the risks, in the language of your screens. It uses one AI use of your company's allowance each time; AI must be on in Company Settings. Phone numbers and email addresses are not sent, and nothing is kept.",
-      "Next step, here and on the customer, suggests one thing to do: an overdue task; money over 30 days late; a planned task; then by health — ask why they buy less, call about a late order, offer the next order (or follow the deal already open), win back a stopped customer, or thank a new one. Healthy customers need nothing.",
+      "Next step, here and on the customer, suggests one thing to do: an overdue task; money over 30 days late; a planned task; then by health — ask why they buy less, call about a late order, offer the next order (or follow the deal already open), win back a stopped customer, or thank a new one. Healthy customers need nothing. With Better next steps on (Company → Smart checks), it also sees a message or ticket waiting for an answer and a missed promise to pay, and doesn't ask for late money while a promised day is still ahead. The Next step filter then shows only high priority ones, those waiting for an answer, with an overdue task, or quiet. Not now, on the open record, hides the step for everyone for 3, 7 or 30 days and shows who did it, with Undo; it comes back sooner when what it is about changes, such as a new purchase. With Tone alerts on too, Call them: they may leave comes first of all, and Call them about what went wrong right after a message that waits; these two go with Dealt with, not with Not now.",
       "Every morning the bell tells the owner of the customer's latest deal (else the CRM admins) when a customer becomes due to reorder, starts slipping, or stops buying after that. Once per change, not every day; the alert goes away when they buy again. Customers already stopped when this started are not alerted.",
     ],
     related: [
@@ -652,6 +705,24 @@ export const CRM_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See which customers are unhappy",
+        steps: [
+          "An administrator switches on Tone alerts under Company → Smart checks.",
+          "Unhappy or May leave then shows beside a ticket's subject. Tick Unhappy customers to see only those tickets. The same mark is on Interactions and on the customer, lead or contact.",
+          "Open the ticket. A strip at the top shows the customer's own words, who wrote them and when, and the words are lit up in the history.",
+          "Call them. Then press Dealt with, or Not a complaint if the words don't mean it. The mark goes for everyone; Undo brings it back the same day.",
+        ],
+      },
+      {
+        title: "Get the alert when a customer is unhappy or may leave",
+        steps: [
+          "With Tone alerts on, the bell tells whoever looks after them: for a ticket, the person working on it; for a lead, its owner; for a customer, the owner of their latest open deal. When there is nobody, or that person is no longer a user, it goes to the CRM admins.",
+          "For May leave, the deal's or lead's owner and their team managers are told too.",
+          "Click the alert to open the ticket, conversation or lead and read their own words; the alert itself doesn't repeat them.",
+          "Press Dealt with once someone has called. The alert closes for everyone.",
+        ],
+      },
+      {
         title: "Make a ticket from an email or WhatsApp",
         steps: [
           "Open the lead, contact or customer and find the mail or the WhatsApp conversation.",
@@ -707,6 +778,9 @@ export const CRM_TOPICS: HelpTopic[] = [
       },
     ],
     rules: [
+      "Tone alerts reads what customers write by email, on WhatsApp and on the portal by fixed rules, in English, Arabic and common Hindi words. Words that are denied (\"no complaints\"), said about another supplier or about a price don't count. It misses polite complaints and voice messages.",
+      "A mark lasts 30 days. Unhappy also ends when the ticket is resolved or the customer writes that it is solved; May leave stays until someone deals with it. A new message like that makes a new mark.",
+      "One alert per conversation or ticket in 7 days, unless Unhappy becomes May leave, or they complain again after Dealt with. After Not a complaint only May leave rings in those days. It closes when the mark ends. Messages from before Tone alerts was switched on get a mark but no alert. The usual alert for a new message still comes.",
       "The warranty rule (off until a CRM admin switches it on) accepts a claim only when the unit is in warranty, an invoice sold it to this customer for no more than your limit, and there is no other claim on the serial number. It looks when a ticket is opened or changed. It never declines a claim, and once a person has decided a ticket's claim it leaves that ticket alone.",
       "Changing a ticket's serial number, product or customer opens its warranty claim again.",
       "Not finished shows the tickets that are open, in progress or waiting on the customer. Only mine shows those given to you.",
@@ -955,6 +1029,17 @@ export const CRM_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Import the BOQ with BOQ reading on",
+        steps: [
+          "An administrator switches on BOQ reading under Smart checks. It uses no AI.",
+          "Click Import from Excel or CSV. Every sheet is read, and totals, repeated headers and hidden rows are kept apart and shown under Not used.",
+          "Tick the sections you want. Lump sums are ticked and go in as 1 LS. Rate only items can be added, and need a quantity before you save.",
+          "If the columns were taken wrongly, click Columns, say which is which and click Read again. Then click Put in the BOQ.",
+          "Our products are filled in where they are sure, marked Suggested or Chosen before. For the others, click one under Did they mean, or choose from the list. To choose and Without a product show only those lines.",
+          "Click Save the BOQ. Your choices are remembered for the next BOQ with the same words. For a BOQ already there, click Suggest products.",
+        ],
+      },
+      {
         title: "Price the BOQ",
         steps: [
           "Match the BOQ lines to our products, save, and open the Pricing tab.",
@@ -988,7 +1073,9 @@ export const CRM_TOPICS: HelpTopic[] = [
       {
         title: "Turn a won tender into work",
         steps: [
-          "Make a quotation fills a new quotation with the awarded BOQ and prices. Save it, let the customer accept it, and make the sales order from it as usual.",
+          "Make a quotation fills a new quotation with the awarded BOQ and prices.",
+          "If a line is in a unit you don't sell in, it is converted (tons to kilograms) or you are asked, such as How many m² in 1 BOX. Boxes and other whole units are rounded up, and the line keeps its awarded value. Click Open the quotation.",
+          "Save it, let the customer accept it, and make the sales order from it as usual.",
           "Make a project opens a project in finance with the awarded value, the BOQ to claim from and the bid's costs as its budget. Only a finance admin can make it.",
           "If the client wasn't a customer yet, choose the customer under Change the award first (or convert the lead).",
         ],

@@ -31,6 +31,8 @@ import DuplicateMasters from "../../smartchecks/DuplicateMasters";
 import TaxNumbers from "../../smartchecks/TaxNumbers";
 import MissingNames from "../../names/MissingNames";
 import { BULK_MAX, SegmentBulkBar } from "../CRM/crmBulk";
+import NoteNextSteps from "../CRM/NoteNextSteps";
+import { NoteView, readNote } from "../CRM/noteText";
 
 import { t } from "../../i18n/i18n";
 import { PAYMENT_MODE_OPTIONS } from "./customerProfile";
@@ -117,6 +119,8 @@ const Customers: React.FC = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showSegmentModal, setShowSegmentModal] = useState(false);
   const [showCommModal, setShowCommModal] = useState(false);
+  // What the communication just saved says to do next (smart check crm.call-notes)
+  const [noteSteps, setNoteSteps] = useState<{ view: NoteView; subject: string; id: number } | null>(null);
   const [segments, setSegments] = useState<Segment[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusUpdatingId, setStatusUpdatingId] = useState<number | null>(null);
@@ -261,9 +265,12 @@ const Customers: React.FC = () => {
         communicationTime: withZoneOffset(`${commForm.communicationTime.slice(0, 16)}:00`),
         customer: { id: selectedCustomer.id },
       };
-      await axios.post("/v1/api/crm/communications", payload);
+      const created = await axios.post<{ id?: number }>("/v1/api/crm/communications", payload);
       ToasterService.success("Communication recorded successfully!");
       setShowCommModal(false);
+      const id = Number(created.data?.id) || null;
+      const note = id ? await readNote("interactions", id) : null;
+      if (note && id) setNoteSteps({ view: note, subject: commForm.subject, id });
     } catch (err) {
       console.error("Error saving communication:", err);
       ToasterService.error(apiError(err, "Failed to record communication"));
@@ -731,6 +738,10 @@ const Customers: React.FC = () => {
               </form>
             </div>
           </div>
+        )}
+
+        {noteSteps && (
+          <NoteNextSteps view={noteSteps.view} subject={noteSteps.subject} communicationId={noteSteps.id} onClose={() => setNoteSteps(null)} />
         )}
 
         {/* Delete Modal */}

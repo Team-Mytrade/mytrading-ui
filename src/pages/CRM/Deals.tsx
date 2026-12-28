@@ -68,8 +68,10 @@ import {
 import { usePermissions } from "../../access/usePermissions";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
-import { NextStepCell, nextActionText, useNextActions } from "./nextAction";
+import { NextActionBar, NextStepCell, NextStepFilter, nextActionText, useNextActions, useNextStepFilter } from "./nextAction";
+import { DoTheseFirstBox } from "./DoTheseFirst";
 import { AiSummaryButton } from "./AiSummary";
+import { BriefButton } from "./BriefButton";
 import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../../company/format";
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
 import { numberProblem } from "../Purchase/lineNumbers";
@@ -202,6 +204,7 @@ export default function Deals() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   // 8.6.5: the next best action per deal
   const nextSteps = useNextActions("deals", opportunities);
+  const stepFilter = useNextStepFilter(nextSteps);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -624,7 +627,8 @@ export default function Deals() {
     .filter((o) => !manyPipelines || dealPipeline(o).id === currentPipeline.id)
     .filter((o) => owners.shows(o.owner))
     .filter((o) => !ownerFilter || (ownerFilter === UNASSIGNED ? !o.owner : isMine(o.owner, ownerFilter)))
-    .filter(matchesClose);
+    .filter(matchesClose)
+    .filter((o) => stepFilter.shows(o.id));
   const ownerChoices = Array.from(
     new Map(opportunities.filter((o) => o.owner).map((o) => [String(o.owner).toLowerCase(), { id: String(o.owner), name: o.ownerName || String(o.owner) }])).values()
   ).sort((a, b) => a.name.localeCompare(b.name));
@@ -964,6 +968,7 @@ export default function Deals() {
           )}
           {/* 8.6.6: AI summary of the deal */}
           <AiSummaryButton kind="deal" id={o.id} name={o.dealName} variant="icon" />
+          {(o.customer?.id || o.lead?.id) && <BriefButton kind="deals" id={o.id} variant="icon" />}
 
           {o.lead ? (
             <button
@@ -1055,6 +1060,7 @@ export default function Deals() {
 
       <div className="crm-report-page w-full max-w-none px-0 sm:px-0 lg:px-0 py-4">
         <OwnRecordsNote settings={crmSettings} />
+        <DoTheseFirstBox reloadKey={opportunities} />
         <div className="mx-3 mb-3"><WinChance /></div>
         <div className="mx-3 mb-3"><PipelineForecast /></div>
         <div className="mb-[17px]">
@@ -1150,8 +1156,9 @@ export default function Deals() {
             ))}
             <option value="none">{t("No close date")}</option>
           </select>
-          {(ownerFilter || closeFilter) && (
-            <button type="button" onClick={() => { setOwnerFilter(""); setCloseFilter(""); }}
+          <NextStepFilter filter={stepFilter} kind="deals" />
+          {(ownerFilter || closeFilter || stepFilter.value) && (
+            <button type="button" onClick={() => { setOwnerFilter(""); setCloseFilter(""); stepFilter.setValue(""); }}
               className="text-xs font-semibold text-cyan-700 hover:underline">
               {t("Clear filters")}
             </button>
@@ -1205,6 +1212,7 @@ export default function Deals() {
           // 8.4.5: the deal's notes; 8.4.21: each stage move with who, when and how long it stayed; 8.4.3: its documents
           rowDetailsExtra={(o) => (
             <>
+              <NextActionBar kind="deals" id={o.id} leadId={o.lead?.id ?? null} customerId={o.customer?.id ?? null} name={o.dealName} />
               <SendMessage record="DEAL" id={o.id} />
                 <WhatsAppChat record="DEAL" id={o.id} />
                 <EmailChat record="DEAL" id={o.id} />
@@ -1264,6 +1272,14 @@ export default function Deals() {
     {
       label: "Deal Info",
       fields: [
+        ...(form.id ? [
+          <div key="brief" className="flex justify-end md:col-span-2 empty:hidden">
+            {(form.customer?.id || form.lead?.id) && <BriefButton kind="deals" id={form.id} newTab />}
+          </div>,
+          <div key="nextStep" className="md:col-span-2 empty:hidden">
+            <NextActionBar kind="deals" id={form.id} leadId={form.lead?.id ?? null} customerId={form.customer?.id ?? null} name={form.dealName} inForm />
+          </div>,
+        ] : []),
         <FloatingInput
           key="dealName"
           label={t("Deal Name")}

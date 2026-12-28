@@ -1,7 +1,7 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, History, ShoppingCart, Sparkles, Type, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileScan, FileSpreadsheet, History, ShoppingCart, Sparkles, Type, Upload, X } from "lucide-react";
 import { BoltIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -11,11 +11,17 @@ import { apiError } from "../../utils/apiError";
 import { usePermissions } from "../../access/usePermissions";
 import { hasPermission, pageDenied } from "../../access/access";
 import { AuthContext } from "../../context/AuthContext";
-import { formatDate, formatMoney } from "../../company/format";
+import { formatDate, formatMoney, formatNumber } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { language, t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
 import { ActionButton } from "../Invoice/invoiceUi";
+import { allowsFraction } from "../Purchase/lineNumbers";
+import { useCheck } from "../../smartchecks/SmartCheckPanels";
+import { BoqFileError, isSheetFile, pastedBoq, readBoqFile, type BoqColumns, type BoqSheet } from "../../sales/boqFile";
+import { BOQ_AR } from "../../sales/boqWords";
+import { rowText, type BoqDraft } from "../../sales/boqLines";
+import BoqSections, { type Boq, type BoqChosen, type BoqView } from "./BoqSections";
 import RequestToQuote, { requestToQuoteLabel } from "./RequestToQuote";
 import { ORDER_FROM_REQUEST_PATH, QuoteRequestStart, putOrderFromRequestDraft, putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 
@@ -145,6 +151,24 @@ const AR: Record<string, string> = {
   "This customer has no open quotation: open the lines as a quotation, send it, then make the order from it.":
     "لا يوجد لهذا العميل عرض سعر مفتوح: افتح الأسطر كعرض سعر وأرسله، ثم أنشئ الطلب منه.",
 };
+// Units that don't fit, and bills of quantities (smart check edition.boq-reading)
+Object.assign(AR, {
+  "Not sold in the unit asked for": "لا يُباع بالوحدة المطلوبة",
+  "You sell it in {unit}. How many {asked} in 1 {unit}?": "تبيعه بوحدة {unit}. كم {asked} في 1 {unit}؟",
+  "You sell it in {unit}. How many {unit} in 1 {asked}?": "تبيعه بوحدة {unit}. كم {unit} في 1 {asked}؟",
+  "Or type the quantity.": "أو اكتب الكمية.",
+  "Asked every time? Add {unit} to this product's units.": "يُسأل كل مرة؟ أضف {unit} إلى وحدات هذا المنتج.",
+  "{n} lines are asked for in a unit you don't sell in: answer how much it is, or type the quantity.":
+    "{n} أسطر مطلوبة بوحدة لا تبيع بها: أجب كم تساوي، أو اكتب الكمية.",
+  "rounded up": "مقرّبة للأعلى",
+  "Or its Excel, PDF or photo": "أو ملف Excel أو PDF أو صورة له",
+  "Drop the Excel, PDF or photo here, or choose a file": "أفلت ملف Excel أو PDF أو الصورة هنا، أو اختر ملفًا",
+  "Excel, CSV, PDF, JPG, PNG or WebP, up to 10 MB": "Excel أو CSV أو PDF أو JPG أو PNG أو WebP، حتى 10 ميغابايت",
+  "Read the list": "اقرأ القائمة",
+  "An Excel file, or rows pasted from one, are opened in your browser and read by rules, without AI. The file isn't kept.":
+    "يُفتح ملف Excel أو الصفوف الملصقة منه في متصفحك ويُقرأ بقواعد ثابتة بدون ذكاء اصطناعي. ولا يُحتفظ بالملف.",
+});
+Object.assign(AR, BOQ_AR);
 const qt = (text: string, vars?: Record<string, string | number>) => {
   const own = language() === "ar" ? AR[text] : undefined;
   if (!own) return t(text, vars);
@@ -153,6 +177,7 @@ const qt = (text: string, vars?: Record<string, string | number>) => {
 
 const API = "/v1/api/sales/quotations/from-request";
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,application/pdf,image/jpeg,image/png,image/webp,image/gif";
+const SHEETS = ".xlsx,.xlsm,.xls,.csv,";
 const INPUT =
   "w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:bg-[#222222] dark:text-white";
 const NORMAL = "border-slate-200 dark:border-gray-700";
@@ -169,10 +194,16 @@ interface Status { configured: boolean; enabled: boolean; usedThisMonth: number;
 interface Choice { id: number; code: string | null; name: string | null; matchedBy: string; score: number; unitCode: string | null }
 interface CustomerChoice { id: number; code: string | null; name: string | null; currency: string | null; matchedBy: string; score: number }
 interface Stock { free: number | null; promise: string | null; promiseDate: string | null; shortBy: number | null }
+/** The quantity asked in our unit (AskedUnit.Fit): SAME, CONVERTED, or ASK when only a person can say how much it is. */
+interface Fit {
+  state: "SAME" | "CONVERTED" | "ASK"; unitCode: string; quantity: number | null; factor: number | null; asked: string; askedQuantity: number;
+  measured: boolean; name: string | null;
+}
 interface ReadLine {
   line: number; asked: string | null; code: string | null; quantity: number | null; unitAsked: string | null; notes: string | null;
   product: Choice | null; sure: boolean; choices: Choice[]; unitCode: string | null; unitPrice: number | null; priceSource: string | null;
   priceListName: string | null; stock: Stock | null; warning: string | null; priceAsked: number | null;
+  fit?: Fit | null;
 }
 /** 10.8: a customer's purchase order against the quotation it answers (CustomerOrderCheck) */
 interface OrderLine {
@@ -191,7 +222,7 @@ interface Reading {
   usedThisMonth: number; monthlyLimit: number | null; repeatedFrom: string | null; model?: string | null;
   documentType: string | null; quotationReference: string | null; order: OrderCheck | null;
 }
-interface Priced { productId: number; unitCode: string | null; unitPrice: number | null; priceSource: string | null; priceListName: string | null; stock: Stock | null; warning: string | null }
+interface Priced { productId: number; unitCode: string | null; unitPrice: number | null; priceSource: string | null; priceListName: string | null; stock: Stock | null; warning: string | null; fit?: Fit | null }
 interface Product { id: number; productName: string; productCode?: string; uom?: string; salesUnit?: string | null; units?: { unitCode: string }[] | null; active?: boolean }
 interface Customer { id: number; customerName: string; customerCode?: string; currencyCode?: string | null }
 /** 8.5.9: the order as it would be made (RequestOrderService.Check) */
@@ -211,7 +242,37 @@ const newReference = () => (typeof crypto !== "undefined" && "randomUUID" in cry
 interface Row {
   read: ReadLine; choice: string; quantity: string; unitCode: string; remarks: string;
   unitPrice: number | null; priceSource: string | null; priceListName: string | null; stock: Stock | null; warning: string | null;
+  fit: Fit | null;
+  /** What was typed for "How many m² in 1 BOX?" */
+  answer: string;
+  /** The quantity was typed over, so it no longer follows what was asked */
+  typed: boolean;
+  /** Being worked out again for another product or unit */
+  pending: boolean;
+  /** Lines added up into this one */
+  merged?: number[];
 }
+
+const isProduct = (r: Row) => r.choice !== "" && r.choice !== SERVICE && r.choice !== LEAVE_OUT && r.choice !== OTHER;
+/** Asked for in a unit it isn't sold in, and nobody has said yet how much that is */
+const unanswered = (r: Row) => isProduct(r) && (r.pending || (r.fit?.state === "ASK" && !(Number(r.quantity) > 0)));
+const isWhole = (n: number) => Math.abs(n - Math.round(n)) < 1e-6;
+/** Things sold whole are rounded up */
+const roundedUp = (n: number, unit: string) => (allowsFraction(unit) ? Math.round(n * 1000) / 1000 : isWhole(n) ? Math.round(n) : Math.ceil(n));
+/** How many of our unit one of the asked unit is; null when it isn't known */
+const factorOf = (r: Row): number | null => {
+  if (!r.fit) return 1;
+  if (r.fit.state !== "ASK") return Number(r.fit.factor) || 1;
+  const answer = Number(r.answer);
+  return answer > 0 ? (r.fit.measured ? 1 / answer : answer) : null;
+};
+/** Their price in our unit: a price per ton is a thousandth of it per kilogram */
+const priceOurs = (r: Row): number | null => {
+  const factor = factorOf(r);
+  return r.read.priceAsked == null || !factor ? null : factor === 1 ? r.read.priceAsked : Math.round((r.read.priceAsked / factor) * 1000) / 1000;
+};
+/** A bill of quantities stays at hand in this tab while its sections are quoted one after another */
+let boqAtHand: Boq | null = null;
 
 export default function QuoteFromRequest() {
   const navigate = useNavigate();
@@ -247,6 +308,17 @@ export default function QuoteFromRequest() {
   const [started, setStarted] = useState<{ from: string; dealId: number | null; dealCustomer: string; mode?: "QUOTE" | "ORDER";
     conversation?: QuoteRequestStart["conversation"] } | null>(null);
   const [fetchingFile, setFetchingFile] = useState(false);
+  // Smart check edition.boq-reading: an Excel, CSV or pasted bill of quantities; first its sections, then their lines
+  const boqState = useCheck<{ on: boolean; mostRows: number; mostLines: number }>(`${API}/boq`);
+  const [boq, setBoq] = useState<Boq | null>(null);
+  const [boqVersion, setBoqVersion] = useState(0);
+  const [atHand, setAtHand] = useState<Boq | null>(boqAtHand);
+  /** The lines being checked, as in the bill of quantities, and the sections they are */
+  const [boqLines, setBoqLines] = useState<{ lines: BoqChosen[]; keys: string[] } | null>(null);
+  const [filter, setFilter] = useState<"ALL" | "CHOOSE" | "UNIT">("ALL");
+  const [apart, setApart] = useState<Row[] | null>(null);
+  const rowsNow = useRef<Row[]>([]);
+  useEffect(() => { rowsNow.current = rows; }, [rows]);
 
   useEffect(() => {
     const start = (location.state as { quoteRequestStart?: QuoteRequestStart } | null)?.quoteRequestStart;
@@ -293,6 +365,88 @@ export default function QuoteFromRequest() {
     if (f) setFile(f);
   };
 
+  /** A reading, from AI or rules, laid out for checking */
+  const take = (data: Reading) => {
+    setReading(data);
+    setMadeCheck(null);
+    setFilter("ALL");
+    setApart(null);
+    orderReference.current = newReference();
+    setOrder(data.order ?? null);
+    setQuoteCustomer(data.customer ? String(data.customer.id) : "");
+    setReference(data.customerReference ?? "");
+    setReferenceDate(data.customerReferenceDate ?? "");
+    setWantedBy(data.wantedBy ?? "");
+    setRows(data.lines.map((l) => ({
+      read: l,
+      choice: l.product ? String(l.product.id) : l.choices.length === 0 ? SERVICE : "",
+      quantity: l.fit ? (l.fit.quantity != null ? String(l.fit.quantity) : "") : l.quantity != null ? String(l.quantity) : "",
+      unitCode: l.unitCode ?? "",
+      remarks: l.notes ?? "",
+      unitPrice: l.unitPrice, priceSource: l.priceSource, priceListName: l.priceListName, stock: l.stock, warning: l.warning,
+      fit: l.fit ?? null, answer: "", typed: false, pending: false,
+    })));
+  };
+
+  /* ---------------- A bill of quantities ---------------- */
+
+  const table = useMemo(() => (boqState?.on && !file ? pastedBoq(text, qt("Pasted rows")) : null), [boqState?.on, file, text]);
+  const isBoq = !!boqState?.on && (isSheetFile(file) || !!table);
+
+  const readSheets = async (name: string, sheets: BoqSheet[], hidden: string[]) => {
+    const { data } = await axios.post<BoqView>(`${API}/boq`, { sheets }, QUIET);
+    setBoq({ name, sheets, hidden, view: data, done: [] });
+    setBoqVersion((v) => v + 1);
+  };
+  const boqProblem = (err: unknown) =>
+    ToasterService.error(qt("The list couldn't be read"), err instanceof BoqFileError ? qt(err.message) : qt(apiError(err, t("Please try again."))));
+  const readBoq = async () => {
+    setBusy(true);
+    try {
+      if (file) {
+        const { sheets, hidden } = await readBoqFile(file, boqState?.mostRows ?? 2000);
+        await readSheets(file.name, sheets, hidden);
+      } else if (table) {
+        await readSheets(table.name, [table], []);
+      }
+    } catch (err) {
+      boqProblem(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const boqColumns = async (sheet: number, columns: BoqColumns) => {
+    if (!boq) return;
+    setBusy(true);
+    try {
+      await readSheets(boq.name, boq.sheets.map((s, i) => (i === sheet ? { ...s, columns } : s)), boq.hidden);
+    } catch (err) {
+      boqProblem(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const boqShow = async (lines: BoqChosen[], keys: string[]) => {
+    if (!boq) return;
+    setBusy(true);
+    try {
+      const { data } = await axios.post<Reading>(`${API}/boq/lines`, {
+        source: boq.name, customerId: customerId ? Number(customerId) : null,
+        lines: lines.map(({ line, reference: ref }) => ({
+          description: line.description, unit: line.unit, quantity: line.quantity, theirRate: line.theirRate, heading: line.heading, ditto: line.ditto, reference: ref,
+        })),
+      }, QUIET);
+      setBoqLines({ lines, keys });
+      take(data);
+    } catch (err) {
+      boqProblem(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const boqLineOf = (r: Row) => boqLines?.lines[r.read.line - 1]?.line ?? null;
+  const toSections = () => { setReading(null); setMadeCheck(null); setOrder(null); setRows([]); setBoqLines(null); setBoqVersion((v) => v + 1); };
+
   const read = async (plain = false) => {
     if (!text.trim() && !file) return;
     if (plain && file) return;
@@ -304,22 +458,7 @@ export default function QuoteFromRequest() {
       if (customerId) body.append("customerId", customerId);
       if (plain) body.append("plain", "true");
       const { data } = await axios.post<Reading>(`${API}/read`, body, { ...QUIET, headers: { "Content-Type": "multipart/form-data" } });
-      setReading(data);
-      setMadeCheck(null);
-      orderReference.current = newReference();
-      setOrder(data.order ?? null);
-      setQuoteCustomer(data.customer ? String(data.customer.id) : "");
-      setReference(data.customerReference ?? "");
-      setReferenceDate(data.customerReferenceDate ?? "");
-      setWantedBy(data.wantedBy ?? "");
-      setRows(data.lines.map((l) => ({
-        read: l,
-        choice: l.product ? String(l.product.id) : l.choices.length === 0 ? SERVICE : "",
-        quantity: l.quantity != null ? String(l.quantity) : "",
-        unitCode: l.unitCode ?? "",
-        remarks: l.notes ?? "",
-        unitPrice: l.unitPrice, priceSource: l.priceSource, priceListName: l.priceListName, stock: l.stock, warning: l.warning,
-      })));
+      take(data);
       if (data.model !== PLAIN) setStatus((s) => (s ? { ...s, usedThisMonth: data.usedThisMonth } : s));
     } catch (err) {
       ToasterService.error(qt("The request couldn't be read"), apiError(err, t("Please try again.")));
@@ -337,14 +476,18 @@ export default function QuoteFromRequest() {
     setFile(null);
     setCustomerId("");
     setStarted(null);
+    setBoq(null);
+    setBoqLines(null);
+    boqAtHand = null;
+    setAtHand(null);
   };
 
   /* ---------------- Checking the lines ---------------- */
 
-  const productRow = (r: Row) => r.choice !== "" && r.choice !== SERVICE && r.choice !== LEAVE_OUT && r.choice !== OTHER;
+  const productRow = isProduct;
 
   // Prices and stock again after a change (no AI): the customer, a product, a quantity or a unit
-  const reprice = useCallback((next: Row[], customer: string, wanted: string) => {
+  const reprice = (next: Row[], customer: string, wanted: string) => {
     window.clearTimeout(priceTimer.current);
     priceTimer.current = window.setTimeout(async () => {
       const lines = next.map((r, i) => ({ r, i })).filter(({ r }) => productRow(r));
@@ -352,20 +495,33 @@ export default function QuoteFromRequest() {
       try {
         const { data } = await axios.post<Priced[]>(`${API}/price`, {
           customerId: customer ? Number(customer) : null, currencyCode: reading?.currency ?? null, wantedBy: wanted || null,
-          lines: lines.map(({ r }) => ({ productId: Number(r.choice), quantity: Number(r.quantity) > 0 ? Number(r.quantity) : 1, unitCode: r.unitCode || null })),
+          // Worked out again from what was asked while pending: another product or unit was picked
+          lines: lines.map(({ r }) => r.pending
+            ? { productId: Number(r.choice), unitCode: r.unitCode || null, unitAsked: r.read.unitAsked, quantityAsked: r.read.quantity }
+            : { productId: Number(r.choice), quantity: Number(r.quantity) > 0 ? Number(r.quantity) : 1, unitCode: r.unitCode || null }),
         }, QUIET);
-        setRows((current) => current.map((row, i) => {
+        const answered = rowsNow.current.map((row, i) => {
           const at = lines.findIndex((l) => l.i === i);
           const p = at >= 0 ? data[at] : undefined;
-          if (!p || String(p.productId) !== row.choice) return row;
-          return { ...row, unitPrice: p.unitPrice, priceSource: p.priceSource, priceListName: p.priceListName, stock: p.stock,
-            warning: Number(row.quantity) > 0 ? p.warning : "Quantity not given" };
-        }));
+          if (!p || String(p.productId) !== row.choice || lines[at].r.unitCode !== row.unitCode) return row;
+          const priced = { ...row, unitPrice: p.unitPrice, priceSource: p.priceSource, priceListName: p.priceListName, stock: p.stock };
+          if (row.pending && lines[at].r.pending) {
+            const usual = productById.get(p.productId);
+            const quantity = p.fit ? p.fit.quantity : row.read.quantity;
+            return { ...priced, pending: false, fit: p.fit ?? null, answer: "", quantity: quantity != null ? String(quantity) : "",
+              unitCode: p.fit?.unitCode ?? (row.unitCode || usual?.salesUnit || usual?.uom || ""), warning: p.warning };
+          }
+          return { ...priced, warning: unanswered(row) ? "Not sold in the unit asked for" : Number(row.quantity) > 0 ? p.warning : "Quantity not given" };
+        });
+        setRows(answered);
+        if (next.some((r) => r.pending)) recheck(answered, customer);
       } catch {
-        // the quotation form prices the lines again anyway
+        // The quotation form prices the lines again anyway; a quantity that couldn't be worked out is typed
+        setRows((current) => current.map((row) => !row.pending ? row : { ...row, pending: false, answer: "", quantity: "", fit: {
+          state: "ASK", unitCode: row.unitCode, quantity: null, factor: null, asked: row.read.unitAsked ?? "", askedQuantity: row.read.quantity ?? 0, measured: false, name: null } }));
       }
     }, 400);
-  }, [reading?.currency]);
+  };
 
   // 10.8: a purchase order compared with the quotation again after another customer or product is chosen (no AI)
   const isOrder = reading?.documentType === "PURCHASE_ORDER" && !reading.repeatedFrom;
@@ -379,7 +535,7 @@ export default function QuoteFromRequest() {
           lines: next.filter((r) => r.choice !== LEAVE_OUT && r.choice !== SERVICE).map((r) => ({
             line: r.read.line, productId: productRow(r) ? Number(r.choice) : null,
             maybe: productRow(r) ? [] : r.read.choices.map((c) => c.id),
-            quantity: Number(r.quantity) > 0 ? Number(r.quantity) : null, unitCode: productRow(r) ? r.unitCode || null : null, priceAsked: r.read.priceAsked,
+            quantity: Number(r.quantity) > 0 ? Number(r.quantity) : null, unitCode: productRow(r) ? r.unitCode || null : null, priceAsked: priceOurs(r),
           })),
         }, QUIET);
         setOrder(data);
@@ -390,22 +546,43 @@ export default function QuoteFromRequest() {
   };
 
   const change = (index: number, patch: Partial<Row>) => {
+    // "1.44 m² in 1 BOX" is as true for the same tile on the other lines
+    const one = rows[index];
+    const sameQuestion = (r: Row) => patch.answer !== undefined && !r.typed && !r.pending && r.fit?.state === "ASK" && r.choice === one.choice
+      && r.unitCode === one.unitCode && r.fit.asked.toLowerCase() === one.fit?.asked.toLowerCase();
     const next = rows.map((r, i) => {
-      if (i !== index) return r;
+      if (i !== index && !sameQuestion(r)) return r;
       const row = { ...r, ...patch };
       if (patch.choice !== undefined && patch.choice !== r.choice) {
         const p = productById.get(Number(patch.choice));
         row.unitCode = p ? (p.units?.length ? p.salesUnit ?? p.uom ?? "" : p.uom ?? "") : "";
+        // The quantity asked in this product's units, worked out by the server; a typed one stays
+        if (r.fit) row.quantity = r.typed ? r.quantity : r.read.quantity != null ? String(r.read.quantity) : "";
+        row.fit = null;
+        row.answer = "";
+        row.pending = isProduct(row) && !row.typed && !!r.read.unitAsked && Number(r.read.quantity) > 0;
+        if (row.pending) row.unitCode = "";
         row.unitPrice = null;
         row.stock = null;
         row.warning = productRow(row) ? null : patch.choice === SERVICE || patch.choice === LEAVE_OUT ? null : "Choose the product";
+      } else if (patch.unitCode !== undefined && isProduct(row) && !row.typed && !!r.read.unitAsked && Number(r.read.quantity) > 0) {
+        row.pending = true;
+        row.fit = null;
+      } else if (patch.answer !== undefined && row.fit) {
+        const factor = factorOf(row);
+        row.quantity = factor ? String(roundedUp(row.fit.askedQuantity * factor, row.unitCode)) : "";
+        row.typed = false;
+      } else if (patch.quantity !== undefined) {
+        row.typed = true;
+        row.answer = "";
       }
       return row;
     });
     setRows(next);
     setMadeCheck(null);
-    if (patch.choice !== undefined || patch.quantity !== undefined || patch.unitCode !== undefined) reprice(next, quoteCustomer, wantedBy);
-    if (patch.choice !== undefined || patch.unitCode !== undefined) recheck(next, quoteCustomer);
+    setApart(null);
+    if (patch.choice !== undefined || patch.quantity !== undefined || patch.unitCode !== undefined || patch.answer !== undefined) reprice(next, quoteCustomer, wantedBy);
+    if (patch.choice !== undefined || patch.unitCode !== undefined || patch.answer !== undefined) recheck(next, quoteCustomer);
   };
 
   const unitsOf = (r: Row) => {
@@ -415,7 +592,56 @@ export default function QuoteFromRequest() {
   };
 
   const included = rows.filter((r) => r.choice !== LEAVE_OUT);
-  const undecided = included.filter((r) => r.choice === "" || r.choice === OTHER).length;
+  const toChoose = (r: Row) => r.choice === "" || r.choice === OTHER;
+  const undecided = included.filter(toChoose).length;
+  const unitsToAnswer = included.filter(unanswered).length;
+  const answerFirst = () => {
+    if (unitsToAnswer === 0) return false;
+    setFilter("UNIT");
+    ToasterService.error(qt("{n} lines are asked for in a unit you don't sell in: answer how much it is, or type the quantity.", { n: unitsToAnswer }));
+    return true;
+  };
+
+  // The same product in several sections: separate lines, or added up when the total reaches a better price
+  const sameKey = (r: Row) => `${r.choice}|${r.unitCode}`;
+  const repeated = (() => {
+    const seen = new Map<string, number>();
+    included.filter((r) => productRow(r) && !unanswered(r) && Number(r.quantity) > 0).forEach((r) => seen.set(sameKey(r), (seen.get(sameKey(r)) ?? 0) + 1));
+    return new Set([...seen].filter(([, n]) => n > 1).map(([key]) => key));
+  })();
+  const addUp = () => {
+    const first = new Map<string, number>();
+    const next = rows.map((r) => ({ ...r }));
+    const totals = new Map<string, number>();
+    next.forEach((r, i) => {
+      const key = sameKey(r);
+      if (!productRow(r) || !repeated.has(key) || !(Number(r.quantity) > 0)) return;
+      // Whole boxes are rounded once, on the total
+      const factor = factorOf(r);
+      totals.set(key, (totals.get(key) ?? 0) + (!r.typed && r.fit && factor ? r.fit.askedQuantity * factor : Number(r.quantity)));
+      const at = first.get(key);
+      if (at === undefined) { first.set(key, i); return; }
+      next[at].remarks = [next[at].remarks, r.remarks].filter(Boolean).join(" + ").slice(0, 250);
+      next[at].merged = [...(next[at].merged ?? []), r.read.line];
+      r.choice = LEAVE_OUT;
+    });
+    first.forEach((i, key) => { next[i].quantity = String(roundedUp(Math.round((totals.get(key) ?? 0) * 1e6) / 1e6, next[i].unitCode)); next[i].typed = true; next[i].answer = ""; });
+    setApart(rows);
+    setRows(next);
+    setMadeCheck(null);
+    reprice(next, quoteCustomer, wantedBy);
+  };
+  const separate = () => { if (apart) { setRows(apart); reprice(apart, quoteCustomer, wantedBy); } setApart(null); setMadeCheck(null); };
+
+  const notSold = included.filter((r) => !productRow(r));
+  const copyNotSold = async () => {
+    try {
+      await navigator.clipboard.writeText(notSold.map((r) => [r.read.notes, r.read.asked, r.read.quantity, r.read.unitAsked].map((v) => v ?? "").join("\t")).join("\n"));
+      ToasterService.success(qt("Copied: paste it in an email or a message."));
+    } catch {
+      ToasterService.error(qt("It couldn't be copied."));
+    }
+  };
 
   // The customer's words for the products chosen, remembered for next time (no AI; a failure only means nothing is learned)
   const learnWords = () => {
@@ -468,28 +694,75 @@ export default function QuoteFromRequest() {
     }
   };
 
+  // What the line keeps of the bill of quantities: its section and item number, and the rows of the client's file it answers
+  const boqOf = (r: Row): BoqDraft | null => {
+    if (!boq || !boqLines) return null;
+    const added = (r.merged ?? []).filter((n) => rows.find((x) => x.read.line === n)?.choice === LEAVE_OUT);
+    const parts = [r.read.line, ...added].flatMap((n) => {
+      const chosen = boqLines.lines[n - 1];
+      const row = (added.length > 0 ? apart : null)?.find((x) => x.read.line === n) ?? rows.find((x) => x.read.line === n);
+      return chosen && row ? [{ chosen, row }] : [];
+    });
+    if (parts.length === 0) return null;
+    // How much of our unit each row is, before whole boxes are rounded up on the total
+    const exact = parts.map(({ chosen, row }) => {
+      if (row.unitCode !== r.unitCode || row.choice !== r.choice) return null;
+      if (!productRow(row) || !row.fit) return chosen.line.quantity;
+      const factor = factorOf(row);
+      return factor ? row.fit.askedQuantity * factor : Number(row.quantity) || null;
+    });
+    const total = exact.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+    const up = productRow(r) && total > 0 ? roundedUp(Math.round(total * 1e6) / 1e6, r.unitCode) / total : 1;
+    const sections = [...new Set(parts.map((p) => p.chosen.section ?? null))];
+    const auto = parts.map((p) => p.row.read.notes).filter(Boolean).join(" + ").slice(0, 250);
+    return {
+      section: sections.length === 1 ? sections[0] : null,
+      // From several sections "A" says too little: "3/A, 5/D"
+      item: [...new Set(parts.map((p) => (sections.length > 1 ? p.chosen.reference?.split(" · ")[0] : null) ?? p.chosen.item ?? p.chosen.line.item).filter(Boolean))].join(", ") || null,
+      auto: auto && auto === r.remarks.trim() ? auto : null,
+      rows: parts.map(({ chosen }, i) => ({
+        sheet: chosen.sheet == null ? null : boq.sheets[chosen.sheet]?.name ?? null, row: chosen.line.row, text: rowText(chosen.line.description),
+        ...(chosen.why ? { quantity: null, why: chosen.why } : { quantity: chosen.line.quantity, ours: exact[i] == null ? null : Math.round(exact[i]! * up * 1e6) / 1e6 }),
+        ...(chosen.sheet != null && boq.sheets[chosen.sheet]?.columns ? { columns: boq.sheets[chosen.sheet].columns } : {}),
+      })),
+    };
+  };
+
+  /** Lines of one section together: lump sums were added after the rest. Lines without one stay last. */
+  const bySection = (list: Row[]) => {
+    const boqs = new Map(list.map((r) => [r, boqOf(r)]));
+    const order: string[] = [];
+    const key = (r: Row) => boqs.get(r)?.section ?? "";
+    list.forEach((r) => { if (key(r) && !order.includes(key(r))) order.push(key(r)); });
+    const place = (r: Row) => (key(r) ? order.indexOf(key(r)) : order.length);
+    return [...list].sort((a, b) => place(a) - place(b)).map((r) => ({ r, boq: boqs.get(r) ?? null }));
+  };
+
   const openQuotation = () => {
     if (undecided > 0) {
       ToasterService.error(qt("Choose a product or leave the line out: {n} lines have none.", { n: undecided }));
       return;
     }
+    if (answerFirst()) return;
     putQuoteRequestDraft({
       customerId: quoteCustomer ? Number(quoteCustomer) : null,
       dealId: started?.dealId && started.dealCustomer === quoteCustomer ? started.dealId : null,
       customerReference: reference.trim(),
       customerReferenceDate: referenceDate,
       notes: [reading?.notes, wantedBy ? `${qt("Wanted by")}: ${formatDate(wantedBy)}` : null].filter(Boolean).join("\n"),
-      lines: included.map((r) => ({
+      lines: bySection(included).map(({ r, boq: theirs }) => ({
         productId: productRow(r) ? Number(r.choice) : null,
         name: r.read.asked ?? "",
         quantity: Number(r.quantity) > 0 ? Number(r.quantity) : 1,
         unitCode: productRow(r) ? r.unitCode || null : null,
         unitPrice: productRow(r) ? r.unitPrice : null,
         remarks: r.remarks.trim(),
+        ...(theirs ? { boq: theirs } : {}),
       })),
     });
     // Step 2: what was chosen for the customer's words, remembered for next time
     learnWords();
+    if (boq) boqAtHand = { ...boq, done: [...new Set([...boq.done, ...(boqLines?.keys ?? [])])] };
     navigate("/quotations?fromRequest=1");
   };
 
@@ -508,7 +781,7 @@ export default function QuoteFromRequest() {
       quantity: Number(r.quantity) > 0 ? Number(r.quantity) : null,
       unitCode: productRow(r) ? r.unitCode || null : null,
       // Only a price the customer named is kept as typed; otherwise the sales price is worked out again
-      unitPrice: r.read.priceAsked ?? null,
+      unitPrice: priceOurs(r),
       asked: r.read.asked,
     })),
   });
@@ -516,6 +789,7 @@ export default function QuoteFromRequest() {
   const checkOrder = async () => {
     if (!quoteCustomer) { ToasterService.error(qt("Choose the customer first.")); return; }
     if (included.some((r) => !productRow(r))) { ToasterService.error(qt("Every line needs a product for a sales order: choose one or leave the line out.")); return; }
+    if (answerFirst()) return;
     setMaking(true);
     try {
       const { data } = await axios.post<MadeCheck>(`${ORDERS}/check`, orderRequest(), QUIET);
@@ -578,7 +852,20 @@ export default function QuoteFromRequest() {
           </div>
         )}
 
-        {!reading && (
+        {!reading && !boq && atHand && boqState?.on && (
+          <div data-boq-at-hand className="flex flex-wrap items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-200">
+            <FileSpreadsheet className="h-4 w-4 flex-none" />
+            <span className="me-auto">{qt("{n} sections are opened as quotations already.", { n: atHand.done.length })}</span>
+            <button type="button" className={SECONDARY_BUTTON} onClick={() => { setBoq(atHand); setBoqVersion((v) => v + 1); }}><bdi>{qt("Continue with {name}", { name: atHand.name })}</bdi></button>
+            <button type="button" className="text-xs underline decoration-dotted" onClick={() => { boqAtHand = null; setAtHand(null); }}>{qt("Forget it")}</button>
+          </div>
+        )}
+
+        {!reading && boq && (
+          <BoqSections key={boqVersion} boq={boq} most={boqState?.mostLines ?? 200} busy={busy} say={qt} onColumns={boqColumns} onLines={boqShow} onClose={clear} />
+        )}
+
+        {!reading && !boq && (
           <section className={`${CARD} space-y-3 p-4`}>
             <h2 className={`${CARD_TITLE} flex items-center gap-1.5`}><FileScan className="h-4 w-4 text-slate-400" />{qt("The request")}</h2>
             {started && (
@@ -591,12 +878,12 @@ export default function QuoteFromRequest() {
             )}
             <label className="block text-xs font-semibold text-slate-600 dark:text-gray-300">
               {qt("The customer's words")}
-              <textarea className={`${INPUT} ${NORMAL} mt-1 min-h-[9rem]`} dir="auto" value={text} maxLength={20000} disabled={!canCreate}
+              <textarea className={`${INPUT} ${NORMAL} mt-1 min-h-[9rem]`} dir="auto" value={text} maxLength={boqState?.on ? 400000 : 20000} disabled={!canCreate}
                 placeholder={qt("Paste the email or message here, or dictate it")} onChange={(e) => setText(e.target.value)} />
             </label>
             <DictateButton value={text} onChange={setText} maxLength={20000} separator={"\n"} disabled={!canCreate || busy} />
 
-            <div className="text-xs font-semibold text-slate-600 dark:text-gray-300">{qt("Or its PDF or photo")}</div>
+            <div className="text-xs font-semibold text-slate-600 dark:text-gray-300">{qt(boqState?.on ? "Or its Excel, PDF or photo" : "Or its PDF or photo")}</div>
             <label
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
@@ -604,9 +891,10 @@ export default function QuoteFromRequest() {
               className={`sales-upload flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm ${dragging
                 ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/20" : "border-slate-200 text-slate-500 dark:border-gray-700 dark:text-gray-400"}`}>
               <Upload className="h-10 w-10 rounded-xl bg-cyan-100 p-2 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200" />
-              <span className="max-w-full break-words font-semibold">{file ? file.name : qt("Drop the PDF or photo here, or choose a file")}</span>
-              <span className="text-xs text-slate-400">{qt("PDF, JPG, PNG or WebP, up to 10 MB")}</span>
-              <input type="file" accept={ACCEPT} className="sr-only" disabled={!canCreate} onChange={(e) => choose(e.target.files?.[0])} />
+              <span className="max-w-full break-words font-semibold">{file ? file.name : qt(boqState?.on ? "Drop the Excel, PDF or photo here, or choose a file" : "Drop the PDF or photo here, or choose a file")}</span>
+              <span className="text-xs text-slate-400">{qt(boqState?.on ? "Excel, CSV, PDF, JPG, PNG or WebP, up to 10 MB" : "PDF, JPG, PNG or WebP, up to 10 MB")}</span>
+              <input type="file" accept={boqState?.on ? SHEETS + ACCEPT : ACCEPT} className="sr-only" disabled={!canCreate}
+                onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
             {file && (
               <button type="button" className="flex items-center gap-1 text-xs text-slate-500 underline decoration-dotted" onClick={() => setFile(null)}>
@@ -618,7 +906,15 @@ export default function QuoteFromRequest() {
               <SearchableSelect label={qt("Customer (if you know it)")} value={customerId} options={customerOptions}
                 emptyOptionLabel={qt("Find it from the request")} onChange={setCustomerId} />
             </div>
-            <div className="flex items-center justify-between gap-2">
+            {isBoq && (
+              <div className="flex flex-wrap items-center justify-between gap-2" data-boq-start>
+                <p className="min-w-0 flex-1 text-xs text-slate-500">{qt("An Excel file, or rows pasted from one, are opened in your browser and read by rules, without AI. The file isn't kept.")}</p>
+                <button type="button" className={PRIMARY_BUTTON} disabled={busy || fetchingFile || !canCreate} onClick={readBoq}>
+                  <FileSpreadsheet className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} /> {busy ? qt("Reading…") : qt("Read the list")}
+                </button>
+              </div>
+            )}
+            {!isBoq && <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-slate-400">{qt("The words and file are sent to Anthropic to be read and aren't kept in MyTrade. Dictation is turned into words by your browser.")}</p>
               <button type="button" className={SECONDARY_BUTTON} disabled={busy || fetchingFile || !canCreate || !!file || !text.trim()} onClick={() => read(true)}
                 title={qt("Typed words can also be read without AI: each line's quantity, unit and product name are picked out by rules. A PDF or photo needs AI.")}>
@@ -627,7 +923,7 @@ export default function QuoteFromRequest() {
               <button type="button" className={PRIMARY_BUTTON} disabled={busy || fetchingFile || !canCreate || (!text.trim() && !file) || (!ready && !!file)} onClick={() => read()}>
                 <Sparkles className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} /> {busy ? qt("Reading…") : qt("Read the request")}
               </button>
-            </div>
+            </div>}
           </section>
         )}
 
@@ -689,8 +985,23 @@ export default function QuoteFromRequest() {
               </label>
             </div>
 
+            {(boqLines || rows.length > 8) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-gray-300" data-line-filter>
+                <span>{qt("Show only")}:</span>
+                {([["ALL", "All ({n})", rows.length], ["CHOOSE", "To choose ({n})", undecided], ["UNIT", "Unit to answer ({n})", unitsToAnswer]] as const).map(([key, label, n]) => (
+                  <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
+                    className={`rounded-full border px-2.5 py-0.5 ${filter === key ? "border-cyan-600 bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 dark:border-gray-700"}`}>
+                    {qt(label, { n })}
+                  </button>
+                ))}
+                {repeated.size > 0 && !apart && <button type="button" data-add-up className="text-cyan-700 underline decoration-dotted dark:text-cyan-300" onClick={addUp}>{qt("Add up the same products")}</button>}
+                {apart && <button type="button" className="text-cyan-700 underline decoration-dotted dark:text-cyan-300" onClick={separate}>{qt("Separate them again")}</button>}
+                {notSold.length > 0 && <button type="button" className="text-cyan-700 underline decoration-dotted dark:text-cyan-300" onClick={copyNotSold}>{qt("Copy what we don't sell ({n})", { n: notSold.length })}</button>}
+              </div>
+            )}
+
             <div className="overflow-x-auto rounded-lg border border-slate-100 dark:border-gray-800">
-              <table className="w-full min-w-[56rem] divide-y divide-slate-100 dark:divide-gray-800">
+              <table data-lines className="w-full divide-y divide-slate-100 dark:divide-gray-800 sm:min-w-[56rem] max-sm:block max-sm:[&_tbody]:block max-sm:[&_td]:block max-sm:[&_td]:!w-auto max-sm:[&_td]:!py-1 max-sm:[&_thead]:hidden max-sm:[&_tr]:block max-sm:[&_tr]:py-2">
                 <thead className="bg-slate-50 dark:bg-[#222222]">
                   <tr>
                     <th className={TH}>#</th><th className={TH}>{qt("Asked")}</th><th className={`${TH} w-72`}>{qt("Product")}</th>
@@ -703,15 +1014,39 @@ export default function QuoteFromRequest() {
                   {rows.map((r, i) => {
                     const out = r.choice === LEAVE_OUT;
                     const product = productRow(r);
+                    if (filter === "CHOOSE" && (out || !toChoose(r)) || filter === "UNIT" && r.fit?.state !== "ASK" && !unanswered(r)) return null;
+                    const theirs = boqLineOf(r);
+                    const fit = product && !r.pending ? r.fit : null;
+                    const asks = fit?.state === "ASK" && (!r.typed || !(Number(r.quantity) > 0));
+                    const askedText = fit ? `${formatNumber(fit.askedQuantity)} ${fit.asked}` : "";
+                    const factor = factorOf(r);
+                    const exact = fit && !r.typed && factor ? Math.round(fit.askedQuantity * factor * 1000) / 1000 : null;
+                    const worked = fit && exact != null && Number(r.quantity) > 0 && (fit.state !== "SAME" || exact !== Number(r.quantity));
                     return (
                       <tr key={r.read.line} className={out ? "opacity-50" : ""}>
                         <td className={TD}>{r.read.line}</td>
                         <td className={TD}>
+                          {boqLines && r.read.notes && <div className="text-[11px] font-semibold text-slate-500" dir="auto">{r.read.notes}</div>}
                           <div className="font-medium" dir="auto">{r.read.asked ?? "—"}</div>
+                          {theirs?.work && <span className="me-1 inline-block rounded bg-slate-100 px-1.5 text-[11px] text-slate-600 dark:bg-gray-800 dark:text-gray-300" title={qt("Their text asks for laying or installing too; your price is for the goods only.")}>{qt("Includes work")}</span>}
                           {(r.read.code || r.read.quantity != null || r.read.unitAsked) && (
-                            <div className="text-[11px] text-slate-400">{[r.read.code, r.read.quantity != null ? `${r.read.quantity} ${r.read.unitAsked ?? ""}` : r.read.unitAsked].filter(Boolean).join(" · ")}</div>
+                            <div className="text-[11px] text-slate-400">{[r.read.code, r.read.quantity != null ? `\u2068${r.read.quantity} ${r.read.unitAsked ?? ""}\u2069` : r.read.unitAsked].filter(Boolean).join(" · ")}{theirs?.theirRate != null ? ` · ${qt("Their rate")} ${formatNumber(theirs.theirRate)}` : ""}</div>
                           )}
-                          {r.warning && !out && <div className="mt-0.5 flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />{qt(r.warning)}</div>}
+                          {asks && fit && (
+                            <div data-unit-question className="mt-1 max-w-sm rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                              <label className="flex flex-wrap items-center gap-1.5">
+                                <span>{qt(fit.measured ? "You sell it in {unit}. How many {asked} in 1 {unit}?" : "You sell it in {unit}. How many {unit} in 1 {asked}?", { unit: r.unitCode, asked: `\u2068${fit.asked}\u2069` })}</span>
+                                <input type="number" min="0" step="any" className={`${INPUT} ${r.answer ? NORMAL : CHECK} !w-20 !px-2 !py-0.5 text-xs`} value={r.answer} onChange={(e) => change(i, { answer: e.target.value })} />
+                              </label>
+                              {!r.answer && <div className="mt-0.5">{qt("Or type the quantity.")}</div>}
+                              {fit.measured && fit.name && <div className="mt-0.5 opacity-80">{qt("Asked every time? Add {unit} to this product's units.", { unit: fit.name })}</div>}
+                            </div>
+                          )}
+                          {worked && exact != null && (
+                            <div data-worked className="mt-0.5 text-[11px] text-slate-600 dark:text-gray-300"><bdi>{askedText} = {formatNumber(exact)} {r.unitCode}</bdi>
+                              {exact !== Number(r.quantity) && <span> · {qt("rounded up")}: <bdi>{formatNumber(Number(r.quantity))}</bdi></span>}</div>
+                          )}
+                          {r.warning && !out && !(asks && !r.answer) && <div className="mt-0.5 flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />{qt(r.warning)}</div>}
                         </td>
                         <td className={TD}>
                           <select className={`${INPUT} ${r.choice === "" || r.choice === OTHER || (!r.read.sure && product && r.read.product?.id !== Number(r.choice)) ? CHECK : NORMAL} py-1 text-xs`}
@@ -730,13 +1065,13 @@ export default function QuoteFromRequest() {
                             </div>
                           )}
                         </td>
-                        <td className={TD}>
-                          <input type="number" min="0" step="any" className={`${INPUT} ${Number(r.quantity) > 0 ? NORMAL : CHECK} py-1 text-xs`} value={r.quantity}
-                            disabled={out} onChange={(e) => change(i, { quantity: e.target.value })} />
+                        <td className={`${TD} max-sm:!inline-block max-sm:!w-1/2`}>
+                          <input type="number" min="0" step="any" aria-label={qt("Qty")} className={`${INPUT} ${Number(r.quantity) > 0 && !r.pending ? NORMAL : CHECK} py-1 text-xs`} value={r.pending ? "" : r.quantity}
+                            disabled={out || r.pending} onChange={(e) => change(i, { quantity: e.target.value })} />
                         </td>
-                        <td className={TD}>
+                        <td className={`${TD} max-sm:!inline-block max-sm:!w-1/2`}>
                           {product ? (
-                            <select className={`${INPUT} ${NORMAL} py-1 text-xs`} value={r.unitCode} onChange={(e) => change(i, { unitCode: e.target.value })}>
+                            <select aria-label={qt("Unit")} className={`${INPUT} ${NORMAL} py-1 text-xs`} value={r.unitCode} onChange={(e) => change(i, { unitCode: e.target.value })}>
                               {unitsOf(r).map((u) => <option key={u} value={u}>{u}</option>)}
                             </select>
                           ) : <span className="text-slate-400">—</span>}
@@ -779,6 +1114,7 @@ export default function QuoteFromRequest() {
                 {isOrder && order ? qt("{n} lines go to the sales order.", { n: onOrder.length })
                   : orderFirst ? qt("{n} lines go to the sales order.", { n: included.length }) : qt("{n} lines go to the quotation.", { n: included.length })}
               </span>
+              {boqLines && <button type="button" className={SECONDARY_BUTTON} onClick={toSections}>{qt("Back to the sections")}</button>}
               <button type="button" className={SECONDARY_BUTTON} onClick={clear}>{qt("Start again")}</button>
               <button type="button" className={(isOrder && order) || orderFirst ? SECONDARY_BUTTON : PRIMARY_BUTTON} disabled={!canCreate || included.length === 0} onClick={openQuotation}>{qt("Open as quotation")}</button>
               {!(isOrder && order) && canOrder && !madeCheck && (
