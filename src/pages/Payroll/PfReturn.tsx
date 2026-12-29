@@ -5,7 +5,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { PRIMARY_BUTTON } from "./hrmsUi";
-import { money } from "./taxTracker";
+import { rupees as money } from "./taxTracker";
 
 type Problem = "NO_UAN" | "WRONG_UAN" | "SAME_UAN" | "NOT_APPROVED" | "GROSS_BELOW_PF_WAGE" | "PENSION_NOT_SAID" | "PENSION_EXPECTED";
 

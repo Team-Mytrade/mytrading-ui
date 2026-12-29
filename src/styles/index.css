@@ -25,7 +25,7 @@
 
   body {
     @apply relative text-base font-normal z-1 bg-gray-50 font-nunito dark:bg-gray-950;
-    /* Page background: light tint of the rgb(var(--brand-300, 77 208 225)) accent; cards are #F1F8E9 */
+    /* Page background: light tint of the rgb(var(--brand-300, 77 208 225)) accent; the pages of the app have theirs in PageLook.css */
     background-color: #eaf8fa;
   }
 
@@ -918,30 +918,34 @@ span.flatpickr-weekday,
 .dark .reports-legacy .bg-yellow-100 { background: rgb(217 119 6 / 0.18); }
 .dark .reports-legacy .bg-purple-100 { background: rgb(124 58 237 / 0.18); }
 
-/* Shared dark surfaces, including the fixed charcoal utilities on older pages. */
-.dark :is(.dark\:bg-gray-950, [class~="bg-[#F8FAFC]"], [class~="dark:bg-[#1f1f1f]"]) { background-color: var(--dark-page); }
-.dark :is(.dark\:bg-gray-900, .dark\:bg-slate-900, .dark\:bg-gray-dark, [class~="bg-[#fff]"], [class~="dark:bg-[#191919]"], [class~="dark:bg-[#171717]"],
-  [class~="dark:bg-[#181818]"], [class~="dark:bg-[#1c1c1c]"], [class~="dark:bg-[#1d1d1d]"]) {
+/* Shared dark surfaces, including the fixed charcoal utilities on older pages.
+   html.dark, not .dark: Tailwind writes its dark: classes after this file, and they would win a tie. */
+html.dark :is(.dark\:bg-gray-950, [class~="bg-[#F8FAFC]"], [class~="dark:bg-[#1f1f1f]"]) { background-color: var(--dark-page); }
+html.dark :is(.dark\:bg-gray-900, .dark\:bg-slate-900, .dark\:bg-gray-dark, [class~="bg-[#fff]"], [class~="dark:bg-[#191919]"], [class~="dark:bg-[#171717]"],
+  [class~="dark:bg-[#181818]"], [class~="dark:bg-[#1c1c1c]"], [class~="dark:bg-[#1d1d1d]"],
+  [class~="dark:bg-[#1e1e1e]"], [class~="dark:bg-[#1b1b1b]"], [class~="dark:bg-[#1a1a1a]"]) {
   background-color: var(--dark-surface);
 }
-.dark :is(.dark\:bg-gray-800, .dark\:bg-slate-800, [class~="dark:bg-[#222222]"], [class~="dark:bg-[#222]"],
-  [class~="dark:bg-[#202020]"], [class~="dark:bg-[#272727]"], [class~="dark:bg-[#2a2a2a]"], [class~="dark:bg-[#2b2b2b]"]) {
+html.dark :is(.dark\:bg-gray-800, .dark\:bg-slate-800, [class~="dark:bg-[#222222]"], [class~="dark:bg-[#222]"],
+  [class~="dark:bg-[#202020]"], [class~="dark:bg-[#272727]"], [class~="dark:bg-[#2a2a2a]"], [class~="dark:bg-[#2b2b2b]"],
+  [class~="dark:bg-[#282828]"], [class~="dark:bg-[#2c2c2c]"], [class~="dark:bg-[#2f2f2f]"], [class~="dark:bg-[#303030]"]) {
   background-color: var(--dark-raised);
 }
-.dark :is(.dark\:bg-gray-800\/70, .dark\:bg-gray-800\/60, .dark\:bg-gray-800\/50, .bg-gray-50\/50) {
+html.dark :is(.dark\:bg-gray-800\/70, .dark\:bg-gray-800\/60, .dark\:bg-gray-800\/50, .bg-gray-50\/50, .bg-gray-50\/30, .bg-gray-50\/40,
+  .bg-gray-50\/80, .bg-gray-100\/80, .bg-slate-50\/50, .bg-slate-50\/60) {
   background-color: color-mix(in srgb, var(--dark-raised) 70%, transparent);
 }
-.dark :is(.dark\:border-gray-700, .dark\:border-gray-800, .dark\:border-slate-700, [class~="dark:border-[#303030]"],
+html.dark :is(.dark\:border-gray-700, .dark\:border-gray-800, .dark\:border-slate-700, [class~="dark:border-[#303030]"],
   [class~="dark:border-[#2a2a2a]"], [class~="dark:border-[#333]"], [class~="dark:border-[#292929]"]) {
   border-color: var(--dark-border);
 }
-.dark :is(.dark\:divide-gray-800, [class~="dark:divide-[#2a2a2a]"], [class~="dark:divide-[#303030]"]) > :not([hidden]) ~ :not([hidden]) {
+html.dark :is(.dark\:divide-gray-800, [class~="dark:divide-[#2a2a2a]"], [class~="dark:divide-[#303030]"]) > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--dark-border);
 }
-.dark :is(.bg-white\/80, .bg-white\/90, [class~="dark:bg-[#202020]/95"]) {
+html.dark :is(.bg-white\/80, .bg-white\/90, [class~="dark:bg-[#202020]/95"]) {
   background-color: color-mix(in srgb, var(--dark-surface) 94%, transparent);
 }
-.dark :is(.dark\:hover\:bg-gray-800, .dark\:hover\:bg-gray-700, .dark\:hover\:bg-slate-800,
+html.dark :is(.dark\:hover\:bg-gray-800, .dark\:hover\:bg-gray-700, .dark\:hover\:bg-slate-800,
   [class~="dark:hover:bg-[#222222]"], [class~="dark:hover:bg-[#222]"], [class~="dark:hover:bg-[#2a2a2a]"], [class~="dark:hover:bg-[#262626]"]):hover {
   background-color: var(--dark-hover);
 }
@@ -960,6 +964,14 @@ span.flatpickr-weekday,
 .dark :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100, .hover\:bg-red-50:hover) { background-color: rgb(244 63 94 / .15); }
 .dark :is(.bg-yellow-50, .bg-yellow-100, .bg-amber-50, .bg-amber-100, .bg-orange-50, .bg-orange-100) { background-color: rgb(245 158 11 / .14); }
 .dark :is(.bg-purple-50, .bg-purple-100, .bg-indigo-50, .bg-indigo-100, .bg-violet-50, .bg-violet-100) { background-color: rgb(139 92 246 / .17); }
+
+/* The same for the see-through tints (summary tiles of the reports, notes). An element with a dark: background of its own keeps that. */
+.dark :is(.bg-cyan-50\/50, .bg-cyan-50\/60, .bg-cyan-50\/70, .bg-cyan-50\/80, .bg-cyan-100\/60) { background-color: var(--dark-tint); }
+.dark :is(.bg-blue-50\/30, .bg-blue-50\/60) { background-color: rgb(59 130 246 / .16); }
+.dark :is(.bg-green-50\/60, .bg-emerald-50\/50) { background-color: rgb(16 185 129 / .15); }
+.dark :is(.bg-red-50\/40, .bg-red-50\/60) { background-color: rgb(244 63 94 / .15); }
+.dark :is(.bg-amber-50\/50, .bg-amber-50\/60) { background-color: rgb(245 158 11 / .14); }
+.dark .bg-indigo-50\/50 { background-color: rgb(139 92 246 / .17); }
 
 .dark :is(.text-cyan-600, .text-cyan-700, .text-cyan-800, .text-cyan-900) { color: var(--dark-accent); }
 .dark :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-sky-600, .text-sky-700, .text-sky-800) { color: var(--dark-info); }
@@ -1081,42 +1093,44 @@ span.flatpickr-weekday,
 }
 
 .app-content-tight .mb-6 {
-  margin-bottom: 3px !important;
+  margin-bottom: 8px !important;
 }
 
 .app-content-tight .space-y-6 > :not([hidden]) ~ :not([hidden]) {
   --tw-space-y-reverse: 0 !important;
-  margin-top: calc(3px * calc(1 - var(--tw-space-y-reverse))) !important;
-  margin-bottom: calc(3px * var(--tw-space-y-reverse)) !important;
+  margin-top: calc(8px * calc(1 - var(--tw-space-y-reverse))) !important;
+  margin-bottom: calc(8px * var(--tw-space-y-reverse)) !important;
 }
 
 .app-content-tight .gap-4 {
-  row-gap: 3px !important;
+  row-gap: 8px !important;
 }
 
-/* Every page: content starts 6px below the 48px breadcrumb row, whatever spacing the page's own wrapper or
-   first block asks for (py-4, py-8, my-5, ... gave uneven gaps). Only the block right after the breadcrumb
-   and its first child are touched. Kept after the rules above so it wins over them. */
-.app-content-tight .page-breadcrumb + * {
-  margin-top: 0 !important;
-  padding-top: 6px !important;
-}
+/* Where the content starts below the bar, and how wide it is: PageLook.css */
 /* One body-card look on every module page. Pages that draw their own white / grey cards (rounded, with a
-   border or shadow) get the standard card: #F1F8E9, light-green edge, raised shadow. Light mode only, and
+   border or shadow) get the standard card (PageLook.css): white, a thin edge, a soft shadow. Light mode only, and
    never inside pop-ups, drawers, dropdowns or tables, which keep their own look. A card inside a card keeps
    the colour and edge but drops the shadow, so nesting doesn't stack shadows. */
 html:not(.dark) .app-content-tight :is(div, section, article, aside, form):is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.bg-white, .bg-gray-50, .bg-slate-50):is(.border, [class*="shadow"]):not(.fixed *, [role="dialog"] *, .absolute, .absolute *, table *, .common-data-table *) {
-  background-color: #f1f8e9 !important;
-  border-color: #dcedc8 !important;
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+  background-color: var(--page-paper) !important;
+  border-color: var(--page-edge) !important;
+  box-shadow: var(--page-shadow) !important;
 }
 html:not(.dark) .app-content-tight :is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.bg-white, .bg-gray-50, .bg-slate-50) :is(div, section, article, aside, form):is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.bg-white, .bg-gray-50, .bg-slate-50):is(.border, [class*="shadow"]):not(.fixed *, [role="dialog"] *, .absolute, .absolute *, table *, .common-data-table *) {
   box-shadow: none !important;
 }
+/* A grey box inside a card stays a shade darker than the card */
+html:not(.dark) .app-content-tight :is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.bg-white) :is(div, section, article, aside, form):is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.bg-gray-50, .bg-slate-50):is(.border, [class*="shadow"]):not(.fixed *, [role="dialog"] *, .absolute, .absolute *, table *, .common-data-table *) {
+  background-color: color-mix(in srgb, var(--page-wash) 55%, var(--page-paper)) !important;
+}
+/* The same corners on every card; a box inside a card is a little less round */
+.app-content-tight :is(div, section, article, aside, form):is(.rounded-lg, .rounded-2xl).bg-white:is(.border, [class*="shadow"]):not(.fixed *, [role="dialog"] *, .absolute, .absolute *, table *, .common-data-table, .common-data-table *, .bg-white *) {
+  border-radius: 12px;
+}
 
 /* Same structure on every list page: breadcrumb row → stat strip → table / main card. The stat strip starts
    where the page content starts, even when a page wraps it in a padded box of its own (py-4, py-5, ...), and
-   is always followed by a 10px gap whatever spacing the page uses (mb-[17px], space-y-4, ...). */
+   is always followed by the same gap whatever spacing the page uses (mb-[17px], space-y-4, ...). */
 .app-content-tight :not(.page-breadcrumb + *):has(> .grid:first-child > .stats-card) {
   padding-top: 0 !important;
 }
@@ -1124,7 +1138,7 @@ html:not(.dark) .app-content-tight :is(.rounded-lg, .rounded-xl, .rounded-2xl):i
   margin-top: 0 !important;
 }
 .app-content-tight .grid:has(> .stats-card) {
-  margin-bottom: 10px !important;
+  margin-bottom: var(--page-gap) !important;
 }
 .app-content-tight .grid:has(> .stats-card) + * {
   margin-top: 0 !important;
@@ -1135,15 +1149,15 @@ html:not(.dark) .app-content-tight :is(.rounded-lg, .rounded-xl, .rounded-2xl):i
   margin-top: 0 !important;
 }
 
-/* Pages that lift their Add button into the breadcrumb row: the wrapper's content starts at 48px row + 6px
-   gap, so -42px puts a 28px button in the middle of the row. The row itself takes no height (and gives the
-   42px back below), so the page's content starts in the same place as on every other page. After the .mb-6
+/* Pages that lift their Add button into the breadcrumb row: the wrapper's content starts 48px below its top
+   (40px bar + 8px gap), so -44px puts a 32px button in the middle of the bar. The row itself takes no height (and gives the
+   44px back below), so the page's content starts in the same place as on every other page. After the .mb-6
    squeeze above, which would otherwise win. */
 @media (min-width: 1024px) {
   .app-content-tight .lg\:-mt-\[134px\] {
     height: 0 !important;
-    margin-top: -42px !important;
-    margin-bottom: 42px !important;
+    margin-top: -44px !important;
+    margin-bottom: 44px !important;
     align-items: flex-start !important;
     overflow: visible !important;
   }

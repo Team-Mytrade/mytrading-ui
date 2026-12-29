@@ -48,7 +48,8 @@ export default function ProjectCashCurve({ projectId }: { projectId: number }) {
   const amount = (v: number) => `\u2066${formatMoney(v, currency).replace("-", "-\u2060")}\u2069`;
   const money = (v: number) => <bdi dir="ltr" className="tabular-nums">{formatMoney(v, currency)}</bdi>;
 
-  const summary = [
+  // Without a single dated amount the zeros say nothing about the project
+  const summary = c.months.length === 0 ? st("No amount in it has a month yet") : [
     c.lowest < 0
       ? c.lowestMonth
         ? st("Needs up to {a} of the company's money, at the end of {m}", { a: amount(-c.lowest), m: formatMonth(c.lowestMonth) })
@@ -56,6 +57,7 @@ export default function ProjectCashCurve({ projectId }: { projectId: number }) {
       : st("Its own money is enough from now on, never below {a}", { a: amount(c.lowest) }),
     c.lowest < 0 && c.end >= 0 && c.coversFrom && st("covered from {m}", { m: formatMonth(c.coversFrom) }),
     st("ends at {a}", { a: amount(c.end) }),
+    (c.undatedIn !== 0 || c.undatedOut !== 0) && st("some amounts have no month"),
   ].filter(Boolean).join(" · ");
 
   const name = (p: Part): ReactNode => {
@@ -87,7 +89,7 @@ export default function ProjectCashCurve({ projectId }: { projectId: number }) {
   const now = view.today.slice(0, 7);
 
   return (
-    <FoldBox name="cash-curve" title={st("Cash curve")} summary={summary} warn={c.lowest < 0}>
+    <FoldBox name="cash-curve" title={st("Cash curve")} summary={summary} warn={c.lowest < 0 || c.months.length === 0}>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 xl:grid-cols-6">
         {figures.map(([label, value]) => (
           <div key={label}>

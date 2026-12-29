@@ -289,6 +289,7 @@ export const ar: Record<string, string> = {
   State: "المنطقة",
   Country: "الدولة",
   Currency: "العملة",
+  "These figures are in {currency} only. Net pay in each currency:": "هذه الأرقام بعملة {currency} فقط. صافي الأجر بكل عملة:",
   Method: "طريقة الدفع",
   "Payment date": "تاريخ الدفع",
   "Payment Date": "تاريخ الدفع",
@@ -3209,6 +3210,12 @@ export const ar: Record<string, string> = {
   "Loading allowances...": "جارٍ تحميل البدلات...",
   "Loading attendance records...": "جارٍ تحميل سجلات الحضور...",
   "Loading declaration...": "جارٍ تحميل الإقرار...",
+  "IT declarations are for India payroll only": "إقرارات ضريبة الدخل لرواتب الهند فقط",
+  "There is no income tax on Gulf payroll, so there is nothing to declare. Your pay, pension and gratuity are on My Salary.": "لا توجد ضريبة دخل على رواتب الخليج، فلا شيء تقر به. راتبك وتقاعدك ومكافأتك في صفحة «راتبي».",
+  "This employee is on Gulf payroll, which has no income tax, so there is nothing to declare.": "هذا الموظف على رواتب الخليج التي لا ضريبة دخل عليها، فلا شيء يُقر به.",
+  "Locked: the employee can't change this declaration": "مقفل: لا يستطيع الموظف تغيير هذا الإقرار",
+  "Declaration window is closed": "فترة تقديم الإقرار مغلقة",
+  "Description (Optional)": "الوصف (اختياري)",
   "Loading department summary...": "جارٍ تحميل ملخص القسم...",
   "Loading distribution...": "جارٍ تحميل التوزيع...",
   "Loading employee data...": "جارٍ تحميل بيانات الموظف...",
@@ -8126,8 +8133,8 @@ export const ar: Record<string, string> = {
   "Damaged Product": "منتج تالف",
   "Customer Changed Mind": "غيّر العميل رأيه",
   "Late Delivery": "تأخر التسليم",
-  "Sales order returns by their request date and counter returns by their day. Values are what each return refunds, with tax, in the company currency; rejected returns are listed but not counted.":
-    "مرتجعات أوامر البيع حسب تاريخ طلبها، ومرتجعات نقطة البيع حسب يومها. القيمة هي ما يردّه كل إرجاع، مع الضريبة، بعملة الشركة؛ وتُعرض المرتجعات المرفوضة ولا تُحتسب.",
+  "Sales order returns by their request date and counter returns by their day. Values are what each return refunds, with tax, in the company currency; rejected returns, and till returns waiting for a supervisor, are listed but not counted.":
+    "مرتجعات أوامر البيع حسب تاريخ طلبها، ومرتجعات نقطة البيع حسب يومها. القيمة هي ما يردّه كل إرجاع، مع الضريبة، بعملة الشركة؛ وتُعرض المرتجعات المرفوضة، ومرتجعات نقطة البيع التي تنتظر المشرف، ولا تُحتسب.",
   "Search returns or customers": "ابحث في المرتجعات أو العملاء",
 
   "Profit Bridge": "تحليل تغيّر الربح",

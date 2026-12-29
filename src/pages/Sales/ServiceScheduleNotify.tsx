@@ -787,7 +787,7 @@ const ServiceScheduleNotify: React.FC = () => {
       <PageBreadcrumb
         pageTitle="Service Schedule Notify"
         actions={
-          <AddButton onClick={() => setShowCreateModal(true)} label={t("Add Notify")} />
+          <AddButton short onClick={() => setShowCreateModal(true)} label={t("Add Notify")} />
         }
       />
 

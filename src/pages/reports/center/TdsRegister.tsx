@@ -6,7 +6,7 @@ import PageMeta from "../../../components/common/PageMeta";
 import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../../components/common/Table";
 import { ToasterService } from "../../../Services/ToasterService";
-import { apiError, money, monthLabel } from "../../Invoice/invoiceShared";
+import { apiError, money as moneyIn, monthLabel } from "../../Invoice/invoiceShared";
 import { Field, FilterBar, ReportWarnings, TotalCard, count, num, useSyncedParams } from "./reportKit";
 import { t } from "../../../i18n/i18n";
 import { askConfirm } from "../../../Services/dialogs";
@@ -57,6 +57,9 @@ interface MonthRegister extends MonthTotal {
   lines: Line[];
   warnings: string[];
 }
+
+// Tax on India payroll: rupees, whatever the company's own currency is
+const money = (value: number | null | undefined) => moneyIn(value, "INR");
 
 const API = "/v1/api/payroll/tds";
 const inputClass =

@@ -119,6 +119,7 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import { PayrollRegion, usePayrollRegion } from "../company/payrollRegion";
+import { useStaffPayrolls } from "../company/staffPayrolls";
 import { useIsPartner } from "../platform/partnersApi";
 import { useSidebar } from "../context/SidebarContext";
 import { AuthContext } from "../context/AuthContext";
@@ -138,6 +139,8 @@ type SubItem = {
   permission?: string;
   // Only for companies on these payroll rules (company country); none = everyone
   regions?: PayrollRegion[];
+  // ... and in any other company for people on this payroll, and HR when some of the staff are
+  staffPayroll?: PayrollRegion;
   // Only for companies that are MyTrade partners (7.3.1)
   partnerOnly?: boolean;
   // The item's name for Gulf companies, when it differs
@@ -158,7 +161,7 @@ type NavItem = {
 };
 
 /** The menu a user may see; the header search uses the same filter so it never offers a hidden page. */
-export const filterNavItems = (items: NavItem[], access: AccessInfo, region: PayrollRegion = "IN", partner = false): NavItem[] => {
+export const filterNavItems = (items: NavItem[], access: AccessInfo, region: PayrollRegion = "IN", partner = false, staffPayrolls: PayrollRegion[] = []): NavItem[] => {
   // "A|B": any one of the permissions; demo-only pages (access/comingSoon.ts) never show
   const visible = (path?: string, permission?: string) =>
     !isComingSoon(path) &&
@@ -169,7 +172,7 @@ export const filterNavItems = (items: NavItem[], access: AccessInfo, region: Pay
     if (!nav.subItems) return visible(nav.path, nav.permission) ? [nav] : [];
 
     const subItems = nav.subItems.flatMap((sub) => {
-      if (sub.regions && !sub.regions.includes(region)) return [];
+      if (sub.regions && !sub.regions.includes(region) && !(sub.staffPayroll && staffPayrolls.includes(sub.staffPayroll))) return [];
       if (sub.partnerOnly && !partner) return [];
       if (region === "GCC" && sub.gulfName) sub = { ...sub, name: sub.gulfName };
       if (!sub.subItems) return visible(sub.path, sub.permission) ? [sub] : [];
@@ -419,7 +422,7 @@ export const navItems: NavItem[] = [
       { name: "Compensation", path: "/employeeCompensation", permission: "HRM:APPROVE", icon: Coins, section: "Payroll" },
       { name: "Salary Structure", path: "/salaryStructure", permission: "HRM:APPROVE", icon: Layers, section: "Payroll" },
       { name: "Salary", path: "/employeeSalary", permission: "HRM:APPROVE", icon: Banknote, section: "Payroll" },
-      { name: "IT Declaration", path: "/it-declaration", icon: FileCheck, section: "Payroll", regions: ["IN"] },
+      { name: "IT Declaration", path: "/it-declaration", icon: FileCheck, section: "Payroll", regions: ["IN"], staffPayroll: "IN" },
       { name: "Payroll Engine", path: "/payrollEngine", permission: "HRM:APPROVE", icon: Settings2, section: "Payroll" },
       { name: "Loans & Advances", path: "/employeeLoans", permission: "HRM:APPROVE", icon: HandCoins, section: "Payroll" },
       { name: "Payslips", path: "/employeePayslips", icon: Receipt, section: "Payroll" },
@@ -607,7 +610,8 @@ const AppSidebar: React.FC = () => {
   const { user, access, loading: authLoading, profileImage: sharedProfileImage, hasProfileImage } = useContext(AuthContext);
   const payrollRegion = usePayrollRegion();
   const partner = useIsPartner();
-  const visibleNavItems = useMemo(() => filterNavItems(navItems, access, payrollRegion, partner), [access, payrollRegion, partner]);
+  const staffPayrolls = useStaffPayrolls();
+  const visibleNavItems = useMemo(() => filterNavItems(navItems, access, payrollRegion, partner, staffPayrolls), [access, payrollRegion, partner, staffPayrolls]);
   // Names are translated as they are drawn; Arabic also puts the sidebar on the right
   useLanguage();
   const rightToLeft = isRightToLeft();

@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { usePayrollRegion } from "../../company/payrollRegion";
+import { useStaffPayrolls } from "../../company/staffPayrolls";
 import { useIsPartner } from "../../platform/partnersApi";
 import { CircleDot, ChevronRight, FolderClosed, ArrowLeft, House } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -48,10 +49,11 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
   const { access } = useContext(AuthContext);
   const payrollRegion = usePayrollRegion();
   const partner = useIsPartner();
+  const staffPayrolls = useStaffPayrolls();
 
   // Clicking a module (or group) crumb opens its first page this user may see, as the module rail does
   const firstPage = (moduleName: string, groupName?: string): string | undefined => {
-    const module = filterNavItems(navItems, access, payrollRegion, partner).find((nav) => nav.name === moduleName);
+    const module = filterNavItems(navItems, access, payrollRegion, partner, staffPayrolls).find((nav) => nav.name === moduleName);
     const items = groupName ? module?.subItems?.find((sub) => sub.name === groupName)?.subItems : module?.subItems;
     const first = items?.[0];
     if (!first) return undefined;
@@ -125,7 +127,8 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
         </div>
         {(actions || showAddButton) && (
           <div className="page-breadcrumb__actions">
-            {actions || <AddButton onClick={onAddClick} label={addButtonLabel} className={`h-9 ${addButtonClassName}`.trim()} />}
+            {actions}
+            {showAddButton && <AddButton onClick={onAddClick} label={addButtonLabel} className={`h-9 ${addButtonClassName}`.trim()} />}
           </div>
         )}
       </div>

@@ -33,7 +33,7 @@
 .dark .common-data-table .text-cyan-600,
 .dark .common-data-table .text-cyan-700 { color: var(--dark-accent) !important; }
 
-.common-data-table__filters th { background: #e8f3dc; }
+.common-data-table__filters th { background: var(--page-wash); }
 .common-data-table__filters input,
 .common-data-table__filters select {
   width: 100%;
@@ -124,12 +124,12 @@
   position: sticky;
   inset-inline-end: 0;
   z-index: 1;
-  /* Same shades as the table card: body #F1F8E9, header #E8F3DC, hovered row #E6F1D8 */
-  background: #f1f8e9;
+  /* Same shades as the table itself (PageLook.css) */
+  background: var(--page-paper);
   box-shadow: -8px 0 8px -8px rgb(15 23 42 / 22%);
 }
-.common-data-table thead .common-data-table__sticky-actions { background: #e8f3dc; }
-.common-data-table tbody tr:hover > .common-data-table__sticky-actions { background: #e6f1d8; }
+.common-data-table thead .common-data-table__sticky-actions { background: var(--page-wash); }
+.common-data-table tbody tr:hover > .common-data-table__sticky-actions { background: var(--page-hover); }
 .dark .common-data-table .common-data-table__sticky-actions { background: var(--dark-surface) !important; }
 .dark .common-data-table thead .common-data-table__sticky-actions { background: var(--dark-raised) !important; }
 .dark .common-data-table tbody tr:hover > .common-data-table__sticky-actions { background: var(--dark-hover) !important; }
@@ -165,10 +165,10 @@
   cursor: pointer;
   border: 0;
 }
-.common-data-table__more--right { background: linear-gradient(to right, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
-.common-data-table__more--left { inset-inline-start: 0; background: linear-gradient(to left, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
-[dir="rtl"] .common-data-table__more--right { background: linear-gradient(to left, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
-[dir="rtl"] .common-data-table__more--left { background: linear-gradient(to right, rgb(241 248 233 / 0), rgb(241 248 233 / 0.95) 60%); }
+.common-data-table__more--right { background: linear-gradient(to right, transparent, var(--page-paper) 60%); }
+.common-data-table__more--left { inset-inline-start: 0; background: linear-gradient(to left, transparent, var(--page-paper) 60%); }
+[dir="rtl"] .common-data-table__more--right { background: linear-gradient(to left, transparent, var(--page-paper) 60%); }
+[dir="rtl"] .common-data-table__more--left { background: linear-gradient(to right, transparent, var(--page-paper) 60%); }
 [dir="rtl"] .common-data-table__more svg { transform: scaleX(-1); }
 .common-data-table__more:hover { color: #155e75; }
 .common-data-table__more:focus-visible { outline: 2px solid #06b6d4; outline-offset: -2px; }

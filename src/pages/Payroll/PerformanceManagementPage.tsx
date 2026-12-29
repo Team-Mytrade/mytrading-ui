@@ -88,28 +88,27 @@ const PerformanceManagementPage: React.FC = () => {
     };
 
     return (
-        <div className="performance-mgmt-page p-6 space-y-8 bg-[#F8FAFC] min-h-screen font-sans">
+        <div className="performance-mgmt-page space-y-6 font-sans">
             <PageMeta title={t("Performance Hub")} description="Track goals, KPIs and professional appraisals" />
 
-            <div className="flex justify-between items-end">
-                <PageBreadcrumb pageTitle="Performance Hub" />
-                <button className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 px-6 py-2.5 rounded-xl font-medium flex items-center gap-2 transition-all shadow-sm text-sm">
+            <PageBreadcrumb pageTitle="Performance Hub" actions={
+                <button className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900">
                     <Download size={16} />
                     {t("Export Report")}
                 </button>
-            </div>
+            } />
 
             {/* Rating & Velocity Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <InsightCard label={t("Aggregate Rating")} value="4.8" icon={<Star size={20} />} color="amber" trend="up" />
                 <InsightCard label={t("Goals Reached")} value="12/15" icon={<Target size={20} />} color="indigo" trend="up" />
                 <InsightCard label={t("Active Sprint")} value="PROD-04" icon={<Zap size={20} />} color="emerald" trend="stable" />
                 <InsightCard label={t("Skill Quotient")} value="94%" icon={<Award size={20} />} color="rose" trend="up" />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 {/* Main: KPI Trackers & Trends */}
-                <div className="lg:col-span-8 space-y-8">
+                <div className="lg:col-span-8 space-y-6">
                     {/* Goal Navigator */}
                     <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-8">
                         <div className="flex justify-between items-center">
@@ -174,7 +173,7 @@ const PerformanceManagementPage: React.FC = () => {
                 </div>
 
                 {/* Sidebar: Appraisals & Rewards */}
-                <div className="lg:col-span-4 space-y-8">
+                <div className="lg:col-span-4 space-y-6">
                     <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm flex flex-col h-full">
                         <div className="flex justify-between items-center mb-8">
                             <h3 className="text-lg font-bold text-gray-900">{t("Appraisal Log")}</h3>

@@ -52,7 +52,7 @@ interface ReturnRow {
 interface Returns {
   rows: ReturnRow[];
   reasons: { reason: string; returns: number; value: number }[];
-  totals: { returns: number; quantity: number; value: number; refunded: number; refundPending: number; exchanges: number; rejected: number; counterReturns: number };
+  totals: { returns: number; quantity: number; value: number; refunded: number; refundPending: number; exchanges: number; rejected: number; counterReturns: number; awaitingApproval?: number };
   warnings?: string[];
   missingRates?: string[];
 }
@@ -104,12 +104,15 @@ const ReturnsRefunds: React.FC = () => {
     [report]
   );
   const rejected = (r: Row) => r.status === "REJECTED";
+  // Listed but not counted: refused, or a till return a supervisor hasn't agreed to yet
+  const notCounted = (r: Row) => rejected(r) || r.status === "AWAITING_APPROVAL";
+  const statusText = (r: Row) => (r.status === "AWAITING_APPROVAL" ? t("Awaiting approval") : labelOf(r.status));
   const refundText = (r: Row) =>
     r.resolution === "EXCHANGE"
       ? t("Exchanged")
       : r.refundStatus
         ? `${labelOf(r.refundStatus)}${r.refundAmount != null ? ` · ${money(r.refundAmount)}` : ""}${r.refundDate ? ` · ${dateLabel(r.refundDate)}` : ""}`
-        : rejected(r)
+        : notCounted(r)
           ? "—"
           : t("Not refunded yet");
 
@@ -139,7 +142,7 @@ const ReturnsRefunds: React.FC = () => {
         </span>
       ),
     },
-    { key: "status", label: "Status", sortable: true, render: (r) => <span className="text-sm text-slate-600">{labelOf(r.status)}</span> },
+    { key: "status", label: "Status", sortable: true, render: (r) => <span className="text-sm text-slate-600">{statusText(r)}</span> },
     {
       key: "value",
       label: "Value",
@@ -149,7 +152,7 @@ const ReturnsRefunds: React.FC = () => {
       sortValueGetter: (r) => num(r.value),
       render: (r) => (
         <span className="text-sm">
-          <span className={rejected(r) ? "text-slate-400" : "font-semibold text-slate-900"}>{r.value == null ? "—" : money(r.value)}</span>
+          <span className={notCounted(r) ? "text-slate-400" : "font-semibold text-slate-900"}>{r.value == null ? "—" : money(r.value)}</span>
           <span className="block text-xs text-slate-500">{count(r.quantity, "unit returned", "units returned")}</span>
         </span>
       ),
@@ -175,7 +178,7 @@ const ReturnsRefunds: React.FC = () => {
     { label: "Customer", value: (r) => r.customerName ?? "" },
     { label: "Sales person", value: (r) => r.salesPersonName ?? "" },
     { label: "Reason", value: (r) => (r.id === "totals" ? "" : reasonLabel(r.reason)) },
-    { label: "Status", value: (r) => (r.status ? labelOf(r.status) : "") },
+    { label: "Status", value: (r) => (r.status ? statusText(r) : "") },
     { label: "Quantity", value: (r) => num(r.quantity), format: "number" },
     { label: "Value", value: (r) => num(r.value), format: "money" },
     { label: "Refund", value: (r) => (r.id === "totals" ? "" : refundText(r)) },
@@ -219,7 +222,7 @@ const ReturnsRefunds: React.FC = () => {
             label="Returns"
             tone="cyan"
             value={String(totals?.returns ?? 0)}
-            hint={`${count(totals?.exchanges, "exchange", "exchanges")} · ${count(totals?.rejected, "rejected", "rejected")}`}
+            hint={`${count(totals?.exchanges, "exchange", "exchanges")} · ${count(totals?.rejected, "rejected", "rejected")}${totals?.awaitingApproval ? ` · ${t("Awaiting approval")}: ${totals.awaitingApproval}` : ""}`}
           />
           <TotalCard label="Value returned" value={money(totals?.value)} hint={count(totals?.quantity, "unit returned", "units returned")} />
           <TotalCard label="Refunded" tone="green" value={money(totals?.refunded)} hint={count(totals?.counterReturns, "at the counter", "at the counter")} />
@@ -231,7 +234,7 @@ const ReturnsRefunds: React.FC = () => {
         <ReturnThemes />
 
         <p className="text-xs text-slate-500">
-          {t("Sales order returns by their request date and counter returns by their day. Values are what each return refunds, with tax, in the company currency; rejected returns are listed but not counted.")}{" "}
+          {t("Sales order returns by their request date and counter returns by their day. Values are what each return refunds, with tax, in the company currency; rejected returns, and till returns waiting for a supervisor, are listed but not counted.")}{" "}
           <Link to="/return-requests" className="font-medium text-cyan-700 hover:underline">
             {t("Return Requests")}
           </Link>

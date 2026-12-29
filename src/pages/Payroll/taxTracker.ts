@@ -100,16 +100,19 @@ export const monthLabel = (month: string, short = false) => {
   return short ? name : `${name} ${year}`;
 };
 
-export const money = (value: number | null | undefined) => formatMoney(Number(value) || 0, { whole: true });
+export const money = (value: number | null | undefined, currency?: string) => formatMoney(Number(value) || 0, { whole: true, currency });
+
+/** India payroll (PF, ESI, professional and income tax) is paid in rupees, whatever the company's own currency is. */
+export const rupees = (value: number | null | undefined) => money(value, "INR");
 
 /**
  * Headline amounts: rupees in lakh / crore (₹16.8 L, ₹1.2 Cr) for an Indian company, other currencies compact
  * (AED 168K, SAR 1.2M); under a lakh, the full amount.
  */
-export const shortMoney = (value: number | null | undefined) => {
+export const shortMoney = (value: number | null | undefined, currency: string = companyCurrency()) => {
   const n = Number(value) || 0;
-  if (Math.abs(n) < 1e5) return money(n);
-  if (companyCurrency() !== "INR") return formatMoney(n, { compact: true });
+  if (Math.abs(n) < 1e5) return money(n, currency);
+  if (companyCurrency() !== "INR" || currency !== "INR") return formatMoney(n, { compact: true, currency });
   return Math.abs(n) >= 1e7 ? `₹${(n / 1e7).toFixed(2)} Cr` : `₹${(n / 1e5).toFixed(1)} L`;
 };
 

@@ -201,7 +201,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
       { name: "Currency", meaning: "The currency the vendor quotes and bills in. Bills in another currency are converted at the day's exchange rate." },
       { name: "Payment terms", meaning: "Days you have to pay the vendor; sets the due date on bills." },
       { name: "GSTIN / VAT TRN", meaning: "The vendor's tax registration, needed to reclaim input tax." },
-      { name: "Bank name, account number, IFSC", meaning: "Where vendor payments go." },
+      { name: "Bank name, account number, IFSC", meaning: "Where vendor payments go. The account number and the PAN show in full only to people who may edit vendors or approve payments in Finance; others see the last 4 characters." },
     ],
     statuses: [
       { name: "Active", meaning: "Can be used on new requisitions, orders and bills." },

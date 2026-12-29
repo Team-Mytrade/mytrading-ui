@@ -148,10 +148,9 @@ export const mostCommon = (values: (string | null | undefined)[], fallback: stri
  * soft shadow, sitting on the pale cyan page. Colour carries meaning only: the cyan accent for navigation and
  * neutral figures, red / amber / green for bad / warning / good.
  */
-// Cards are soft light green (#F1F8E9) with a light-green edge and a deeper two-layer shadow, raised from the
-// pale cyan page (same as tables and stat cards, see Table.tsx and Statscard.css)
+// The card every page uses (colours in styles/PageLook.css), same as tables and stat cards
 export const DASH_CARD =
-  "rounded-xl border border-[#dcedc8] bg-[#f1f8e9] shadow-[0_2px_4px_rgba(15,23,42,0.06),0_10px_24px_rgba(15,23,42,0.08)] dark:border-[#363636] dark:bg-[#272727] dark:shadow-[0_1px_2px_rgba(0,0,0,0.45),0_8px_20px_rgba(0,0,0,0.25)]";
+  "rounded-xl border border-[var(--page-edge)] bg-[var(--page-paper)] [box-shadow:var(--page-shadow)] dark:border-[#363636] dark:bg-[#272727] dark:shadow-[0_1px_2px_rgba(0,0,0,0.45),0_8px_20px_rgba(0,0,0,0.25)]";
 /** Hover for clickable cards: lift, cyan edge, deeper shadow. */
 export const DASH_CARD_HOVER =
   "transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgb(var(--brand-300,77_208_225))] hover:shadow-[0_2px_4px_rgba(15,23,42,0.06),0_12px_24px_rgba(15,23,42,0.10)]";
@@ -304,7 +303,7 @@ export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4"
 }) {
   return (
     <section className={`overflow-hidden ${DASH_CARD} ${className}`}>
-      <div className="flex flex-none items-center gap-2.5 border-b border-[#dcedc8]/80 px-4 py-2.5 dark:border-[#363636]">
+      <div className="flex flex-none items-center gap-2.5 border-b border-[var(--page-line)] px-4 py-2.5 dark:border-[#363636]">
         {Icon && (
           <span className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-[rgb(var(--brand-50,224_247_250))] text-[rgb(var(--brand-600,0_151_167))] ring-1 ring-[rgb(var(--brand-100,217_238_242))] dark:bg-cyan-400/15 dark:text-cyan-300 dark:ring-cyan-400/25">
             <Icon className="h-4 w-4" />

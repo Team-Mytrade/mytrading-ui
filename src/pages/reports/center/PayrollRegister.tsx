@@ -7,7 +7,10 @@ import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../../components/common/Table";
 import { ToasterService } from "../../../Services/ToasterService";
 import { apiError, money, monthLabel } from "../../Invoice/invoiceShared";
-import { ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, SelectField, TotalCard, count, initialPeriod, num, useSyncedParams } from "./reportKit";
+import { ExportButtons, Field, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, SelectField, TotalCard, count, initialPeriod, inputClass, num, useSyncedParams } from "./reportKit";
+import { companyCurrency } from "../../../company/format";
+import CurrenciesNote from "../../Payroll/CurrenciesNote";
+import { currenciesOf, payCurrency } from "../../Payroll/payCurrency";
 import { t } from "../../../i18n/i18n";
 
 type GroupBy = "EMPLOYEE" | "DEPARTMENT" | "LOCATION" | "DEPARTMENT_LOCATION" | "MONTH";
@@ -35,12 +38,18 @@ interface RegisterRow {
   months: Record<string, number>;
   // Where an employee was paid
   location?: string | null;
+  // What the row's amounts are in: someone paid in two currencies has a row for each
+  currency?: string | null;
 }
+
+interface Totals { employees: number; payslips: number; gross: number; deductions: number; net: number; employerContributions: number; lossOfPay: number; awaitingApproval: number; currency?: string | null }
 
 interface Register {
   months: string[];
   rows: RegisterRow[];
-  totals: { employees: number; payslips: number; gross: number; deductions: number; net: number; employerContributions: number; lossOfPay: number; awaitingApproval: number };
+  totals: Totals;
+  // The totals of each currency; amounts in different currencies are never added up
+  byCurrency?: Totals[];
   currencies: string[];
   warnings: string[];
   // Every location paid in the period, for the filter
@@ -60,6 +69,7 @@ const PayrollRegister: React.FC = () => {
   const [departments, setDepartments] = useState<string[]>([]);
   const [location, setLocation] = useState(params.get("location") ?? "");
   const [locations, setLocations] = useState<string[]>([]);
+  const [chosenCurrency, setChosenCurrency] = useState(params.get("currency") ?? "");
   const [report, setReport] = useState<Register | null>(null);
   const [loading, setLoading] = useState(false);
   const from = period.from.slice(0, 7), to = period.to.slice(0, 7);
@@ -69,14 +79,14 @@ const PayrollRegister: React.FC = () => {
     try {
       setLoading(true);
       const res = await axios.get<Register>("/v1/api/payroll/reports/register", {
-        params: { from, to, groupBy, department: department || undefined, location: location || undefined },
+        params: { from, to, groupBy, department: department || undefined, location: location || undefined, companyCurrency: companyCurrency() },
         skipSessionExpiredHandling: true,
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
       if (Array.isArray(res.data?.locations) && res.data.locations.length > 0) {
         setLocations((known) => Array.from(new Set([...known, ...res.data.locations!])).sort());
       }
-      if (groupBy === "DEPARTMENT" && !department) setDepartments((res.data?.rows ?? []).map((r) => r.label).sort());
+      if (groupBy === "DEPARTMENT" && !department) setDepartments([...new Set((res.data?.rows ?? []).map((r) => r.label))].sort());
     } catch (err) {
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the payroll register"));
@@ -94,16 +104,24 @@ const PayrollRegister: React.FC = () => {
     if (departments.length > 0 || !from || !to) return;
     axios
       .get<Register>("/v1/api/payroll/reports/register", { params: { from, to, groupBy: "DEPARTMENT" }, skipSessionExpiredHandling: true } as object)
-      .then((r) => setDepartments((r.data?.rows ?? []).map((x) => x.label).sort()))
+      .then((r) => setDepartments([...new Set((r.data?.rows ?? []).map((x) => x.label))].sort()))
       .catch(() => setDepartments([]));
   }, [from, to, departments.length]);
 
-  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, department, location });
+  useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, department, location, currency: chosenCurrency });
 
+  // One currency at a time, the company's own first
+  const currencies = currenciesOf((report?.byCurrency ?? []).map((c) => c.currency));
+  const currency = currencies.includes(chosenCurrency) ? chosenCurrency : currencies[0] ?? (report?.currencies?.length === 1 ? report.currencies[0] : undefined);
+  const several = currencies.length > 1;
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
-  const rows: Row[] = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.key })), [report]);
+  const rows: Row[] = useMemo(
+    () => (report?.rows ?? []).filter((r) => !several || payCurrency(r.currency) === currency).map((r) => ({ ...r, id: r.key })),
+    [report, several, currency]
+  );
   const months = report?.months ?? [];
-  const totals = report?.totals;
+  const totals = (several && report?.byCurrency?.find((c) => payCurrency(c.currency) === currency)) || report?.totals;
+  const fmt = (v?: number) => money(v, currency);
   const label = (r: RegisterRow) => (groupBy === "MONTH" ? monthLabel(r.label) : ownLabel(r.label));
   const right = { sortable: true, headerClassName: "text-right", className: "text-right" };
 
@@ -130,14 +148,14 @@ const PayrollRegister: React.FC = () => {
             label: monthLabel(m),
             ...right,
             sortValueGetter: (r) => num(r.months?.[m]),
-            render: (r) => <span className="text-xs text-slate-600">{r.months?.[m] == null ? "—" : money(r.months[m])}</span>,
+            render: (r) => <span className="text-xs text-slate-600">{r.months?.[m] == null ? "—" : fmt(r.months[m])}</span>,
           })
         )
       : []),
-    { key: "gross", label: "Gross", ...right, sortValueGetter: (r) => num(r.gross), render: (r) => <span className="text-sm text-slate-700">{money(r.gross)}</span> },
-    { key: "deductions", label: "Deductions", ...right, sortValueGetter: (r) => num(r.deductions), render: (r) => <span className="text-sm text-red-600">{money(r.deductions)}</span> },
-    { key: "net", label: "Net pay", ...right, sortValueGetter: (r) => num(r.net), render: (r) => <span className="text-sm font-semibold text-slate-900">{money(r.net)}</span> },
-    { key: "employerContributions", label: "Employer contributions", ...right, sortValueGetter: (r) => num(r.employerContributions), render: (r) => <span className="text-sm text-slate-600">{money(r.employerContributions)}</span> },
+    { key: "gross", label: "Gross", ...right, sortValueGetter: (r) => num(r.gross), render: (r) => <span className="text-sm text-slate-700">{fmt(r.gross)}</span> },
+    { key: "deductions", label: "Deductions", ...right, sortValueGetter: (r) => num(r.deductions), render: (r) => <span className="text-sm text-red-600">{fmt(r.deductions)}</span> },
+    { key: "net", label: "Net pay", ...right, sortValueGetter: (r) => num(r.net), render: (r) => <span className="text-sm font-semibold text-slate-900">{fmt(r.net)}</span> },
+    { key: "employerContributions", label: "Employer contributions", ...right, sortValueGetter: (r) => num(r.employerContributions), render: (r) => <span className="text-sm text-slate-600">{fmt(r.employerContributions)}</span> },
   ];
 
   const exportColumns: ReportColumn<Row>[] = [
@@ -155,9 +173,9 @@ const PayrollRegister: React.FC = () => {
     ? { id: "totals", key: "totals", label: t("Total"), employees: totals.employees, payslips: totals.payslips, gross: totals.gross, deductions: totals.deductions, net: totals.net, employerContributions: totals.employerContributions, lossOfPay: totals.lossOfPay, months: Object.fromEntries(months.map((m) => [m, rows.reduce((s, r) => s + num(r.months?.[m]), 0)])) }
     : undefined;
   const details = [{ label: "Grouped", value: t(group.label) }, ...(department ? [{ label: "Department", value: ownLabel(department) }] : []),
-    ...(location ? [{ label: "Location", value: ownLabel(location) }] : [])];
-  const currency = report?.currencies?.length === 1 ? report.currencies[0] : undefined;
-  const fmt = (v?: number) => money(v, currency);
+    ...(location ? [{ label: "Location", value: ownLabel(location) }] : []),
+    // Excel has bare numbers: say what they are in, unless it can only be the company's currency
+    ...(currency && (several || currency !== companyCurrency()) ? [{ label: "Currency", value: currency }] : [])];
 
   return (
     <>
@@ -165,10 +183,17 @@ const PayrollRegister: React.FC = () => {
       <PageBreadcrumb pageTitle="Payroll Register" />
 
       <div className="w-full max-w-none space-y-4 py-4">
-        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Payroll Register", period, columns: exportColumns, rows, totals: totalsRow, details }} />}>
+        <FilterBar actions={<ExportButtons modules={MODULES} disabled={loading || rows.length === 0} report={{ title: "Payroll Register", period, currency, columns: exportColumns, rows, totals: totalsRow, details }} />}>
           <PeriodPicker value={period} onChange={setPeriod} />
           {departments.length > 0 && <SelectField label="Department" value={department} options={departments.map((d) => ({ value: d, label: ownLabel(d) }))} allLabel="All departments" onChange={setDepartment} />}
           {locations.length > 0 && <SelectField label="Location" value={location} options={locations.map((l) => ({ value: l, label: ownLabel(l) }))} allLabel="All locations" onChange={setLocation} />}
+          {several && (
+            <Field label="Currency">
+              <select className={`${inputClass} min-w-[6rem]`} value={currency} onChange={(e) => setChosenCurrency(e.target.value)}>
+                {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
+              </select>
+            </Field>
+          )}
         </FilterBar>
 
         <div className="flex flex-wrap gap-2" role="tablist">
@@ -194,6 +219,8 @@ const PayrollRegister: React.FC = () => {
           <TotalCard label="Net pay" tone="green" value={fmt(totals?.net)} hint={count(totals?.employees, "employee", "employees")} />
           <TotalCard label="Employer contributions" value={fmt(totals?.employerContributions)} hint={t("On top of gross pay")} />
         </div>
+
+        {several && currency && <CurrenciesNote paid={(report?.byCurrency ?? []).map((c) => ({ currency: c.currency, amount: c.net }))} shown={currency} />}
 
         <p className="text-xs text-slate-500">
           {t("Salaries of processed payroll runs in the months of the period; a run still waiting for approval is left out. The month columns show net pay (up to 12 months on screen; the export has them all).")}

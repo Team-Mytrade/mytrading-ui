@@ -374,10 +374,24 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Press Save, or Skip to leave everything. Your note is saved either way, just as you wrote it.",
         ],
       },
+      {
+        title: "Turn your call notes into the interaction, tasks and deal changes",
+        steps: [
+          "Click Notes to follow-ups. Opened from a customer's or lead's interactions it is already about them; otherwise choose Customer or Lead, then which one.",
+          "Type what was said in your own words, or click the microphone and say it. Then click Read my notes.",
+          "Claude (Anthropic's AI) proposes the interaction (how, when, subject, the contact), the follow-up tasks with day, time and who does them, a promise to pay, and changes to an open deal: stage, value, expected close and probability.",
+          "Each part shows what was checked. Things that need a look start unticked: a task on a day that has passed or already planned, a deal marked won or lost, a value that changes by more than half.",
+          "Change anything, choose another deal or Not about a deal, pick Tidy summary or My own words for the notes kept, and untick what you don't want.",
+          "Click Save what is ticked. Everything is saved together, or nothing is if one part is refused.",
+        ],
+      },
       { title: "Read the notes", steps: ["Click View Notes on a row."] },
     ],
     rules: [
       "Type, subject and date are required.",
+      "Notes to follow-ups uses one AI use each time it reads; checking another deal and saving use none. Only what you save is kept, through the same rules as saving by hand: the deal's credit check, pipeline steps and stock holds apply, and a won or lost deal needs what the Deals page asks for.",
+      "It never makes a new deal and never changes a deal's products or quantities; a deal whose value comes from its products keeps it. A promise to pay is kept only for a customer, in the company's currency.",
+      "Adding tasks needs the right to create in CRM and changing a deal the right to update; without them those parts are only shown.",
       "The cards count all communications and the emails, calls and meetings.",
       "The new follow-up task is assigned to you and shows on Tasks; you get its reminder before it's due.",
       "An interaction counts as a follow-up: it closes the \"No follow-up\" bell alert on the lead or on the customer's open deals.",
@@ -499,6 +513,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "The first time, read what is shared and click Agree and check in; the browser then asks to allow your location.",
           "While you are there, Add a photo takes a picture with the camera (a shelf, a delivery, the shop front).",
           "When you leave, click Check out, write how it went and what comes next, and click Check out again. With the smart check Call and visit notes on, Next steps then offers the tasks, promise to pay and deal changes your note mentions (Interactions help).",
+          "Or click Follow-ups from my notes on the finished visit: it reads what you wrote with AI into follow-up tasks and deal changes, as Notes to follow-ups does on Interactions. The visit itself stays the record, so no interaction is added.",
         ],
       },
       {

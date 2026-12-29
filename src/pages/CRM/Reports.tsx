@@ -502,22 +502,6 @@ const Reports: React.FC = () => {
         className="crm-report-breadcrumb"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* The team reports in the Report Center (8.3.7) */}
-            <nav aria-label={t("Team reports")} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span className="font-medium text-slate-500">{t("Team reports")}:</span>
-              {[
-                ["/reports/sales-forecast", "Sales Forecast"],
-                ["/reports/sales-team", "Sales Team Performance"],
-                ["/reports/lead-sources", "Lead Sources"],
-                ["/reports/win-loss", "Win / Loss Reasons"],
-                ["/reports/tender-results", "Tender Results"],
-                ["/reports/crm-activity", "Activity by Sales Person"],
-              ].map(([to, label]) => (
-                <Link key={to} to={to} className="font-semibold text-cyan-700 hover:underline">
-                  {t(label)}
-                </Link>
-              ))}
-            </nav>
             <button
               type="button"
               onClick={fetchReport}
@@ -563,12 +547,24 @@ const Reports: React.FC = () => {
       <div className="crm-report-page w-full max-w-none px-0 sm:px-0 lg:px-0">
         <div
           className="flex flex-col gap-2 overflow-y-auto overflow-x-hidden"
-          style={{
-            // Reserve space for the header/breadcrumb above; adjust if your
-            // layout chrome is a different height.
-            height: "calc(100vh - 180px)",
-          }}
+          style={{ height: "100%" }}
         >
+          {/* The team reports in the Report Center (8.3.7) */}
+          <nav aria-label={t("Team reports")} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs shrink-0">
+            <span className="font-medium text-slate-500">{t("Team reports")}:</span>
+            {[
+              ["/reports/sales-forecast", "Sales Forecast"],
+              ["/reports/sales-team", "Sales Team Performance"],
+              ["/reports/lead-sources", "Lead Sources"],
+              ["/reports/win-loss", "Win / Loss Reasons"],
+              ["/reports/tender-results", "Tender Results"],
+              ["/reports/crm-activity", "Activity by Sales Person"],
+            ].map(([to, label]) => (
+              <Link key={to} to={to} className="font-semibold text-cyan-700 hover:underline">
+                {t(label)}
+              </Link>
+            ))}
+          </nav>
           {/* -------- Row 1: Primary KPIs + Trend tiles (one strip) -------- */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8 shrink-0">
             <KpiTile

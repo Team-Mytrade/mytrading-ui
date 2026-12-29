@@ -11,7 +11,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { CARD, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
-import { money, monthLabel } from "./taxTracker";
+import { rupees as money, monthLabel } from "./taxTracker";
 import PfReturn from "./PfReturn";
 import EsiReturn from "./EsiReturn";
 import ProfessionalTaxRegister from "./ProfessionalTaxRegister";
