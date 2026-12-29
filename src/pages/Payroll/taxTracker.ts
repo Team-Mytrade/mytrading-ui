@@ -102,6 +102,9 @@ export const monthLabel = (month: string, short = false) => {
 
 export const money = (value: number | null | undefined, currency?: string) => formatMoney(Number(value) || 0, { whole: true, currency });
 
+/** India payroll (PF, ESI, professional and income tax) is paid in rupees, whatever the company's own currency is. */
+export const rupees = (value: number | null | undefined) => money(value, "INR");
+
 /**
  * Headline amounts: rupees in lakh / crore (₹16.8 L, ₹1.2 Cr) for an Indian company, other currencies compact
  * (AED 168K, SAR 1.2M); under a lakh, the full amount.

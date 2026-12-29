@@ -19,6 +19,7 @@ import {
   UserIcon,
   BuildingOfficeIcon,
   DocumentTextIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import DynamicPopup from "../../components/common/Popup";
@@ -47,6 +48,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate as companyFormatDate } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import FollowUpOffer, { FollowUpTarget, LinkedFollowUps, openTasksOf } from "./FollowUpOffer";
+import CallNotesPanel, { callNotesLabel } from "./CallNotesPanel";
 import { useMyUsername } from "./crmOwnership";
 interface CommunicationEntry {
   id: number;
@@ -133,6 +135,8 @@ const Interactions: React.FC = () => {
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showDeletePopup, setShowDeletePopup] = useState(false);
+  // crm.call-notes: notes read into the interaction, tasks and deal changes
+  const [notesOpen, setNotesOpen] = useState(false);
   const me = useMyUsername();
   const [followUp, setFollowUp] = useState<FollowUpTarget | null>(null);
   const [followUpTasks, setFollowUpTasks] = useState<Awaited<ReturnType<typeof openTasksOf>>>([]);
@@ -568,6 +572,13 @@ const Interactions: React.FC = () => {
       <PageBreadcrumb
         pageTitle="Interactions"
         actions={
+          <div className="flex flex-wrap items-center gap-2">
+          {canCreate && (
+            <button type="button" onClick={() => setNotesOpen(true)} data-open-call-notes
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-600 px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50 dark:text-cyan-300 dark:hover:bg-cyan-950/30">
+              <SparklesIcon className="h-4 w-4" /> {callNotesLabel()}
+            </button>
+          )}
           <AddButton
             onClick={() => {
               setEditingId(null);
@@ -585,6 +596,7 @@ const Interactions: React.FC = () => {
             }}
             label={t("New Interaction")}
           />
+          </div>
         }
       />
 
@@ -770,6 +782,16 @@ const Interactions: React.FC = () => {
 />
 
         <FollowUpOffer target={followUp} openTasks={followUpTasks} me={me} onClose={() => setFollowUp(null)} />
+
+        <CallNotesPanel
+          isOpen={notesOpen}
+          onClose={() => setNotesOpen(false)}
+          party={scope.customerId ? { kind: "CUSTOMER", id: scope.customerId, name: scope.name, contactId: scope.contactId }
+            : scope.leadId ? { kind: "LEAD", id: scope.leadId, name: scope.name } : null}
+          customers={customers.map((c) => ({ id: c.id, name: getCustomerLabel(c) }))}
+          leads={leads.filter((l) => !l.converted).map((l) => ({ id: l.id, name: l.name }))}
+          onSaved={() => void fetchAllData()}
+        />
 
         {/* Notes View Modal */}
         {showNotesModal && selectedEntry && (

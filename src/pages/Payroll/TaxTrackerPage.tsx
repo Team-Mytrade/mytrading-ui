@@ -15,7 +15,7 @@ import { CARD, CARD_TITLE, PAGE_BODY } from "./hrmsUi";
 import ToolbarSelect from "../../components/common/ToolbarSelect";
 import { t } from "../../i18n/i18n";
 import {
-  TAX_TRACKER_API, TaxSummary, EmployeeTax, chartColors, initials, isDarkTheme, money, monthLabel, paidShare,
+  TAX_TRACKER_API, TaxSummary, EmployeeTax, chartColors, initials, isDarkTheme, rupees as money, monthLabel, paidShare,
 } from "./taxTracker";
 
 /** A headline figure with a coloured band on top. */

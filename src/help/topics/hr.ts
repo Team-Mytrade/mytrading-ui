@@ -202,6 +202,7 @@ export const HR_TOPICS: HelpTopic[] = [
     rules: [
       "HR approves each item; only approved amounts reduce the tax. A changed amount goes back to HR for approval.",
       "A locked declaration can't change: ask HR to unlock it.",
+      "It is for people on India payroll, also when their company is in a Gulf country. There, IT Declaration is in the menu only for them, and for HR when some of the staff are on India payroll. On Gulf payroll there is no income tax and nothing to declare.",
       "The tax comparison is indicative; consult a tax advisor for your full situation.",
     ],
     related: [{ route: "/payrollEngine", label: "Payroll Engine" }],
@@ -377,6 +378,7 @@ export const HR_TOPICS: HelpTopic[] = [
       "Figures come from processed payslips. Each salary counts in the department and location it was paid under.",
       "Months not paid yet show a dash.",
       "The PF and Income tax tabs can be narrowed by department only, not by location.",
+      "The PF and Income tax tabs, and their PDFs, are always in rupees, also when your company's currency is another one.",
       "When people are paid in more than one currency, the statement shows one at a time: choose the Currency at the top (the company's own comes first). Amounts in different currencies are never added up. A line below the cards says what was paid in each, and Download Excel has a sheet for each currency.",
     ],
     related: [
@@ -449,7 +451,7 @@ export const HR_TOPICS: HelpTopic[] = [
     route: "/mySalary",
     module: "HRMS",
     title: "My Salary",
-    summary: "India payroll: your own salary for the financial year. What your CTC is made of, each month's pay with its payslip, and the income tax deducted so far and forecast for the months left.",
+    summary: "Your own salary for the year: what your package is made of, each month's pay with its payslip and, on India payroll, the income tax deducted so far and forecast for the months left.",
     who: [{ role: "Every employee", can: "Their own salary, payslips and tax. Their login must be linked to their employee record (Users page)." }],
     tasks: [
       {
@@ -479,8 +481,11 @@ export const HR_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "The page opens on the latest paid month; click another month to see it.",
+      "Amounts are in the currency your salary is paid in, which can differ from your company's. PF and income tax are always in rupees.",
+      "Paid in two currencies in one year? The YTD statement tab shows one at a time, the latest month's first: choose the other with Currency. A month paid in the other currency carries its code and has no amounts there. They are never added up; Excel has a sheet and the PDF a page for each.",
       "The forecast follows salary revisions, approved IT declarations and the tax regime, as the payroll runs will.",
-      "Only employees on India payroll with a salary structure have this page; a ZIP skips months without a payslip.",
+      "The page follows your own payroll, not your company's country. The steps here are for India payroll. On Gulf payroll it shows the calendar year instead: your annual package, each month's take-home with its payslip, your pension share and the gratuity built up. There is no income tax.",
+      "It needs a salary set up by HR. A ZIP skips months without a payslip.",
       "With a loan or salary advance, My loans and advances shows what you still owe and the next instalment.",
       "Where your company allows it, Ask for a loan or advance on that card sends a request to HR. HR's answer shows there and on the bell; Take back withdraws it while it waits.",
     ],

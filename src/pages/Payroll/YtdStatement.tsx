@@ -4,6 +4,10 @@ import { ArrowDownTrayIcon, ChevronDownIcon, ChevronRightIcon } from "@heroicons
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
+import { companyCurrency } from "../../company/format";
+import ToolbarSelect from "../../components/common/ToolbarSelect";
+import CurrenciesNote from "./CurrenciesNote";
+import { currenciesOf, payCurrency, type CurrencyAmount } from "./payCurrency";
 import { CARD, CARD_TITLE, TOOL_BUTTON } from "./hrmsUi";
 import { money, monthLabel } from "./taxTracker";
 import { downloadStatementPdf } from "./statementPdf";
@@ -28,6 +32,8 @@ interface StatementMonth {
   status: MonthStatus;
   lossOfPayDays: number;
   oneOff: boolean;
+  // What the month was (or would be) paid in; one paid in another currency than the statement's has no amounts here
+  currency?: string | null;
 }
 
 export interface YtdStatementData {
@@ -42,6 +48,7 @@ export interface YtdStatementData {
   takeHome: number;
   employerContributions: number;
   monthsPaid: number;
+  takeHomeByCurrency?: CurrencyAmount[];
 }
 
 const API = "/v1/api/payroll/statements/ytd";
@@ -58,7 +65,8 @@ const Metric: React.FC<{ label: string; value: string; note?: string }> = ({ lab
 /**
  * The YTD statement (docs/PAYROLL-STATEMENTS.md §3.1): every payslip line by month over the financial year, grouped
  * as earnings, deductions and the employer's contributions, with totals and net pay. Months not paid yet are
- * narrow and grey; a click on a paid month opens its payslip.
+ * narrow and grey; a click on a paid month opens its payslip. Someone paid in two currencies in the year sees one at a
+ * time, the latest month's first.
  */
 const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (month: string) => void }> = ({ employeeId, fy, onOpenPayslip }) => {
   const [data, setData] = useState<YtdStatementData | null>(null);
@@ -67,22 +75,24 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ EMPLOYER: true });
   // The months not paid yet, as payroll would pay them at today's salary
   const [forecast, setForecast] = useState(false);
+  // The one chosen; until then the service shows the latest month's
+  const [currency, setCurrency] = useState("");
 
   useEffect(() => {
     setLoading(true);
     setError(null);
-    axios.get<YtdStatementData>(`${API}/${employeeId}`, { params: { ...(fy ? { fy } : {}), forecast } })
+    axios.get<YtdStatementData>(`${API}/${employeeId}`, { params: { ...(fy ? { fy } : {}), forecast, currency: currency || undefined, companyCurrency: companyCurrency() } })
       .then((res) => setData(res.data && Array.isArray(res.data.months) ? res.data : null))
       .catch((err) => {
         setData(null);
         setError(apiError(err, "The YTD statement could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [employeeId, fy, forecast]);
+  }, [employeeId, fy, forecast, currency]);
 
   const download = async () => {
     try {
-      const res = await axios.get<Blob>(`${API}/${employeeId}/export`, { params: fy ? { fy } : {}, responseType: "blob" });
+      const res = await axios.get<Blob>(`${API}/${employeeId}/export`, { params: { ...(fy ? { fy } : {}), companyCurrency: companyCurrency() }, responseType: "blob" });
       const url = URL.createObjectURL(res.data);
       const a = document.createElement("a");
       a.href = url;
@@ -107,6 +117,13 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
 
   // In what the salaries were paid in, which isn't always the company's currency
   const pay = (value?: number | null) => money(value, data.currency ?? undefined);
+  const paidIn = payCurrency(data.currency);
+  // A month's own currency, when it isn't the one shown (the month has no amounts then)
+  const otherCurrency = (m: StatementMonth) => (m.currency && payCurrency(m.currency) !== paidIn ? payCurrency(m.currency) : null);
+  const currencies = currenciesOf([data.currency, ...(data.takeHomeByCurrency ?? []).map((c) => c.currency), ...data.months.map((m) => m.currency ?? data.currency)]);
+  const currencyChip = (m: StatementMonth) => otherCurrency(m) && (
+    <span data-other-currency className="rounded bg-slate-100 px-1 text-slate-600 dark:bg-gray-800 dark:text-gray-300">{otherCurrency(m)}</span>
+  );
 
   const cell = (line: Line, m: StatementMonth) => {
     const v = line.months?.[m.month];
@@ -124,6 +141,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold text-slate-900 dark:text-white">{monthLabel(m.month)}</span>
           <span className="flex gap-1 text-[10px] font-medium">
+            {currencyChip(m)}
             {forecastMonth && <span className="rounded bg-orange-50 px-1 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{t("Forecast")}</span>}
             {m.status === "OLD_SYSTEM" && <span className="rounded bg-slate-100 px-1 text-slate-600 dark:bg-gray-800 dark:text-gray-300">{t("Old system")}</span>}
             {m.status === "AWAITING_APPROVAL" && <span className="rounded bg-amber-50 px-1 text-amber-700">{t("Awaiting approval")}</span>}
@@ -172,16 +190,23 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Metric label={t("Earned this year")} value={pay(data.earned)} note={`${data.monthsPaid} ${t("of 12 months paid")}`} />
+        <Metric label={t("Earned this year")} value={pay(data.earned)} note={`${data.monthsPaid} ${t("of 12 months paid")}${currencies.length > 1 ? ` · ${paidIn}` : ""}`} />
         <Metric label={t("Deductions")} value={pay(data.deductions)} />
         <Metric label={t("Take-home")} value={pay(data.takeHome)} />
         <Metric label={t("Employer contributions")} value={pay(data.employerContributions)} note={t("In the CTC, not paid out")} />
       </div>
 
+      <CurrenciesNote paid={data.takeHomeByCurrency ?? []} shown={paidIn} />
+
       <div className={`${CARD} overflow-hidden`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-gray-800">
           <div className={CARD_TITLE}>{t("YTD statement")} · FY {data.financialYear}</div>
           <span className="flex flex-wrap items-center gap-2">
+          {currencies.length > 1 && (
+            <ToolbarSelect aria-label={t("Currency")} value={paidIn} onChange={(e) => setCurrency(e.target.value)}>
+              {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
+            </ToolbarSelect>
+          )}
           <label className="mr-1 inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 dark:text-gray-300"
             title={t("Fill the months not paid yet as payroll would pay them at today's salary")}>
             <input type="checkbox" checked={forecast} onChange={(e) => setForecast(e.target.checked)} />
@@ -212,6 +237,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
                           title={t("Open the payslip")}>{monthLabel(m.month, true)}</button>
                       ) : monthLabel(m.month, true)}
                       <div className="mt-0.5 flex justify-end gap-1 text-[10px] font-medium">
+                        {currencyChip(m)}
                         {m.status === "FORECAST" && <span className="rounded bg-orange-50 px-1 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{t("Forecast")}</span>}
                         {m.status === "OLD_SYSTEM" && <span className="rounded bg-slate-100 px-1 text-slate-600 dark:bg-gray-800 dark:text-gray-300">{t("Old system")}</span>}
                         {m.status === "AWAITING_APPROVAL" && <span className="rounded bg-amber-50 px-1 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">{t("Awaiting approval")}</span>}

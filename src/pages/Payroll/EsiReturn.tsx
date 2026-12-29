@@ -5,7 +5,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { PRIMARY_BUTTON } from "./hrmsUi";
-import { money } from "./taxTracker";
+import { rupees as money } from "./taxTracker";
 import { Findings, Finding } from "./PfReturn";
 
 type Problem = "NO_NUMBER" | "WRONG_NUMBER" | "SAME_NUMBER" | "NOT_APPROVED" | "NOT_PAID" | "WAGE_WORKED_OUT" | "STOPPED_EARLY";

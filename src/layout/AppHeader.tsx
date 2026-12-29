@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { usePayrollRegion } from "../company/payrollRegion";
+import { useStaffPayrolls } from "../company/staffPayrolls";
 import { useIsPartner } from "../platform/partnersApi";
 import { Link, useNavigate } from "react-router";
 import { ThemeToggleButton } from "../components/common/ThemeToggleButton";
@@ -752,11 +753,12 @@ const AppHeader: React.FC = () => {
   const { access } = useContext(AuthContext);
   const payrollRegion = usePayrollRegion();
   const partner = useIsPartner();
+  const staffPayrolls = useStaffPayrolls();
   const lang = useLanguage();
   // Recent picks may include pages from another login on this browser
   const visibleRecents = useMemo(() => recents.filter((r) => !r.path || canAccessPath(access, r.path.split("?")[0])), [recents, access]);
   const mainModules = useMemo<SearchResult[]>(() => {
-    return (filterNavItems(navItems, access, payrollRegion, partner) as any[]).map((item) => {
+    return (filterNavItems(navItems, access, payrollRegion, partner, staffPayrolls) as any[]).map((item) => {
       const children: SearchResult[] = [];
 
       // Process subItems (one level or nested) into flyout children
@@ -800,7 +802,7 @@ const AppHeader: React.FC = () => {
     });
     // Labels are in the screen language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [access, lang, payrollRegion, partner]);
+  }, [access, lang, payrollRegion, partner, staffPayrolls]);
 
   // Actions — only shown while typing
   const actions = useMemo<SearchResult[]>(
