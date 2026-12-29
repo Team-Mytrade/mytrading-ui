@@ -50,6 +50,7 @@ import { CrmDocuments } from "./crmDocuments";
 import { CrmNotes } from "./crmNotes";
 import ContactConsent from "../../consent/ContactConsent";
 import SendMessage from "../../messages/SendMessage";
+import ToneStrip from "./ToneStrip";
 import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 import { BULK_MAX, CrmBulkBar } from "./crmBulk";
@@ -59,7 +60,7 @@ import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMyUsername, useOwnerView } from "./crmOwnership";
 import { LeadGradeCell, LeadScorePanel, ls, useLeadScores } from "./leadScore";
-import { NextStepCell, nextActionText, useNextActions } from "./nextAction";
+import { NextStepCell, NextStepFilter, nextActionText, useNextActions, useNextStepFilter } from "./nextAction";
 import { countries } from "../../company/regional";
 import { addressStyle } from "../../company/regionalAddress";
 import { OnboardingCheck, OnboardingCheckPanel, useDebouncedCheck } from "./CrmOnboarding";
@@ -314,6 +315,8 @@ const Leads: React.FC = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
   // 8.6.5: the next best action per lead
   const nextSteps = useNextActions("leads", leads);
+  const stepFilter = useNextStepFilter(nextSteps);
+  const showsStep = stepFilter.shows;
   // Smart check crm.lead-scoring: grade and score per open lead (nothing while it is off)
   const leadScores = useLeadScores(leads);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -453,10 +456,10 @@ const Leads: React.FC = () => {
           ? lead.status === selectedStatus
           : true;
         const matchesScope = !isLeadScoped || lead.id === scopedLeadId;
-        return matchesSearch && matchesStatus && matchesScope;
+        return matchesSearch && matchesStatus && matchesScope && showsStep(lead.id);
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [shownLeads, search, selectedStatus, isLeadScoped, scopedLeadId]);
+  }, [shownLeads, search, selectedStatus, isLeadScoped, scopedLeadId, showsStep]);
 
   const stats = useMemo(
     () => ({
@@ -1137,7 +1140,7 @@ const Leads: React.FC = () => {
             pageSize={PAGE_SIZE}
             defaultSortKey="name"
             defaultSortOrder="asc"
-            toolbar={<MineAllToggle owners={owners} mineLabel="My leads" />}
+            toolbar={<><MineAllToggle owners={owners} mineLabel="My leads" /><NextStepFilter filter={stepFilter} kind="leads" /></>}
             selection={canUpdate || canDelete ? {
               ids: picked,
               onChange: setPicked,
@@ -1158,6 +1161,7 @@ const Leads: React.FC = () => {
             // 8.4.5: the lead's notes; 8.4.3: its documents (they move to its customer when it converts)
             rowDetailsExtra={(l) => (
               <>
+                <ToneStrip kind="leads" id={l.id} />
                 <LeadScorePanel data={leadScores} lead={l} />
                 <SendMessage record="LEAD" id={l.id} />
                 <WhatsAppChat record="LEAD" id={l.id} />

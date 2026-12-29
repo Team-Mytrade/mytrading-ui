@@ -34,6 +34,17 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Save. It is a Draft and can still be edited or deleted.",
         ],
       },
+      {
+        title: "Write or say what you need",
+        steps: [
+          "Switch on Requisition from a note under Company → Smart checks (a company administrator does this).",
+          "On a new or draft requisition, open Items and type, paste or dictate what is needed, such as 20 bags cement and 5 rolls red cable 10 mm for site B by Sunday. Click Read the note.",
+          "Check the lines. Clear ones are ticked. For the others choose the product, or enter the quantity or unit, and tick them. Asked for before marks products your company bought or asked for in the last 12 months; they are listed first.",
+          "The date fills in Required By Date if it is empty; before Thursday means Wednesday. The place goes to Remarks.",
+          "Something not in the catalogue? Put the words in Remarks, so that the approver sees them.",
+          "Click Add to the requisition, check the lines once more and save. Reading a note never saves or submits anything.",
+        ],
+      },
       { title: "Submit it", steps: ["Click Submit on the draft. It is now Pending Approval."] },
       { title: "Approve or reject it", steps: ["Click Approve and confirm, or Reject with a reason (shown on the requisition)."], who: "Purchase Manager" },
       {
@@ -58,7 +69,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       { name: "Rejected", meaning: "Not approved; the reason shows on the requisition." },
       { name: "Cancelled / Closed", meaning: "No longer needed, or finished." },
     ],
-    rules: ["The required-by date can't be in the past.", "Only drafts can be edited or deleted (deleting: Purchase Manager)."],
+    rules: ["The required-by date can't be in the past.", "A product is asked for in its own units, such as CARTON or ROLL. Quantities are whole numbers: for 2.5 KILOGRAM ask for 2500 GRAM if the product has that unit.", "Only drafts can be edited or deleted (deleting: Purchase Manager)."],
     related: [
       { route: "/purchase-service/orders", label: "Purchase Orders" },
       { route: "/purchase-service/rfqs", label: "Requests for Quotation" },
@@ -226,6 +237,15 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         who: "Purchase Manager",
       },
       {
+        title: "See what the goods will cost in your store",
+        steps: [
+          "An administrator switches on Expected landed cost under Company → Smart checks. Open an order for imported goods: the line Expected landed cost shows the total and how far it is above the vendor's price; click Show for the rest.",
+          "The mode and Incoterm are those of the order's shipment, or of the vendor's last one; change them if this order goes another way. What the Incoterm puts in the vendor's price isn't added again.",
+          "Freight, insurance and clearing come from what is already recorded, else from your own earlier shipments; click Show the shipments to see which. With fewer than three to go by, nothing is filled in: type the amount, or click Use to take the earlier percentage.",
+          "Type a freight quote over the amount to see the cost with it, in your currency or the order's. Nothing typed here is saved, and no stock value, account, order or price changes.",
+        ],
+      },
+      {
         title: "Look at where the money went",
         steps: [
           "An administrator switches on Spend analysis under Company → Smart checks; the Spend analysis button then shows above the list, with how many things it found.",
@@ -372,6 +392,15 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       {
         title: "Receive the goods",
         steps: ["Once it has arrived (or been cleared by customs), click Receive now.", "Choose the warehouse and enter what was received and rejected, with batch, expiry and serials where needed.", "One goods receipt is made per purchase order; the goods go into stock straight away."],
+      },
+      {
+        title: "See what the goods will cost in your store",
+        steps: [
+          "An administrator switches on Expected landed cost under Company → Smart checks. Open the shipment: the line Expected landed cost shows the total and how far it is above the vendor's price; click Show for the rest.",
+          "It uses the shipment's own mode and Incoterm, and what is already known: charges recorded on it, the cargo insurance taken, and its customs entry.",
+          "Freight, insurance and clearing come from what is already recorded, else from your own earlier shipments; click Show the shipments to see which. With fewer than three to go by, nothing is filled in: type the amount, or click Use to take the earlier percentage.",
+          "Type a freight quote over the amount to see the cost with it, in your currency or the order's. Nothing typed here is saved, and no stock value, account, order or price changes.",
+        ],
       },
       { title: "Add its costs", steps: ["Use Add freight, duty… to put the shipment's charges on its goods as a landed cost."] },
     ],

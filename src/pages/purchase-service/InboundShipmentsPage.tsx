@@ -13,6 +13,7 @@ import {
 import { companyCurrency, formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { Declaration, customsApi } from "../../purchase/customsApi";
 import CargoInsuranceSection from "./CargoInsuranceSection";
+import LandedEstimate from "../../smartchecks/LandedEstimate";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { askText } from "../../Services/dialogs";
@@ -622,6 +623,8 @@ function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, o
           <p className="mt-2 text-xs text-slate-500">{t("Goods are received from the shipment once it has arrived.")}</p>
         )}
       </div>
+
+      {s.status !== "CANCELLED" && <LandedEstimate kind="shipment" id={s.id} />}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div>

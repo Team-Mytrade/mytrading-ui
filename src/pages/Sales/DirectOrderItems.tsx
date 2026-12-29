@@ -6,6 +6,8 @@ import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { PATH_INPUT, pathWords } from "../../shortpaths/ShortPathDialog";
 import { pricingApi } from "../../sales/pricingApi";
 import { useTextMatch } from "../../names/arabicNames";
+import AmountTap from "../../smartchecks/AmountTap";
+import { MOST_CLOSE, amountFor, closeNote, useCloseProducts, type AmountOffer } from "../../smartchecks/plainSearch";
 
 export interface CatalogueProduct {
   id: number; productCode?: string | null; productName?: string | null; barcode?: string | null; uom?: string | null; salesUnit?: string | null;
@@ -17,6 +19,8 @@ const td = pathWords({
   "Add a product": "أضف منتجًا",
   "Name, code or barcode": "الاسم أو الرمز أو الباركود",
   "Choose the customer first: prices are theirs.": "اختر العميل أولًا: الأسعار تخصه.",
+  "Also close": "نتائج قريبة",
+  "Chosen for these words before": "اختير لهذه الكلمات من قبل",
   "Nothing found.": "لم يُعثر على شيء.",
   "The products couldn't be loaded.": "تعذّر تحميل المنتجات.",
   "Getting the prices…": "جارٍ جلب الأسعار…",
@@ -40,9 +44,11 @@ export const directWords = {
 export const priceKey = (customerId: string, currency: string, date: string, lines: DirectLine[]) =>
   JSON.stringify([customerId, currency, date, lines.map((l) => [l.key, l.productId, l.uom, Number(l.quantity) || 0])]);
 
-export default function DirectOrderItems({ customerId, currency, date, lines, pricedFor, onAdd, onPrices }: {
+export default function DirectOrderItems({ customerId, currency, date, lines, pricedFor, onAdd, onAmount, onPrices }: {
   customerId: string; currency: string; date: string; lines: (DirectLine & { productName: string; unitPrice: string })[];
   pricedFor: string; onAdd: (product: CatalogueProduct, unit: string) => void;
+  /** The amount typed with a product just added, taken with a tap: for the line it was added as. */
+  onAmount: (key: string, quantity: number, unit: string) => void;
   /** The price of each line by its key (null: none known), and what they were asked for. */
   onPrices: (prices: Record<string, number | null>, key: string) => void;
 }) {
@@ -78,11 +84,21 @@ export default function DirectOrderItems({ customerId, currency, date, lines, pr
 
   const finds = useTextMatch(search);
   const matches = useMemo(() => (search.trim() ? products.filter((p) => finds(p.productCode, p.productName, p.barcode)).slice(0, 8) : []), [search, finds, products]);
+  // Found by the words in another order or spelling (smart check portal.product-search): Enter never adds one of these
+  const found = useCloseProducts(search, matches.length, customerId);
+  const close = useMemo(() => found.ids.map((id) => products.find((p) => String(p.id) === id))
+    .filter((p): p is CatalogueProduct => !!p && !matches.includes(p)).slice(0, MOST_CLOSE), [found, products, matches]);
   const add = (product: CatalogueProduct) => {
     const unit = product.salesUnit && product.units?.some((u) => u.unitCode === product.salesUnit) ? product.salesUnit : product.uom ?? "";
     onAdd(product, unit);
+    // Not for one that was on the order already: it got one more
+    const typed = close.includes(product) && !lines.some((l) => l.productId === String(product.id)) ? amountFor(product, found.amounts) : null;
+    setOffer(typed && { ...typed, productId: String(product.id) });
     setSearch("");
   };
+  const [offer, setOffer] = useState<(AmountOffer & { productId: string }) | null>(null);
+  // Until its quantity or unit is changed
+  const offered = offer && lines.find((l) => l.productId === offer.productId && Number(l.quantity) === 1 && !(offer.quantity === 1 && l.uom === offer.unit));
   const noPrice = priced ? lines.filter((l) => !(Number(l.unitPrice) > 0)).map((l) => l.productName) : [];
 
   if (!customerId) return <p className="rounded-xl border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">{td("Choose the customer first: prices are theirs.")}</p>;
@@ -97,15 +113,23 @@ export default function DirectOrderItems({ customerId, currency, date, lines, pr
       </label>
       {search.trim() && (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
-          {matches.map((p) => (
-            <li key={p.id}>
+          {[...matches, ...close].map((p, i) => (
+            <li key={p.id} data-close-product={i >= matches.length || undefined}>
+              {i === matches.length && <div className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{td("Also close")}</div>}
               <button type="button" onClick={() => add(p)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-start text-sm text-slate-800 hover:bg-cyan-50 dark:text-slate-100 dark:hover:bg-cyan-950/40">
-                <span>{p.productName}</span><span className="text-xs text-slate-500 dark:text-slate-400">{p.productCode}</span>
+                <span>{p.productName}{i >= matches.length && found.learned.includes(String(p.id)) && <span data-learned className="block text-xs text-slate-500 dark:text-slate-400">{td("Chosen for these words before")}</span>}</span><span className="text-xs text-slate-500 dark:text-slate-400">{p.productCode}</span>
               </button>
             </li>
           ))}
-          {matches.length === 0 && <li className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">{td(productsFailed ? "The products couldn't be loaded." : "Nothing found.")}</li>}
+          {close.length > 0 && closeNote(found) && <li data-close-note className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">{closeNote(found)}</li>}
+          {matches.length === 0 && close.length === 0 && <li className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">{td(productsFailed ? "The products couldn't be loaded." : "Nothing found.")}</li>}
         </ul>
+      )}
+      {offer && offered && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+          <span>{offered.productName}</span>
+          <AmountTap offer={offer} onUse={() => { onAmount(offered.key, offer.quantity, offer.unit); setOffer(null); }} />
+        </p>
       )}
       {lines.length > 0 && !priced && !failed && <p className="text-xs text-slate-500 dark:text-slate-400">{td("Getting the prices…")}</p>}
       {failed && !priced && (

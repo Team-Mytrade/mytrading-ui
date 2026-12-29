@@ -16,7 +16,10 @@ import { phoneDigits } from "../../Sales/rep/repApi";
 import PhoneNotifications, { canTurnOnPush, usePush } from "../../../pwa/PhoneNotifications";
 import { t } from "../../../i18n/i18n";
 import VisitDayPlan from "../../../smartchecks/VisitDayPlan";
-import MeetingBriefButton, { useBriefOn } from "../../../smartchecks/MeetingBrief";
+import { FirstSteps, useDoTheseFirst } from "../DoTheseFirst";
+import { BriefButton } from "../BriefButton";
+import { notesOn, nt } from "../noteText";
+import TaskNote from "./TaskNote";
 
 // CRM → My day (backlog 8.6.3 step 2): a sales person's day on the phone — today's visits, tasks due or late, new leads,
 // deals about to close and what is new under the bell. Only their own. Full screen, like Rep Mode.
@@ -28,7 +31,8 @@ interface DayVisit {
 }
 interface DayTask {
   id: number; title: string; type?: string | null; priority?: string | null; due?: string | null; late: boolean;
-  about?: string | null; phone?: string | null; link?: string | null;
+  about?: string | null; phone?: string | null; link?: string | null; brief?: { kind: "customers" | "leads"; id: number } | null;
+  contactId?: number | null;
 }
 interface DayLead { id: number; name: string; company?: string | null; phone?: string | null; interest?: string | null; source?: string | null; added?: string | null }
 interface DayDeal { id: number; name: string; with?: string | null; amount?: number | null; currency?: string | null; closes: string; late: boolean }
@@ -99,7 +103,6 @@ export default function MyDayPage() {
   const tenant = access.superAdmin ? getSelectedTenant() : access.tenantId;
   const mayFinish = hasPermission(access, "CRM:UPDATE") && !pageDenied(access, "/activities", "UPDATE") && !pageDenied(access, "/crm-phone", "UPDATE");
 
-  const briefOn = useBriefOn();
   const [day, setDay] = useState<Day | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -107,8 +110,15 @@ export default function MyDayPage() {
   // Marked done here: they stay in place, with a way back, until the page loads again
   const [done, setDone] = useState<Set<number>>(new Set());
   const [saving, setSaving] = useState<number | null>(null);
+  // A note on a call or meeting just marked done (smart check crm.call-notes); asked when the first one is
+  const mayNote = hasPermission(access, "CRM:CREATE") && !pageDenied(access, "/communication-history", "CREATE") && !pageDenied(access, "/crm-phone", "CREATE");
+  const [notes, setNotes] = useState(false);
+  const [noting, setNoting] = useState<DayTask | null>(null);
+  const [noted, setNoted] = useState<Set<number>>(new Set());
   const [asked, setAsked] = useState(askedLately);
   const push = usePush(!!tenant);
+  // After the day itself, and again with it
+  const first = useDoTheseFirst(day);
 
   const loadAlerts = useCallback(() => {
     // The bell's service being away doesn't take the day away
@@ -147,7 +157,7 @@ export default function MyDayPage() {
     };
   }, [tenant, load, loadAlerts]);
 
-  const phones = useMemo(() => addressesOf([], [...(day?.tasks.rows ?? []), ...(day?.newLeads.rows ?? [])].map((r) => r.phone)), [day]);
+  const phones = useMemo(() => addressesOf([], [...(day?.tasks.rows ?? []), ...(day?.newLeads.rows ?? []), ...(first?.rows ?? [])].map((r) => r.phone)), [day, first]);
   const nothing = useBlocked(phones, canSeeConsent(access));
 
   const finish = async (task: DayTask, isDone: boolean) => {
@@ -160,6 +170,7 @@ export default function MyDayPage() {
         else next.delete(task.id);
         return next;
       });
+      if (isDone && task.brief && mayNote && !notes) void notesOn().then(setNotes);
     } catch (err) {
       ToasterService.error(t(apiError(err, "The task couldn't be saved")));
     } finally {
@@ -242,6 +253,12 @@ export default function MyDayPage() {
             {!day && !failed && <div className={`${PHONE_CARD} text-center text-sm text-slate-500`}>{t("Loading…")}</div>}
             {day && (
               <>
+                {first && (
+                  <Section title={t("Do these first")} count={first.total}>
+                    <FirstSteps first={first} call={(row) => <CallLink phone={row.phone} blocked={nothing("CALL", row.phone)} />} />
+                  </Section>
+                )}
+
                 <Section title={t("Today's visits")} count={day.visits.length}>
                   {day.visits.length === 0 && <p className={NOTHING}>{t("No visits planned for today.")}</p>}
                   <ul className={LIST}>
@@ -258,9 +275,7 @@ export default function MyDayPage() {
                             </span>
                             <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${look.tone}`}>{t(look.label)}</span>
                           </Link>
-                          {briefOn && visit.partyType === "CUSTOMER" && (status === "PLANNED" || status === "CHECKED_IN") && (
-                            <MeetingBriefButton variant="link" customerId={visit.partyId} name={visit.partyName} />
-                          )}
+                          {(status === "PLANNED" || status === "CHECKED_IN") && <BriefButton kind={visit.partyType === "LEAD" ? "leads" : "customers"} id={visit.partyId} variant="round" />}
                         </li>
                       );
                     })}
@@ -286,6 +301,11 @@ export default function MyDayPage() {
                           <span className={task.late && !finished ? LATE : SMALL}>
                             {task.late ? `${t("Late")} · ` : ""}{formatDateTime(task.due)}{task.priority === "HIGH" ? ` · ${t("High priority")}` : ""}
                           </span>
+                          {finished && noted.has(task.id) && <span className={SMALL}>{nt("Note added")}</span>}
+                          {finished && notes && mayNote && task.brief && !noted.has(task.id) && (
+                            <button type="button" onClick={() => setNoting(task)} data-add-note
+                              className="mt-1 rounded-lg border border-cyan-600 px-3 py-1.5 text-sm font-semibold text-cyan-700 dark:text-cyan-300">{nt("Add a note")}</button>
+                          )}
                         </>
                       );
                       return (
@@ -298,6 +318,7 @@ export default function MyDayPage() {
                             </button>
                           )}
                           {task.link && !finished ? <Link to={task.link} className="min-w-0 flex-1">{text}</Link> : <span className="min-w-0 flex-1">{text}</span>}
+                          {task.brief && !finished && <BriefButton kind={task.brief.kind} id={task.brief.id} variant="round" />}
                           {finished
                             ? <button type="button" disabled={saving === task.id} onClick={() => void finish(task, false)} className="shrink-0 text-sm font-semibold text-cyan-700">{t("Undo")}</button>
                             : <CallLink phone={task.phone} blocked={nothing("CALL", task.phone)} />}
@@ -356,6 +377,7 @@ export default function MyDayPage() {
           </>
         )}
       </main>
+      {noting && <TaskNote task={noting} onSaved={() => setNoted((ids) => new Set(ids).add(noting.id))} onClose={() => setNoting(null)} />}
     </div>
   );
 }

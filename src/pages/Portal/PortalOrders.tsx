@@ -8,6 +8,7 @@ import { formatDate, formatMoney, formatNumber, todayIso } from "../../company/f
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { ProofOfDelivery, useAuthImage } from "../Delivery/proofOfDelivery";
+import { closeNote } from "../../smartchecks/plainSearch";
 
 // Customer portal → Order / My orders (backlog 8.7.1, dealer portal): the customer's own prices, the offers open to
 // it and whether goods are in stock (never how many), and its orders. An order arrives at the company as a draft
@@ -35,6 +36,8 @@ export interface Catalogue {
   enabled: boolean; canOrder: boolean; blockedReason: string | null; customerName: string | null; currency: string;
   minimumOrderValue: number | null; note: string | null; stockShown: boolean; page: number; pageSize: number; total: number;
   categories: string[]; products: CatalogueProduct[]; offers: Offer[];
+  /** What of the words searched for the products shown don't have (smart check portal.product-search). */
+  leftOut?: string[] | null; missing?: string[] | null;
 }
 interface OrderLineView {
   productCode: string; productName: string; unit: string | null; quantity: number; delivered: number | null; unitPrice: number | null;
@@ -285,6 +288,9 @@ export function PortalOrdering({ initial, onPlaced, prefill, onWaiting }: { init
                 <th className={TH}>{t("Quantity")}</th>
               </tr></thead>
               <tbody className={`divide-y divide-slate-100 dark:divide-gray-800 ${loading ? "opacity-60" : ""}`}>
+                {catalogue.products.length > 0 && closeNote(catalogue) && (
+                  <tr data-close-note><td colSpan={4} className="bg-amber-50 px-3 py-2 text-xs text-slate-600 dark:bg-amber-950/20 dark:text-gray-300">{closeNote(catalogue)}</td></tr>
+                )}
                 {catalogue.products.length === 0 && (
                   <tr><td colSpan={4} className="px-3 py-8 text-center text-sm text-slate-400">{t(search || category ? "No products match." : "No products to order yet.")}</td></tr>
                 )}
