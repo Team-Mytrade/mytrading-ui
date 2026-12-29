@@ -303,7 +303,7 @@ export default function ReorderSuggestionsPage() {
     setBusy(true);
     try {
       const { data } = await axios.post<Created[]>(`${BASE}/orders`, {
-        lines: lines.map(({ name: _name, ...line }) => line), expectedDeliveryDate: expected || null,
+        lines: lines.map((line) => ({ ...line, name: undefined })), expectedDeliveryDate: expected || null,
       });
       setCreated(data);
       ToasterService.success(t("Draft purchase orders raised"), data.map((o) => o.poNumber).join(", "));

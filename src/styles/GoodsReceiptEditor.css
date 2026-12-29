@@ -32,7 +32,7 @@
 .goods-receipt-editor__entry { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr); gap: 22px; }
 .goods-receipt-editor label { display: block; color: #334155; font-size: 14px; font-weight: 600; }
 .goods-receipt-editor label em { color: #94a3b8; font-size: 12px; font-style: normal; font-weight: 400; }
-.goods-receipt-editor input, .goods-receipt-editor select, .goods-receipt-editor textarea { box-sizing: border-box; display: block; width: 100%; margin-top: 7px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 11px 12px; color: #172033; font: inherit; outline: 0; background: #fff; }
+.goods-receipt-editor input, .goods-receipt-editor select, .goods-receipt-editor textarea { box-sizing: border-box; display: block; width: 100%; margin-top: 7px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 11px 12px; color: #172033; font: inherit; outline: 0; background-color: #fff; }
 .goods-receipt-editor textarea { resize: vertical; }
 .goods-receipt-editor input:focus, .goods-receipt-editor select:focus, .goods-receipt-editor textarea:focus { border-color: #0799c7; box-shadow: 0 0 0 3px rgb(8 159 202 / 12%); }
 .goods-receipt-editor small { display: block; margin-top: 6px; color: #718096; font-size: 12px; }

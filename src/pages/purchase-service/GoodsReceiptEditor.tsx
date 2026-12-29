@@ -1,7 +1,7 @@
 import { monthNames } from "../../company/format";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { PurchaseRecord, SelectOption } from "../Purchase/PurchaseResourcePage";
+import type { FieldValue, PurchaseRecord, SelectOption } from "../Purchase/resource/types";
 import { ToasterService } from "../../Services/ToasterService";
 import { t } from "../../i18n/i18n";
 import { matchScan, type ScanProduct, useBarcodeScanner } from "../../scan/scan";
@@ -59,7 +59,7 @@ type Props = {
   purchaseOrders: SelectOption[];
   warehouses: SelectOption[];
   isEditing: boolean;
-  onChange: (name: string, value: any) => void;
+  onChange: (name: string, value: FieldValue) => void;
   onCancel: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   submitting: boolean;
@@ -139,6 +139,8 @@ function trackingOf(record: PurchaseRecord | undefined): Tracking | undefined {
   const batch = Boolean(source.batchTracking);
   return { batch, expiry: batch && Boolean(source.expiryTracking), serial: Boolean(source.serialTracking) };
 }
+
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
 const num = (value: unknown) => {
   const parsed = Number(value);
@@ -294,10 +296,10 @@ const validateItems = (items: GrnItem[], isEditing: boolean): string | null => {
 
     if (received <= 0) return `${name}: received quantity must be more than 0.`;
     if (accepted < 0 || rejected < 0) return `${name}: quantities cannot be negative.`;
-    if (accepted + rejected !== received) {
+    if (round3(accepted + rejected) !== received) {
       return `${name}: accepted (${accepted}) + rejected (${rejected}) must equal received (${received}).`;
     }
-    if (max != null && accepted > max) return `${name}: only ${max} can be accepted for this pending replacement.`;
+    if (max != null && accepted > max) return `${name}: only ${max} still to receive, so no more can be accepted.`;
     // Required by the product's tracking settings (only when known).
     const tracking = item.tracking;
     if (tracking?.batch && !item.batchNumber) return `${name}: enter the batch number (this product is batch tracked).`;
@@ -452,15 +454,21 @@ export default function GoodsReceiptEditor({
   };
 
   /** Create: picking a PO fills the GRN lines and the "Ordered products" table. */
+  const latestOrder = useRef("");
   const loadItems = async (id: string, preserveExistingItems = false) => {
+    latestOrder.current = id;
     onChange("purchaseOrderId", id);
     if (!id) {
       setOrderLines([]);
+      setNotices([]);
+      setLoadingItems(false);
       onChange("items", []);
       return;
     }
     setLoadingItems(true);
     const order = await fetchOrder(id);
+    // Another order was chosen while this one loaded
+    if (latestOrder.current !== id) return;
     setOrderLines(order ? asOrderLines(order) : []);
     if (!preserveExistingItems) onChange("items", order ? fromDeliveryNote(asItems(order), form.deliveryNoteItems) : []);
     // Used once: choosing another order starts from its lines
@@ -469,7 +477,7 @@ export default function GoodsReceiptEditor({
     setNotices([]);
     if (!isEditing) {
       axios.get<ShippingNotice[]>("/v1/api/purchase/shipping-notices", { params: { purchaseOrderId: id } })
-        .then((r) => setNotices((Array.isArray(r.data) ? r.data : []).filter((n) => n.status === "SENT")))
+        .then((r) => latestOrder.current === id && setNotices((Array.isArray(r.data) ? r.data : []).filter((n) => n.status === "SENT")))
         .catch(() => setNotices([]));
     }
     if (order?.warehouseId && !form.warehouseId) onChange("warehouseId", String(order.warehouseId));
@@ -514,7 +522,6 @@ export default function GoodsReceiptEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing, form.purchaseOrderId]);
 
-  /** Updates several fields of one line in a single change (two separate updates would overwrite each other). */
   /** Fills received quantities, batches and expiry dates from the vendor's notice (still checked by the receiver). */
   const startFromNotice = (id: string) => {
     onChange("shippingNoticeId", id);
@@ -529,6 +536,7 @@ export default function GoodsReceiptEditor({
     }));
   };
 
+  /** Several fields in one change: separate updates would overwrite each other. */
   const updateItem = (index: number, changes: Partial<GrnItem>) =>
     onChange("items", items.map((item, current) => (current === index ? { ...item, ...changes } : item)));
 
@@ -550,7 +558,7 @@ export default function GoodsReceiptEditor({
         const minimumRejected = Math.max(0, num(next.receivedQuantity) - (lineMaximum ?? Number.MAX_SAFE_INTEGER));
         const rejected = Math.max(minimumRejected, num(safeValue));
         changes.rejectedQuantity = rejected;
-        changes.acceptedQuantity = Math.max(0, num(next.receivedQuantity) - rejected);
+        changes.acceptedQuantity = Math.max(0, round3(num(next.receivedQuantity) - rejected));
       }
     } else {
       if (field === "receivedQuantity" && next.acceptedQuantity !== "") {
@@ -558,7 +566,7 @@ export default function GoodsReceiptEditor({
       }
       changes.rejectedQuantity = next.receivedQuantity === "" || next.acceptedQuantity === ""
         ? ""
-        : Math.max(0, num(next.receivedQuantity) - num(changes.acceptedQuantity ?? next.acceptedQuantity));
+        : Math.max(0, round3(num(next.receivedQuantity) - num(changes.acceptedQuantity ?? next.acceptedQuantity)));
     }
     updateItem(index, changes);
   };
@@ -719,16 +727,14 @@ export default function GoodsReceiptEditor({
             </div>
             <div className="overflow-x-auto">
               {/* Product takes the free space; the 4 quantity columns are all the same width, so the gaps are even. */}
-              {/* Fixed columns add up to 660px; min width 900px keeps at least 240px for the product name,
-                  so Product and Code never overlap in a narrow drawer (it scrolls sideways instead). */}
-              <table className="w-full min-w-[900px] table-fixed">
+              <table className="w-full min-w-[760px] table-fixed">
                 <colgroup>
                   <col />
-                  <col className="w-[160px]" />
-                  <col className="w-[120px]" />
-                  <col className="w-[140px]" />
-                  <col className="w-[120px]" />
-                  <col className="w-[120px]" />
+                  <col className="w-[170px]" />
+                  <col className="w-[90px]" />
+                  <col className="w-[125px]" />
+                  <col className="w-[90px]" />
+                  <col className="w-[90px]" />
                 </colgroup>
                 <thead>
                   <tr className="border-b border-gray-100 dark:border-gray-800">
@@ -795,8 +801,8 @@ export default function GoodsReceiptEditor({
         {!loadingItems && !items.length && (
           <p className="goods-receipt-editor__empty">
             {form.purchaseOrderId
-              ? "Nothing left to receive on this purchase order."
-              : "Select a purchase order to load its line items."}
+              ? t("Nothing left to receive on this purchase order.")
+              : t("Select a purchase order to load its line items.")}
           </p>
         )}
 
@@ -808,8 +814,8 @@ export default function GoodsReceiptEditor({
                 <div>
                   <span>
                     {item.productCode || "PO line"}
-                    {item.orderedQuantity != null && ` · Ordered ${item.orderedQuantity}`}
-                    {max != null && ` · Pending replacement ${max}`}
+                    {item.orderedQuantity != null && ` · ${t("Ordered")} ${item.orderedQuantity}`}
+                    {max != null && ` · ${t("Still to receive")} ${max}`}
                   </span>
                   <h4>{item.productName || "Product"}</h4>
                 </div>
@@ -841,7 +847,7 @@ export default function GoodsReceiptEditor({
                   />
                   {max != null && (
                     <span className="mt-1 block text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                      {t("Pending replacement:")} {max}
+                      {t("Still to receive")}: {max}
                     </span>
                   )}
                 </label>
@@ -881,7 +887,8 @@ export default function GoodsReceiptEditor({
                         {t("Batch number")}{tracking?.batch && <span className="text-red-500"> *</span>}
                         <input
                           value={item.batchNumber || ""}
-                          onChange={(event) => updateItem(index, { batchNumber: event.target.value.trim().toUpperCase() || null })}
+                          onChange={(event) => updateItem(index, { batchNumber: event.target.value.toUpperCase() || null })}
+                          onBlur={() => updateItem(index, { batchNumber: item.batchNumber?.trim() || null })}
                           placeholder={t(tracking?.batch ? "e.g. B2026-10" : "Optional")}
                         />
                       </label>
@@ -932,7 +939,7 @@ export default function GoodsReceiptEditor({
             {t("Cancel")}
           </button>
           <button type="submit" className="dragger__submit" disabled={submitting || loadingItems || !items.length}>
-            {submitting ? "Saving..." : isEditing ? "Update" : "Create"}
+            {t(submitting ? "Saving..." : isEditing ? "Update" : "Create")}
           </button>
         </div>
       </footer>

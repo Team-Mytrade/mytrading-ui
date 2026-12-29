@@ -1,14 +1,11 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { ArrowDownTrayIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ToasterService } from "../../Services/ToasterService";
-import PurchaseResourcePage, {
-  PurchaseRecord,
-  PurchaseResourceConfig,
-  SelectOption,
-  toNumberOrZero,
-} from "../Purchase/PurchaseResourcePage";
+import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
+import type { PurchaseRecord, PurchaseResourceConfig, SelectOption } from "../Purchase/resource/types";
+import { toNumberOrZero } from "../Purchase/resource/values";
 import { APP_ROUTES, recordLink } from "../../utils/appRoutes";
 import { formatMoney, companyCurrency, getRegional } from "../../company/format";
 
@@ -822,7 +819,6 @@ const baseProductConfig: PurchaseResourceConfig = {
 /* ------------------------------------------------------------------ */
 
 export default function Products() {
-  const navigate = useNavigate();
 
   // Set when the user clicks "+" on a category in the Categories page.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -894,15 +890,6 @@ export default function Products() {
       />
     ),
     renderAboveList: () => <><DataQuality kind="products" /><DuplicateMasters kind="products" /><MissingNames kind="products" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
-    renderSearchExtras: () => (
-      <button
-        type="button"
-        onClick={() => navigate("/common/categories")}
-        className="inline-flex items-center rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-2.5 text-sm font-medium text-cyan-700 transition hover:bg-cyan-100"
-      >
-        {t("+ Category")}
-      </button>
-    ),
   };
 
   return (

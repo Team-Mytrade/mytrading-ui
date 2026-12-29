@@ -22,7 +22,6 @@ export async function rfqPdf(rfq: Rfq, row: RfqVendor, vendor: VendorRecord | nu
   const arabic = await arabicNameFinder();
   const { doc } = frame;
   const width = doc.internal.pageSize.getWidth();
-  const height = doc.internal.pageSize.getHeight();
   const margin = 14;
   const t = (value: unknown) => pdfText(String(value ?? "").trim() || "-");
   const tableEnd = () => (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 0;

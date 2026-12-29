@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { CheckBadgeIcon, DocumentCheckIcon } from "@heroicons/react/24/outline";
-import PurchaseResourcePage, { PurchaseResourceConfig } from "../Purchase/PurchaseResourcePage";
-import { purchaseOrderConfig } from "../Purchase/purchaseResourceConfigs";
+import { todayIso } from "../../company/format";
+import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
+import { linesFromRequisition, purchaseOrderConfig } from "../Purchase/configs/purchaseOrder";
+import { PURCHASE, dateOnly } from "../Purchase/configs/shared";
+import type { PurchaseRecord, PurchaseResourceConfig } from "../Purchase/resource/types";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import OrderFromRequisition, { ApprovedByRule, FromRequisitionResult, fromRequisitionLabel, fromRequisitionMessage } from "./OrderFromRequisition";
@@ -13,22 +16,8 @@ import { SpendAnalysisDialog, findingCount, sa, useSpendAnalysis } from "./spend
 import PoLateRisk from "../../smartchecks/PoLateRisk";
 import VendorConfirmationReader, { readConfirmationLabel } from "./VendorConfirmationReader";
 
-const PURCHASE = "/v1/api/purchase";
-
 /** PRs in these statuses cannot be turned into a purchase order. */
 const PR_CLOSED_STATUSES = ["REJECTED", "CANCELLED", "CLOSED", "ORDERED", "CONVERTED"];
-
-/** Item shape returned by GET /purchase-requisitions/{id}. */
-type RequisitionItem = {
-  id?: string | number;
-  productId?: string | number;
-  productCode?: string;
-  productName?: string;
-  quantity?: number;
-  unitOfMeasure?: string;
-  estimatedUnitCost?: number;
-  remarks?: string;
-};
 
 type RequisitionDetail = {
   id?: string | number;
@@ -36,14 +25,20 @@ type RequisitionDetail = {
   status?: string;
   notes?: string;
   requiredByDate?: string;
-  items?: RequisitionItem[];
+  items?: { productId?: string | number }[];
 };
 
-/** Today's date as YYYY-MM-DD in local time (toISOString() uses UTC). */
-const todayLocal = () => {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/** Products' standard costs, the default price when a requisition has no estimate. Empty if unreadable: prices can be typed. */
+const loadProducts = async (items: RequisitionDetail["items"] = []): Promise<Record<string, PurchaseRecord>> => {
+  const productIds = items.map((item) => Number(item.productId)).filter((id) => id > 0);
+  if (!productIds.length) return {};
+  try {
+    const { data } = await axios.post<PurchaseRecord[]>("/v1/api/common/products/batch", { productIds });
+    return Object.fromEntries((Array.isArray(data) ? data : []).map((product) => [String(product.id), product]));
+  } catch (error) {
+    console.warn("Could not load product costs for the PO", error);
+    return {};
+  }
 };
 
 /**
@@ -83,58 +78,23 @@ export default function PurchaseOrders() {
           return;
         }
 
-        // Standard cost of each product, used as the default unit price when the PR has no estimate.
-        const productIds = (data.items || []).map((item) => Number(item.productId)).filter((id) => id > 0);
-        const standardCost: Record<string, number> = {};
-        if (productIds.length) {
-          try {
-            const { data: products } = await axios.post<{ id: number; standardCost?: number }[]>(
-              "/v1/api/common/products/batch",
-              { productIds }
-            );
-            (Array.isArray(products) ? products : []).forEach((product) => {
-              standardCost[String(product.id)] = Number(product.standardCost) || 0;
-            });
-          } catch (error) {
-            // Not critical: prices can still be typed in.
-            console.warn("Could not load product costs for the PO", error);
-          }
-          if (cancelled) return;
-        }
-
-        const items = (Array.isArray(data.items) ? data.items : []).map((item, index) => ({
-          // New PO lines get a temporary id, so the PR line id is never sent as a PO line id.
-          id: `prefill-${index}`,
-          productId: item.productId ?? "",
-          productName: item.productName ?? "",
-          quantity: item.quantity ?? 1,
-          // Quantity requested in the PR; the PO line may not order more than this.
-          prQuantity: item.quantity ?? 0,
-          // PR estimate if given, otherwise the product's standard cost; the buyer can change it.
-          unitPrice: Number(item.estimatedUnitCost) || standardCost[String(item.productId)] || 0,
-          discountAmount: 0,
-          taxAmount: 0,
-          unitOfMeasure: item.unitOfMeasure ?? "PIECES",
-          remarks: item.remarks ?? "",
-        }));
-
+        const products = await loadProducts(data.items);
+        if (cancelled) return;
+        const items = linesFromRequisition(data.items, (id) => products[id]);
         if (!items.length) {
           ToasterService.error("This requisition has no items, so a PO cannot be created from it.");
           return;
         }
 
+        const requiredBy = dateOnly(data.requiredByDate);
         setConfig({
           ...purchaseOrderConfig,
           initialFormState: {
             ...purchaseOrderConfig.initialFormState,
             purchaseRequisitionId: data.id,
-            orderDate: todayLocal(),
-            // The PR's "required by" date is when the goods are needed, so it becomes the
-            // expected delivery date (unless it is already in the past).
-            expectedDeliveryDate:
-              data.requiredByDate && String(data.requiredByDate).slice(0, 10) >= todayLocal()
-                ? String(data.requiredByDate).slice(0, 10)
-                : "",
+            orderDate: todayIso(),
+            // When the goods are needed, unless that has passed
+            expectedDeliveryDate: requiredBy >= todayIso() ? requiredBy : "",
             notes: data.notes ?? "",
             items,
           },

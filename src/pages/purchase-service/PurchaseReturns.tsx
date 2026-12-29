@@ -157,6 +157,7 @@ const PurchaseReturns: React.FC = () => {
   const [editing, setEditing] = useState<PurchaseReturn | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [grns, setGrns] = useState<Grn[]>([]);
+  const [loadingGrns, setLoadingGrns] = useState(false);
   const [grnId, setGrnId] = useState("");
   const [lines, setLines] = useState<ReturnableLine[]>([]);
   const [quantities, setQuantities] = useState<Record<number, string>>({});
@@ -223,6 +224,8 @@ const PurchaseReturns: React.FC = () => {
     setQuantities({});
     setForm({ reason: "DAMAGED", resolution: "DEBIT_NOTE", returnDate: todayInput(), notes: "" });
     setFormOpen(true);
+    setGrns([]);
+    setLoadingGrns(true);
     try {
       const res = await axios.get<Grn[]>(`${API}/grns`);
       // Receipts whose goods never reached stock cannot be returned (the server checks it too)
@@ -230,6 +233,8 @@ const PurchaseReturns: React.FC = () => {
     } catch (err) {
       setGrns([]);
       ToasterService.error(apiError(err, "Could not load goods receipts"));
+    } finally {
+      setLoadingGrns(false);
     }
   };
 
@@ -518,7 +523,7 @@ const PurchaseReturns: React.FC = () => {
                 options={grns.map((grn) => ({ id: String(grn.id), name: `${grn.receiptNumber} · ${grn.vendorName ?? "—"} · ${grn.poNumber ?? ""}` }))}
                 required
               />
-              {!editing && grns.length === 0 && <p className="text-xs text-slate-500">{t("No goods receipt has goods in stock to return.")}</p>}
+              {!editing && grns.length === 0 && <p className="text-xs text-slate-500">{t(loadingGrns ? "Loading..." : "No goods receipt has goods in stock to return.")}</p>}
 
               {(rejected || lines.some((line) => most(line, true) > 0)) && (
                 <>

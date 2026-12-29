@@ -1,5 +1,5 @@
 import PurchaseResourcePage from "./PurchaseResourcePage";
-import { termsConfig } from "./purchaseResourceConfigs";
+import { termsConfig } from "./configs/terms";
 
 export default function TermsAndConditions() {
   return <PurchaseResourcePage config={termsConfig} />;
