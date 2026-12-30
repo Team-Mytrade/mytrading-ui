@@ -39,6 +39,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         steps: [
           "Switch on Requisition from a note under Company → Smart checks (a company administrator does this).",
           "On a new or draft requisition, open Items and type, paste or dictate what is needed, such as 20 bags cement and 5 rolls red cable 10 mm for site B by Sunday. Click Read the note.",
+          "You can also paste a chat message, or rows copied from Excel. Prices, times and row numbers are not taken as quantities. If it isn't clear how many are needed, the quantity stays empty for you to fill in.",
           "Check the lines. Clear ones are ticked. For the others choose the product, or enter the quantity or unit, and tick them. Asked for before marks products your company bought or asked for in the last 12 months; they are listed first.",
           "The date fills in Required By Date if it is empty; before Thursday means Wednesday. The place goes to Remarks.",
           "Something not in the catalogue? Put the words in Remarks, so that the approver sees them.",
@@ -100,6 +101,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         steps: [
           "Open the request: the Comparison shows every quote, with the best marked.",
           "Click Pick the best prices, or choose the vendor for each item yourself.",
+          "To say why, click Write with AI under Explain the choice: a few sentences on price, lead time and terms, and what the choice costs against the cheapest quotes. Add what else decided it if you like. Correct the text and copy it: it is not saved. AI features must be on for your company.",
           "Click Award and raise purchase orders: one order per vendor, waiting for approval. The RFQ closes.",
         ],
       },
@@ -131,6 +133,15 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Add each product with its unit, the most to order and the agreed price for that unit, without tax.",
           "If the vendor agreed to a total as well, enter the most to order in all. Left empty, it is what the products come to.",
           "Save. The contract waits for its approval, and can be changed or deleted until then.",
+        ],
+      },
+      {
+        title: "Read a vendor's contract",
+        steps: [
+          "Click Read a contract and upload the vendor's contract or price agreement (PDF or photo), or paste its text. Claude, Anthropic's AI, reads it; your company must have AI turned on.",
+          "It shows the vendor, dates, currency, payment terms, the notice the contract asks and its penalties, with each product matched to one you bought before and the price you last paid beside it. Prices above what you last paid, products not found, a contract number already entered and dates already past are pointed out.",
+          "Click Fill the contract form. Nothing is saved yet: choose any vendor or product not found, check each price against the contract, and save as usual. Penalties, notice and renewal are added to the notes.",
+          "The days' notice is kept with the contract. Purchasing is reminded 30 days before its last day (earlier when the notice is long), and again 7 days before or on the notice day. No reminder comes when a newer contract with the vendor carries on from it. Change the notice from the contract's page.",
         ],
       },
       {
@@ -387,7 +398,17 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Save.",
         ],
       },
-      { title: "Follow it", steps: ["Move the status on as it travels: Departed, Arrived, Cleared by customs (a step can be skipped; it never goes back). Overdue shows when the ETA has passed."] },
+      {
+        title: "Fill the shipment from its documents with AI",
+        steps: [
+          "On the shipment's form (new or Edit), click Fill from documents. Upload the bill of lading or waybill, commercial invoice, packing list or certificate of origin as a PDF or photo, or paste its text, then click Read it. Each reading is one AI use; one PDF can hold several documents.",
+          "Click Read another document for the next file. The documents are compared with each other, with the form and with the vendor's approved orders.",
+          "The vendor is found from the order numbers, else from the shipper's name; choose it if not.",
+          "Look at the marks: documents that don't agree, a container number that can't be right, more goods than the order still has to come, a different price, goods on no order.",
+          "What fills an empty box and agrees is ticked for you. Tick or untick the details, containers and goods, then click Take into the form.",
+          "Look the form over and save it as usual: nothing is saved before that. If the documents show the goods have left, record Departed afterwards; the date is filled in.",
+        ],
+      },      { title: "Follow it", steps: ["Move the status on as it travels: Departed, Arrived, Cleared by customs (a step can be skipped; it never goes back). Overdue shows when the ETA has passed."] },
       { title: "Declare to customs", steps: ["Click Declare to customs to start the customs declaration for this shipment."] },
       {
         title: "Receive the goods",
@@ -452,6 +473,14 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "The shipment is found from its containers, bill of lading or air waybill, else the order numbers on it; choose it if not. Each product shows its HS code and duty rate from the bill of entry.",
           "Freight in a foreign currency is turned into yours at the bill of entry's rate.",
           "Click Open as declaration, then save it: what customs worked out is shown beside what the draft works out, with any difference marked.",
+        ],
+      },
+      {
+        title: "Check the HS codes and duty rates",
+        steps: [
+          "Switch on HS code and duty under Company → Smart checks (a company administrator does this).",
+          "Save the draft, then open HS codes and duty above the products. Use this code or Use this rate types the suggestion in.",
+          "Click Work it out again to see the new duty. Confirm new codes with your customs broker.",
         ],
       },
       {

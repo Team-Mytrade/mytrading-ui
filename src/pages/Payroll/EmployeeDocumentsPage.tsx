@@ -36,6 +36,8 @@ import {
 import { expiryBadge, expiryText } from "./DocumentManagementPage";
 import { EMPLOYEE_DOCUMENT_TYPES, documentTypeLabel } from "./documentTypes";
 import { DocumentRuleButton, VerifiedByDocumentRule } from "./DocumentRule";
+import { FromScanMark, ReadFromScan, ScanDetailsDialog, ScanRowButton } from "./ScanReading";
+import { needsReading, scanKey, useScanReading } from "./useScanReading";
 import { Menu } from "@headlessui/react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -81,6 +83,8 @@ interface EmployeeDocument {
     issueDate?: string | null;
     // False when only the number and dates were recorded
     hasFile?: boolean;
+    // Its number or dates were filled in from the scan by AI
+    detailsFromScan?: boolean;
 }
 
 const API_URL = "/v1/api/payroll/empdocuments";
@@ -102,6 +106,10 @@ const EmployeeDocumentsPage: React.FC = () => {
     const [expiryDate, setExpiryDate] = useState("");
     const [documentNumber, setDocumentNumber] = useState("");
     const [issueDate, setIssueDate] = useState("");
+    // The number and dates read from the chosen scan (hr.id-reading), and the uploaded document whose scan is being read
+    const scanStatus = useScanReading(canApprove);
+    const [fromScan, setFromScan] = useState(false);
+    const [scanDoc, setScanDoc] = useState<EmployeeDocument | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [previewFileType, setPreviewFileType] = useState<string>("");
     const [loading, setLoading] = useState(false);
@@ -151,6 +159,16 @@ const EmployeeDocumentsPage: React.FC = () => {
         }
     };
 
+    // What was read belongs to the file it was read from: another file starts empty
+    const chooseFile = (next: File | null) => {
+        setFile(next);
+        if (!fromScan) return;
+        setDocumentNumber("");
+        setIssueDate("");
+        setExpiryDate("");
+        setFromScan(false);
+    };
+
     const handleUpload = async (e: React.FormEvent) => {
         e.preventDefault();
         // The file is optional: a visa or ID can be recorded by its number and dates before the scan arrives
@@ -167,6 +185,7 @@ const EmployeeDocumentsPage: React.FC = () => {
             if (expiryDate) formData.append("expiryDate", expiryDate);
             if (documentNumber.trim()) formData.append("documentNumber", documentNumber.trim());
             if (issueDate) formData.append("issueDate", issueDate);
+            if (fromScan) formData.append("fromScan", "true");
             await axios.post(`${API_URL}/upload/${employeeIdNum}`, formData);
             ToasterService.success("Document uploaded successfully");
             await loadDocs();
@@ -176,6 +195,7 @@ const EmployeeDocumentsPage: React.FC = () => {
             setExpiryDate("");
             setDocumentNumber("");
             setIssueDate("");
+            setFromScan(false);
         } catch (err: any) {
             ToasterService.error(apiError(err, "Upload failed"));
         } finally {
@@ -392,6 +412,8 @@ const EmployeeDocumentsPage: React.FC = () => {
                     <span className={`text-xs ${(row.daysToExpiry ?? 0) < 0 ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-700 dark:text-gray-300"}`}>{formatDate(row.expiryDate)}</span>
                     <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${expiryBadge(row.daysToExpiry)}`}>{expiryText(row.daysToExpiry)}</span>
                     {row.documentNumber && <p className="text-[11px] text-gray-400">{row.documentNumber}</p>}
+                    {/* Nobody typed them: whoever verifies it compares them with the scan */}
+                    <FromScanMark on={row.detailsFromScan && row.status === "PENDING"} />
                 </div>
             ) : <span className="text-xs text-gray-400">-</span>
         },
@@ -437,8 +459,9 @@ const EmployeeDocumentsPage: React.FC = () => {
             label: "Actions",
             headerClassName: "text-right w-48",
             className: "text-right w-48",
+            compactActions: true,
             render: (row) => (
-                <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                <>
                     {canApprove && row.status !== "APPROVED" && (
                         <button type="button" onClick={() => decide(row, "approve")} className={ROW_ICON_BUTTON} title={t("Verify")}>
                             <CheckCircleIcon className="h-4 w-4" />
@@ -454,6 +477,7 @@ const EmployeeDocumentsPage: React.FC = () => {
                             <CalendarDaysIcon className="h-4 w-4" />
                         </button>
                     )}
+                    {needsReading(scanStatus, row) && <ScanRowButton onOpen={() => setScanDoc(row)} />}
                     <button type="button" onClick={() => { setSelectedDocument(row); setViewModalOpen(true); }} className={ROW_ICON_BUTTON} title={t("Details")}>
                         <InformationCircleIcon className="h-4 w-4" />
                     </button>
@@ -472,7 +496,7 @@ const EmployeeDocumentsPage: React.FC = () => {
                             <TrashIcon className="h-4 w-4" />
                         </button>
                     )}
-                </div>
+                </>
             )
         }
     ];
@@ -610,7 +634,7 @@ const EmployeeDocumentsPage: React.FC = () => {
                             <input id="doc-number" value={documentNumber} maxLength={50} onChange={e => setDocumentNumber(e.target.value)}
                                 className="mt-1 block w-full border border-gray-300 dark:!border-transparent rounded-md shadow-sm p-2 bg-white dark:bg-[#222222] text-gray-900 dark:text-white focus:ring-cyan-500 focus:border-cyan-500 outline-none" />
                         </div>,
-                        <div key="file-upload">
+                        <div key="file-upload" className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t("File")}</label>
                             <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-gray-700/60 border-dashed rounded-lg bg-gray-50/50 dark:bg-[#222222]/40">
                                 <div className="space-y-1 text-center">
@@ -622,7 +646,7 @@ const EmployeeDocumentsPage: React.FC = () => {
                                                 type="file"
                                                 accept=".pdf,.jpg,.jpeg,.png"
                                                 className="sr-only"
-                                                onChange={e => setFile(e.target.files?.[0] || null)}
+                                                onChange={e => chooseFile(e.target.files?.[0] || null)}
                                             />
                                         </label>
                                         <p className="pl-1">{t("or drag and drop")}</p>
@@ -637,6 +661,14 @@ const EmployeeDocumentsPage: React.FC = () => {
                                     )}
                                 </div>
                             </div>
+                            <ReadFromScan key={scanKey(documentType, file)} status={scanStatus} kind={documentType} employeeId={employeeIdNum} file={file} disabled={loading}
+                                onKind={setDocumentType}
+                                onRead={(read) => {
+                                    if (read.number) setDocumentNumber(read.number);
+                                    if (read.issueDate) setIssueDate(read.issueDate);
+                                    if (read.expiryDate) setExpiryDate(read.expiryDate);
+                                    setFromScan(true);
+                                }} />
                         </div>,
                         <div key="note-box" className="col-span-2 p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:!border-transparent">
                             <p className="text-sm text-blue-800 dark:text-gray-300">
@@ -646,6 +678,12 @@ const EmployeeDocumentsPage: React.FC = () => {
                         </div>
                     ]}
                 />
+
+                {/* An uploaded scan whose details nobody entered */}
+                {scanDoc && (
+                    <ScanDetailsDialog key={scanDoc.id} status={scanStatus} doc={scanDoc} onClose={() => setScanDoc(null)}
+                        onSaved={(id, saved) => setDocuments(prev => prev.map(d => (d.id === id ? { ...d, ...saved } : d)))} />
+                )}
 
                 {/* View Details Modal */}
                 {viewModalOpen && selectedDocument && (

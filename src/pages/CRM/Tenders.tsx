@@ -20,6 +20,7 @@ import { LostForm, ResultPanel, WonForm, tellDealNote } from "./TenderAward";
 import { askConfirm, askText } from "../../Services/dialogs";
 import TenderGoNoGo from "../../smartchecks/TenderGoNoGo";
 import { useCheck } from "../../smartchecks/SmartCheckPanels";
+import TenderReading, { readingText } from "./TenderReading";
 import { BoqFileError, readBoqFile, type BoqColumns, type BoqSheet } from "../../sales/boqFile";
 import { boqText } from "../../sales/boqWords";
 import BoqSections, { type Boq, type BoqChosen } from "../Sales/BoqSections";
@@ -139,9 +140,12 @@ const draftOf = (x: Tender): Draft => ({
   note: x.note ?? "", makeDeal: false, hasDeal: !!x.dealId,
 });
 
-function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }: {
+function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave, checklist, canRead, canChecklist, requirements, onRequirements }: {
   draft: Draft; customers: Party[]; leads: Party[]; saving: boolean; onChange: (d: Draft) => void; onCancel: () => void; onSave: () => void;
+  checklist: string[]; canRead: boolean; canChecklist: boolean; requirements: string[]; onRequirements: (names: string[]) => void;
 }) {
+  const [untouched] = useState(() => (draft.id ? null : blankDraft("")));
+  const [reviewing, setReviewing] = useState(false);
   const { users } = useUserDirectory();
   const set = (p: Partial<Draft>) => onChange({ ...draft, ...p });
   const field = (label: string, el: React.ReactNode, hint?: string) => (
@@ -152,8 +156,19 @@ function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }:
     <Modal title={t(draft.id ? "Edit tender" : "New tender")} onClose={onCancel}
       footer={<>
         <button type="button" className={BUTTON} onClick={onCancel}>{t("Cancel")}</button>
-        <button type="button" className={PRIMARY} disabled={saving} onClick={onSave} data-tender-save>{t(saving ? "Saving…" : "Save")}</button>
+        <button type="button" className={PRIMARY} disabled={saving || reviewing} onClick={onSave} data-tender-save>{t(saving ? "Saving…" : "Save")}</button>
       </>}>
+      {canRead && (
+        <TenderReading form={draft} untouched={untouched} tenderId={draft.id} lockClient={lockClient} customers={customers} leads={leads}
+          checklist={[...checklist, ...requirements]} canChecklist={canChecklist} onReview={setReviewing}
+          onTake={(patch, names) => { set(patch); if (names.length) onRequirements([...requirements, ...names]); }} />
+      )}
+      {requirements.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-cyan-800 dark:text-cyan-200" data-tender-requirements>
+          {readingText("{n} requirements will be added to the checklist when you save.", { n: requirements.length })}
+          <button type="button" className="text-xs underline decoration-dotted" onClick={() => onRequirements([])}>{readingText("Don't add them")}</button>
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {field("Tender title", <input className={INPUT} maxLength={200} value={draft.title} placeholder={t("e.g. Street lighting, Al Quoz")} onChange={(e) => set({ title: e.target.value })} data-tender-title />)}
         {field("Client's tender number", <input className={INPUT} maxLength={100} value={draft.reference} onChange={(e) => set({ reference: e.target.value })} data-tender-reference />)}
@@ -685,6 +700,8 @@ export default function Tenders() {
   const [open, setOpen] = useState<Detail | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  // Read from the tender document (TenderReading), added to the checklist once the tender is saved
+  const [requirements, setRequirements] = useState<string[]>([]);
   const [filter, setFilter] = useState("OPEN");
   const me = useMyUsername();
 
@@ -738,8 +755,18 @@ export default function Tenders() {
       setSaving(true);
       const res = draft.id ? await axios.put<Detail>(`${API}/${draft.id}`, body, QUIET) : await axios.post<Detail>(API, body, QUIET);
       ToasterService.success(t(draft.id ? "Tender saved" : "Tender made"));
+      let saved = res.data;
+      if (requirements.length > 0) {
+        try {
+          saved = (await axios.put<Detail>(`${API}/${saved.tender.id}/checks`,
+            [...saved.checks.map((c) => ({ id: c.id ?? null, name: c.name, done: c.done })), ...requirements.map((name) => ({ id: null, name, done: false }))], QUIET)).data;
+        } catch (err) {
+          ToasterService.error(readingText("The tender is saved, but its requirements couldn't be added to the checklist"), say(err, "The checklist could not be saved"));
+        }
+        setRequirements([]);
+      }
       setDraft(null);
-      setOpen(res.data);
+      setOpen(saved);
       load();
     } catch (err) {
       const message = apiError(err, "The tender could not be saved");
@@ -792,7 +819,9 @@ export default function Tenders() {
         <DetailView detail={open} canUpdate={canUpdate} products={products} customers={customers} onClose={() => setOpen(null)} onEdit={() => setDraft(draftOf(open.tender))}
           onChanged={(d) => { setOpen(d); load(); }} />
       )}
-      {draft && <Editor draft={draft} customers={customers} leads={leads} saving={saving} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}
+      {draft && <Editor draft={draft} customers={customers} leads={leads} saving={saving} onChange={setDraft} onCancel={() => { setDraft(null); setRequirements([]); }} onSave={save}
+        checklist={draft.id && open ? open.checks.map((c) => c.name) : []} canRead={canCreate} canChecklist={canUpdate && (!draft.id || open?.tender.status === "PREPARING")}
+        requirements={requirements} onRequirements={setRequirements} />}
     </>
   );
 }

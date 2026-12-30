@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, CheckCircle2, Circle, Eye, Landmark, PackageCheck, Pencil, Plus, Ship, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, Eye, Landmark, PackageCheck, Pencil, Plus, Ship, Sparkles, Trash2, XCircle } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { usePermissions } from "../../access/usePermissions";
 import {
-  CONTAINER_TYPES, INCOTERMS, OpenLine, SHIPMENT_FLOW, SHIPMENT_MODES, STATUS_TONE, Shipment, ShipmentContainer, shipmentApi, shipmentStatusLabel, statusLabel,
+  CONTAINER_TYPES, INCOTERMS, OpenLine, SHIPMENT_FLOW, SHIPMENT_MODES, STATUS_TONE, Shipment, ShipmentContainer, ShipmentRequest, shipmentApi, shipmentStatusLabel, statusLabel,
 } from "../../purchase/shipmentApi";
 import { companyCurrency, formatDate, formatDateTime, formatMoney, todayIso } from "../../company/format";
 import { Declaration, customsApi } from "../../purchase/customsApi";
 import CargoInsuranceSection from "./CargoInsuranceSection";
+import ShippingDocumentReader, { Taken, fillFromDocumentsLabel } from "./ShippingDocumentReader";
 import LandedEstimate from "../../smartchecks/LandedEstimate";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
@@ -40,6 +41,32 @@ type ReceiveRow = { received: string; rejected: string; batchNumber: string; exp
 
 let seq = 0;
 const containerRow = (c?: ShipmentContainer): ContainerRow => ({ key: `k${seq++}`, containerNumber: c?.containerNumber ?? "", containerType: c?.containerType ?? "40HC", sealNumber: c?.sealNumber ?? "" });
+const plainNumber = (value: string | null | undefined) => (value ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+/** The form as the server takes it; lines: the ticked ones with a quantity. */
+const requestOf = (form: Form): ShipmentRequest => ({
+  vendorId: Number(form.vendorId) || null, mode: form.mode, incoterm: form.incoterm || null, carrier: form.carrier || null,
+  transportDocument: form.transportDocument || null, vesselVoyage: form.vesselVoyage || null, portOfLoading: form.portOfLoading || null,
+  portOfDischarge: form.portOfDischarge || null, originCountry: form.originCountry || null, etd: form.etd || null, eta: form.eta || null,
+  notes: form.notes || null,
+  containers: form.mode === "SEA" || form.mode === "RAIL" ? form.containers.filter((c) => c.containerNumber || c.containerType === "LCL")
+    .map(({ containerNumber, containerType, sealNumber }) => ({ containerNumber: containerNumber || null, containerType, sealNumber: sealNumber || null })) : [],
+  lines: Object.entries(form.quantities).filter(([, q]) => Number(q) > 0).map(([id, q]) => ({ purchaseOrderLineItemId: Number(id), quantity: Number(q) })),
+});
+/** The form with what the person took from the shipping documents. */
+const withDocuments = (form: Form, taken: Taken): Form => {
+  const containers = [...form.containers];
+  for (const c of taken.containers) {
+    const at = containers.findIndex((x) => plainNumber(x.containerNumber) === c.containerNumber);
+    if (at >= 0) containers[at] = { ...containers[at], containerType: c.containerType, sealNumber: c.sealNumber ?? "" };
+    else containers.push(containerRow(c));
+  }
+  const quantities = Object.fromEntries(Object.entries(taken.quantities).map(([id, q]) => [id, String(q)]));
+  return {
+    ...form, ...taken.fields, containers, vendorId: taken.vendorId ? String(taken.vendorId) : form.vendorId,
+    // Another vendor: the lines of the first one's orders go
+    quantities: taken.vendorId ? quantities : { ...form.quantities, ...quantities },
+  };
+};
 const DOC_LABEL: Record<string, string> = { SEA: "Bill of lading", AIR: "Air waybill", ROAD: "Consignment note", RAIL: "Rail waybill", COURIER: "Tracking number" };
 const NEXT_STEPS: Record<string, string[]> = { BOOKED: ["IN_TRANSIT", "ARRIVED", "CLEARED"], IN_TRANSIT: ["ARRIVED", "CLEARED"], ARRIVED: ["CLEARED"] };
 const STEP_ACTION: Record<string, string> = { IN_TRANSIT: "Departed", ARRIVED: "Arrived", CLEARED: "Cleared by customs" };
@@ -65,6 +92,9 @@ export default function InboundShipmentsPage() {
   const [openLines, setOpenLines] = useState<OpenLine[]>([]);
   const [shown, setShown] = useState<Shipment | null>(null);
   const [busy, setBusy] = useState(false);
+  // The shipping documents' reader (trade.document-reading), and the day they say the goods left: recorded once the form is saved
+  const [reading, setReading] = useState(false);
+  const [departed, setDeparted] = useState<string | null>(null);
 
   const load = useCallback(() => {
     shipmentApi.list().then(setShipments).catch((err) => {
@@ -88,6 +118,8 @@ export default function InboundShipmentsPage() {
   const show = (s: Shipment | null) => {
     setShown(s);
     setForm(null);
+    setReading(false);
+    if (!s) setDeparted(null);
     setParams(s ? { id: String(s.id) } : {}, { replace: true });
   };
 
@@ -102,12 +134,14 @@ export default function InboundShipmentsPage() {
 
   const startNew = () => {
     setShown(null);
+    setDeparted(null);
     setParams({}, { replace: true });
     setForm({ id: null, status: "BOOKED", vendorId: "", mode: "SEA", incoterm: "FOB", carrier: "", transportDocument: "", vesselVoyage: "",
       portOfLoading: "", portOfDischarge: "", originCountry: "", etd: "", eta: "", notes: "", containers: [], quantities: {} });
   };
 
   const edit = (s: Shipment) => {
+    setDeparted(null);
     setForm({ id: s.id, status: s.status, vendorId: String(s.vendorId), mode: s.mode, incoterm: s.incoterm ?? "", carrier: s.carrier ?? "",
       transportDocument: s.transportDocument ?? "", vesselVoyage: s.vesselVoyage ?? "", portOfLoading: s.portOfLoading ?? "",
       portOfDischarge: s.portOfDischarge ?? "", originCountry: s.originCountry ?? "", etd: s.etd ?? "", eta: s.eta ?? "", notes: s.notes ?? "",
@@ -124,23 +158,14 @@ export default function InboundShipmentsPage() {
       ToasterService.error("Choose the vendor.");
       return;
     }
-    const lines = Object.entries(form.quantities).filter(([, q]) => Number(q) > 0)
-      .map(([id, q]) => ({ purchaseOrderLineItemId: Number(id), quantity: Number(q) }));
-    if (linesOpen && lines.length === 0) {
+    const body = requestOf(form);
+    if (linesOpen && !body.lines?.length) {
       ToasterService.error("Tick the order lines on the shipment.");
       return;
     }
     setBusy(true);
     try {
-      const saved = await shipmentApi.save(form.id, {
-        vendorId: Number(form.vendorId), mode: form.mode, incoterm: form.incoterm || null, carrier: form.carrier || null,
-        transportDocument: form.transportDocument || null, vesselVoyage: form.vesselVoyage || null, portOfLoading: form.portOfLoading || null,
-        portOfDischarge: form.portOfDischarge || null, originCountry: form.originCountry || null, etd: form.etd || null, eta: form.eta || null,
-        notes: form.notes || null,
-        containers: containerMode ? form.containers.filter((c) => c.containerNumber || c.containerType === "LCL")
-          .map(({ containerNumber, containerType, sealNumber }) => ({ containerNumber: containerNumber || null, containerType, sealNumber: sealNumber || null })) : [],
-        lines: linesOpen ? lines : null,
-      });
+      const saved = await shipmentApi.save(form.id, { ...body, lines: linesOpen ? body.lines : null });
       ToasterService.success(form.id ? "Shipment saved." : `${saved.shipmentNumber}: ${t("booked")}.`);
       show(saved);
       load();
@@ -243,7 +268,16 @@ export default function InboundShipmentsPage() {
 
         {form && (
           <div className={`${CARD} space-y-4 p-4`}>
-            <h2 className={CARD_TITLE}>{form.id && shown ? `${t("Shipment")} ${shown.shipmentNumber}` : t("Book a shipment")}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className={CARD_TITLE}>{form.id && shown ? `${t("Shipment")} ${shown.shipmentNumber}` : t("Book a shipment")}</h2>
+              <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setReading(true)}><Sparkles className="h-4 w-4" /> {fillFromDocumentsLabel()}</button>
+            </div>
+            <ShippingDocumentReader isOpen={reading} onClose={() => setReading(false)} shipmentId={form.id} form={requestOf(form)}
+              vendors={vendors.filter((v) => v.active !== false || String(v.id) === form.vendorId)}
+              onTake={(taken) => {
+                setForm(withDocuments(form, taken));
+                setDeparted(taken.departedOn);
+              }} />
             <div className="grid gap-3 md:grid-cols-3">
               <div>
                 <label className={LABEL} htmlFor="sh-vendor">{t("Vendor")} *</label>
@@ -397,7 +431,7 @@ export default function InboundShipmentsPage() {
         )}
 
         {!form && shown && (
-          <ShipmentDetail shipment={shown} busy={busy} canUpdate={canUpdate} canCreate={canCreate} warehouses={warehouses}
+          <ShipmentDetail shipment={shown} busy={busy} canUpdate={canUpdate} canCreate={canCreate} warehouses={warehouses} departed={departed}
             onBack={() => show(null)} onEdit={() => edit(shown)}
             onMove={(status, date, note) => run(() => shipmentApi.move(shown.id, status, date || null, note || null), `${t(shipmentStatusLabel(status))}.`)}
             onCancel={(note) => run(() => shipmentApi.cancel(shown.id, note), "Shipment cancelled.")}
@@ -417,6 +451,8 @@ interface DetailProps {
   canUpdate: boolean;
   canCreate: boolean;
   warehouses: Named[];
+  /** The day the shipping documents say it left, still to be recorded. */
+  departed: string | null;
   onBack: () => void;
   onEdit: () => void;
   onMove: (status: string, date: string, note: string) => Promise<boolean>;
@@ -427,7 +463,7 @@ interface DetailProps {
   onOpenCustoms: () => void;
 }
 
-function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, onBack, onEdit, onMove, onCancel, onReceive, onLandedCost,
+function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, departed, onBack, onEdit, onMove, onCancel, onReceive, onLandedCost,
   onDeclare, onOpenCustoms }: DetailProps) {
   // A bank loan against the shipment (Finance → Bank Applications)
   const { canCreate: canBorrow } = usePermissions("INVOICE");
@@ -442,10 +478,11 @@ function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, o
 
   useEffect(() => {
     setStep((NEXT_STEPS[s.status] ?? [])[0] ?? "");
+    if (departed) setStepDate(s.status === "BOOKED" ? departed : todayIso());
     setStepNote("");
     setRows(Object.fromEntries(s.lines.filter((l) => l.open > 0).map((l) => [l.purchaseOrderLineItemId,
       { received: String(l.open), rejected: "0", batchNumber: "", expiryDate: "", serials: "" }])));
-  }, [s]);
+  }, [s, departed]);
 
   const receive = async () => {
     if (!warehouseId) {

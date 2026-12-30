@@ -13,6 +13,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate, formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError } from "./crmShared";
+import { CampaignAudience } from "../../smartchecks/CampaignAudience";
 
 // Bulk campaigns (backlog 8.6.8 step 2): a marketing template, by email or WhatsApp, to the people of a segment, now or
 // at a time. Only people who said yes to news and offers get it; the notification service asks last thing before it goes.
@@ -107,11 +108,11 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
   );
 }
 
-function NewCampaign({ onClose, onMade }: { onClose: () => void; onMade: () => void }) {
+function NewCampaign({ onClose, onMade, startWith }: { onClose: () => void; onMade: () => void; startWith?: number }) {
   const [options, setOptions] = useState<Options | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [segmentId, setSegmentId] = useState<number | "">("");
+  const [segmentId, setSegmentId] = useState<number | "">(startWith ?? "");
   const [templateId, setTemplateId] = useState<number | "">("");
   const [language, setLanguage] = useState("");
   const [when, setWhen] = useState<"NOW" | "LATER">("NOW");
@@ -305,6 +306,7 @@ const Campaigns: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [making, setMaking] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  const [startWith, setStartWith] = useState<number | undefined>(undefined);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -342,6 +344,7 @@ const Campaigns: React.FC = () => {
           <StatsCard label={t("Messages sent")} value={stats.sent} loading={loading} />
           <StatsCard label={t("Skipped")} value={stats.skipped} loading={loading} onRefresh={load} />
         </div>
+        {canCreate && <CampaignAudience onUse={(id) => { setStartWith(id); setMaking(true); }} />}
         <ReusableTable
           data={list}
           columns={columns}
@@ -357,7 +360,7 @@ const Campaigns: React.FC = () => {
           }
         />
       </div>
-      {making && <NewCampaign onClose={() => setMaking(false)} onMade={() => { setMaking(false); load(); }} />}
+      {making && <NewCampaign startWith={startWith} onClose={() => { setMaking(false); setStartWith(undefined); }} onMade={() => { setMaking(false); setStartWith(undefined); load(); }} />}
       {open !== null && <CampaignDetail id={open} onClose={() => setOpen(null)} onChanged={load} canCancel={canUpdate} />}
     </>
   );

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { usePayrollRegion } from "../../company/payrollRegion";
+import { PayrollRegion, usePayrollRegion } from "../../company/payrollRegion";
+import { useStaffPayrolls } from "../../company/staffPayrolls";
 import GulfPayTrackerPage from "./GulfPayTrackerPage";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -17,6 +18,20 @@ import { t } from "../../i18n/i18n";
 import {
   TAX_TRACKER_API, TaxSummary, EmployeeTax, chartColors, initials, isDarkTheme, rupees as money, monthLabel, paidShare,
 } from "./taxTracker";
+
+/** Which payroll's tracker is shown, when the company has staff on more than its own. */
+export const PayrollSwitch: React.FC<{ shown: PayrollRegion }> = ({ shown }) => {
+  const company = usePayrollRegion();
+  const staff = useStaffPayrolls();
+  const [, setParams] = useSearchParams();
+  if (shown === company && !staff.some((payroll) => payroll !== company)) return null;
+  return (
+    <ToolbarSelect aria-label={t("Payroll")} value={shown} onChange={(e) => setParams({ payroll: e.target.value })}>
+      <option value="GCC">{t("Gulf payroll")}</option>
+      <option value="IN">{t("India payroll")}</option>
+    </ToolbarSelect>
+  );
+};
 
 /** A headline figure with a coloured band on top. */
 export const HeadlineCard: React.FC<{ label: string; value: string; note?: string; band: string }> = ({ label, value, note, band }) => (
@@ -149,12 +164,17 @@ const IndiaTaxTrackerPage: React.FC = () => {
       <PageMeta title={t("Tax Tracker")} description="Income tax deducted so far and forecast for the rest of the financial year" />
       <PageBreadcrumb
         pageTitle="Tax Tracker"
-        actions={summary && (
-          <ToolbarSelect aria-label={t("Financial year")} value={summary.financialYear}
-            onChange={(e) => setParams({ fy: e.target.value })}>
-            {summary.financialYears.map((year) => <option key={year} value={year}>FY {year}</option>)}
-          </ToolbarSelect>
-        )}
+        actions={
+          <>
+            <PayrollSwitch shown="IN" />
+            {summary && (
+              <ToolbarSelect aria-label={t("Financial year")} value={summary.financialYear}
+                onChange={(e) => setParams({ payroll: "IN", fy: e.target.value })}>
+                {summary.financialYears.map((year) => <option key={year} value={year}>FY {year}</option>)}
+              </ToolbarSelect>
+            )}
+          </>
+        }
       />
       <div className={PAGE_BODY}>
         {loading && !summary ? (
@@ -259,7 +279,17 @@ const IndiaTaxTrackerPage: React.FC = () => {
   );
 };
 
-/** HR's tracker: income tax for an India company, pay / pension / gratuity for a Gulf one. */
-const TaxTrackerPage: React.FC = () => (usePayrollRegion() === "GCC" ? <GulfPayTrackerPage /> : <IndiaTaxTrackerPage />);
+/**
+ * HR's tracker: income tax for staff on India payroll, pay / pension / gratuity for those on Gulf payroll. It opens on
+ * the company's own payroll, or the one all the staff are on; ?payroll= names the other (see PayrollSwitch).
+ */
+const TaxTrackerPage: React.FC = () => {
+  const company = usePayrollRegion();
+  const staff = useStaffPayrolls();
+  const [params] = useSearchParams();
+  const asked = params.get("payroll");
+  const payroll = asked === "IN" || asked === "GCC" ? asked : staff.length && !staff.includes(company) ? staff[0] : company;
+  return payroll === "GCC" ? <GulfPayTrackerPage /> : <IndiaTaxTrackerPage />;
+};
 
 export default TaxTrackerPage;

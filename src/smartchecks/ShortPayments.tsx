@@ -3,6 +3,7 @@ import axios from "axios";
 import { formatDate, formatMoney, formatNumber } from "../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pages/Payroll/hrmsUi";
 import { ToasterService } from "../Services/ToasterService";
+import { DisputeBox, useDisputeOn } from "./DisputeSummary";
 import { st } from "./smartCheckWords";
 
 /**
@@ -44,6 +45,8 @@ const why = (c: Clue): string => {
 export default function ShortPayments({ refresh, canGive }: { refresh: unknown; canGive: boolean }) {
   const [view, setView] = useState<View | null>(null);
   const [draft, setDraft] = useState<{ id: number; reason: Reason | ""; note: string } | null>(null);
+  const disputes = useDisputeOn();
+  const [summaryFor, setSummaryFor] = useState<number | null>(null);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -116,6 +119,9 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
                   <bdi dir="ltr" className="font-semibold">{formatMoney(r.left, r.currency)}</bdi>
                   <span className="block text-xs text-slate-500 dark:text-gray-400">{st("open of")} <bdi dir="ltr">{formatMoney(r.total, r.currency)}</bdi></span>
                 </div>
+                {disputes && summaryFor !== r.invoiceId && (
+                  <button type="button" className={SECONDARY_BUTTON} onClick={() => setSummaryFor(r.invoiceId)}>{st("Summary")}</button>
+                )}
                 {!open && canGive && (
                   <button type="button" className={r.given ? SECONDARY_BUTTON : PRIMARY_BUTTON} disabled={busy}
                     onClick={() => setDraft({ id: r.invoiceId, reason: r.given?.reason ?? r.suggested ?? "", note: r.given?.note ?? "" })}>
@@ -123,6 +129,7 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
                   </button>
                 )}
               </div>
+              {summaryFor === r.invoiceId && <DisputeBox invoiceId={r.invoiceId} onClose={() => setSummaryFor(null)} />}
               {open && draft && (
                 <div className="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-[#222222]">
                   <div className="grid gap-3 md:grid-cols-2">

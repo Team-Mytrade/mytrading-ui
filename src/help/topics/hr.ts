@@ -29,6 +29,16 @@ export const HR_TOPICS: HelpTopic[] = [
       },
       { title: "Check one", steps: ["Click Preview (or Download).", "Click Verify, or Reject with the reason."] },
       {
+        title: "Fill in the details from the scan",
+        steps: [
+          "An administrator first ticks Also let AI read employee documents in Company Settings, under AI features.",
+          "Open the employee's documents, click Upload Document, and choose the type (a passport, visa or ID card) and the file. Then click Read from the scan.",
+          "The document number, issue date and expiry date are filled in. Compare them with the scan, correct them if needed, and click Upload.",
+          "Read the notes under the button: they say what couldn't be read, or that the name on the scan isn't the employee's.",
+          "For a scan uploaded without its number or expiry date, open the actions in its row (the three dots) and click Read from the scan (sparkles icon). Read it, check the details and click Save.",
+        ],
+      },
+      {
         title: "Let a rule verify those that agree with their scan",
         steps: [
           "An administrator first ticks Also let AI read employee documents in Company Settings, under AI features. Scans are then sent to Anthropic's Claude to be read.",
@@ -56,6 +66,8 @@ export const HR_TOPICS: HelpTopic[] = [
       "Exporting the list (PDF, Excel, print) needs the export right; deleting needs the delete right.",
       "A document can be recorded without its file (the number, issue and expiry dates only); add the scan later as a new upload.",
       "The rule shows that a scan agrees with what was entered, not that the document is genuine. It never reads Aadhaar, PAN or certificates.",
+      "Read from the scan needs the approve right. Each reading counts as one of your plan's AI uses, and nothing is saved until you click Upload or Save. Aadhaar, PAN and certificates are never read.",
+      "A document filled in from its scan is marked Details from the scan while it is Pending. Verify by rule leaves it to HR, because nobody typed the details.",
       "HR (update right), the employee's manager and the employee get a reminder under the bell (and the company's alert channels) at the company's lead times, 60, 30 and 7 days before by default, and when it has expired. Uploading the renewed document with its new date, changing the date, or deleting the document clears it.",
     ],
     related: [{ route: "/employeeRecords", label: "Employees" }, { route: "/expiring-documents", label: "Expiring Documents" }],
@@ -126,6 +138,7 @@ export const HR_TOPICS: HelpTopic[] = [
     rules: [
       "Basic is a % of the yearly CTC and HRA a % of basic. Other components are kept for reference only.",
       "A change affects employees added from now on; existing employees keep their salary structure.",
+      "Provident Fund (India), under the cards, holds the company's PF rules: whether the employer's share is part of the CTC or on top of it, the monthly PF wage limit and the charges to EPFO. It shows for a company in India, and in a Gulf country when some of the staff are on India payroll.",
     ],
     related: [
       { route: "/salaryStructure", label: "Salary Structure" },
@@ -440,10 +453,53 @@ export const HR_TOPICS: HelpTopic[] = [
       "PF and ESI are due by the 15th of the next month.",
       "Professional tax follows the state in the employee's address. MyTrade has rates for Andhra Pradesh, Gujarat, Karnataka, Maharashtra, Telangana and West Bengal (new slabs from October 2026). In Maharashtra women pay nothing up to ₹25,000 a month.",
       "Salaries that still wait for approval are not counted and stop a complete file.",
+      "It covers people on India payroll, also when their company is in a Gulf country: there it is in the menu when some of the staff are. People on Gulf payroll are never counted here; their files are under Gulf Pay Files.",
     ],
     related: [
       { route: "/payrollStatements", label: "Payroll statements" },
       { route: "/payrollEngine", label: "Payroll Engine" },
+    ],
+  },
+  {
+    id: "company-policies",
+    route: "/company-policies",
+    module: "HRMS",
+    title: "Company Policies",
+    summary: "Your company's HR policies in one place, and answers to questions about them: how much leave can be carried over, who approves travel, what happens to unused days.",
+    who: [
+      { role: "Every employee", can: "Read the published policies and ask about them. Their login must be linked to their employee record (Users page)." },
+      { role: "HR & Payroll Manager", can: "Write, publish and delete policies too (it needs the HR approve right)." },
+    ],
+    tasks: [
+      {
+        title: "Ask a question",
+        steps: [
+          "Type it under Ask about the policies, in English or Arabic, and click Ask.",
+          "The answer comes with the sentences of the policy it rests on, under From the policies. Click a policy's title to read all of it.",
+          "When your own records help, your leave, your last two months' pay or your loans show below the answer.",
+        ],
+      },
+      {
+        title: "Add a policy",
+        who: "HR & Payroll Manager",
+        steps: [
+          "Click Add a policy, give it a Policy title and paste the Policy text from your handbook.",
+          "Leave Published unticked to keep it as a draft only HR sees, or tick it, and click Save.",
+          "Edit changes it later; Delete takes it away for good.",
+        ],
+      },
+    ],
+    rules: [
+      "An answer is only given with a sentence that is really in a policy. When the policies don't clearly say, the page says so: ask HR.",
+      "The AI gets your question and the published policies. It doesn't get your name, leave, pay or loans: those cards come straight from your records, and only you see them. Don't write private details in the question.",
+      "Numbers in an answer that aren't in the policies are pointed out. The policy itself counts, and HR decides.",
+      "On Your last pay, shaded lines differ between the last two paid months: they show why the pay changed.",
+      "Each question is one AI use of the company's monthly allowance; a person can ask 20 a day. AI must be on in Company Settings. Without it the policies can still be read.",
+      "A policy can have 50,000 characters, all published ones together 150,000. Questions aren't kept, and HR doesn't see them.",
+    ],
+    related: [
+      { route: "/att_selfService", label: "My Attendance", why: "Your leave and requests" },
+      { route: "/mySalary", label: "My Salary" },
     ],
   },
   {
@@ -482,6 +538,7 @@ export const HR_TOPICS: HelpTopic[] = [
     rules: [
       "The page opens on the latest paid month; click another month to see it.",
       "Amounts are in the currency your salary is paid in, which can differ from your company's. PF and income tax are always in rupees.",
+      "If your pay moves to another currency, each month still shows in the one it was paid in, and the first month after the change is marked New currency. On Gulf payroll the year then has a total for each currency.",
       "Paid in two currencies in one year? The YTD statement tab shows one at a time, the latest month's first: choose the other with Currency. A month paid in the other currency carries its code and has no amounts there. They are never added up; Excel has a sheet and the PDF a page for each.",
       "The forecast follows salary revisions, approved IT declarations and the tax regime, as the payroll runs will.",
       "The page follows your own payroll, not your company's country. The steps here are for India payroll. On Gulf payroll it shows the calendar year instead: your annual package, each month's take-home with its payslip, your pension share and the gratuity built up. There is no income tax.",
@@ -524,6 +581,8 @@ export const HR_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Covers employees on India payroll with a salary structure, highest yearly tax first.",
+      "In a Gulf company the page is called Pay Tracker and shows net pay, pension and gratuity for the calendar year. When the staff are on both payrolls, choose Gulf payroll or India payroll at the top; their amounts are never added together.",
+      "If Gulf salaries are paid in more than one currency, the Pay Tracker shows one at a time: choose Currency at the top (your company's comes first). Amounts in different currencies are never added together; the line under the cards says what was paid in each. Someone paid in two currencies during the year is listed in both, each time with the months paid in that currency.",
       "The forecast follows salary revisions, approved IT declarations, regime changes and exits, as the payroll runs will.",
     ],
     related: [

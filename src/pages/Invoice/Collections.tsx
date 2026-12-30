@@ -11,9 +11,11 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from ".
 import { INVOICE_API, apiError } from "./invoiceShared";
 import { Action, Mode, NEXT_LABEL, Plan, Row, Settings, Worklist, tc } from "./collectionsShared";
 import { PlanForm, PlansCard } from "./CollectionsPlans";
+import ReminderWords from "./ReminderWords";
 import CallList from "../../smartchecks/CallList";
 import PromisesFound from "../../smartchecks/PromisesFound";
 import ShortPayments from "../../smartchecks/ShortPayments";
+import DisputeFinder from "../../smartchecks/DisputeSummary";
 
 const API = `${INVOICE_API}/collections`;
 const INPUT =
@@ -50,6 +52,8 @@ const Collections: React.FC = () => {
   const [promise, setPromise] = useState<PromiseDraft | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [planFor, setPlanFor] = useState<Row | null>(null);
+  // Words typed for a reminder and not saved yet, by reminder; sending waits for them
+  const [words, setWords] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => Promise.all([
@@ -68,14 +72,14 @@ const Collections: React.FC = () => {
     load();
   }, [load]);
 
-  const act = async (work: () => Promise<string | null>) => {
+  const act = async (work: () => Promise<string | null>, failed = "The reminder could not be sent") => {
     setBusy(true);
     try {
       const done = await work();
       if (done) ToasterService.success(done);
       await load();
     } catch (err) {
-      ToasterService.error(tc("The reminder could not be sent"), apiError(err, ""));
+      ToasterService.error(tc(failed), apiError(err, ""));
       await load();
     } finally {
       setBusy(false);
@@ -102,6 +106,17 @@ const Collections: React.FC = () => {
     await axios.post(`${API}/actions/${a.id}/skip`);
     return tc("Reminder skipped");
   });
+  const setDraft = (id: number, text: string | undefined) => setWords((all) => {
+    const rest = { ...all };
+    if (text === undefined) delete rest[id];
+    else rest[id] = text;
+    return rest;
+  });
+  const saveWords = (a: Action, text: string) => act(async () => {
+    await axios.put(`${API}/actions/${a.id}/wording`, { wording: text }, { quiet: true } as object);
+    setDraft(a.id, undefined);
+    return tc("Words saved");
+  }, "The words could not be saved");
   const setLanguage = (row: Row, value: string) => act(async () => {
     await axios.put(`${API}/customers/${row.customerId}/language`, { language: value });
     return null;
@@ -131,6 +146,7 @@ const Collections: React.FC = () => {
 
   const nextText = (r: Row) => tc(NEXT_LABEL[r.next], { date: r.nextOn ? formatDate(r.nextOn) : "" });
   const s = data?.settings;
+  const unsaved = (data?.rows ?? []).some((r) => r.today && r.today.status === "PROPOSED" && words[r.today.id] !== undefined);
 
   return (
     <>
@@ -168,7 +184,7 @@ const Collections: React.FC = () => {
                   <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={prepare}><RefreshCw className="h-4 w-4" /> {tc("Prepare now")}</button>
                 )}
                 {canWork && (data?.proposed ?? 0) > 0 && (
-                  <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={sendAll}><Send className="h-4 w-4" /> {tc("Send all ({n})", { n: data?.proposed ?? 0 })}</button>
+                  <button type="button" className={PRIMARY_BUTTON} disabled={busy || unsaved} title={unsaved ? tc("Save or undo the words you added first.") : undefined} onClick={sendAll}><Send className="h-4 w-4" /> {tc("Send all ({n})", { n: data?.proposed ?? 0 })}</button>
                 )}
               </span>
             </div>
@@ -188,6 +204,8 @@ const Collections: React.FC = () => {
         <CallList refresh={data} canLog={canWork} onLogged={load} />
 
         <ShortPayments refresh={data} canGive={canWork} />
+
+        <DisputeFinder />
 
         {promise && (
           <div className={`${CARD} space-y-3 p-4`}>
@@ -279,7 +297,8 @@ const Collections: React.FC = () => {
                       <td className={`${TD} whitespace-nowrap text-end`}>
                         {canWork && pending && (
                           <span className="inline-flex gap-1">
-                            <button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={() => send(a)}>{tc("Send")}</button>
+                            <button type="button" className={PRIMARY_BUTTON} disabled={busy || words[a.id] !== undefined}
+                              title={words[a.id] !== undefined ? tc("Save or undo the words you added first.") : undefined} onClick={() => send(a)}>{tc("Send")}</button>
                             <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => skip(a)}>{tc("Skip")}</button>
                           </span>
                         )}
@@ -304,6 +323,9 @@ const Collections: React.FC = () => {
                           <p className="font-semibold" dir={a.language === "AR" ? "rtl" : "ltr"}>{a.title}</p>
                           <p className="whitespace-pre-wrap" dir={a.language === "AR" ? "rtl" : "ltr"}>{a.message}</p>
                           {a.status === "PROPOSED" && <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{tc("Pay-online links are added when it is sent.")}</p>}
+                          {canWork && pending && a.planId == null && (
+                            <ReminderWords key={`${a.id}-${a.language}`} action={a} draft={words[a.id]} disabled={busy} onDraft={(text) => setDraft(a.id, text)} onSave={(text) => saveWords(a, text)} />
+                          )}
                         </td>
                       </tr>
                     )}

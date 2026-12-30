@@ -26,6 +26,7 @@ import { DialogFooter } from "./invoiceUi";
 import { defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
 import { t } from "../../i18n/i18n";
+import CommissionChange from "../../smartchecks/CommissionChange";
 
 interface StatementLine {
   invoiceId: number;
@@ -525,7 +526,8 @@ const SalesCommission: React.FC = () => {
         onClose={() => setShown(null)}
         maxWidthClassName="max-w-5xl"
         content={
-          <div className="max-h-[65dvh] overflow-auto px-4 py-4 sm:px-5">
+          <div className="max-h-[65dvh] space-y-3 overflow-auto px-4 py-4 sm:px-5">
+            {shown && <CommissionChange key={`${shown.salesPersonId}-${shown.month}`} salesPersonId={shown.salesPersonId} month={shown.month} />}
             <table className="w-full min-w-[820px] text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>

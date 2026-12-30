@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { usePayrollRegion } from "../../company/payrollRegion";
+import { useStaffPayrolls } from "../../company/staffPayrolls";
 import axios from "axios";
 import {
     TrashIcon,
@@ -67,7 +68,9 @@ interface CompensationFormData {
 }
 
 const EmployeeCompensationPage: React.FC = () => {
-    const payrollRegion = usePayrollRegion();
+    // India's PF rules: for a company in India, or in the Gulf with staff on India payroll
+    const companyInIndia = usePayrollRegion() === "IN";
+    const indiaPayroll = useStaffPayrolls().includes("IN") || companyInIndia;
   // Pay set-up (components, pay splits, salary structures, statutory components) is for HR approvers (HRM:APPROVE), as
   // the payroll service requires: everyone else reads it
   const { canExport, canApprove } = usePermissions();
@@ -498,7 +501,7 @@ const EmployeeCompensationPage: React.FC = () => {
                     <StatsCard label={t("Default Configs")} value={defaultConfigurations} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<InformationCircleIcon className="h-6 w-6" />} />
                     <StatsCard label={t("Avg Components / Role")} value={averageComponentsPerRole} gradient="from-blue-50 to-cyan-50" borderColor="border-blue-100" labelColor="text-blue-600" icon={<BriefcaseIcon className="h-6 w-6" />} />
                 </div>
-                {!showForm && payrollRegion === "IN" && <IndiaPfSettingsCard canUpdate={canUpdate} />}
+                {!showForm && indiaPayroll && <IndiaPfSettingsCard canUpdate={canUpdate} />}
 
                 {/* Add/Edit Form */}
                 {showForm && (

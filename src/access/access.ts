@@ -317,6 +317,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/gratuityProvision", "HRM"],
   ["/gulfPayFiles", "HRM"],
   ["/employeeLoans", "HRM"],
+  ["/company-policies", "HRM"],
   ["/taxTracker", "HRM"],
   ["/mySalary", "HRM"],
   ["/departmentSalary", "HRM"],
@@ -369,6 +370,8 @@ const SHARED_ROUTES: [string, AppModule][] = [
   ["/it-declaration", "HRM"],
   ["/document-management", "HRM"],
   ["/exit-management", "HRM"],
+  // Company Policies: everyone reads the published ones, HR writes them
+  ["/company-policies", "HRM"],
 ];
 
 // Request pages where admins (MODULE:ADMIN) raise requests on behalf of an employee (useActingEmployee),

@@ -47,6 +47,7 @@ import { companyCurrency } from "../../company/format";
 import WhatsAppDocumentDialog from "../../components/common/WhatsAppDocumentDialog";
 import PaymentLinkDialog from "./PaymentLinkDialog";
 import FinancedNotice from "./FinancedNotice";
+import { InvoiceDispute } from "../../smartchecks/DisputeSummary";
 import InvoiceOnDispatch, { MadeByRule, invoiceOnDispatchLabel } from "./InvoiceOnDispatch";
 
 import { t } from "../../i18n/i18n";
@@ -744,6 +745,7 @@ const Invoices: React.FC = () => {
         {selected.salesDispatchId != null && selected.salesDispatchId > 0 && (
           <ProofOfDelivery query={{ salesDispatchId: selected.salesDispatchId }} />
         )}
+        <InvoiceDispute invoiceId={selected.id} status={selected.status} />
 
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[640px] text-sm">

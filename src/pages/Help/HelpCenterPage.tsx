@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import {
   Settings,
   ShoppingBag,
   ShoppingCart,
+  Sparkles,
   Truck,
   Users,
   Wallet,
@@ -35,6 +36,9 @@ import { FLOW_EXAMPLES } from "../../help/examples";
 import { HELP_FLOWS, HELP_MODULES, HELP_TOPICS, helpFlowById, helpTopicById, searchHelp } from "../../help";
 import { localizeFlow, localizeFlowExample, localizeTopic, textDirection, useHelpTranslation } from "../../help/translations";
 import type { HelpFlow, HelpTopic } from "../../help/types";
+import { HelpAnswer } from "../../help/assistant/AskHelp";
+import { ha } from "../../help/assistant/assistantWords";
+import { closestHelp, MOST_QUESTION, useHelpAssistant } from "../../help/assistant/useHelpAssistant";
 
 // Help Center (backlog 8.1): the user manual (end-to-end flows), every page's help by module, and search.
 // Lists only the pages the signed-in person can open.
@@ -228,13 +232,26 @@ export default function HelpCenterPage() {
   const [query, setQuery] = useState("");
   const [module, setModule] = useState<string | null>(null);
   const translation = useHelpTranslation();
+  const assistant = useHelpAssistant();
+  const looked = useDeferredValue(query);
 
   // A new topic or flow starts at the top
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [topicId, flowId]);
 
-  const found = useMemo(() => searchHelp(query, translation), [query, translation]);
+  const exact = useMemo(() => searchHelp(looked, translation), [looked, translation]);
+  // No page has every word (a whole question has words no page has): the pages closest to it
+  const close = useMemo(() => {
+    if (exact.flows.length || exact.topics.some((topic) => canAccessPath(access, topic.route))) return null;
+    const places = closestHelp(looked, translation, access);
+    if (!places.length) return null;
+    return {
+      topics: places.flatMap((p) => (p.kind === "topic" ? (helpTopicById(p.id) ?? []) : [])),
+      flows: places.flatMap((p) => (p.kind === "flow" ? (helpFlowById(p.id) ?? []) : [])),
+    };
+  }, [exact, looked, translation, access]);
+  const found = close ?? exact;
   const allowed = useMemo(() => HELP_TOPICS.filter((topic) => canAccessPath(access, topic.route)), [access]);
   const visible = useMemo(() => found.topics.filter((topic) => canAccessPath(access, topic.route)), [found, access]);
   const modules = useMemo(() => HELP_MODULES.filter((m) => allowed.some((x) => x.module === m)), [allowed]);
@@ -278,16 +295,35 @@ export default function HelpCenterPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("Search the help, e.g. credit limit, approve, invoice")}
+                onKeyDown={(e) => {
+                  // A question, not a word somebody searches for: that would cost an AI use nobody asked for
+                  if (e.key === "Enter" && assistant.available && /\S+\s+\S+\s+\S|[?؟]\s*$/.test(query)) void assistant.ask(query);
+                }}
+                maxLength={MOST_QUESTION}
+                placeholder={assistant.available ? ha("Search, or ask a question: how do I approve a purchase order?") : t("Search the help, e.g. credit limit, approve, invoice")}
                 aria-label={t("Search the help")}
-                className="w-full min-w-0 text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-white"
+                className="w-full min-w-0 text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-white [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button type="button" onClick={() => setQuery("")} aria-label={t("Clear search")} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10">
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
+              {assistant.available && (
+                <button
+                  type="button"
+                  disabled={assistant.busy || !query.trim()}
+                  onClick={() => void assistant.ask(query)}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  {ha("Ask AI")}
+                </button>
+              )}
             </div>
+            {assistant.available && (
+              <p className="mt-2 text-xs text-white/85">{ha("Your question and the matching help pages go to the AI, never your company's data. One AI use.")}</p>
+            )}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-white/85">
               <span>{t("{count} page guides", { count: allowed.length })}</span>
               <span aria-hidden="true">•</span>
@@ -300,6 +336,8 @@ export default function HelpCenterPage() {
             </div>
           </div>
         </section>
+
+        <HelpAnswer assistant={assistant} />
 
         {/* Business flows */}
         {found.flows.length > 0 && !module && (
@@ -348,7 +386,7 @@ export default function HelpCenterPage() {
           <div className="mb-3">
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-800 dark:text-white/90">
               <FileText className="h-5 w-5 text-cyan-500" aria-hidden="true" />
-              {searching ? t("Matching pages") : t("Help for each page")}
+              {close ? ha("Closest pages") : searching ? t("Matching pages") : t("Help for each page")}
             </h2>
           </div>
           {modules.length > 1 && (

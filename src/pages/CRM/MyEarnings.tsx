@@ -8,6 +8,7 @@ import { KpiCard } from "../Dashboard/dashboardKit";
 import { apiError } from "../../utils/apiError";
 import { formatDate, formatMoney } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import CommissionChange from "../../smartchecks/CommissionChange";
 
 // CRM → My earnings (backlog 8.6.7, gap V7): the signed-in sales person's own commission, as finance's sales
 // commission statements (6.5) work it out: earned, approved, paid, and what customers' unpaid invoices still hold back.
@@ -172,6 +173,8 @@ export default function MyEarnings() {
                     : t("Nothing held back by overdue invoices")} />
               )}
             </div>
+
+            {data?.linked && <CommissionChange />}
 
             {collected && (
               <section className="space-y-2" data-earnings-invoices>

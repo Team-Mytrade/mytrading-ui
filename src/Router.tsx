@@ -125,6 +125,7 @@ const PayrollStatementsPage = lazy(() => import("./pages/Payroll/PayrollStatemen
 const PayrollSummaryPage = lazy(() => import("./pages/Payroll/PayrollSummaryPage"));
 const GratuityProvisionPage = lazy(() => import("./pages/Payroll/GratuityProvisionPage"));
 const GulfPayFilesPage = lazy(() => import("./pages/Payroll/GulfPayFilesPage"));
+const CompanyPoliciesPage = lazy(() => import("./pages/Payroll/CompanyPoliciesPage"));
 const EmployeeLoansPage = lazy(() => import("./pages/Payroll/EmployeeLoansPage"));
 const DepartmentSummaryPage = lazy(() => import("./pages/Payroll/DepartmentSummaryPage"));
 const SalesSummary = lazy(() => import("./pages/Dashboard/SalesSummary"));
@@ -726,6 +727,7 @@ export default function AppRouter() {
           <Route path="/gratuityProvision" element={<GratuityProvisionPage />} />
           <Route path="/gulfPayFiles" element={<GulfPayFilesPage />} />
           <Route path="/employeeLoans" element={<EmployeeLoansPage />} />
+          <Route path="/company-policies" element={<CompanyPoliciesPage />} />
           <Route path="/departmentSummary" element={<DepartmentSummaryPage />} />
 
           <Route path="/att_attendanceApproval" element={<AttendanceApprovalPage />} />

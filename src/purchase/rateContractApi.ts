@@ -18,6 +18,8 @@ export interface RateContract {
   state: ContractState; value: number; ordered: number; createdByName: string | null; firstApprovedByName: string | null;
   approvedByName: string | null; approvedAt: string | null; endedByName: string | null; endedAt: string | null; endReason: string | null;
   lines: ContractLine[]; orders: ContractOrder[];
+  /** Days' notice before its last day (purchase.contract-reading); null: not said. */
+  noticeDays?: number | null;
 }
 export interface ContractRequest {
   title: string | null; vendorReference: string | null; vendorId: number; currency: string | null; validFrom: string; validTo: string;
@@ -39,6 +41,9 @@ export const rateContractApi = {
   approve: (id: number) => axios.post<RateContract>(`${RATE_CONTRACT_BASE}/${id}/approve`).then((r) => r.data),
   end: (id: number, reason: string) => axios.post<RateContract>(`${RATE_CONTRACT_BASE}/${id}/end`, { reason }).then((r) => r.data),
   order: (id: number, body: OrderRequest) => axios.post<PlacedOrder>(`${RATE_CONTRACT_BASE}/${id}/orders`, body).then((r) => r.data),
+  /** The notice the contract asks, kept for the reminders before it ends (purchase.contract-reading). */
+  notice: (id: number, noticeDays: number | null) =>
+    axios.put<{ noticeDays: number | null; tellBy: string | null }>(`${RATE_CONTRACT_BASE}/${id}/notice`, { noticeDays }, { quiet: true } as object).then((r) => r.data),
 };
 
 // These pages' Arabic (the shared dictionary is edited by other work at the same time)
@@ -163,6 +168,18 @@ const AR: Record<string, string> = {
   "More than the contract has left": "أكثر مما تبقى في العقد",
   "Above the contract's value": "أكبر من قيمة العقد",
   "Something couldn't be checked": "تعذّر التحقق من شيء",
+  // Reading a vendor's contract (purchase.contract-reading)
+  "Filled from {source}. Check the vendor, the dates and each product and price against the contract before saving.":
+    "مُلئ من {source}. راجع المورد والتواريخ وكل منتج وسعر مقابل العقد قبل الحفظ.",
+  "Days' notice before it ends (optional)": "أيام الإشعار قبل انتهائه (اختياري)",
+  "On the contract: {text}": "في العقد: {text}",
+  "the pasted text": "النص الملصق",
+  "Notice": "الإشعار",
+  "{n} days: tell the vendor by {date}": "{n} يومًا: أبلغ المورد بحلول {date}",
+  "Change": "تغيير",
+  "Days' notice the vendor must be given before {number} ends (empty: none)": "أيام الإشعار الواجب إعطاؤها للمورد قبل انتهاء {number} (فارغ: لا شيء)",
+  "Enter the notice in days, 0 to 365.": "أدخل مدة الإشعار بالأيام، من 0 إلى 365.",
+  "The notice could not be kept": "تعذّر حفظ مدة الإشعار",
 };
 const words = pathWords(AR);
 /** A reason that names a product ("Not on the contract: Steel bolts") keeps the name and translates the rest. */

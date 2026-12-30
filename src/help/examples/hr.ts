@@ -106,6 +106,15 @@ export const HR_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The list beside the table shows the four employees with unpaid leave that month.",
   },
+  "company-policies": {
+    story: "Joseph asks: How many leave days can I carry over to next year?",
+    data: [
+      { label: "Answer", value: "10 days, to be used by 31 March" },
+      { label: "From the policies", value: "Annual leave" },
+      { label: "Free to book", value: "16 days" },
+    ],
+    result: "He sees that 6 of his 16 days would be lost, and books them in December.",
+  },
   "my-salary": {
     story: "Joseph looks at his November pay.",
     data: [

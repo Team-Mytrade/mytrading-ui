@@ -4,6 +4,8 @@ import { AuthContext } from "../context/AuthContext";
 import { canAccessPath, getSelectedTenant, hasPermission } from "../access/access";
 import { PayrollRegion, usePayrollRegion } from "./payrollRegion";
 
+// The pages it decides on: any of them open to the person is reason to ask
+const PAGES = ["/it-declaration", "/statutoryCompliances", "/taxTracker", "/employeeCompensation"];
 const NONE: PayrollRegion[] = [];
 const asked = new Map<string, Promise<PayrollRegion[]>>();
 
@@ -16,7 +18,7 @@ export const useStaffPayrolls = (): PayrollRegion[] => {
   const region = usePayrollRegion();
   const tenant = access.superAdmin ? getSelectedTenant() : access.tenantId;
   const person = `${tenant}|${user?.username ?? ""}|${access.employeeId ?? ""}|${hasPermission(access, "HRM:APPROVE")}`;
-  const may = region === "GCC" && !!tenant && !!user && canAccessPath(access, "/it-declaration");
+  const may = region === "GCC" && !!tenant && !!user && PAGES.some((page) => canAccessPath(access, page));
   const [payrolls, setPayrolls] = useState<PayrollRegion[]>(NONE);
   useEffect(() => {
     let gone = false;

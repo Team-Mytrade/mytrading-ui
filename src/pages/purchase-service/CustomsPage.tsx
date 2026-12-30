@@ -16,6 +16,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { t } from "../../i18n/i18n";
 import BillOfEntryReader, { BillOfEntryDraft, EntryTotals } from "./BillOfEntryReader";
 import { askConfirm } from "../../Services/dialogs";
+import HsCheck from "../../smartchecks/HsCheck";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -58,6 +59,7 @@ export default function CustomsPage() {
   const [shown, setShown] = useState<Declaration | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saves, setSaves] = useState(0);
   // 10.8 LEAD-9 step 3: a bill of entry read with AI fills the form; what customs worked out is shown beside the draft
   const [readingEntry, setReadingEntry] = useState(false);
   const [entryTotals, setEntryTotals] = useState<(EntryTotals & { source: string }) | null>(null);
@@ -139,6 +141,7 @@ export default function CustomsPage() {
       });
       ToasterService.success(form.id ? "Declaration worked out again." : "Declaration drafted: check the duty, then post it.");
       open(saved);
+      setSaves((n) => n + 1);
       load();
     } catch (err) {
       ToasterService.error("The declaration could not be saved", errorText(err, "Please try again."));
@@ -304,6 +307,7 @@ export default function CustomsPage() {
             <p className="text-xs text-slate-500">{t("Customs value = the goods at the customs rate + freight, insurance and other costs to the border, spread by value (CIF). Leave freight and insurance at 0 when the price already includes them (CIF, CFR).")}</p>
 
             {entryTotals && <EntryComparison totals={entryTotals} draft={shown} />}
+            {shown && <HsCheck key={shown.id} declarationId={shown.id} version={saves} typed={form.overrides} use={setOverride} />}
             {shown && <DeclarationLines declaration={shown} overrides={form.overrides} onOverride={setOverride} />}
             {!shown && <p className="text-sm text-slate-500">{t("Save to work out the customs value, duty and import VAT for each product.")}</p>}
 
