@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE } from "./hrmsUi";
-import { TAX_TRACKER_API, TaxSummary, money } from "./taxTracker";
+import { TAX_TRACKER_API, TaxSummary, rupees as money } from "./taxTracker";
 import { RegimePill } from "./TaxTrackerPage";
 
 interface TdsYear {

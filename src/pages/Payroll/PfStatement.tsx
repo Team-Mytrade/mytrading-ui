@@ -5,7 +5,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, TOOL_BUTTON } from "./hrmsUi";
-import { money, monthLabel } from "./taxTracker";
+import { rupees as money, monthLabel } from "./taxTracker";
 import { downloadStatementPdf } from "./statementPdf";
 
 type MonthStatus = "PAID" | "OLD_SYSTEM" | "AWAITING_APPROVAL" | "NOT_PAID";

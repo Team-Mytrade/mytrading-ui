@@ -11,9 +11,12 @@ import { apiError } from "../../utils/apiError";
 import { todayIso } from "../../utils/localDate";
 import { CARD, CARD_TITLE, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
 import { t } from "../../i18n/i18n";
-import { money, monthLabel, shortMoney } from "./taxTracker";
+import { money as wholeMoney, monthLabel, shortMoney } from "./taxTracker";
 import { companyFinancialYearStart } from "../../company/companyApi";
+import { companyCurrency } from "../../company/format";
+import CurrenciesNote from "./CurrenciesNote";
 import DepartmentDonut from "./DepartmentDonut";
+import { currenciesOf, payCurrency } from "./payCurrency";
 
 interface Amounts {
   gross: number;
@@ -37,9 +40,13 @@ interface EmployeeRow {
   byMonth?: Record<string, Amounts>;
   // Where these salaries were paid (the employee's location at the time)
   location?: string;
+  // What the yearly CTC is in; after a change of currency that isn't what these salaries were paid in
+  ctcCurrency?: string | null;
 }
 interface DepartmentRow {
   department: string;
+  // One paid in two currencies has a row for each
+  currency?: string | null;
   employees: number;
   averageCtc: number;
   amounts: Amounts;
@@ -60,10 +67,24 @@ interface Report {
   location?: string | null;
   groupBy?: GroupBy;
   allLocations?: string[];
+  // The totals of each currency; amounts in different currencies are never added up
+  byCurrency?: { currency?: string | null; employees: number; amounts: Amounts; byMonth?: Record<string, Amounts> }[];
 }
 
-// Headline figures: ₹16.8 L / ₹1.2 Cr in an Indian company, AED 168K / SAR 1.2M elsewhere
-const lakhs = shortMoney;
+/** The report in one currency: what the page shows, and a sheet of the export. */
+interface Part {
+  currency: string;
+  departments: DepartmentRow[];
+  totals: Amounts;
+  employees: number;
+  byMonth?: Record<string, Amounts>;
+}
+const partOf = (report: Report, currency: string): Part => {
+  const own = report.byCurrency?.find((c) => payCurrency(c.currency) === currency);
+  return own
+    ? { currency, departments: report.departments.filter((d) => payCurrency(d.currency) === currency), totals: own.amounts, employees: own.employees, byMonth: own.byMonth }
+    : { currency, departments: report.departments, totals: report.totals, employees: report.employees, byMonth: report.byMonth };
+};
 
 const Metric: React.FC<{ label: string; value: string; note: string }> = ({ label, value, note }) => (
   <div className={`${CARD} p-3`}>
@@ -143,6 +164,7 @@ const DepartmentSalaryPage: React.FC = () => {
   const [department, setDepartment] = useState("");
   const [location, setLocation] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>("DEPARTMENT");
+  const [currency, setCurrency] = useState("");
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -160,13 +182,13 @@ const DepartmentSalaryPage: React.FC = () => {
     const params = rangeFrom && rangeTo ? { from: rangeFrom, to: rangeTo } : { month, period };
     axios.get<Report>("/v1/api/payroll/department-salary", {
       params: { ...params, ...(department ? { department } : {}), ...(location ? { location } : {}),
-        ...(groupBy !== "DEPARTMENT" ? { groupBy } : {}) },
+        ...(groupBy !== "DEPARTMENT" ? { groupBy } : {}), companyCurrency: companyCurrency() },
     })
       .then((res) => {
         setReport(res.data);
         // One group left: show its people straight away
-        const groups = res.data?.departments ?? [];
-        setOpen(new Set(groups.length === 1 && (department || location) ? [groups[0].department] : []));
+        const groups = new Set((res.data?.departments ?? []).map((d) => d.department));
+        setOpen(groups.size === 1 && (department || location) ? groups : new Set());
       })
       .catch((error) => {
         setReport(null);
@@ -174,6 +196,15 @@ const DepartmentSalaryPage: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, [month, period, department, location, groupBy, rangeFrom, rangeTo, customFrom, customTo]);
+
+  // One currency at a time, the company's own first
+  const currencies = currenciesOf((report?.byCurrency ?? []).map((c) => c.currency));
+  const paidIn = currencies.includes(currency) ? currency : currencies[0] ?? companyCurrency();
+  const shown = report ? partOf(report, paidIn) : null;
+  const money = (value: number | null | undefined) => wholeMoney(value, paidIn);
+  // Headline figures: ₹16.8 L / ₹1.2 Cr in an Indian company, AED 168K / SAR 1.2M elsewhere
+  const lakhs = (value: number | null | undefined) => shortMoney(value, paidIn);
+  const ctcOf = (p: EmployeeRow) => (p.yearlyCtc ? shortMoney(p.yearlyCtc, payCurrency(p.ctcCurrency)) : "–");
 
   // What the department view's rows are
   const groupLabel = GROUPS.find((g) => g.value === groupBy)?.label ?? "Department";
@@ -190,14 +221,14 @@ const DepartmentSalaryPage: React.FC = () => {
   };
 
   // Employee-wise: every department's people in one list, sorted by the chosen column
-  const people: EmployeeRow[] = (report?.departments ?? []).flatMap((d) => d.people.map((p) => ({ ...p, department: p.department ?? d.department })));
-  const sortedPeople = [...people].sort((a, b) => {
+  const peopleOf = (departments: DepartmentRow[]): EmployeeRow[] => departments.flatMap((d) => d.people.map((p) => ({ ...p, department: p.department ?? d.department }))).sort((a, b) => {
     const k = sort.key;
     const diff = k === "employeeName" || k === "department" || k === "location"
       ? String(a[k] ?? "").localeCompare(String(b[k] ?? ""))
       : (Number(a.amounts[k]) || 0) - (Number(b.amounts[k]) || 0);
     return sort.desc ? -diff : diff;
   });
+  const sortedPeople = peopleOf(shown?.departments ?? []);
   const sortBy = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "employeeName" && key !== "department" && key !== "location" }));
   const SortHead: React.FC<{ k: SortKey; label: string; left?: boolean }> = ({ k, label, left }) => (
     <th className={`${left ? "px-3 py-2 text-left" : NUM} font-medium`} aria-sort={sort.key === k ? (sort.desc ? "descending" : "ascending") : "none"}>
@@ -225,57 +256,68 @@ const DepartmentSalaryPage: React.FC = () => {
   const exportExcel = () => {
     if (!report) return;
     const file = `Department_Salary_${report.from !== report.to ? `${report.from}_to_${report.to}` : report.to}`;
+    // Bare numbers, so a sheet for each currency, the one on screen first, that says which (unless it can only be the company's)
+    const book = XLSX.utils.book_new();
+    const parts = [paidIn, ...currencies.filter((code) => code !== paidIn)].map((code) => partOf(report, code));
+    const addSheet = (rows: (string | number)[][], name: string, code: string) =>
+      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), parts.length > 1 || code !== companyCurrency() ? `${name} ${code}` : name);
+    // A CTC in another currency than the sheet's says so
+    const ctcCell = (p: EmployeeRow, code: string): string | number =>
+      !p.yearlyCtc ? "" : payCurrency(p.ctcCurrency) === code ? p.yearlyCtc : wholeMoney(p.yearlyCtc, payCurrency(p.ctcCurrency));
     if (monthsOn) {
       const cellsOf = (byMonth: Record<string, Amounts> | undefined, total: Amounts) =>
         [...monthList.map((m) => monthValue(byMonth, m) ?? ""), Number(total[amountKey]) || 0];
       const head = [...monthList.map((m) => monthLabel(m)), "Total"];
-      const sheet: (string | number)[][] = [[`${amountLabel} by month`, periodLabel]];
-      if (view === "employee") {
-        sheet.push(["Employee code", "Employee", "Department", "Location", ...head]);
-        for (const p of sortedPeople) sheet.push([p.employeeCode ?? "", p.employeeName, p.department ?? "", p.location ?? "", ...cellsOf(p.byMonth, p.amounts)]);
-        sheet.push(["Total", "", "", "", ...cellsOf(report.byMonth, report.totals)]);
-      } else {
-        sheet.push([groupLabel, "Employee code", "Employee", ...head]);
-        for (const d of report.departments) {
-          for (const p of d.people) sheet.push([d.department, p.employeeCode ?? "", p.employeeName, ...cellsOf(p.byMonth, p.amounts)]);
-          sheet.push([`${d.department} total`, "", "", ...cellsOf(d.byMonth, d.amounts)]);
+      for (const part of parts) {
+        const sheet: (string | number)[][] = [[`${amountLabel} by month`, periodLabel]];
+        if (view === "employee") {
+          sheet.push(["Employee code", "Employee", "Department", "Location", ...head]);
+          for (const p of peopleOf(part.departments)) sheet.push([p.employeeCode ?? "", p.employeeName, p.department ?? "", p.location ?? "", ...cellsOf(p.byMonth, p.amounts)]);
+          sheet.push(["Total", "", "", "", ...cellsOf(part.byMonth, part.totals)]);
+        } else {
+          sheet.push([groupLabel, "Employee code", "Employee", ...head]);
+          for (const d of part.departments) {
+            for (const p of d.people) sheet.push([d.department, p.employeeCode ?? "", p.employeeName, ...cellsOf(p.byMonth, p.amounts)]);
+            sheet.push([`${d.department} total`, "", "", ...cellsOf(d.byMonth, d.amounts)]);
+          }
+          sheet.push(["Total", "", "", ...cellsOf(part.byMonth, part.totals)]);
         }
-        sheet.push(["Total", "", "", ...cellsOf(report.byMonth, report.totals)]);
+        addSheet(sheet, "By month", part.currency);
       }
-      const book = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet), "By month");
       XLSX.writeFile(book, `${file}_${view === "employee" ? "by_employee_" : ""}by_month.xlsx`);
       return;
     }
     if (view === "employee") {
-      const flat: (string | number)[][] = [["Employee code", "Employee", "Department", "Location", "Designation", "Months paid", "Gross", "Income tax",
-        "Other deductions", "Net paid", "Employer PF/ESI", "Cost to company", "Yearly CTC"]];
-      for (const p of sortedPeople) {
-        flat.push([p.employeeCode ?? "", p.employeeName, p.department ?? "", p.location ?? "", p.designation ?? "", p.monthsPaid, p.amounts.gross, p.amounts.incomeTax,
-          p.amounts.otherDeductions, p.amounts.netPaid, p.amounts.employerContributions, p.amounts.costToCompany, p.yearlyCtc ?? ""]);
+      for (const part of parts) {
+        const flat: (string | number)[][] = [["Employee code", "Employee", "Department", "Location", "Designation", "Months paid", "Gross", "Income tax",
+          "Other deductions", "Net paid", "Employer PF/ESI", "Cost to company", "Yearly CTC"]];
+        for (const p of peopleOf(part.departments)) {
+          flat.push([p.employeeCode ?? "", p.employeeName, p.department ?? "", p.location ?? "", p.designation ?? "", p.monthsPaid, p.amounts.gross, p.amounts.incomeTax,
+            p.amounts.otherDeductions, p.amounts.netPaid, p.amounts.employerContributions, p.amounts.costToCompany, ctcCell(p, part.currency)]);
+        }
+        flat.push(["Total", "", "", "", "", part.employees, part.totals.gross, part.totals.incomeTax, part.totals.otherDeductions,
+          part.totals.netPaid, part.totals.employerContributions, part.totals.costToCompany, ""]);
+        addSheet(flat, "Employee salary", part.currency);
       }
-      flat.push(["Total", "", "", "", "", report.employees, report.totals.gross, report.totals.incomeTax, report.totals.otherDeductions,
-        report.totals.netPaid, report.totals.employerContributions, report.totals.costToCompany, ""]);
-      const book = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(flat), "Employee salary");
       XLSX.writeFile(book, `${file}_by_employee.xlsx`);
       return;
     }
-    const rows: (string | number)[][] = [[groupLabel, "Employee code", "Employee", "Designation", "Months paid", "Gross", "Income tax",
-      "Other deductions", "Net paid", "Employer PF/ESI", "Cost to company", "Yearly CTC"]];
-    for (const d of report.departments) {
-      for (const p of d.people) {
-        rows.push([d.department, p.employeeCode ?? "", p.employeeName, p.designation ?? "", p.monthsPaid, p.amounts.gross, p.amounts.incomeTax,
-          p.amounts.otherDeductions, p.amounts.netPaid, p.amounts.employerContributions, p.amounts.costToCompany, p.yearlyCtc ?? ""]);
+    for (const part of parts) {
+      const rows: (string | number)[][] = [[groupLabel, "Employee code", "Employee", "Designation", "Months paid", "Gross", "Income tax",
+        "Other deductions", "Net paid", "Employer PF/ESI", "Cost to company", "Yearly CTC"]];
+      for (const d of part.departments) {
+        for (const p of d.people) {
+          rows.push([d.department, p.employeeCode ?? "", p.employeeName, p.designation ?? "", p.monthsPaid, p.amounts.gross, p.amounts.incomeTax,
+            p.amounts.otherDeductions, p.amounts.netPaid, p.amounts.employerContributions, p.amounts.costToCompany, ctcCell(p, part.currency)]);
+        }
+        rows.push([`${d.department} total`, "", "", "", d.employees, d.amounts.gross, d.amounts.incomeTax, d.amounts.otherDeductions,
+          d.amounts.netPaid, d.amounts.employerContributions, d.amounts.costToCompany, d.averageCtc]);
       }
-      rows.push([`${d.department} total`, "", "", "", d.employees, d.amounts.gross, d.amounts.incomeTax, d.amounts.otherDeductions,
-        d.amounts.netPaid, d.amounts.employerContributions, d.amounts.costToCompany, d.averageCtc]);
+      rows.push(["Total", "", "", "", part.employees, part.totals.gross, part.totals.incomeTax, part.totals.otherDeductions,
+        part.totals.netPaid, part.totals.employerContributions, part.totals.costToCompany, ""]);
+      addSheet(rows, "Department salary", part.currency);
     }
-    rows.push(["Total", "", "", "", report.employees, report.totals.gross, report.totals.incomeTax, report.totals.otherDeductions,
-      report.totals.netPaid, report.totals.employerContributions, report.totals.costToCompany, ""]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Department salary");
-    XLSX.writeFile(wb, `${file}.xlsx`);
+    XLSX.writeFile(book, `${file}.xlsx`);
   };
 
   // The month-by-month table (both views): the first column stays put while the months scroll sideways. Its cells
@@ -291,7 +333,7 @@ const DepartmentSalaryPage: React.FC = () => {
       <td className={`${NUM} font-semibold`}>{money(Number(total[amountKey]) || 0)}</td>
     </>
   );
-  const monthsTable = report && monthsOn ? (
+  const monthsTable = shown && monthsOn ? (
     <div className={`${CARD} overflow-x-auto`}>
       <div className="px-3 pt-3 text-xs text-slate-500 dark:text-gray-400">{t(amountLabel)} {t("by month")} · {periodLabel}</div>
       <table className={`w-full text-sm ${INHERIT}`}>
@@ -324,7 +366,7 @@ const DepartmentSalaryPage: React.FC = () => {
               <td className="px-3 py-2 whitespace-nowrap">{p.location ?? "–"}</td>
               {monthCells(p.byMonth, p.amounts)}
             </tr>
-          )) : report.departments.map((d) => {
+          )) : shown.departments.map((d) => {
             const expanded = open.has(d.department);
             return (
               <React.Fragment key={d.department}>
@@ -353,10 +395,10 @@ const DepartmentSalaryPage: React.FC = () => {
             );
           })}
           <tr className={`font-semibold text-slate-900 dark:text-white ${INHERIT}`}>
-            <td className={`${STICKY} px-3 py-2`}>{t("Total")}{view === "employee" ? ` (${report.employees})` : ""}</td>
-            <td className={view === "employee" ? "px-3 py-2" : NUM}>{view === "employee" ? "" : report.employees}</td>
+            <td className={`${STICKY} px-3 py-2`}>{t("Total")}{view === "employee" ? ` (${shown.employees})` : ""}</td>
+            <td className={view === "employee" ? "px-3 py-2" : NUM}>{view === "employee" ? "" : shown.employees}</td>
             {view === "employee" && <td className="px-3 py-2"></td>}
-            {monthCells(report.byMonth, report.totals)}
+            {monthCells(shown.byMonth, shown.totals)}
           </tr>
         </tbody>
       </table>
@@ -399,7 +441,12 @@ const DepartmentSalaryPage: React.FC = () => {
               <option value="">{t("All locations")}</option>
               {(report?.allLocations ?? []).map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
             </ToolbarSelect>
-            <button type="button" className={TOOL_BUTTON} onClick={exportExcel} disabled={!report || report.departments.length === 0}>
+            {currencies.length > 1 && (
+              <ToolbarSelect aria-label={t("Currency")} value={paidIn} onChange={(e) => setCurrency(e.target.value)}>
+                {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
+              </ToolbarSelect>
+            )}
+            <button type="button" className={TOOL_BUTTON} onClick={exportExcel} disabled={!shown || shown.departments.length === 0}>
               <DocumentArrowDownIcon className="h-3.5 w-3.5" />{t("Export")}
             </button>
           </div>
@@ -408,19 +455,21 @@ const DepartmentSalaryPage: React.FC = () => {
       <div className={PAGE_BODY}>
         {loading && !report ? (
           <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>
-        ) : !report ? (
+        ) : !report || !shown ? (
           <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Department salaries could not be loaded.")}</div>
         ) : (
           <>
             <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <Metric label={t("Employees paid")} value={String(report.employees)}
-                note={`${report.departments.length} ${report.departments.length === 1 ? t("department") : t("departments")} · ${periodLabel}`} />
-              <Metric label={t("Gross pay")} value={lakhs(report.totals.gross)} note={t("before deductions")} />
-              <Metric label={t("Net paid")} value={lakhs(report.totals.netPaid)} note={`${t("income tax")} ${lakhs(report.totals.incomeTax)}`} />
-              <Metric label={t("Cost to company")} value={lakhs(report.totals.costToCompany)} note={t("gross + employer PF/ESI")} />
+              <Metric label={t("Employees paid")} value={String(shown.employees)}
+                note={`${shown.departments.length} ${shown.departments.length === 1 ? t("department") : t("departments")} · ${periodLabel}`} />
+              <Metric label={t("Gross pay")} value={lakhs(shown.totals.gross)} note={t("before deductions")} />
+              <Metric label={t("Net paid")} value={lakhs(shown.totals.netPaid)} note={`${t("income tax")} ${lakhs(shown.totals.incomeTax)}`} />
+              <Metric label={t("Cost to company")} value={lakhs(shown.totals.costToCompany)} note={t("gross + employer PF/ESI")} />
             </div>
 
-            {report.departments.length === 0 ? (
+            <CurrenciesNote className="mb-4" paid={(report.byCurrency ?? []).map((c) => ({ currency: c.currency, amount: c.amounts.netPaid }))} shown={paidIn} />
+
+            {shown.departments.length === 0 ? (
               <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>
                 {t("No payroll has been run for")} {periodLabel}{department || location ? ` (${[department, location].filter(Boolean).join(", ")})` : ""}.
               </div>
@@ -432,11 +481,11 @@ const DepartmentSalaryPage: React.FC = () => {
                       : groupBy === "DEPARTMENT_LOCATION" ? "Cost to company by department and location" : "Cost to company by department")}</div>
                     <span className="text-xs text-slate-500 dark:text-gray-400">{periodLabel}</span>
                   </div>
-                  <DepartmentDonut totalLabel={t("Total")} onSelect={showDepartment}
-                    slices={report.departments.map((d) => ({
+                  <DepartmentDonut currency={paidIn} totalLabel={t("Total")} onSelect={showDepartment}
+                    slices={shown.departments.map((d) => ({
                       name: d.department,
                       value: Number(d.amounts.costToCompany) || 0,
-                      colorIndex: Math.max(0, (groupBy === "DEPARTMENT" ? report.allDepartments : [...report.departments.map((x) => x.department)].sort())
+                      colorIndex: Math.max(0, (groupBy === "DEPARTMENT" ? report.allDepartments : [...shown.departments.map((x) => x.department)].sort())
                         .findIndex((n) => n.toLowerCase() === d.department.toLowerCase())),
                     }))} />
                 </div>
@@ -498,18 +547,18 @@ const DepartmentSalaryPage: React.FC = () => {
                           <td className={NUM}>{money(p.amounts.incomeTax)}</td>
                           <td className={NUM}>{money(p.amounts.netPaid)}</td>
                           <td className={NUM}>{money(p.amounts.costToCompany)}</td>
-                          <td className={NUM}>{p.yearlyCtc ? lakhs(p.yearlyCtc) : "–"}</td>
+                          <td className={NUM}>{ctcOf(p)}</td>
                         </tr>
                       ))}
                       <tr className="font-semibold text-slate-900 dark:text-white">
-                        <td className="px-3 py-2">{t("Total")} ({report.employees})</td>
+                        <td className="px-3 py-2">{t("Total")} ({shown.employees})</td>
                         <td className="px-3 py-2"></td>
                         <td className="px-3 py-2"></td>
                         {manyMonths && <td className={NUM}></td>}
-                        <td className={NUM}>{money(report.totals.gross)}</td>
-                        <td className={NUM}>{money(report.totals.incomeTax)}</td>
-                        <td className={NUM}>{money(report.totals.netPaid)}</td>
-                        <td className={NUM}>{money(report.totals.costToCompany)}</td>
+                        <td className={NUM}>{money(shown.totals.gross)}</td>
+                        <td className={NUM}>{money(shown.totals.incomeTax)}</td>
+                        <td className={NUM}>{money(shown.totals.netPaid)}</td>
+                        <td className={NUM}>{money(shown.totals.costToCompany)}</td>
                         <td className={NUM}></td>
                       </tr>
                     </tbody>
@@ -530,7 +579,7 @@ const DepartmentSalaryPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="text-slate-800 dark:text-gray-200">
-                      {report.departments.map((d) => {
+                      {shown.departments.map((d) => {
                         const expanded = open.has(d.department);
                         return (
                           <React.Fragment key={d.department}>
@@ -563,7 +612,7 @@ const DepartmentSalaryPage: React.FC = () => {
                                 <td className={NUM}>{money(p.amounts.incomeTax)}</td>
                                 <td className={NUM}>{money(p.amounts.netPaid)}</td>
                                 <td className={NUM}>{money(p.amounts.costToCompany)}</td>
-                                <td className={NUM}>{p.yearlyCtc ? lakhs(p.yearlyCtc) : "–"}</td>
+                                <td className={NUM}>{ctcOf(p)}</td>
                               </tr>
                             ))}
                           </React.Fragment>
@@ -571,11 +620,11 @@ const DepartmentSalaryPage: React.FC = () => {
                       })}
                       <tr className="font-semibold text-slate-900 dark:text-white">
                         <td className="px-3 py-2">{t("Total")}</td>
-                        <td className={NUM}>{report.employees}</td>
-                        <td className={NUM}>{money(report.totals.gross)}</td>
-                        <td className={NUM}>{money(report.totals.incomeTax)}</td>
-                        <td className={NUM}>{money(report.totals.netPaid)}</td>
-                        <td className={NUM}>{money(report.totals.costToCompany)}</td>
+                        <td className={NUM}>{shown.employees}</td>
+                        <td className={NUM}>{money(shown.totals.gross)}</td>
+                        <td className={NUM}>{money(shown.totals.incomeTax)}</td>
+                        <td className={NUM}>{money(shown.totals.netPaid)}</td>
+                        <td className={NUM}>{money(shown.totals.costToCompany)}</td>
                         <td className={NUM}></td>
                       </tr>
                     </tbody>

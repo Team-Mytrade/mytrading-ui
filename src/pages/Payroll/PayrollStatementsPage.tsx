@@ -9,7 +9,10 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
-import { TAX_TRACKER_API, TaxSummary, money, monthLabel } from "./taxTracker";
+import { TAX_TRACKER_API, TaxSummary, money as wholeMoney, monthLabel } from "./taxTracker";
+import { companyCurrency } from "../../company/format";
+import CurrenciesNote from "./CurrenciesNote";
+import { currenciesOf, payCurrency, type CurrencyAmount } from "./payCurrency";
 import CompanyPf from "./CompanyPf";
 import CompanyTax from "./CompanyTax";
 
@@ -41,6 +44,9 @@ interface CompanyStatement {
   // The location filter, and every location paid in the year (for it)
   location?: string | null;
   locations?: string[];
+  // The statement is of one currency; amounts in different ones are never added up. netPaidByCurrency: the year's net pay in each
+  currency?: string | null;
+  netPaidByCurrency?: CurrencyAmount[];
   months: CompanyMonth[];
   groups: Group[];
   netPay: Line;
@@ -92,6 +98,7 @@ const PayrollStatementsPage: React.FC = () => {
   const department = params.get("department") ?? "";
   // The YTD statement can be narrowed to one location too (the PF and tax tabs are by department only)
   const location = params.get("location") ?? "";
+  const currency = params.get("currency") || companyCurrency();
   const viewParam = params.get("view");
   const view = viewParam === "pf" || viewParam === "tax" ? viewParam : "ytd";
   const [data, setData] = useState<CompanyStatement | null>(null);
@@ -111,14 +118,19 @@ const PayrollStatementsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     setCell(null);
-    axios.get<CompanyStatement>(API, { params: { fy: fy || undefined, department: department || undefined, location: location || undefined } })
+    axios.get<CompanyStatement>(API, { params: { fy: fy || undefined, department: department || undefined, location: location || undefined, currency, companyCurrency: companyCurrency() } })
       .then((res) => setData(res.data && Array.isArray(res.data.months) ? res.data : null))
       .catch((err) => {
         setData(null);
         setError(apiError(err, "The company's YTD statement could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [fy, department, location]);
+  }, [fy, department, location, currency]);
+
+  // What the statement on screen is in: the one asked for, or another when nothing was paid in it
+  const paidIn = payCurrency(data?.currency);
+  const currencies = currenciesOf((data?.netPaidByCurrency ?? []).map((c) => c.currency));
+  const money = (value: number | null | undefined) => wholeMoney(value, paidIn);
 
   // Everyone paid this year, for the employee picker (the Tax Tracker's list)
   useEffect(() => {
@@ -131,7 +143,7 @@ const PayrollStatementsPage: React.FC = () => {
     setCell({ title, data: null });
     try {
       const res = await axios.get<Cell>(`${API}/cell`, {
-        params: { fy: data?.financialYear, department: department || undefined, location: location || undefined, group, line: line || undefined, month: month || undefined },
+        params: { fy: data?.financialYear, department: department || undefined, location: location || undefined, group, line: line || undefined, month: month || undefined, currency: paidIn, companyCurrency: companyCurrency() },
       });
       setCell({ title, data: res.data });
     } catch (err) {
@@ -143,7 +155,7 @@ const PayrollStatementsPage: React.FC = () => {
   const download = async () => {
     try {
       const res = await axios.get<Blob>(`${API}/export`, {
-        params: { fy: data?.financialYear, department: department || undefined, location: location || undefined }, responseType: "blob",
+        params: { fy: data?.financialYear, department: department || undefined, location: location || undefined, companyCurrency: companyCurrency() }, responseType: "blob",
       });
       const url = URL.createObjectURL(res.data);
       const a = document.createElement("a");
@@ -221,6 +233,11 @@ const PayrollStatementsPage: React.FC = () => {
                 {(data?.locations ?? []).map((l) => <option key={l} value={l}>{l === "No location" ? t(l) : l}</option>)}
               </ToolbarSelect>
             )}
+            {view === "ytd" && currencies.length > 1 && (
+              <ToolbarSelect aria-label={t("Currency")} value={paidIn} onChange={(e) => setParam("currency", e.target.value)}>
+                {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
+              </ToolbarSelect>
+            )}
             {data && (
               <ToolbarSelect aria-label={t("Financial year")} value={data.financialYear} onChange={(e) => setParam("fy", e.target.value)}>
                 {Array.from(new Set([data.financialYear, ...data.financialYears])).map((y) => <option key={y} value={y}>FY {y}</option>)}
@@ -261,6 +278,8 @@ const PayrollStatementsPage: React.FC = () => {
               <Metric label={t("Employer contributions")} value={money(data.employerContributions)} note={t("PF, ESI and benefits")} />
               <Metric label={t("Employer cost")} value={money(data.employerCost)} note={t("Gross plus employer contributions")} />
             </div>
+
+            <CurrenciesNote paid={data.netPaidByCurrency ?? []} shown={paidIn} />
 
             {data.warnings.length > 0 && (
               <div className="rounded-md border-l-4 border-amber-500 bg-amber-50 p-3 text-sm text-amber-800 dark:bg-[#222] dark:text-gray-300">

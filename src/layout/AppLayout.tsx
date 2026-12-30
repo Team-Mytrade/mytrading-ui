@@ -20,6 +20,7 @@ import PageLoading from "../components/common/PageLoading";
 import PageLoadBoundary from "../pwa/PageLoadBoundary";
 // Also installs the branch view's request interceptor (reports and dashboards for one branch)
 import { viewedBranch } from "../company/branchView";
+import "../styles/PageLook.css";
 import "../styles/SalesDarkMode.css";
 import { saveReturnPath } from "../utils/sessionRecovery";
 
@@ -89,7 +90,7 @@ const LayoutContent: React.FC = () => {
         </div>
         {/* Every page scrolls vertically when its content is taller than the window (a list of "scrollable
             pages" used to decide this, and pages missing from it were cut off); never sideways */}
-        <div className={`app-content-tight app-content-scroll min-h-0 flex-1 w-full overflow-x-hidden overflow-y-auto overscroll-contain px-2 py-[3px] md:px-3 md:py-[3px] ${isSalesModule ? "sales-module" : ""}`}>
+        <div className={`app-content-tight app-page app-content-scroll min-h-0 flex-1 w-full overflow-x-hidden overflow-y-auto overscroll-contain px-2 py-[3px] md:px-3 md:py-[3px] ${isSalesModule ? "sales-module" : ""}`}>
           {!regional.ready && isLoggedIn ? (
             <PageLoading />
           ) : needsCompany && (pageModule === "HRM" || pageModule === "ATTENDANCE") ? (

@@ -5,7 +5,7 @@ const DECLARATION_WINDOW_MESSAGE =
     "The declaration window opens every month from the 1st to the 10th";
 const LOCKED_HR_MESSAGE =
     "You can still approve or reject items and verify proofs. Unlock it to let the employee edit it again.";
-import { usePayrollRegion } from "../../company/payrollRegion";
+import { useEmployeePayroll } from "./employeePayroll";
 import React, { useState, useEffect, useRef, useContext } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -397,19 +397,20 @@ const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
 // --- Main Page Component ---
 
 const ItDeclarationPage: React.FC = () => {
-    const payrollRegion = usePayrollRegion();
     const location = useLocation();
     const searchParams = new URLSearchParams(location.search);
 
     // Query Params
     const queryId = searchParams.get('id');
     const queryName = searchParams.get('employeeName');
+    // Whose declaration it is decides, not the company's country: staff in India of a company in Qatar pay Indian tax
+    const payroll = useEmployeePayroll(queryId ?? undefined);
 
     // HR view (verify, approve, lock): someone else's declaration (?id=) opened by a user with HRM:APPROVE
     const { canApprove } = usePermissions("HRM");
     const isHR = canApprove && Boolean(queryId);
 
-    const { user } = useContext(AuthContext);
+    const { user, access } = useContext(AuthContext);
     // Someone else's declaration (?id=, HR) or the signed-in employee's own
     const viewedEmployeeId = queryId ? Number(queryId) : null;
     const [notLinked, setNotLinked] = useState<string | null>(null);
@@ -959,25 +960,34 @@ const ItDeclarationPage: React.FC = () => {
         </div>
     );
 
-    // Indian income tax declarations: not for a company on Gulf payroll
-    if (payrollRegion !== 'IN') {
+    // Indian income tax declarations: nothing to declare on Gulf payroll. HR still reviews those of the staff in India
+    if (payroll && payroll !== 'IN') {
+        const reviews = canApprove && !queryId;
         return (
             <>
                 <PageMeta title={t("IT Declaration | Payroll")} description="Manage your tax declarations" />
                 <PageBreadcrumb pageTitle="IT Declaration" />
-                <div className={`${PAGE_BODY} flex items-center justify-center`}>
-                    <div className="max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center dark:border-transparent dark:bg-[#191919]">
-                        <Shield className="mx-auto mb-2 text-slate-400" size={28} />
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("IT declarations are for India payroll only")}</p>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{t("There is no income tax on Gulf payroll, so there is nothing to declare. Your pay, pension and gratuity are on My Salary.")}</p>
-                    </div>
+                <div className={`${PAGE_BODY} ${reviews ? 'space-y-6' : 'flex items-center justify-center'}`}>
+                    {reviews && <DeclarationReviewQueue />}
+                    {/* Not to HR without an employee record: they have no pay here */}
+                    {(!reviews || access.employeeId != null) && (
+                        <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center dark:border-transparent dark:bg-[#191919]">
+                            <Shield className="mx-auto mb-2 text-slate-400" size={28} />
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("IT declarations are for India payroll only")}</p>
+                            <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+                                {queryId
+                                    ? t("This employee is on Gulf payroll, which has no income tax, so there is nothing to declare.")
+                                    : t("There is no income tax on Gulf payroll, so there is nothing to declare. Your pay, pension and gratuity are on My Salary.")}
+                            </p>
+                        </div>
+                    )}
                 </div>
             </>
         );
     }
 
     // Loading overlay
-    if (isFetching) {
+    if (!payroll || isFetching) {
         return (
             <>
                 <PageMeta title={t("IT Declaration | Payroll")} description="Manage your tax declarations" />

@@ -704,7 +704,7 @@ const LeavePolicyPage: React.FC = () => {
                     <p className="px-3 py-4 text-center text-xs text-slate-400">{t("No leave types yet. Add at least one.")}</p>
                   ) : (
                     <table className="w-full text-xs">
-                      <thead className="bg-[#e8f3dc] text-left text-[11px] font-semibold uppercase tracking-wide text-slate-700 dark:bg-gray-800/70 dark:text-gray-200">
+                      <thead className="bg-[var(--page-wash)] text-left text-[11px] font-semibold uppercase tracking-wide text-slate-700 dark:bg-gray-800/70 dark:text-gray-200">
                         <tr>
                           <th className="px-3 py-2">{t("Leave type")}</th>
                           <th className="px-3 py-2">{t("Days per year")}</th>

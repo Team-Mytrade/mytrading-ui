@@ -24,12 +24,14 @@ const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
 const GAP = 2; // px of surface between slices
 
-// ₹16.8 L / ₹1.2 Cr in an Indian company, AED 168K / SAR 1.2M elsewhere
-const short = shortMoney;
-
-/** Part of a whole as a donut with the total in the middle and a legend (share and amount); hover a slice or a row. */
-const DepartmentDonut: React.FC<{ slices: DonutSlice[]; totalLabel?: string; onSelect?: (name: string) => void }> = ({ slices, totalLabel, onSelect }) => {
+/**
+ * Part of a whole as a donut with the total in the middle and a legend (share and amount); hover a slice or a row.
+ * Every slice is in `currency` (the company's by default).
+ */
+const DepartmentDonut: React.FC<{ slices: DonutSlice[]; currency?: string; totalLabel?: string; onSelect?: (name: string) => void }> = ({ slices, currency, totalLabel, onSelect }) => {
   const [active, setActive] = useState<string | null>(null);
+  // ₹16.8 L / ₹1.2 Cr in an Indian company, AED 168K / SAR 1.2M elsewhere
+  const short = (value: number) => shortMoney(value, currency);
   const dark = isDarkTheme();
   const palette = dark ? DARK : LIGHT;
 
@@ -71,7 +73,7 @@ const DepartmentDonut: React.FC<{ slices: DonutSlice[]; totalLabel?: string; onS
                 style={{ transition: "opacity 120ms, stroke-width 120ms", cursor: "pointer" }}
                 onMouseEnter={() => setActive(a.name)} onMouseLeave={() => setActive(null)}
                 onClick={() => a.colorIndex >= 0 && onSelect?.(a.name)}>
-                <title>{`${a.name}: ${money(a.value)} (${a.share.toFixed(1)}%)`}</title>
+                <title>{`${a.name}: ${money(a.value, currency)} (${a.share.toFixed(1)}%)`}</title>
               </circle>
             ))}
           </g>

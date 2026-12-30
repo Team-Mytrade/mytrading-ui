@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { usePayrollRegion } from "../../company/payrollRegion";
+import { useEmployeePayroll } from "./employeePayroll";
 import GulfSalaryPage from "./GulfSalaryPage";
 import axios from "axios";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -20,7 +20,7 @@ import YtdStatement from "./YtdStatement";
 import PfStatement from "./PfStatement";
 import TaxStatement from "./TaxStatement";
 import { downloadStatementPdf } from "./statementPdf";
-import { EmployeeTaxDetail, MonthLine, SalaryStructure, TAX_TRACKER_API, chartColors, initials, isDarkTheme, money, monthLabel, paidShare } from "./taxTracker";
+import { EmployeeTaxDetail, MonthLine, SalaryStructure, TAX_TRACKER_API, chartColors, initials, isDarkTheme, rupees as money, monthLabel, paidShare } from "./taxTracker";
 import { askConfirm } from "../../Services/dialogs";
 
 // Payslip downloads ask for a blob, so an error's JSON body arrives as one too
@@ -71,7 +71,7 @@ const ChangeChip: React.FC<{ tax: number; previous: MonthLine | null }> = ({ tax
 };
 
 /** How the month's take-home compares with the month before: green wave up (more pay), red wave down (less). */
-export const TakeHomeChip: React.FC<{ takeHome: number; previous: { month: string; takeHome: number } | null; size?: "sm" | "md" }> = ({ takeHome, previous, size = "sm" }) => {
+export const TakeHomeChip: React.FC<{ takeHome: number; previous: { month: string; takeHome: number } | null; format: (amount: number) => string; size?: "sm" | "md" }> = ({ takeHome, previous, format, size = "sm" }) => {
   if (!previous) return null;
   const before = Number(previous.takeHome) || 0;
   const diff = Math.round((Number(takeHome) || 0) - before);
@@ -82,8 +82,8 @@ export const TakeHomeChip: React.FC<{ takeHome: number; previous: { month: strin
   const up = diff > 0;
   return (
     <span className={`${CHIP} ${text} ${up ? "bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-300" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-300"}`}
-      title={`${t("Take-home")} ${up ? t("up") : t("down")} ${money(Math.abs(diff))} ${t("from")} ${monthLabel(previous.month)} (${money(before)})`}>
-      <Wave up={up} />{money(Math.abs(diff))}
+      title={`${t("Take-home")} ${up ? t("up") : t("down")} ${format(Math.abs(diff))} ${t("from")} ${monthLabel(previous.month)} (${format(before)})`}>
+      <Wave up={up} />{format(Math.abs(diff))}
       <span className="sr-only"> {up ? t("more take-home than") : t("less take-home than")} {monthLabel(previous.month)}</span>
     </span>
   );
@@ -113,7 +113,7 @@ const TaxTile: React.FC<{ line: MonthLine; previous: MonthLine | null; selected:
       <ChangeChip tax={line.incomeTax} previous={previous} />
       <span className="mt-0.5 flex w-full flex-wrap items-center gap-1 border-t border-slate-100 pt-1 text-[10.5px] text-slate-500 dark:border-gray-800 dark:text-gray-400">
         <span className="tabular-nums">{t("Take-home")} {money(line.takeHome)}</span>
-        <TakeHomeChip takeHome={line.takeHome} previous={previous} />
+        <TakeHomeChip takeHome={line.takeHome} previous={previous} format={money} />
       </span>
     </button>
   );
@@ -208,7 +208,7 @@ const MonthPayCard: React.FC<{ line: MonthLine; previous: MonthLine | null; onPr
       {line.professionalTax > 0 && <Row muted label={t("Professional tax")} value={`− ${money(line.professionalTax)}`} />}
       {line.otherDeductions > 0 && <Row muted label={t("Other deductions")} value={`− ${money(line.otherDeductions)}`} />}
       <Row muted label={t("Income tax")} value={`− ${money(line.incomeTax)}`} />
-      <Row label={<span className="inline-flex items-center gap-2">{t("Take-home")}<TakeHomeChip takeHome={line.takeHome} previous={previous} size="md" /></span>}
+      <Row label={<span className="inline-flex items-center gap-2">{t("Take-home")}<TakeHomeChip takeHome={line.takeHome} previous={previous} format={money} size="md" /></span>}
         value={money(line.takeHome)} strong topLine />
       {(line.employerPf > 0 || line.employerEsi > 0) && (
         <p className="mt-2 text-xs text-slate-500 dark:text-gray-400">
@@ -478,7 +478,12 @@ const IndiaSalaryPage: React.FC = () => {
   );
 };
 
-/** My Salary (and HR's view of an employee): the India page (tax) or the Gulf one (pension, gratuity), by company. */
-const TaxTrackerEmployeePage: React.FC = () => (usePayrollRegion() === "GCC" ? <GulfSalaryPage /> : <IndiaSalaryPage />);
+/** My Salary (and HR's view of an employee): the India page (tax) or the Gulf one (pension, gratuity), by the person's payroll. */
+const TaxTrackerEmployeePage: React.FC = () => {
+  const { employeeId } = useParams<{ employeeId: string }>();
+  const payroll = useEmployeePayroll(employeeId);
+  if (!payroll) return <div className={`${CARD} m-4 p-8 text-center text-sm text-slate-500`} role="status">{t("Loading…")}</div>;
+  return payroll === "GCC" ? <GulfSalaryPage /> : <IndiaSalaryPage />;
+};
 
 export default TaxTrackerEmployeePage;

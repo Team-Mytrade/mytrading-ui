@@ -150,16 +150,7 @@ export default function PurchaseResourcePage({ config }: { config: PurchaseResou
   return (
     <>
       <PageMeta title={config.title} description={config.description} />
-      <PageBreadcrumb
-        className="mr-4"
-        pageTitle={config.title}
-        actions={
-          <>
-            {config.renderHeaderActions?.()}
-            {config.allowCreate !== false && <AddButton className="-mr-5" label={`${t("Add")} ${itemName}`} onClick={() => openCreate()} />}
-          </>
-        }
-      />
+      <PageBreadcrumb pageTitle={config.title} actions={<>{config.renderHeaderActions?.()}{config.allowCreate !== false && <AddButton className="-mr-5" label={`${t("Add")} ${itemName}`} onClick={() => openCreate()} />}</>} />
 
       <div className="w-full max-w-none px-0 py-8">
         {scope && (

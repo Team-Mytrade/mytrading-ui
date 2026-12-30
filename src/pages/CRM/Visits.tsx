@@ -11,6 +11,7 @@ import { formatDate, todayIso } from "../../company/format";
 import { useUserDirectory, userOptions } from "../../access/useUserDirectory";
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
+import CallNotesPanel, { NotesParty, visitNotesLabel } from "./CallNotesPanel";
 import { tv } from "./fieldVisits/visitShared";
 import { askText } from "../../Services/dialogs";
 import { BriefButton } from "./BriefButton";
@@ -97,6 +98,8 @@ export default function Visits() {
   const [customers, setCustomers] = useState<Party[]>([]);
   const [leads, setLeads] = useState<Party[]>([]);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  // crm.call-notes: the visit's outcome read into follow-up tasks and deal changes (the visit itself is the record)
+  const [notesFor, setNotesFor] = useState<{ party: NotesParty; notes: string } | null>(null);
   const { users } = useUserDirectory();
 
   const load = useCallback(async () => {
@@ -318,6 +321,12 @@ export default function Visits() {
                 </p>
               )}
               {v.outcome && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:bg-white/5 dark:text-gray-200">{v.outcome}</p>}
+              {v.outcome && view.mine && view.status === "DONE" && v.outcome.trim().length >= 10 && (
+                <button type="button" className="mt-1 text-sm font-semibold text-cyan-700" data-visit-notes
+                  onClick={() => setNotesFor({ party: { kind: v.partyType, id: v.partyId, name: v.partyName ?? undefined }, notes: v.outcome ?? "" })}>
+                  {visitNotesLabel()}
+                </button>
+              )}
               {v.cancelReason && <p className="mt-2 text-xs text-slate-500">{v.cancelReason}</p>}
 
               <div className="mt-3 grid gap-2">
@@ -448,6 +457,8 @@ export default function Visits() {
           <img src={photoUrl} alt={t("Visit photo")} className="max-h-[70vh] w-full rounded-xl object-contain" />
         </Sheet>
       )}
+
+      <CallNotesPanel isOpen={notesFor != null} onClose={() => setNotesFor(null)} party={notesFor?.party} log={false} initialNotes={notesFor?.notes ?? ""} />
     </>
   );
 }

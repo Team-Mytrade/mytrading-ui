@@ -28,9 +28,9 @@ const SERIES = {
 } as const;
 type SeriesKey = keyof typeof SERIES;
 
-// The surface is the card's: the app draws its white cards in #f1f8e9 on the light theme (index.css)
+// The surface is the card's: white on the light theme (styles/PageLook.css)
 const CHROME = {
-  light: { grid: "#dbe5cf", axis: "#64748b", surface: "#f1f8e9" },
+  light: { grid: "#e2e8f0", axis: "#64748b", surface: "#ffffff" },
   dark: { grid: "#2a2a2a", axis: "#9ca3af", surface: "#191919" },
 };
 
@@ -280,7 +280,7 @@ const TrendTableRow: React.FC<{ row: TrendRow; span: number; deep?: boolean; onO
   );
   return (
     <tr className={border}>
-      <td className={`sticky start-0 z-10 bg-[#f1f8e9] px-3 py-1.5 text-start dark:bg-[#191919] ${strong} ${ink} ${row.kind === "account" ? (deep ? "ps-9" : "ps-6") : row.kind === "category" ? "ps-6" : ""}`}>
+      <td className={`sticky start-0 z-10 bg-[var(--page-paper)] px-3 py-1.5 text-start dark:bg-[#191919] ${strong} ${ink} ${row.kind === "account" ? (deep ? "ps-9" : "ps-6") : row.kind === "category" ? "ps-6" : ""}`}>
         {row.accountId ? (
           <button type="button" className="text-start hover:text-cyan-700 hover:underline" onClick={() => onOpen(row.accountId as number)}>{row.label}</button>
         ) : row.label}

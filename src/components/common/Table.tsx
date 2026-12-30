@@ -1296,7 +1296,7 @@ export function ReusableTable<T extends { id?: number | string }>({
         <div
           ref={tableShellRef}
           className={[
-            "common-data-table relative rounded-lg border border-[#dcedc8] bg-[#f1f8e9] shadow-[0_2px_4px_rgba(15,23,42,0.06),0_10px_24px_rgba(15,23,42,0.08)] dark:border-gray-800 dark:bg-gray-900",
+            "common-data-table relative rounded-lg border border-[var(--page-edge)] bg-[var(--page-paper)] [box-shadow:var(--page-shadow)] dark:border-gray-800 dark:bg-gray-900",
             hidesActions ? "common-data-table--no-row-actions" : "",
             isTableFullscreen
               ? "flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -1369,7 +1369,7 @@ export function ReusableTable<T extends { id?: number | string }>({
                   <col key={col.key} style={{ width: columnWidth(col) }} />
                 ))}
               </colgroup>
-              <thead className="bg-[#e8f3dc] dark:bg-gray-800/70">
+              <thead className="bg-[var(--page-wash)] dark:bg-gray-800/70">
                 <tr>
                   {selection && (
                     <th className="px-3 py-3 text-left">
@@ -1445,7 +1445,7 @@ export function ReusableTable<T extends { id?: number | string }>({
               </thead>
 
               {/* Body */}
-              <tbody className="bg-[#f1f8e9] divide-y divide-[#dcedc8] dark:divide-gray-800 dark:bg-gray-900">
+              <tbody className="bg-[var(--page-paper)] divide-y divide-[var(--page-line)] dark:divide-gray-800 dark:bg-gray-900">
                 {isLoading
                   ? Array.from({ length: skeletonRowCount }).map((_, i) => (
                       <SkeletonRow key={i} cols={visibleColumns.length - (hidesActions ? 1 : 0) + (selection ? 1 : 0)} />
@@ -1455,7 +1455,7 @@ export function ReusableTable<T extends { id?: number | string }>({
                         key={row.id ?? `row-${idx}`}
                         onClick={(event) => handleRowClick(row, event)}
                         className={[
-                          "transition-colors hover:bg-[#e6f1d8] dark:hover:bg-gray-800/60",
+                          "transition-colors hover:bg-[var(--page-hover)] dark:hover:bg-gray-800/60",
                           onRowClick || enableRowDetails
                             ? "cursor-pointer"
                             : "",

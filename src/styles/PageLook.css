@@ -1,0 +1,279 @@
+/*
+ * One look for every page of the app: the same body colour, bar, summary cards, tables and cards in all modules.
+ * Pages need nothing for it: AppLayout puts .app-page on the content area. Change a colour here and it changes everywhere.
+ * SalesDarkMode.css has only what is special to the Sales pages, index.css the spacing and the field style.
+ */
+html {
+  --page-ground: #f8fbfc;
+  --page-glow: rgb(var(--brand-100, 221 243 246) / .55);
+  --page-paper: #fff;
+  --page-edge: #d9e5ea;
+  --page-line: #e6eff2;
+  --page-actions-line: rgb(15 70 90 / .12);
+  --page-ink: #132e40;
+  --page-muted: #50687a;
+  --page-head: color-mix(in srgb, rgb(var(--brand-800, 21 94 117)) 80%, #50687a);
+  --page-wash: color-mix(in srgb, rgb(var(--brand-100, 221 243 246)) 55%, white);
+  --page-hover: rgb(var(--brand-50, 236 254 255));
+  --page-shadow: 0 1px 2px #11374908, 0 5px 16px #11374908;
+  /* The bar (40px) and this gap make the 48px that full-height pages take off: calc(100cqh - 48px) */
+  --page-gap: 8px;
+}
+html.dark {
+  --page-ground: var(--dark-page);
+  --page-glow: rgb(var(--brand-400, 34 211 238) / .06);
+  --page-paper: var(--dark-surface);
+  --page-edge: var(--dark-border);
+  --page-line: var(--dark-border);
+  --page-actions-line: var(--dark-border);
+  --page-ink: var(--dark-heading);
+  --page-muted: var(--dark-muted);
+  --page-head: var(--dark-text);
+  --page-wash: var(--dark-raised);
+  --page-hover: var(--dark-hover);
+  --page-shadow: 0 4px 18px #0002;
+}
+.app-content-tight.app-page, .sales-phone { background: linear-gradient(var(--page-glow), transparent 240px), var(--page-ground); }
+.app-content-tight.app-page { padding-block: 8px 14px; }
+
+/* The page bar is a slim row (40px) in the colours of the menu item it belongs to (.app-nav__link.is-active in AppSidebar.css). */
+.app-page .page-breadcrumb {
+  --bar-ink: rgb(var(--brand-800, 21 94 117));
+  --bar-text: #26344a;
+  --bar-icon: rgb(var(--brand-600, 0 151 167));
+  --bar-hover: rgb(var(--brand-600, 0 151 167) / .16);
+  border-radius: 10px;
+  padding: 4px 12px;
+  background: linear-gradient(var(--bar-hover), var(--bar-hover)), rgb(var(--brand-100, 221 243 246));
+}
+.dark .app-page .page-breadcrumb {
+  --bar-ink: var(--dark-accent);
+  --bar-text: var(--dark-text);
+  --bar-icon: var(--dark-accent);
+  --bar-hover: var(--dark-tint);
+  background: linear-gradient(var(--bar-hover), var(--bar-hover)), var(--dark-surface);
+}
+.app-page .page-breadcrumb__content { min-height: 32px; }
+.app-page .page-breadcrumb__trail-wrap :is(.page-breadcrumb__home, .page-breadcrumb__link, .page-breadcrumb__back, svg) { color: var(--bar-text); }
+.app-page .page-breadcrumb__trail-wrap .page-breadcrumb__current { color: var(--bar-ink); font-size: 16px; }
+.app-page .page-breadcrumb__trail-wrap .page-breadcrumb__current > svg { color: var(--bar-icon); }
+.app-page .page-breadcrumb__trail-wrap :is(.page-breadcrumb__back, .page-breadcrumb__home):hover { background: var(--bar-hover); }
+.app-page .page-breadcrumb__trail-wrap :is(.page-breadcrumb__back, .page-breadcrumb__home, .page-breadcrumb__link):hover,
+.app-page .page-breadcrumb__trail-wrap :is(.page-breadcrumb__back, .page-breadcrumb__home, .page-breadcrumb__link):hover svg { color: var(--bar-ink); }
+.app-page .page-breadcrumb__actions > button,
+.app-page .page-breadcrumb__actions > div > button { height: 32px; min-height: 32px; padding-inline: 14px; font-weight: 650; }
+.app-page .page-breadcrumb__actions .app-add-button { margin-inline: 0 !important; }
+/* Pickers and the month pager in the bar are as high as the buttons, so the bar stays 40px */
+.app-page .page-breadcrumb__actions :is(select, input:not([type="checkbox"], [type="radio"])) { height: 32px; min-height: 0; padding-block: 0; }
+.app-page .page-breadcrumb__actions .rounded-full:has(> button) { height: 32px; padding-block: 0; vertical-align: top; }
+.app-page .page-breadcrumb__actions button svg { color: inherit; }
+/* The usual light cyan Add button is lost on this bar: dark with white text here (dark mode keeps the light one) */
+html:not(.dark) .app-page :is(.page-breadcrumb__actions, .lg\:-mt-\[134px\]) .app-add-button {
+  background: rgb(var(--brand-700, 0 111 122));
+  border-color: rgb(var(--brand-700, 0 111 122));
+  color: #fff;
+}
+html:not(.dark) .app-page :is(.page-breadcrumb__actions, .lg\:-mt-\[134px\]) .app-add-button:hover {
+  background: rgb(var(--brand-800, 21 94 117));
+  border-color: rgb(var(--brand-800, 21 94 117));
+}
+/* Pages with an Add button of their own markup get the light one in dark mode from here */
+.dark .app-page .page-breadcrumb__actions .app-add-button { background: rgb(var(--brand-300, 77 208 225)); border-color: rgb(var(--brand-300, 77 208 225)); color: rgb(var(--brand-950, 8 51 68)) !important; }
+/* An Add button lifted into the bar (see index.css) lines up with the buttons other pages put there */
+@media (min-width: 1024px) {
+  .app-page .lg\:-mt-\[134px\] { padding-inline-end: 12px; }
+  .app-page .lg\:-mt-\[134px\] > button,
+  .app-page .lg\:-mt-\[134px\] > div > button { height: 32px; padding-inline: 14px; font-weight: 650; }
+}
+
+/* What follows the bar starts a gap below it and is as wide as it, whatever box the page wraps itself in.
+   A block that is a card itself keeps its own padding. */
+.app-page .page-breadcrumb { margin: 0 0 var(--page-gap) !important; }
+.app-page > :has(> .page-breadcrumb) { padding: 0 !important; }
+.app-page .page-breadcrumb + * { margin-top: 0 !important; }
+.app-page .page-breadcrumb + :not([class*="border"], [class*="shadow"], [class*="rounded"], [class*="bg-"]) {
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
+  padding-top: 0 !important;
+}
+/* ... and so does the padded box some pages have inside that one */
+.app-page .page-breadcrumb + * > div:is(.px-3.py-4, .px-3.py-5):not([class*="border"], [class*="shadow"], [class*="rounded"], [class*="bg-"]) { padding: 0 !important; }
+.app-page .page-breadcrumb + * > div.mx-3 { margin-inline: 0 !important; }
+.app-page .page-breadcrumb + .overflow-y-auto > .max-w-none { padding-top: 0 !important; }
+.app-page .page-breadcrumb + :is(.max-w-5xl, .max-w-6xl, .max-w-7xl) { max-width: none !important; }
+.app-page .page-breadcrumb + [class*="space-y-"] > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--page-gap) !important;
+  margin-bottom: 0 !important;
+}
+/* No page paints a body of its own */
+.app-page .min-h-screen { min-height: 100%; background: transparent !important; }
+.app-content-tight.app-page :focus-visible { outline: 2px solid rgb(var(--brand-500, 6 182 212)); outline-offset: 2px; }
+
+/* Keep the existing last-card toolbar in the flex row so it wraps independently. */
+.app-page .grid:has(> .stats-card) { padding-inline: 0; gap: 6px !important; align-items: center; }
+.app-page .grid > .stats-card { display: contents; }
+.app-content-tight.app-page .grid > .stats-card:last-child > .stats-card-actions {
+  position: static;
+  margin: 0;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 2px 4px;
+  background: var(--page-paper);
+  border: 1px solid var(--page-edge);
+  border-radius: 10px;
+  box-shadow: var(--page-shadow);
+}
+.app-page .stats-card-actions__button:not(:hover) { color: var(--page-muted); }
+/* Filter buttons and pickers a page adds to that toolbar are as high as its own buttons */
+.app-page .stats-card-actions > div > :is(button, select), .app-page .stats-card-actions > :is(button, select):not(.stats-card-actions__button) { min-height: 0; height: 28px; padding-block: 0; }
+.app-page .stats-card__content:not(.stats-card__content--collapsed) {
+  flex: none;
+  max-width: 100%;
+  max-height: none;
+  border: 1px solid var(--page-edge);
+  border-radius: 10px;
+  background: var(--page-paper);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.app-page .stats-card__content:is(:hover, :focus-visible) {
+  opacity: 1;
+  border-color: rgb(var(--brand-500, 6 182 212));
+  box-shadow: 0 4px 12px rgb(15 23 42 / 8%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-page .stats-card__content[role="button"]:hover { transform: translateY(-1px); }
+}
+.app-page .stats-card__content[aria-pressed="true"] {
+  background: var(--page-hover);
+  border-color: rgb(var(--brand-500, 6 182 212));
+}
+.app-page .stats-card__metric { min-height: 32px; gap: 8px; padding: 4px 8px; padding-inline-start: 4px; }
+.app-page .stats-card__metric > :first-child { width: 24px; height: 24px; border-radius: 50%; }
+.app-page .stats-card__icon svg { width: 14px; height: 14px; }
+.app-page .stats-card__metric .stats-card__label { color: var(--page-ink); font-size: 12px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.app-page .stats-card__metric .stats-card__value {
+  min-width: 1.4rem;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--page-wash);
+  color: var(--page-ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.app-page .stats-card__content[aria-pressed="true"] .stats-card__value { background: var(--page-paper); }
+
+/* Keep pinned columns opaque while the body scrolls underneath. */
+.app-page .common-data-table, .app-page .dash-layout > .grid > :is(div, section),
+.sales-phone main .rounded-2xl.bg-white {
+  border: 1px solid var(--page-edge) !important;
+  border-radius: 12px;
+  background: var(--page-paper) !important;
+  box-shadow: var(--page-shadow) !important;
+}
+.app-page .common-data-table__scroll { border-radius: 11px 11px 0 0; }
+.app-page .common-data-table > .border-t { padding-block: 8px; }
+/* A page without records gets the same card as a list */
+.app-page [data-reusable-table="true"] > .text-center {
+  border: 1px solid var(--page-edge);
+  border-radius: 12px;
+  background: var(--page-paper);
+  box-shadow: var(--page-shadow);
+}
+.app-content-tight.app-page .common-data-table :is(tbody, td.common-data-table__sticky-actions) {
+  background: var(--page-paper) !important;
+}
+.app-content-tight.app-page .common-data-table :is(thead, thead th) {
+  color: var(--page-head) !important;
+  background: var(--page-wash) !important;
+  letter-spacing: .045em;
+}
+.app-page .common-data-table :is(tbody, tr, .border-t) { border-color: var(--page-line) !important; }
+.app-page .common-data-table > .common-data-table__scroll-wrap .common-data-table__sticky-actions { box-shadow: -6px 0 8px -7px rgb(15 60 80 / .16); }
+.app-page table { font-variant-numeric: tabular-nums; }
+.app-content-tight.app-page .common-data-table tbody tr:hover,
+.app-content-tight.app-page .common-data-table tbody tr:hover > td.common-data-table__sticky-actions {
+  background: var(--page-hover) !important;
+}
+.app-page .common-data-table tbody tr:hover > td:first-child {
+  background: linear-gradient(rgb(var(--brand-500, 6 182 212)) 0 0) left / 3px 100% no-repeat;
+}
+[dir="rtl"] .app-page .common-data-table tbody tr:hover > td:first-child { background-position: right; }
+.app-page .common-data-table__more { background: transparent; }
+/* A hairline before the actions, drawn inside each cell so sticky backgrounds cannot cover it.
+   It may reach over the row line above, not below the last row: that gave short tables a scrollbar. */
+.sales-action-table > :is(thead, tbody) > tr > :last-child:not([colspan]) {
+  position: relative;
+}
+.app-page .common-data-table__sticky-actions::before,
+.sales-action-table > :is(thead, tbody) > tr > :last-child:not([colspan])::before {
+  content: "";
+  position: absolute;
+  inset-block: -1px 0;
+  inset-inline-start: 0;
+  width: 1px;
+  background: var(--page-actions-line, rgb(100 150 165 / .25));
+  pointer-events: none;
+}
+.app-page .common-data-table__sticky-actions button[title] { border-radius: 8px; }
+.app-page .common-data-table__sticky-actions button.text-slate-400:not(:hover) { color: var(--page-muted) !important; }
+.app-page .common-data-table tbody select { max-width: 100%; min-height: 32px; border-radius: 9px; font-size: 12px; }
+
+/* The sideways arrows sit in a strip of their own beside the full-screen button, clear of the headings. */
+.app-page .common-data-table__scroll-wrap:has(> .common-data-table__more) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 36px 48px;
+  grid-template-rows: 40px minmax(0, 1fr);
+  border-radius: 11px 11px 0 0;
+  background: var(--page-wash);
+}
+.app-page .common-data-table__scroll { grid-area: 2 / 1 / 3 / -1; min-width: 0; }
+.app-page .common-data-table__scroll-wrap:has(> .common-data-table__more) > .common-data-table__scroll { border-radius: 0; }
+.app-page .common-data-table:has(.common-data-table__more) > button:first-child { top: 4px; }
+.app-page .common-data-table__more {
+  position: static;
+  grid-row: 1;
+  place-self: center;
+  align-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--page-edge);
+  border-radius: 8px;
+  background: var(--page-paper);
+}
+.app-page .common-data-table__more--left { grid-column: 2; }
+.app-page .common-data-table__more--right { grid-column: 3; }
+.app-page .common-data-table__more:hover { background: var(--page-hover); }
+@media (max-width: 639px) {
+  .quotation-list .common-data-table__sticky-actions { position: relative; right: auto; }
+}
+
+.app-page .dash-layout { padding-inline: 0; }
+.app-page .dash-layout > nav { gap: 6px; }
+.app-page .dash-layout > nav button { min-height: 34px; border-color: var(--page-edge); border-radius: 10px; }
+.app-page .dash-layout > nav button:hover { border-color: rgb(var(--brand-500, 6 182 212)); }
+.app-page .dash-layout > .grid > div:first-child {
+  background: linear-gradient(120deg, var(--page-paper), var(--page-hover)) !important;
+}
+.app-page .dash-body > section > div:first-child { border-color: var(--page-edge); padding-block: 14px; }
+.app-page .dash-panel-body:has(> table) { overflow-x: auto; }
+@media (max-width: 700px) {
+  .app-page .page-breadcrumb { padding: 6px 10px; }
+  .app-page .page-breadcrumb__trail-wrap,
+  .app-page .page-breadcrumb__trail :is(ol, li) { gap: 5px; }
+  .app-page .page-breadcrumb__trail-wrap .page-breadcrumb__current { font-size: 14px; white-space: normal; }
+  .app-page .page-breadcrumb__current .page-breadcrumb__label { white-space: normal; overflow-wrap: anywhere; }
+  .app-page .page-breadcrumb__trail li.is-current { flex-shrink: 1; min-width: 0; }
+  .app-page .page-breadcrumb__actions > button,
+  .app-page .page-breadcrumb__actions > div > button { height: auto; min-height: 40px; }
+  .app-page .stats-card__metric { min-height: 38px; }
+  .app-content-tight.app-page .grid > .stats-card:last-child > .stats-card-actions { width: 100%; justify-content: space-evenly; }
+  .app-page .stats-card-actions__button { width: 36px; height: 36px; }
+}
+
+/* Tables a page draws by hand: the same heading row as the shared table */
+html:not(.dark) .app-page :is(thead, thead tr, thead th):is(.bg-gray-50, .bg-slate-50, .bg-gray-100, .bg-slate-100, .bg-gray-50\/80, .bg-slate-50\/80, .bg-gray-50\/50, .bg-slate-50\/60) { background: var(--page-wash) !important; }
+html:not(.dark) .app-page :is(thead, thead tr):is(.bg-gray-50, .bg-slate-50, .bg-gray-100, .bg-slate-100, .bg-gray-50\/80, .bg-slate-50\/80, .bg-gray-50\/50, .bg-slate-50\/60) th { color: var(--page-head) !important; }

@@ -845,7 +845,7 @@ const ReturnRequests: React.FC = () => {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ShortPathMenu items={[{ label: returnAutoApproveLabel(), onClick: () => setRuleOpen(true) }]} />
-            <AddButton onClick={openCreate} label={t("Add Return Request")} />
+            <AddButton short onClick={openCreate} label={t("Add Return Request")} />
           </div>
         }
       />
