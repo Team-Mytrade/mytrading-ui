@@ -2,11 +2,11 @@ import { useContext, useMemo } from "react";
 import axios from "axios";
 import {
   Banknote, BarChart3, Boxes, Briefcase, ClipboardList, HandCoins, IndianRupee, Landmark, Percent, ShoppingBag, ShoppingCart,
-  TrendingUp, Users,
+  Sparkles, TrendingUp, Users,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AuthContext } from "../../context/AuthContext";
-import { canAccessPath, hasModule } from "../../access/access";
+import { canAccessPath, hasModule, hasPermission } from "../../access/access";
 import {
   CHART_GRID, CHART_AXIS, CHART_LEGEND, CHART_HOVER, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, type DashboardTile, Panel, formatMoney, formatNumber, getList, monthKeyOf, monthsBack,
   sourcesForModules, sum, useDashboardSources,
@@ -114,6 +114,7 @@ export default function ReportsDashboard() {
     { name: "VAT Return", route: "/vatReturn", icon: Percent, tone: "teal" },
     { name: "CRM Reports", route: "/crm-reports", icon: Users, tone: "purple" },
   ] as DashboardTile[]).filter((c) => canAccessPath(access, c.route));
+  if (hasPermission(access, "USERS:ADMIN")) links.push({ name: "AI usage", route: "/?module=AI", icon: Sparkles, tone: "purple" });
 
   return (
     <DashboardLayout

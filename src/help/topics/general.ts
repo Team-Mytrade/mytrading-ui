@@ -35,6 +35,10 @@ export const HOME_TOPICS: HelpTopic[] = [
       },
       { title: "Open a dashboard", steps: ["Pick a module (Reports, Common, CRM, Sales, Purchase, Inventory, Delivery, Invoice, HRMS or Attendance) to load its dashboard."] },
       {
+        title: "See how much AI is used (administrators)",
+        steps: ["Pick AI usage: this month's AI uses against your plan's limit, the failed calls, and the input and output tokens of each service. AI settings opens Company Settings."],
+      },
+      {
         title: "See what you earned today, this week and this month",
         steps: [
           "Open the Reports dashboard. Profit shows the sales before tax, the gross profit (less what the goods cost) and the margin of today, this week and this month so far. Below each figure is the same point before: the same day last week, the same days last week, the same days last month.",
