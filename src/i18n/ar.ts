@@ -7922,6 +7922,7 @@ export const ar: Record<string, string> = {
   "The bill could not be created": "تعذّر إنشاء الفاتورة",
   "Read by {model}; {used} of {limit} readings this month.": "قرأها {model}؛ {used} من {limit} قراءة هذا الشهر.",
   "AI features": "ميزات الذكاء الاصطناعي",
+  "AI usage": "استخدام الذكاء الاصطناعي",
   "Read vendor bills with AI (Claude, by Anthropic)": "قراءة فواتير المورّدين بالذكاء الاصطناعي (Claude من Anthropic)",
   "When on, Finance can upload a vendor bill and have it read into the bill form. Only the files people choose to read are sent; nothing is saved until they create the bill.": "عند التشغيل، يمكن للمالية رفع فاتورة مورّد وقراءتها في نموذج الفاتورة. تُرسل فقط الملفات التي يختار المستخدمون قراءتها؛ ولا يُحفظ شيء حتى ينشئوا الفاتورة.",
   "Turn AI features on? Vendor bills your team chooses to read are sent to Anthropic to be read. You can turn this off at any time.": "تشغيل ميزات الذكاء الاصطناعي؟ تُرسل فواتير المورّدين التي يختار فريقك قراءتها إلى Anthropic لقراءتها. يمكنك إيقاف ذلك في أي وقت.",
