@@ -60,6 +60,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Click Credit note: enter the Amount, the Type (Sales return, Price adjustment or Discount) and the Reason, then Issue credit note.",
           "It comes off the balance at once; anything beyond the balance goes to the customer's credit.",
           "Apply credit uses the customer's unused credit (an advance, an overpayment or a credit note) on this invoice.",
+          "If the customer questions it, look at Dispute summary on the invoice first (see the Collections help; it is a smart check a company administrator switches on).",
         ],
       },
       {
@@ -261,6 +262,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Add your own words to a reminder",
+        steps: [
+          "Click Show the message on the row. Type a sentence or two in the box, for example to ask if something is wrong with the goods.",
+          "Or click Suggest with AI: it words them for the stage and how this customer has paid, in the reminder's language. Type what you want said first and it uses that.",
+          "Read them, change them and click Save the words. The message above shows them in place. Then click Send as usual.",
+        ],
+      },
+      {
         title: "Log a promise to pay",
         steps: ["Click the coins button on the row, enter the Amount and the day (By), and click Log a promise. Reminders to that customer wait until three days after that day."],
       },
@@ -290,6 +299,16 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See everything about a disputed invoice",
+        steps: [
+          "Switch on Dispute summary under Company → Smart checks (a company administrator does this).",
+          "Open the issued invoice and click Show what is on file under Dispute summary. Or on Collections type the invoice number in Dispute summary and click Show the summary, or click Summary on an invoice paid short.",
+          "Three boxes show what supports the invoice, what supports the customer and what is not settled yet: prices against the order, proof of delivery, returns and credit notes, cheques that bounced, promises to pay and open tickets.",
+          "When the open amount is what the returns not yet credited are worth, it says so. Follow What to do next: for example issue a credit note for the returns, or ask delivery for proof. Below it is what happened day by day, with messages that name the invoice.",
+          "Where the company uses AI, Write it up with AI puts it in a few sentences. Check it against the facts above it: it doesn't decide who is right.",
+        ],
+      },
+      {
         title: "Agree a payment plan",
         who: "Finance Manager",
         steps: [
@@ -309,9 +328,12 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "At most one reminder per customer a day, about all its overdue invoices together, in the tone of the highest stage reached.",
+      "Dispute summary counts returns accepted for money back (not exchanges) against the return credit notes on the invoice; the difference is not yet credited. When the order has more than one invoice, it doesn't say which invoice the returns belong to. Each person sees only the parts their role may open; what they may not open, or what couldn't be read, is named. The AI gets the facts only when somebody clicks; phone numbers and email addresses are taken out, names written inside messages and notes are not. Nothing is kept or changed.",
       "By WhatsApp / SMS when the company sends reminders by text and the customer has a phone; else by email (the company's reminder templates). A text that can't go is sent by email.",
       "The language is the Message language on the customer. Another one chosen here wins, for reminders, statements and payment plans; customers with none get the Default language.",
       "Nobody who opted out gets a reminder.",
+      "Added words go into this one reminder, after the template's text and before the pay links; the amounts and invoices always come from the template. In an email they come where the reminder template has its pay-online line, so keep that line in your template. Changing the customer's language takes them out. A payment plan's reminder can't have any.",
+      "Suggest with AI needs AI switched on in Company Settings and counts as one AI use. The AI gets the stage, the amounts, how late they are, a broken promise or plan and how the customer usually pays, never the name, contacts or invoice numbers. It marks numbers it can't trace, and words about legal steps, discounts or more time. Nothing is saved or sent until you do it; Send by itself never uses AI.",
       "With the agent on, the old automatic overdue reminders stop (the friendly one before the due date stays); Off brings them back.",
       "Logging a promise also needs CRM access: it is saved on the customer in CRM.",
       "A payment plan's instalments are paid by whatever the plan's invoices are paid (receipts, online payments, credit notes), oldest instalment first; when everything is paid the plan is completed.",
@@ -1502,6 +1524,14 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Enter the Acquisition date, Cost, Salvage value, Depreciate from, Useful life (months from then) and the Method (Straight line, or Reducing balance with its Yearly rate). Save.",
         ],
       },
+      {
+        title: "Add an asset from its bill",
+        steps: [
+          "Switch on Asset from a bill under Company → Smart checks (a company administrator does this).",
+          "Open Bills that look like assets and click Fill in the form next to a bill. Check the life, the salvage value and the method, then save.",
+          "Not an asset hides a bill on this device only.",
+        ],
+      },
       { title: "Depreciate", who: "Finance Manager", steps: ["Under Run depreciation, choose Up to (the month) and click Post. Run it at each month's end."] },
       { title: "Sell or scrap it", who: "Finance Manager", steps: ["Open the asset and click Dispose: the Date, the Proceeds (empty if scrapped) and Deposit to."] },
     ],
@@ -2075,6 +2105,15 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Record a pile of receipts with AI",
+        steps: [
+          "Lay the receipts side by side and photograph them, or scan them to a PDF. Click Read receipts, drop the files (up to 6), then click Read the receipts. Each file is one AI use.",
+          "Each receipt becomes a line. Correct the date, what it was for, the category, the amount or how it was paid. A category and account your earlier entries for the same shop or thing had are used first.",
+          "Read the checks. A receipt with a red note starts unticked: recorded already as an expense or a vendor bill, read twice, not paid yet, a refund, in a locked month, or with something missing.",
+          "Choose where the cash receipts and the others were paid from, then click Record. Each ticked receipt becomes its own expense and posts to the ledger.",
+        ],
+      },
+      {
         title: "Post an older item",
         steps: ["Items recorded before automatic postings show Not posted: click Post to the ledger, only if it isn't already in the books (for example through its bank statement line)."],
       },
@@ -2082,6 +2121,9 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Only expenses and income post. Record transfers and adjustments as a journal entry.",
+      "A receipt in another currency is recorded in your company's currency at your own exchange rate for that day; type the amount your card was charged if it differs.",
+      "An expense can't claim back VAT or GST. To claim the tax on a receipt, enter it as a vendor bill instead.",
+      "Receipt photos aren't kept: keep the paper.",
       "Once the company has branches, choose the Branch the item belongs to; left empty, a new item goes to your default branch.",
     ],
     related: [{ route: "/journalEntries", label: "Journal Entries" }],

@@ -1,5 +1,7 @@
 // Gulf payroll (UAE, Saudi Arabia, Qatar, Oman, Bahrain, Kuwait): pay, pension shares and gratuity by calendar year
 
+import type { CurrencyAmount } from "./payCurrency";
+
 export const GULF_PAY_API = "/v1/api/payroll/pay-tracker";
 
 export interface GulfMonthLine {
@@ -12,6 +14,16 @@ export interface GulfMonthLine {
   employerContribution: number;
   gratuityAccrual: number;
   payslipAvailable: boolean;
+  // What the month was paid in; null when none was saved with it. An older payroll-service doesn't send it
+  currency?: string | null;
+}
+
+/** What one person's months in one currency add up to. */
+export interface GulfYearPay {
+  currency?: string | null;
+  netPaid: number;
+  netForecast: number;
+  employeeContributionPaid: number;
 }
 
 export interface GulfPackageLine {
@@ -58,6 +70,8 @@ export interface GulfEmployeeDetail {
   months: GulfMonthLine[];
   years: number[];
   pay: GulfPayPackage;
+  // The year in each currency, never added up. An older payroll-service sends only the employee's own figures
+  totals?: GulfYearPay[];
 }
 
 export interface GulfCompanyMonth {
@@ -70,10 +84,13 @@ export interface GulfCompanyMonth {
   gratuityAccrual: number;
 }
 
+/** All of it is in `currency`, with the employees paid in that: amounts in different currencies are never added up. */
 export interface GulfSummary {
   year: number;
   currentMonth: string;
-  currency?: string;
+  currency?: string | null;
+  // The year's net pay in each currency. An older payroll-service doesn't send it, and its figures are of everyone
+  netPaidByCurrency?: CurrencyAmount[];
   employees: number;
   netPaid: number;
   netForecast: number;

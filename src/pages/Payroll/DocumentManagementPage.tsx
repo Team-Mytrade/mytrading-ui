@@ -27,6 +27,8 @@ import { PAGE_BODY, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, STATS_ROW } from '.
 import { formatDate } from "../../company/format";
 
 import { EMPLOYEE_DOCUMENT_TYPES } from "./documentTypes";
+import { FromScanMark, ReadFromScan, ScanDetailsDialog, ScanRowButton } from "./ScanReading";
+import { needsReading, scanKey, useScanReading } from "./useScanReading";
 import { t } from "../../i18n/i18n";
 import { askConfirm, askText } from "../../Services/dialogs";
 type DocumentStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -47,6 +49,10 @@ interface Document {
     documentNumber?: string | null;
     // Negative once expired
     daysToExpiry?: number | null;
+    issueDate?: string | null;
+    hasFile?: boolean;
+    // Its number or dates were filled in from the scan by AI
+    detailsFromScan?: boolean;
 }
 
 // The document types the payroll service accepts
@@ -86,6 +92,12 @@ const DocumentManagementPage: React.FC = () => {
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const [expiryDate, setExpiryDate] = useState('');
     const [documentNumber, setDocumentNumber] = useState('');
+    const [issueDate, setIssueDate] = useState('');
+    // HR on an employee's documents: the number and dates read from the chosen scan (hr.id-reading), and the uploaded
+    // document whose scan is being read
+    const scanStatus = useScanReading(!!viewedEmployeeId);
+    const [fromScan, setFromScan] = useState(false);
+    const [scanDoc, setScanDoc] = useState<Document | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [downloadingId, setDownloadingId] = useState<number | null>(null);
@@ -107,6 +119,16 @@ const DocumentManagementPage: React.FC = () => {
             if (axios.isAxiosError(error) && error.response?.status === 403 && !viewedEmployeeId) setNotLinked(apiError(error, "No employee record is linked to your account."));
             else ToasterService.error(apiError(error, "Could not load the documents"));
         } finally { setLoading(false); }
+    };
+
+    // What was read belongs to the file it was read from: another file starts empty
+    const chooseFile = (next: File | null) => {
+        setUploadFile(next);
+        if (!fromScan) return;
+        setDocumentNumber('');
+        setIssueDate('');
+        setExpiryDate('');
+        setFromScan(false);
     };
 
     const handleUpload = async (e: React.FormEvent) => {
@@ -133,6 +155,8 @@ const DocumentManagementPage: React.FC = () => {
             form.append("documentType", documentType);
             if (expiryDate) form.append("expiryDate", expiryDate);
             if (documentNumber.trim()) form.append("documentNumber", documentNumber.trim());
+            if (issueDate) form.append("issueDate", issueDate);
+            if (fromScan) form.append("fromScan", "true");
 
             await axios.post(
                 viewedEmployeeId ? `${BASE_API_URL}/upload/${viewedEmployeeId}` : `${BASE_API_URL}/my/upload`,
@@ -217,6 +241,8 @@ const DocumentManagementPage: React.FC = () => {
         setDocumentType("");
         setExpiryDate("");
         setDocumentNumber("");
+        setIssueDate("");
+        setFromScan(false);
     };
 
     // HR sets the expiry date of a document uploaded without one (or renewed on paper)
@@ -229,7 +255,7 @@ const DocumentManagementPage: React.FC = () => {
             return;
         }
         try {
-            const res = await axios.put(`${BASE_API_URL}/${doc.id}/details`, { expiryDate: date || null, documentNumber: doc.documentNumber ?? null });
+            const res = await axios.put(`${BASE_API_URL}/${doc.id}/details`, { expiryDate: date || null, documentNumber: doc.documentNumber ?? null, issueDate: doc.issueDate ?? null });
             setDocuments((prev) => prev.map((d) => (d.id === doc.id ? { ...d, ...res.data } : d)));
             ToasterService.success(date ? "Expiry date saved" : "Expiry date cleared");
         } catch (error) {
@@ -271,6 +297,7 @@ const DocumentManagementPage: React.FC = () => {
                     <span className="text-sm text-slate-700 dark:text-slate-200">{formatDate(doc.expiryDate)}</span>
                     <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${expiryBadge(doc.daysToExpiry)}`}>{expiryText(doc.daysToExpiry)}</span>
                     {doc.documentNumber && <p className="text-xs text-slate-400">{doc.documentNumber}</p>}
+                    <FromScanMark on={canApprove && doc.detailsFromScan && doc.status === 'PENDING'} />
                 </div>
             ) : <span className="text-sm text-slate-400">-</span>,
         },
@@ -306,8 +333,9 @@ const DocumentManagementPage: React.FC = () => {
             label: "Actions",
             headerClassName: "text-right",
             className: "text-right",
+            compactActions: true,
             render: (doc) => (
-                <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                <>
                     {canApprove && doc.status !== 'APPROVED' && (
                         <button type="button" onClick={() => updateDocumentStatus(doc.id, 'approve')} className={ROW_ICON_BUTTON} title={t("Verify")}>
                             <CheckCircleIcon className="h-4 w-4" />
@@ -323,6 +351,7 @@ const DocumentManagementPage: React.FC = () => {
                             <CalendarDaysIcon className="h-4 w-4" />
                         </button>
                     )}
+                    {needsReading(scanStatus, doc) && <ScanRowButton onOpen={() => setScanDoc(doc)} />}
                     <button type="button" onClick={() => handleDownload(doc)} disabled={downloadingId === doc.id} className={ROW_ICON_BUTTON} title={t("Download")}>
                         <ArrowDownTrayIcon className={`h-4 w-4 ${downloadingId === doc.id ? 'animate-pulse' : ''}`} />
                     </button>
@@ -331,7 +360,7 @@ const DocumentManagementPage: React.FC = () => {
                             <TrashIcon className="h-4 w-4" />
                         </button>
                     )}
-                </div>
+                </>
             ),
         },
     ];
@@ -427,12 +456,24 @@ const DocumentManagementPage: React.FC = () => {
                                     disabled={isUploading}
                                 />
                             </div>,
+                            ...(viewedEmployeeId ? [
+                                <div key="issue">
+                                    <FloatingInput
+                                        label={t("Issue date")}
+                                        name="issueDate"
+                                        type="date"
+                                        value={issueDate}
+                                        onChange={(e) => setIssueDate(e.target.value)}
+                                        disabled={isUploading}
+                                    />
+                                </div>,
+                            ] : []),
                             <p key="expiry-hint" className="md:col-span-2 -mt-1 text-[11px] text-slate-500 dark:text-gray-400">
                                 {t("With an expiry date, HR and you are reminded 60, 30 and 7 days before it, and when it expires.")}
                             </p>,
+                            <div key="file" className="md:col-span-2">
                             <label
-                                key="file"
-                                className="md:col-span-2 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center transition hover:border-cyan-400 dark:border-gray-700 dark:bg-[#222222]"
+                                className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center transition hover:border-cyan-400 dark:border-gray-700 dark:bg-[#222222]"
                             >
                                 <ArrowDownTrayIcon className="mb-2 h-6 w-6 rotate-180 text-cyan-600 dark:text-cyan-400" />
                                 <span className="text-sm font-medium text-slate-700 dark:text-gray-200">
@@ -446,13 +487,30 @@ const DocumentManagementPage: React.FC = () => {
                                     accept=".pdf,.jpg,.jpeg,.png"
                                     className="sr-only"
                                     disabled={isUploading}
-                                    onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                                    onChange={(e) => chooseFile(e.target.files?.[0] || null)}
                                 />
-                            </label>,
+                            </label>
+                            {!!viewedEmployeeId && (
+                                <ReadFromScan key={scanKey(documentType, uploadFile)} status={scanStatus} kind={documentType} employeeId={viewedEmployeeId} file={uploadFile}
+                                    disabled={isUploading} onKind={setDocumentType}
+                                    onRead={(read) => {
+                                        if (read.number) setDocumentNumber(read.number);
+                                        if (read.issueDate) setIssueDate(read.issueDate);
+                                        if (read.expiryDate) setExpiryDate(read.expiryDate);
+                                        setFromScan(true);
+                                    }} />
+                            )}
+                            </div>,
                         ],
                     },
                 ]}
             />
+
+            {/* An uploaded scan whose details nobody entered */}
+            {scanDoc && (
+                <ScanDetailsDialog key={scanDoc.id} status={scanStatus} doc={scanDoc} onClose={() => setScanDoc(null)}
+                    onSaved={(id, saved) => setDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, ...saved } : d)))} />
+            )}
         </>
     );
 };

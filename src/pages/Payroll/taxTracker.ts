@@ -61,6 +61,9 @@ export interface MonthLine {
   payslipAvailable: boolean;
   employerPf: number;
   employerEsi: number;
+  // Rupees, or what a month on Gulf payroll before a move to India was paid in (null: none was saved with it). Such a
+  // month is in none of the totals. An older payroll-service doesn't send it
+  currency?: string | null;
 }
 
 export interface SalaryLine {

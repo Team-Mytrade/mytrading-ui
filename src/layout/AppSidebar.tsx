@@ -418,6 +418,7 @@ export const navItems: NavItem[] = [
       // HRM:VIEW. Payslips, IT Declaration and Exit Management stay: they show the user's own records.
       { name: "Documents", path: "/employeeDocuments", permission: "HRM:APPROVE", icon: FolderOpen, section: "People" },
       { name: "Expiring Documents", path: "/expiring-documents", permission: "HRM:APPROVE", icon: CalendarClock, section: "People" },
+      { name: "Company Policies", path: "/company-policies", icon: BookOpen, section: "People" },
       // Pay components → structures → salaries → declarations → run → payslips
       { name: "Compensation", path: "/employeeCompensation", permission: "HRM:APPROVE", icon: Coins, section: "Payroll" },
       { name: "Salary Structure", path: "/salaryStructure", permission: "HRM:APPROVE", icon: Layers, section: "Payroll" },
@@ -429,7 +430,7 @@ export const navItems: NavItem[] = [
       { name: "My Salary", path: "/mySalary", icon: Wallet, section: "Payroll" },
       { name: "Tax Tracker", gulfName: "Pay Tracker", path: "/taxTracker", permission: "HRM:APPROVE", icon: Calculator, section: "Payroll" },
       { name: "Statements", path: "/payrollStatements", permission: "HRM:APPROVE", icon: FileSpreadsheet, section: "Payroll" },
-      { name: "Statutory Compliances", path: "/statutoryCompliances", permission: "HRM:APPROVE", icon: ShieldCheck, section: "Payroll", regions: ["IN"] },
+      { name: "Statutory Compliances", path: "/statutoryCompliances", permission: "HRM:APPROVE", icon: ShieldCheck, section: "Payroll", regions: ["IN"], staffPayroll: "IN" },
       { name: "Gulf Pay Files", path: "/gulfPayFiles", permission: "HRM:APPROVE", icon: FileSpreadsheet, section: "Payroll", regions: ["GCC"] },
       {
         name: "Payroll Reports",

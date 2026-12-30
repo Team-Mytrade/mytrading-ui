@@ -18,6 +18,8 @@ import ShortPathDialog, { ShortPathRun, ShortPathSettings } from "../../shortpat
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { ApprovedByRule } from "./OrderFromRequisition";
 import { askConfirm, askText } from "../../Services/dialogs";
+import { SparklesIcon } from "@heroicons/react/24/outline";
+import ContractReaderDialog, { ContractReading, readContractLabel } from "./ContractReaderDialog";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -33,10 +35,13 @@ interface Product {
   id: number; productCode?: string; productName?: string; active?: boolean; uom?: string; standardCost?: number; purchaseUnit?: string | null;
   units?: { unitCode: string; factor: number }[] | null;
 }
-type LineRow = { key: string; productId: string; unit: string; quantity: string; unitPrice: string };
+// hint: what the vendor's contract called the product, when it was filled from a reading (purchase.contract-reading)
+type LineRow = { key: string; productId: string; unit: string; quantity: string; unitPrice: string; hint?: string };
 type Form = {
   id: number | null; number: string; title: string; vendorReference: string; vendorId: string; currency: string; validFrom: string; validTo: string;
   maxValue: string; paymentTerms: string; notes: string; lines: LineRow[];
+  // Days' notice before the last day, kept for the reminders; readFrom: the file or text it was read from
+  noticeDays: string; savedNotice: number | null; readFrom?: string;
 };
 type OrderForm = { expectedDeliveryDate: string; shippingAddress: string; notes: string; quantities: Record<number, string> };
 interface Run extends ShortPathRun { sourceId: number; sourceNumber: string | null; contractNumber: string | null }
@@ -77,6 +82,7 @@ export default function RateContractsPage() {
   const [shown, setShown] = useState<RateContract | null>(null);
   const [ordering, setOrdering] = useState<OrderForm | null>(null);
   const [showRule, setShowRule] = useState(false);
+  const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -114,9 +120,32 @@ export default function RateContractsPage() {
       vendorId: String(from.vendorId), currency: from.currency, validFrom: copy ? todayIso() : from.validFrom, validTo: copy ? "" : from.validTo,
       maxValue: from.maxValue == null ? "" : String(from.maxValue), paymentTerms: from.paymentTerms ?? "", notes: from.notes ?? "",
       lines: from.lines.map((l) => lineRow({ productId: String(l.productId), unit: l.unitOfMeasure ?? "", quantity: String(l.quantity), unitPrice: String(l.unitPrice) })),
+      noticeDays: from.noticeDays == null ? "" : String(from.noticeDays), savedNotice: copy ? null : from.noticeDays ?? null,
     } : {
       id: null, number: "", title: "", vendorReference: "", vendorId: "", currency: companyCurrency(), validFrom: todayIso(), validTo: "", maxValue: "",
-      paymentTerms: "", notes: "", lines: [lineRow()],
+      paymentTerms: "", notes: "", lines: [lineRow()], noticeDays: "", savedNotice: null,
+    });
+  };
+
+  // The vendor's contract read with AI: the form filled with it, to check and save (purchase.contract-reading)
+  const fromReading = (r: ContractReading) => {
+    const p = r.checked.proposal;
+    show(null);
+    const vendor = p.vendor ? vendors.find((v) => v.id === p.vendor!.id) : undefined;
+    setForm({
+      id: null, number: "", title: p.title ?? "", vendorReference: p.vendorReference ?? "", vendorId: p.vendor ? String(p.vendor.id) : "",
+      currency: p.currency ?? (vendor?.currency?.trim().toUpperCase() || companyCurrency()), validFrom: p.validFrom ?? "", validTo: p.validTo ?? "",
+      maxValue: p.maxValue == null ? "" : String(p.maxValue), paymentTerms: p.paymentTerms ?? vendor?.paymentTerms ?? "", notes: p.notes ?? "",
+      noticeDays: p.noticeDays == null ? "" : String(p.noticeDays), savedNotice: null, readFrom: r.source === "Pasted text" ? td("the pasted text") : r.source,
+      lines: p.lines.length ? p.lines.map((l) => {
+        const item = l.productId == null ? undefined : product(String(l.productId));
+        const units = [item?.purchaseUnit, item?.uom, ...(item?.units ?? []).map((u) => u.unitCode)].filter((u): u is string => !!u);
+        const unit = units.find((u) => u.toUpperCase() === (l.unit ?? "").trim().toUpperCase()) ?? item?.purchaseUnit ?? item?.uom ?? "";
+        return lineRow({
+          productId: l.productId == null ? "" : String(l.productId), unit, quantity: l.quantity == null ? "" : String(Math.ceil(l.quantity)),
+          unitPrice: l.unitPrice == null ? "" : String(l.unitPrice), hint: [l.productCode, l.description].filter(Boolean).join(" · ") || undefined,
+        });
+      }) : [lineRow()],
     });
   };
 
@@ -152,13 +181,37 @@ export default function RateContractsPage() {
     if (!form.lines.length || form.lines.some((l) => !l.productId || !(Number(l.quantity) > 0) || !(Number(l.unitPrice) > 0))) {
       return ToasterService.error(td("Each line needs a product, a quantity and a price above zero."));
     }
+    const days = Number(form.noticeDays);
+    if (form.noticeDays.trim() !== "" && !(Number.isInteger(days) && days >= 0 && days <= 365)) return ToasterService.error(td("Enter the notice in days, 0 to 365."));
     const saved = await act(() => rateContractApi.save(form.id, {
       title: form.title.trim() || null, vendorReference: form.vendorReference.trim() || null, vendorId: Number(form.vendorId), currency: form.currency || null,
       validFrom: form.validFrom, validTo: form.validTo, maxValue: form.maxValue === "" ? null : Number(form.maxValue),
       paymentTerms: form.paymentTerms.trim() || null, notes: form.notes.trim() || null,
       lines: form.lines.map((l) => ({ productId: Number(l.productId), unitOfMeasure: l.unit || null, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice) })),
     }), "The contract could not be saved");
-    if (saved) ToasterService.success(td("Contract saved: it waits for its approval."));
+    if (!saved) return;
+    ToasterService.success(td("Contract saved: it waits for its approval."));
+    // The notice, kept apart for the reminders before the contract ends
+    const notice = form.noticeDays.trim() === "" ? null : Number(form.noticeDays);
+    if (notice !== (saved.noticeDays ?? null)) await keepNotice(saved, notice);
+  };
+
+  const keepNotice = async (c: RateContract, days: number | null) => {
+    try {
+      const kept = await rateContractApi.notice(c.id, days);
+      setShown((s) => (s && s.id === c.id ? { ...s, noticeDays: kept.noticeDays } : s));
+    } catch (err) {
+      ToasterService.error(td("The notice could not be kept"), errorText(err, t("Please try again.")));
+    }
+  };
+
+  const changeNotice = async (c: RateContract) => {
+    const answer = await askText(td("Days' notice the vendor must be given before {number} ends (empty: none)", { number: c.contractNumber }),
+      c.noticeDays == null ? "" : String(c.noticeDays));
+    if (answer == null) return;
+    const days = answer.trim() === "" ? null : Number(answer.trim());
+    if (days != null && !(Number.isInteger(days) && days >= 0 && days <= 365)) return ToasterService.error(td("Enter the notice in days, 0 to 365."));
+    await keepNotice(c, days);
   };
 
   const approve = async (c: RateContract) => {
@@ -231,6 +284,11 @@ export default function RateContractsPage() {
                 <button type="button" className={SECONDARY_BUTTON} onClick={() => setShowRule(true)}>
                   <CheckBadgeIcon className="h-4 w-4 text-cyan-600" /> {td("Approve with contract")}
                 </button>
+                {canCreate && (
+                  <button type="button" className={SECONDARY_BUTTON} onClick={() => setReading(true)}>
+                    <SparklesIcon className="h-4 w-4 text-cyan-600" /> {readContractLabel()}
+                  </button>
+                )}
                 {canCreate && <button type="button" className={PRIMARY_BUTTON} onClick={() => start()}><Plus className="h-4 w-4" /> {td("New contract")}</button>}
               </div>
             </div>
@@ -274,6 +332,12 @@ export default function RateContractsPage() {
         {form && (
           <div className={`${CARD} space-y-4 p-4`}>
             <h2 className={CARD_TITLE}>{form.id ? `${td("Edit contract")} ${form.number}` : td("New contract")}</h2>
+            {form.readFrom && (
+              <p className="flex items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm text-cyan-800" data-read-from>
+                <SparklesIcon className="h-4 w-4 flex-none" />
+                {td("Filled from {source}. Check the vendor, the dates and each product and price against the contract before saving.", { source: form.readFrom })}
+              </p>
+            )}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className={LABEL} htmlFor="rc-vendor">{td("Vendor")}</label>
@@ -295,6 +359,10 @@ export default function RateContractsPage() {
               <div><label className={LABEL} htmlFor="rc-to">{td("Last day")}</label><input id="rc-to" type="date" className={INPUT} min={form.validFrom} value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} /></div>
               <div><label className={LABEL} htmlFor="rc-max">{td("Most to order in all, without tax (optional)")}</label><input id="rc-max" type="number" min="0" step="any" className={INPUT} value={form.maxValue} onChange={(e) => setForm({ ...form, maxValue: e.target.value })} /></div>
               <div><label className={LABEL} htmlFor="rc-terms">{td("Payment terms")}</label><input id="rc-terms" className={INPUT} maxLength={100} value={form.paymentTerms} onChange={(e) => setForm({ ...form, paymentTerms: e.target.value })} /></div>
+              <div>
+                <label className={LABEL} htmlFor="rc-notice">{td("Days' notice before it ends (optional)")}</label>
+                <input id="rc-notice" type="number" min="0" max="365" step="1" className={INPUT} value={form.noticeDays} onChange={(e) => setForm({ ...form, noticeDays: e.target.value })} />
+              </div>
             </div>
             <div>
               <div className="mb-2 flex items-center justify-between">
@@ -326,6 +394,11 @@ export default function RateContractsPage() {
                                 <option key={x.id} value={String(x.id)}>{`${x.productCode ?? ""} ${x.productName ?? ""}`.trim()}</option>
                               ))}
                             </select>
+                            {l.hint && (
+                              <span className={`mt-1 block text-xs ${l.productId ? "text-slate-400" : "text-amber-700"}`} dir="auto">
+                                {td("On the contract: {text}", { text: l.hint })}
+                              </span>
+                            )}
                           </td>
                           <td className={TD}>
                             <select className={`${INPUT} min-w-24`} value={l.unit} aria-label={td("Unit")} onChange={(e) => setLine(l.key, { unit: e.target.value })}>
@@ -381,7 +454,16 @@ export default function RateContractsPage() {
                 <div><span className={LABEL}>{td("Ordered")}</span>{formatMoney(shown.ordered, { currency: shown.currency })}</div>
                 <div><span className={LABEL}>{td("Left")}</span>{formatMoney(Math.max(0, shown.value - shown.ordered), { currency: shown.currency })}</div>
                 <div><span className={LABEL}>{td("Payment terms")}</span>{shown.paymentTerms ?? "—"}</div>
-                {shown.notes && <div className="sm:col-span-2 lg:col-span-4"><span className={LABEL}>{td("Notes")}</span>{shown.notes}</div>}
+                <div data-notice>
+                  <span className={LABEL}>{td("Notice")}</span>
+                  {shown.noticeDays == null ? "—" : td("{n} days: tell the vendor by {date}", {
+                    n: shown.noticeDays, date: formatDate(new Date(Date.parse(shown.validTo) - shown.noticeDays * 86_400_000).toISOString().slice(0, 10)),
+                  })}
+                  {canUpdate && shown.state !== "ENDED" && (
+                    <button type="button" className="ms-2 text-xs text-cyan-700 underline decoration-dotted" onClick={() => void changeNotice(shown)}>{td("Change")}</button>
+                  )}
+                </div>
+                {shown.notes && <div className="sm:col-span-2 lg:col-span-4"><span className={LABEL}>{td("Notes")}</span><div className="whitespace-pre-line" dir="auto">{shown.notes}</div></div>}
               </div>
               <p className="text-xs text-slate-500">
                 {[shown.createdByName && td("Prepared by {name}", { name: shown.createdByName }),
@@ -474,6 +556,7 @@ export default function RateContractsPage() {
         )}
       </div>
 
+      <ContractReaderDialog isOpen={reading} onClose={() => setReading(false)} onUse={fromReading} />
       {showRule && (
         <ShortPathDialog<ShortPathSettings, Run> open canChange={canApprove} onClose={() => setShowRule(false)} api={`${RATE_CONTRACT_BASE}/call-off`} texts={CALL_OFF_TEXTS} td={td}
           onSettings={NOTHING} extra={() => <span />} extraBody={() => ({})}

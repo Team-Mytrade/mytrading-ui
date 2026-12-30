@@ -67,6 +67,17 @@ const load = (lang: Language) => {
     .finally(() => pending.delete(lang));
 };
 
+/** The help in a language whatever the screen's is, loaded first when needed (null for English, or when it can't be loaded). */
+export const helpIn = async (lang: Language): Promise<HelpTranslation | null> => {
+  const loader = LOADERS[lang];
+  if (!loader) return null;
+  try {
+    return (loaded[lang] ??= await loader());
+  } catch {
+    return null;
+  }
+};
+
 const subscribe = (listener: () => void) => {
   window.addEventListener(LOADED, listener);
   return () => window.removeEventListener(LOADED, listener);

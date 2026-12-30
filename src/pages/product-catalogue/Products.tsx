@@ -1,6 +1,6 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { ArrowDownTrayIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, MegaphoneIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useSearchParams } from "react-router-dom";
 import { ToasterService } from "../../Services/ToasterService";
 import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
@@ -17,6 +17,9 @@ import DataQuality from "../../smartchecks/DataQuality";
 import DuplicateMasters from "../../smartchecks/DuplicateMasters";
 import MissingNames from "../../names/MissingNames";
 import ProductDetailsHelp from "./ProductDetailsHelp";
+import ListingText from "./ListingText";
+import { lw } from "./listingWords";
+import { usePermissions } from "../../access/usePermissions";
 import { st } from "../../smartchecks/smartCheckWords";
 import { ProductUnitRow, ProductUnitsEditor, tu, unitsError, unitsPayload, unitsSummary } from "./productUnits";
 /* ------------------------------------------------------------------ */
@@ -819,6 +822,9 @@ const baseProductConfig: PurchaseResourceConfig = {
 /* ------------------------------------------------------------------ */
 
 export default function Products() {
+  const { canUpdate } = usePermissions();
+  // Its marketplace text is being written (ecom.listing-writer)
+  const [listed, setListed] = useState<PurchaseRecord | null>(null);
 
   // Set when the user clicks "+" on a category in the Categories page.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -878,6 +884,13 @@ export default function Products() {
       setCreatedProduct(savedRow);
       setPostCreateImageFile(null);
     },
+    actionsWidth: canUpdate ? 168 : undefined,
+    renderRowActions: (row) => canUpdate && !row.serviceItem && (
+      <button type="button" onClick={(event) => { event.stopPropagation(); setListed(row); }} title={lw("Listing text")} aria-label={`${lw("Listing text")}: ${row.productName ?? ""}`}
+        className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-cyan-50 hover:text-cyan-600 dark:hover:bg-cyan-950/40">
+        <MegaphoneIcon className="h-4 w-4" aria-hidden="true" />
+      </button>
+    ),
     formExtrasSection: "Category & Name",
     // Not before there is a name to go by, so it leaves no gap in the form
     renderFormExtras: ({ form, setForm, editingRow, options }) => String(form.productName ?? "").trim().length < 3 ? null : (
@@ -895,6 +908,7 @@ export default function Products() {
   return (
     <>
       <PurchaseResourcePage key={reloadKey} config={productConfig} />
+      {listed && <ListingText key={String(listed.id)} product={listed} load={loadProduct} asksArabic={asksArabicNames(currentCompanyCountry())} onClose={() => setListed(null)} />}
 
       {createdProduct && (
         <div data-overlay-dim data-overlay

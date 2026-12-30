@@ -305,6 +305,16 @@ export const COMMON_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Have a marketplace listing written",
+        steps: [
+          "In the product's row, click Listing text (it needs the right to edit products, and AI features on).",
+          "Choose Amazon, noon or your own online store under Sold on. Add what the record doesn't say, such as material, colour or power, and leave the photo ticked if it shows the product.",
+          "Click Write with AI (one AI use): it writes the title, bullet points and description, for Amazon also search words, in English and, if ticked, Arabic.",
+          "Check every fact. The page points out numbers that aren't in the record or your notes, what was only seen in the photo, and text that is too long or has signs the marketplace refuses.",
+          "Correct it, then Copy each part into the marketplace's own page. Nothing is saved here or sent to the marketplace, and prices and costs never go to the AI.",
+        ],
+      },
+      {
         title: "Add a product picture",
         steps: ["Open the product and upload a PNG, JPEG or WebP image of up to 5 MB.", "Or choose Use Initial for a picture made from the name."],
       },

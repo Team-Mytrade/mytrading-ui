@@ -20,7 +20,8 @@ import YtdStatement from "./YtdStatement";
 import PfStatement from "./PfStatement";
 import TaxStatement from "./TaxStatement";
 import { downloadStatementPdf } from "./statementPdf";
-import { EmployeeTaxDetail, MonthLine, SalaryStructure, TAX_TRACKER_API, chartColors, initials, isDarkTheme, rupees as money, monthLabel, paidShare } from "./taxTracker";
+import { EmployeeTaxDetail, MonthLine, SalaryStructure, TAX_TRACKER_API, chartColors, initials, isDarkTheme, money as moneyIn, rupees as money, monthLabel, paidShare } from "./taxTracker";
+import { payCurrency } from "./payCurrency";
 import { askConfirm } from "../../Services/dialogs";
 
 // Payslip downloads ask for a blob, so an error's JSON body arrives as one too
@@ -89,12 +90,22 @@ export const TakeHomeChip: React.FC<{ takeHome: number; previous: { month: strin
   );
 };
 
+/** The first month paid in another currency: it can't be compared with the month before. */
+export const NewCurrencyChip: React.FC = () => (
+  <span className={`${CHIP} ${NEUTRAL}`} title={t("Paid in another currency than the month before")}>{t("New currency")}</span>
+);
+
+/** In rupees, except a month on Gulf payroll before a move to India: in what it was paid in. */
+const paidIn = (line: MonthLine) => (line.currency === undefined ? "INR" : payCurrency(line.currency));
+const moneyOf = (line: MonthLine) => (amount: number | null | undefined) => moneyIn(amount, paidIn(line));
+
 /**
  * One month as a small tile: the tax, its change, paid (solid) or forecast (dashed); click to show the month. The
  * payslip icon downloads that month's payslip (it sits inside the tile's button, so it is a span acting as a button).
  */
-const TaxTile: React.FC<{ line: MonthLine; previous: MonthLine | null; selected: boolean; onSelect: () => void; onDownload?: () => void }> = ({ line, previous, selected, onSelect, onDownload }) => {
+const TaxTile: React.FC<{ line: MonthLine; previous: MonthLine | null; newCurrency: boolean; selected: boolean; onSelect: () => void; onDownload?: () => void }> = ({ line, previous, newCurrency, selected, onSelect, onDownload }) => {
   const forecast = line.status === "FORECAST";
+  const money = moneyOf(line);
   return (
     <button type="button" onClick={onSelect} aria-pressed={selected}
       className={`flex flex-col items-start gap-1 rounded-lg border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${forecast ? "border-dashed" : ""} ${selected ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/30" : "border-slate-200 bg-white hover:border-cyan-300 dark:border-gray-700 dark:bg-[#191919]"}`}>
@@ -110,7 +121,7 @@ const TaxTile: React.FC<{ line: MonthLine; previous: MonthLine | null; selected:
         )}
       </span>
       <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">{money(line.incomeTax)}</span>
-      <ChangeChip tax={line.incomeTax} previous={previous} />
+      {newCurrency ? <NewCurrencyChip /> : <ChangeChip tax={line.incomeTax} previous={previous} />}
       <span className="mt-0.5 flex w-full flex-wrap items-center gap-1 border-t border-slate-100 pt-1 text-[10.5px] text-slate-500 dark:border-gray-800 dark:text-gray-400">
         <span className="tabular-nums">{t("Take-home")} {money(line.takeHome)}</span>
         <TakeHomeChip takeHome={line.takeHome} previous={previous} format={money} />
@@ -185,6 +196,8 @@ const CtcCard: React.FC<{ salary: SalaryStructure }> = ({ salary }) => {
 /** One month's pay: gross, deductions, take-home, the employer's share, with its payslip. */
 const MonthPayCard: React.FC<{ line: MonthLine; previous: MonthLine | null; onPreview: () => void; onDownload: () => void }> = ({ line, previous, onPreview, onDownload }) => {
   const forecast = line.status === "FORECAST";
+  const money = moneyOf(line);
+  const gulf = paidIn(line) !== "INR"; // no income tax or PF there; nationals pay a pension share
   return (
     <div className={`${CARD} p-4`}>
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -203,16 +216,16 @@ const MonthPayCard: React.FC<{ line: MonthLine; previous: MonthLine | null; onPr
         )}
       </div>
       <Row label={t("Gross pay")} value={money(line.grossPay)} />
-      <Row muted label={t("Provident fund (you)")} value={`− ${money(line.providentFund)}`} />
+      {(!gulf || line.providentFund > 0) && <Row muted label={gulf ? t("Pension / social insurance (you)") : t("Provident fund (you)")} value={`− ${money(line.providentFund)}`} />}
       {line.esi > 0 && <Row muted label={t("ESI (you)")} value={`− ${money(line.esi)}`} />}
       {line.professionalTax > 0 && <Row muted label={t("Professional tax")} value={`− ${money(line.professionalTax)}`} />}
       {line.otherDeductions > 0 && <Row muted label={t("Other deductions")} value={`− ${money(line.otherDeductions)}`} />}
-      <Row muted label={t("Income tax")} value={`− ${money(line.incomeTax)}`} />
+      {!gulf && <Row muted label={t("Income tax")} value={`− ${money(line.incomeTax)}`} />}
       <Row label={<span className="inline-flex items-center gap-2">{t("Take-home")}<TakeHomeChip takeHome={line.takeHome} previous={previous} format={money} size="md" /></span>}
         value={money(line.takeHome)} strong topLine />
       {(line.employerPf > 0 || line.employerEsi > 0) && (
         <p className="mt-2 text-xs text-slate-500 dark:text-gray-400">
-          {t("Your employer adds")} {[line.employerPf > 0 ? `PF ${money(line.employerPf)}` : "", line.employerEsi > 0 ? `ESI ${money(line.employerEsi)}` : ""].filter(Boolean).join(" · ")} {t("(not deducted from your pay)")}
+          {t("Your employer adds")} {[line.employerPf > 0 ? `${gulf ? t("pension") : "PF"} ${money(line.employerPf)}` : "", line.employerEsi > 0 ? `ESI ${money(line.employerEsi)}` : ""].filter(Boolean).join(" · ")} {t("(not deducted from your pay)")}
         </p>
       )}
       {!forecast && !line.payslipAvailable && <p className="mt-2 text-xs text-slate-400">{t("No payslip for this month yet")}</p>}
@@ -323,7 +336,8 @@ const IndiaSalaryPage: React.FC = () => {
   const person = detail?.employee;
   const ordered = useMemo(() => [...(detail?.months ?? [])].sort((a, b) => a.month.localeCompare(b.month)), [detail]);
   // Each month is compared with the one before it this year (the first month has nothing to compare with)
-  const previousOf = (index: number) => (index > 0 ? ordered[index - 1] : null);
+  const newCurrency = (index: number) => index > 0 && paidIn(ordered[index - 1]) !== paidIn(ordered[index]);
+  const previousOf = (index: number) => (index > 0 && !newCurrency(index) ? ordered[index - 1] : null);
   // The month shown in "A month's pay": the one clicked, else the latest paid month, else the first forecast
   const latestPaid = [...ordered].reverse().find((m) => m.status === "ACTUAL");
   const shown = ordered.find((m) => m.month === selectedMonth) ?? latestPaid ?? ordered[0];
@@ -338,7 +352,7 @@ const IndiaSalaryPage: React.FC = () => {
         actions={
           <div className="flex items-center gap-2">
             {canApprove && !own && (
-              <button type="button" className={TOOL_BUTTON} onClick={() => navigate(`/taxTracker${detail ? `?fy=${detail.financialYear}` : ""}`)}>
+              <button type="button" className={TOOL_BUTTON} onClick={() => navigate(`/taxTracker?payroll=IN${detail ? `&fy=${detail.financialYear}` : ""}`)}>
                 <ArrowLeftIcon className="h-3.5 w-3.5" />{t("All employees")}
               </button>
             )}
@@ -409,7 +423,7 @@ const IndiaSalaryPage: React.FC = () => {
             <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Metric label={t("Yearly CTC")} value={money(detail.salary?.ctc ?? 0)} />
               <Metric label={t("Monthly gross")} value={money(monthlyGross)} note={t("full month")} />
-              <Metric label={t("Monthly take-home")} value={money(shown?.takeHome ?? 0)} note={shown ? monthLabel(shown.month) : undefined} />
+              <Metric label={t("Monthly take-home")} value={shown ? moneyOf(shown)(shown.takeHome) : money(0)} note={shown ? monthLabel(shown.month) : undefined} />
               <Metric label={t("Tax for the year")} value={money(person.projectedAnnualTax)} note={`FY ${detail.financialYear}`} />
             </div>
 
@@ -445,7 +459,7 @@ const IndiaSalaryPage: React.FC = () => {
               ) : (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                   {ordered.map((line, i) => (
-                    <TaxTile key={line.month} line={line} previous={previousOf(i)} selected={shown?.month === line.month}
+                    <TaxTile key={line.month} line={line} previous={previousOf(i)} newCurrency={newCurrency(i)} selected={shown?.month === line.month}
                       onDownload={() => downloadPayslip(line.month)}
                       onSelect={() => setSelectedMonth(line.month)} />
                   ))}

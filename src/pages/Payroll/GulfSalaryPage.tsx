@@ -12,10 +12,12 @@ import { usePermissions } from "../../access/usePermissions";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
-import { ICON_BUTTON, Metric, Row, TakeHomeChip, blobError } from "./TaxTrackerEmployeePage";
+import { ICON_BUTTON, Metric, NewCurrencyChip, Row, TakeHomeChip, blobError } from "./TaxTrackerEmployeePage";
 import { chartColors, initials, isDarkTheme, money as moneyIn, monthLabel } from "./taxTracker";
 import MyLoansCard from "./MyLoansCard";
-import { GULF_PAY_API, GulfEmployeeDetail, GulfMonthLine, GulfPayPackage } from "./gulfPay";
+import { GULF_PAY_API, GulfEmployeeDetail, GulfMonthLine, GulfPayPackage, GulfYearPay } from "./gulfPay";
+import { moneyPerCurrency, payCurrency } from "./payCurrency";
+import { companyCurrency } from "../../company/format";
 
 const SHADES = ["#2a78d6", "#5e9be3", "#93bdee", "#c3dbf6", "#dbe9f9"];
 const EMPLOYER_SHADE = "#9ca3af";
@@ -96,7 +98,7 @@ const MonthPayCard: React.FC<{ line: GulfMonthLine; previous: GulfMonthLine | nu
 };
 
 /** A month as a small tile: the take-home and its change, paid (solid) or forecast (dashed). */
-const PayTile: React.FC<{ line: GulfMonthLine; previous: GulfMonthLine | null; money: Money; selected: boolean; onSelect: () => void }> = ({ line, previous, money, selected, onSelect }) => (
+const PayTile: React.FC<{ line: GulfMonthLine; previous: GulfMonthLine | null; newCurrency: boolean; money: Money; selected: boolean; onSelect: () => void }> = ({ line, previous, newCurrency, money, selected, onSelect }) => (
   <button type="button" onClick={onSelect} aria-pressed={selected}
     className={`flex flex-col items-start gap-1 rounded-lg border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${line.status === "FORECAST" ? "border-dashed" : ""} ${selected ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/30" : "border-slate-200 bg-white hover:border-cyan-300 dark:border-gray-700 dark:bg-[#191919]"}`}>
     <span className="flex w-full items-center justify-between text-[11px] text-slate-500 dark:text-gray-400">
@@ -104,7 +106,7 @@ const PayTile: React.FC<{ line: GulfMonthLine; previous: GulfMonthLine | null; m
       {line.payslipAvailable && <DocumentArrowDownIcon className="h-3 w-3 text-cyan-600" aria-label={t("Payslip available")} />}
     </span>
     <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">{money(line.takeHome)}</span>
-    {previous ? <TakeHomeChip takeHome={line.takeHome} previous={previous} format={money} /> : <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] text-slate-600 dark:bg-[#222222] dark:text-gray-300">{t("First")}</span>}
+    {newCurrency ? <NewCurrencyChip /> : previous ? <TakeHomeChip takeHome={line.takeHome} previous={previous} format={money} /> : <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] text-slate-600 dark:bg-[#222222] dark:text-gray-300">{t("First")}</span>}
     {line.employeeContribution > 0 && (
       <span className="w-full border-t border-slate-100 pt-1 text-[10.5px] text-slate-500 dark:border-gray-800 dark:text-gray-400">
         {t("Pension")} {money(line.employeeContribution)}
@@ -124,6 +126,7 @@ const GulfSalaryPage: React.FC = () => {
   const own = !employeeId || employeeId === "me";
   const [params, setParams] = useSearchParams();
   const year = params.get("year") ?? "";
+  const listCurrency = params.get("currency") ?? ""; // the one the Pay Tracker was showing, to go back to
   const [detail, setDetail] = useState<GulfEmployeeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -136,7 +139,7 @@ const GulfSalaryPage: React.FC = () => {
   useEffect(() => {
     setLoading(true);
     setLoadError(null);
-    axios.get<GulfEmployeeDetail>(`${GULF_PAY_API}/${own ? "me" : employeeId}`, { params: year ? { year } : {} })
+    axios.get<GulfEmployeeDetail>(`${GULF_PAY_API}/${own ? "me" : employeeId}`, { params: { year: year || undefined, companyCurrency: companyCurrency() } })
       .then((res) => { setDetail(res.data); setSelectedMonth(null); })
       .catch((error) => {
         setDetail(null);
@@ -176,9 +179,15 @@ const GulfSalaryPage: React.FC = () => {
 
   // In what the salary is paid in, which isn't always the company's currency (a UAE salary in a Qatar company)
   const money: Money = (amount) => moneyIn(amount, detail?.pay.currency || undefined);
+  // A month in what it was paid in: another currency before a change of pay, never compared or added up with the others
+  const paidIn = (line: GulfMonthLine) => payCurrency(line.currency === undefined ? detail?.pay.currency : line.currency);
+  const moneyOf = (line: GulfMonthLine): Money => (amount) => moneyIn(amount, paidIn(line));
   const person = detail?.employee;
+  const totals: GulfYearPay[] = detail?.totals ?? (person ? [{ ...person, currency: detail?.pay.currency }] : []);
+  const perCurrency = (amount: (total: GulfYearPay) => number) => <bdi dir="ltr" className="font-semibold tabular-nums">{moneyPerCurrency(totals.map((total) => ({ currency: total.currency, amount: amount(total) })), { whole: true })}</bdi>;
   const ordered = useMemo(() => [...(detail?.months ?? [])].sort((a, b) => a.month.localeCompare(b.month)), [detail]);
-  const previousOf = (index: number) => (index > 0 ? ordered[index - 1] : null);
+  const newCurrency = (index: number) => index > 0 && paidIn(ordered[index - 1]) !== paidIn(ordered[index]);
+  const previousOf = (index: number) => (index > 0 && !newCurrency(index) ? ordered[index - 1] : null);
   const latestPaid = [...ordered].reverse().find((m) => m.status === "ACTUAL");
   const shown = ordered.find((m) => m.month === selectedMonth) ?? latestPaid ?? ordered[0];
   const colors = chartColors(isDarkTheme());
@@ -191,7 +200,7 @@ const GulfSalaryPage: React.FC = () => {
         actions={
           <div className="flex items-center gap-2">
             {canApprove && !own && (
-              <button type="button" className={TOOL_BUTTON} onClick={() => navigate(`/taxTracker${detail ? `?year=${detail.year}` : ""}`)}>
+              <button type="button" className={TOOL_BUTTON} onClick={() => navigate(`/taxTracker?payroll=GCC${detail ? `&year=${detail.year}` : ""}${listCurrency ? `&currency=${listCurrency}` : ""}`)}>
                 <ArrowLeftIcon className="h-3.5 w-3.5" />{t("All employees")}
               </button>
             )}
@@ -201,7 +210,7 @@ const GulfSalaryPage: React.FC = () => {
               </button>
             )}
             {detail && (
-              <ToolbarSelect aria-label={t("Year")} value={String(detail.year)} onChange={(e) => setParams({ year: e.target.value })}>
+              <ToolbarSelect aria-label={t("Year")} value={String(detail.year)} onChange={(e) => setParams({ year: e.target.value, ...(listCurrency ? { currency: listCurrency } : {}) })}>
                 {Array.from(new Set([detail.year, ...detail.years])).map((y) => <option key={y} value={y}>{y}</option>)}
               </ToolbarSelect>
             )}
@@ -233,13 +242,13 @@ const GulfSalaryPage: React.FC = () => {
             <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Metric label={t("Annual package")} value={money(detail.pay.fixedPayTotal)} note={`${t("cost to company")} ${money(detail.pay.costToCompany)}`} />
               <Metric label={t("Monthly gross")} value={money(Number(detail.pay.fixedPayTotal) / 12)} note={t("full month")} />
-              <Metric label={t("Monthly take-home")} value={money(shown?.takeHome ?? 0)} note={shown ? monthLabel(shown.month) : undefined} />
+              <Metric label={t("Monthly take-home")} value={shown ? moneyOf(shown)(shown.takeHome) : money(0)} note={shown ? monthLabel(shown.month) : undefined} />
               <Metric label={t("Gratuity to date")} value={money(detail.pay.gratuityToDate)} note={t("end of service, if leaving today")} />
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <PackageCard pay={detail.pay} money={money} />
-              {shown && <MonthPayCard line={shown} previous={previousOf(ordered.indexOf(shown))} money={money} onPreview={() => openPayslip(shown.month)} onDownload={() => downloadPayslip(shown.month)} />}
+              {shown && <MonthPayCard line={shown} previous={previousOf(ordered.indexOf(shown))} money={moneyOf(shown)} onPreview={() => openPayslip(shown.month)} onDownload={() => downloadPayslip(shown.month)} />}
             </div>
 
             {own && <MyLoansCard />}
@@ -249,15 +258,15 @@ const GulfSalaryPage: React.FC = () => {
                 <div className={`${CARD_TITLE} mr-1`}>{t("Take-home by month")}</div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs text-blue-800 ring-1 ring-inset ring-blue-200 dark:bg-blue-950/40 dark:text-blue-200 dark:ring-blue-900">
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: colors.paid }} aria-hidden="true" />
-                  <span className="font-semibold tabular-nums">{money(person.netPaid)}</span> {t("paid")}
+                  {perCurrency((total) => total.netPaid)} {t("paid")}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 text-xs text-orange-800 ring-1 ring-inset ring-orange-200 dark:bg-orange-950/40 dark:text-orange-200 dark:ring-orange-900">
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: colors.forecast }} aria-hidden="true" />
-                  <span className="font-semibold tabular-nums">{money(person.netForecast)}</span> {t("forecast")}
+                  {perCurrency((total) => total.netForecast)} {t("forecast")}
                 </span>
-                {Number(person.employeeContributionPaid) > 0 && (
+                {totals.some((total) => Number(total.employeeContributionPaid) > 0) && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700 ring-1 ring-inset ring-slate-200 dark:bg-[#222222] dark:text-gray-300 dark:ring-[#303030]">
-                    {t("Pension paid")} <span className="font-semibold tabular-nums">{money(person.employeeContributionPaid)}</span>
+                    {t("Pension paid")} {perCurrency((total) => total.employeeContributionPaid)}
                   </span>
                 )}
               </div>
@@ -266,7 +275,7 @@ const GulfSalaryPage: React.FC = () => {
               ) : (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                   {ordered.map((line, i) => (
-                    <PayTile key={line.month} line={line} previous={previousOf(i)} money={money} selected={shown?.month === line.month} onSelect={() => setSelectedMonth(line.month)} />
+                    <PayTile key={line.month} line={line} previous={previousOf(i)} newCurrency={newCurrency(i)} money={moneyOf(line)} selected={shown?.month === line.month} onSelect={() => setSelectedMonth(line.month)} />
                   ))}
                 </div>
               )}

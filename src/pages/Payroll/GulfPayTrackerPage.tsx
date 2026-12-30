@@ -10,13 +10,16 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { usePermissions } from "../../access/usePermissions";
 import { CHART_TOOLTIP } from "../Dashboard/dashboardKit";
+import { companyCurrency } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import CurrenciesNote from "./CurrenciesNote";
 import { CARD, CARD_TITLE, PAGE_BODY } from "./hrmsUi";
-import { HeadlineCard } from "./TaxTrackerPage";
-import { chartColors, initials, isDarkTheme, money, monthLabel } from "./taxTracker";
+import { currenciesOf, payCurrency } from "./payCurrency";
+import { HeadlineCard, PayrollSwitch } from "./TaxTrackerPage";
+import { chartColors, initials, isDarkTheme, money as moneyIn, monthLabel } from "./taxTracker";
 import { GULF_PAY_API, GulfEmployeePay, GulfSummary } from "./gulfPay";
 
-const PersonCard: React.FC<{ person: GulfEmployeePay; onOpen: () => void }> = ({ person, onOpen }) => {
+const PersonCard: React.FC<{ person: GulfEmployeePay; money: (amount: number) => string; onOpen: () => void }> = ({ person, money, onOpen }) => {
   const months = person.monthsPaid + person.monthsForecast;
   const monthly = person.monthsForecast > 0 ? person.netForecast / person.monthsForecast : person.monthsPaid > 0 ? person.netPaid / person.monthsPaid : 0;
   return (
@@ -45,12 +48,16 @@ const PersonCard: React.FC<{ person: GulfEmployeePay; onOpen: () => void }> = ({
   );
 };
 
-/** HR's view of Gulf payroll over the calendar year: net pay paid and forecast, pension shares and gratuity. */
+/**
+ * HR's view of Gulf payroll over the calendar year: net pay paid and forecast, pension shares and gratuity. One currency
+ * at a time, the company's own first: dirhams and riyals are never added up.
+ */
 const GulfPayTrackerPage: React.FC = () => {
   const navigate = useNavigate();
   const { canApprove } = usePermissions();
   const [params, setParams] = useSearchParams();
   const year = params.get("year") ?? "";
+  const currency = params.get("currency") ?? "";
   const [summary, setSummary] = useState<GulfSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -61,12 +68,14 @@ const GulfPayTrackerPage: React.FC = () => {
 
   useEffect(() => {
     if (!canApprove) return;
+    let current = true; // the answer to an earlier choice may come last
     setLoading(true);
-    axios.get<GulfSummary>(GULF_PAY_API, { params: year ? { year } : {} })
-      .then((res) => setSummary(res.data))
-      .catch((error) => { setSummary(null); ToasterService.error(apiError(error, "The pay tracker could not be loaded")); })
-      .finally(() => setLoading(false));
-  }, [year, canApprove]);
+    axios.get<GulfSummary>(GULF_PAY_API, { params: { year: year || undefined, currency: currency || companyCurrency(), companyCurrency: companyCurrency() } })
+      .then((res) => { if (current) setSummary(res.data); })
+      .catch((error) => { if (current) { setSummary(null); ToasterService.error(apiError(error, "The pay tracker could not be loaded")); } })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [year, currency, canApprove]);
 
   const colors = chartColors(isDarkTheme());
   const chartData = useMemo(() => (summary?.months ?? []).map((m) => ({
@@ -76,6 +85,12 @@ const GulfPayTrackerPage: React.FC = () => {
     const q = search.trim().toLowerCase();
     return (summary?.people ?? []).filter((p) => !q || [p.employeeName, p.employeeCode, p.designation, p.department].some((v) => v?.toLowerCase().includes(q)));
   }, [summary, search]);
+  const byCurrency = summary?.netPaidByCurrency ?? [];
+  const currencies = currenciesOf(byCurrency.map((c) => c.currency));
+  const paidIn = byCurrency.length ? payCurrency(summary?.currency) : companyCurrency();
+  const money = (amount: number) => moneyIn(amount, paidIn);
+  const choose = (next: { year?: string; currency?: string }) =>
+    setParams({ payroll: "GCC", ...(year ? { year } : {}), ...(currency ? { currency } : {}), ...next });
   const lastPaid = summary?.months.filter((m) => m.status === "ACTUAL").map((m) => m.month).pop();
 
   return (
@@ -83,11 +98,21 @@ const GulfPayTrackerPage: React.FC = () => {
       <PageMeta title={t("Pay Tracker")} description="Net pay, pension and gratuity over the year on Gulf payroll" />
       <PageBreadcrumb
         pageTitle="Pay Tracker"
-        actions={summary && (
-          <ToolbarSelect aria-label={t("Year")} value={String(summary.year)} onChange={(e) => setParams({ year: e.target.value })}>
-            {summary.years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </ToolbarSelect>
-        )}
+        actions={
+          <>
+            <PayrollSwitch shown="GCC" />
+            {summary && (
+              <ToolbarSelect aria-label={t("Year")} value={String(summary.year)} onChange={(e) => choose({ year: e.target.value })}>
+                {summary.years.map((y) => <option key={y} value={y}>{y}</option>)}
+              </ToolbarSelect>
+            )}
+            {currencies.length > 1 && (
+              <ToolbarSelect aria-label={t("Currency")} value={paidIn} onChange={(e) => choose({ currency: e.target.value })}>
+                {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
+              </ToolbarSelect>
+            )}
+          </>
+        }
       />
       <div className={PAGE_BODY}>
         {loading && !summary ? (
@@ -106,6 +131,8 @@ const GulfPayTrackerPage: React.FC = () => {
               <HeadlineCard label={t("Gratuity provision")} value={money(summary.gratuityAccrued)} band="bg-slate-400 dark:bg-gray-500"
                 note={t("built up this year (end of service)")} />
             </div>
+
+            <CurrenciesNote className="mb-[17px]" paid={byCurrency} shown={paidIn} />
 
             <div className={`${CARD} mb-[17px] p-4`}>
               <div className="mb-2">
@@ -141,7 +168,8 @@ const GulfPayTrackerPage: React.FC = () => {
               <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("No employees on Gulf payroll for this year.")}</div>
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {people.map((p) => <PersonCard key={p.employeeId} person={p} onOpen={() => navigate(`/taxTracker/${p.employeeId}?year=${summary.year}`)} />)}
+                {people.map((p) => <PersonCard key={p.employeeId} person={p} money={money}
+                  onOpen={() => navigate(`/taxTracker/${p.employeeId}?year=${summary.year}${currency ? `&currency=${paidIn}` : ""}`)} />)}
               </div>
             )}
           </>

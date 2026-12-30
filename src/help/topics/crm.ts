@@ -663,6 +663,13 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Follow up with those customers. When they pay, the commission moves to Earned, not yet approved.",
         ],
       },
+      {
+        title: "See why a month was better or worse",
+        steps: [
+          "Switch on Commission explained under Company → Smart checks (a company administrator does this).",
+          "Open Why your commission changed and choose the month: it lists the reasons against the month before, and the customers behind them.",
+        ],
+      },
     ],
     rules: [
       "The figures come from Invoice → Sales Commission, with the same rates and the same rule. When commission is earned as customers pay, each invoice earns its share as it is paid; a credit note takes its share away, and a bounced cheque or reversed receipt takes it back.",
@@ -904,6 +911,14 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Each person shows Sent, Skipped or Failed with the reason, and whether they replied, opted out or bought since.",
         ],
       },
+      {
+        title: "Find out who to write to",
+        steps: [
+          "On Campaigns, click Suggest customers in the box Who to write to (shown when the Campaign audience smart check is on).",
+          "Compare the goals: how many customers each one means now, and how many such customers bought within 30 days after a campaign and without one.",
+          "Click Make the segment and start a campaign; the new campaign opens with that segment chosen.",
+        ],
+      },
       { title: "Stop a campaign", steps: ["Open a planned or sending campaign and click Cancel campaign.", "Nobody who hasn't had it yet will get it."] },
     ],
     rules: [
@@ -1032,6 +1047,17 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Choose the client: a customer, a lead, or type the name of a client not in the CRM yet.",
           "Set the submission deadline, and the questions date, site visit, bid validity, estimated value and bid bond when the tender gives them.",
           "Leave Make its deal ticked to open a deal for it, in the Tenders pipeline when the company has a pipeline with Tender in its name.",
+        ],
+      },
+      {
+        title: "Fill a tender in from its document",
+        steps: [
+          "Needs AI features on in Company Settings. Click New tender (or Edit on one being prepared) and click Fill in from the tender document.",
+          "Choose the PDF or a photo, up to 10 MB, or paste the text. For a long tender, upload only the instructions and conditions. Save a Word file as PDF first. Click Read it: this is one AI use.",
+          "Check the dates, bid bond, validity and the rest against the document; the page each was found on is shown. What you had already entered stays unless you tick the new value.",
+          "Read the notes: a deadline that is close or has passed, a date without a time (12:00 is filled in), a bond given as a percentage, or a tender you already registered.",
+          "Tick the requirements to follow up, such as licences, certificates and papers to hand in. MyTrade doesn't decide whether you meet them.",
+          "Click Fill in the form, check it and click Save. The requirements become checklist items, and the tender can't be marked submitted until they are ticked.",
         ],
       },
       {

@@ -12,6 +12,7 @@ import CurrenciesNote from "../../Payroll/CurrenciesNote";
 import { currenciesOf, payCurrency, type CurrencyAmount } from "../../Payroll/payCurrency";
 import { BarList, ExportButtons, Field, FilterBar, Period, PeriodPicker, ReportColumn, ReportWarnings, TotalCard, initialPeriod, inputClass, num, useSyncedParams } from "./reportKit";
 import { language, t } from "../../../i18n/i18n";
+import TeamAttrition from "../../../smartchecks/TeamAttrition";
 
 interface Cell {
   department?: string | null;
@@ -315,6 +316,8 @@ const OvertimeAbsence: React.FC = () => {
         </FilterBar>
 
         <ReportWarnings warnings={report?.warnings?.map((w) => tx(w))} />
+
+        <TeamAttrition />
 
         {editing && (
           <div className="rounded-xl border border-slate-200 bg-white p-4">

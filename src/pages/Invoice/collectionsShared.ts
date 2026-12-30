@@ -30,6 +30,8 @@ export interface Action {
   failure: string | null;
   planId: number | null;
   instalmentNo: number | null;
+  // Words a person added to it (ar.reminder-wording)
+  wording?: string | null;
 }
 
 export interface Instalment { no: number; dueDate: string; amount: number; paid: number; state: "PAID" | "PART" | "DUE" | "MISSED" }
@@ -146,6 +148,23 @@ const AR: Record<string, string> = {
   "By WhatsApp / SMS": "عبر واتساب / الرسائل النصية",
   "By email": "بالبريد الإلكتروني",
   "Pay-online links are added when it is sent.": "تُضاف روابط الدفع عبر الإنترنت عند الإرسال.",
+  "Add a sentence or two (optional)": "أضف جملة أو اثنتين (اختياري)",
+  "Suggest with AI": "اقترح بالذكاء الاصطناعي",
+  "Writing…": "تجري الكتابة…",
+  "Put my text back": "أعد نصّي",
+  "Undo": "تراجع",
+  "Save the words": "احفظ العبارة",
+  "Words saved": "حُفظت العبارة",
+  "Save or undo the words you added first.": "احفظ العبارة التي أضفتها أو تراجع عنها أولًا.",
+  "The words could not be saved": "تعذّر حفظ العبارة",
+  "The words could not be suggested": "تعذّر اقتراح العبارة",
+  "What you typed is taken as what to say. The customer's name, contacts and invoice numbers are not sent to the AI.": "يُؤخذ ما كتبته على أنه ما تريد قوله. لا يُرسل اسم العميل ولا بيانات التواصل ولا أرقام الفواتير إلى الذكاء الاصطناعي.",
+  "Written by AI from the stage and how they have paid. Read it before you save.": "كتبها الذكاء الاصطناعي من المرحلة وطريقة سداد العميل. اقرأها قبل الحفظ.",
+  "Check these numbers: they aren't in the reminder's figures:": "راجع هذه الأرقام: ليست ضمن أرقام التذكير:",
+  "The suggestion speaks of legal steps, charges or stopping supply. Keep that only if the company has decided it.": "يتحدث الاقتراح عن إجراءات قانونية أو رسوم أو وقف التوريد. لا تُبقِ ذلك إلا إن قررته الشركة.",
+  "The suggestion speaks of a discount, instalments or more time. Keep that only if the company has agreed it.": "يتحدث الاقتراح عن خصم أو أقساط أو مهلة إضافية. لا تُبقِ ذلك إلا إن وافقت عليه الشركة.",
+  "The suggestion has a link or an email address. Pay links are added when it is sent.": "في الاقتراح رابط أو عنوان بريد. تُضاف روابط الدفع عند الإرسال.",
+  "In the email they come where your reminder template has its pay-online line; a template without that line leaves them out.": "في البريد تأتي حيث يوجد سطر الدفع عبر الإنترنت في قالب التذكير لديكم؛ والقالب الخالي من هذا السطر لا يعرضها.",
   "Log a promise": "سجّل وعدًا",
   "Amount": "المبلغ",
   "By": "بحلول",

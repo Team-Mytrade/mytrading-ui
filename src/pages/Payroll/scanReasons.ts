@@ -1,0 +1,37 @@
+// Arabic for what the payroll service says about reading a document's scan: the rule that verifies documents (DocumentRule)
+// and HR's "Read from the scan" (ScanReading). Kept apart from the shared dictionary, like those two screens' own words.
+export const SCAN_REASONS: Record<string, string> = {
+  // Why nothing can be read
+  "AI isn't set up on this server yet": "لم يُعدّ الذكاء الاصطناعي على هذا الخادم بعد",
+  "Your company's AI settings can't be read right now": "تعذّرت قراءة إعدادات الذكاء الاصطناعي لشركتك الآن",
+  "AI features are off for your company": "ميزات الذكاء الاصطناعي متوقفة لشركتك",
+  "An administrator hasn't allowed AI to read employee documents": "لم يسمح مسؤول للذكاء الاصطناعي بقراءة مستندات الموظفين",
+  "This month's AI uses are all used": "استُنفدت استخدامات الذكاء الاصطناعي لهذا الشهر",
+  // The reasons the service gives
+  "The scan isn't clear, or not one whole document": "النسخة غير واضحة، أو ليست مستندًا واحدًا كاملًا",
+  "The scan is another kind of document": "النسخة لنوع آخر من المستندات",
+  "The number couldn't be read": "تعذّرت قراءة الرقم",
+  "The number on the scan isn't the one entered": "الرقم في النسخة ليس الرقم المُدخل",
+  "The expiry date couldn't be read": "تعذّرت قراءة تاريخ الانتهاء",
+  "The expiry date on the scan isn't the one entered": "تاريخ الانتهاء في النسخة ليس التاريخ المُدخل",
+  "The issue date couldn't be read": "تعذّرت قراءة تاريخ الإصدار",
+  "The issue date on the scan isn't the one entered": "تاريخ الإصدار في النسخة ليس التاريخ المُدخل",
+  "The name couldn't be read": "تعذّرت قراءة الاسم",
+  "The name on the scan isn't the employee's": "الاسم في النسخة ليس اسم الموظف",
+  "The scan couldn't be read": "تعذّرت قراءة النسخة",
+  "The stored scan is missing": "النسخة المحفوظة مفقودة",
+  "Someone decided on it first": "بتّ فيه شخص أولًا",
+  "The rule was switched off meanwhile": "أُوقفت القاعدة في هذه الأثناء",
+  "Not a kind of document the rule may verify": "نوع مستند لا يجوز للقاعدة توثيقه",
+  "The employee has left": "ترك الموظف العمل",
+  "The rule uses this person's own right": "تستخدم القاعدة صلاحية هذا الشخص نفسه",
+  "The number, the expiry date or the scan is missing": "الرقم أو تاريخ الانتهاء أو النسخة غير موجود",
+  "It has expired": "انتهت صلاحيته",
+  "The employee's record has no full name to compare": "لا يوجد اسم كامل في سجل الموظف للمقارنة",
+  "Another employee has a document with this number": "لدى موظف آخر مستند بهذا الرقم",
+  "Its details were filled in from the scan, so a person checks them": "مُلئت بياناته من النسخة الممسوحة، لذا يراجعها شخص",
+  "The dates couldn't be read: the expiry date came out before the issue date": "تعذّرت قراءة التاريخين: جاء تاريخ الانتهاء قبل تاريخ الإصدار",
+  "The company's AI allowance can't be checked right now": "تعذّر التحقق من رصيد الذكاء الاصطناعي لشركتك الآن",
+  "Only passports, visas and ID cards are read. Type this document's details yourself": "تُقرأ جوازات السفر والتأشيرات وبطاقات الهوية فقط. اكتب بيانات هذا المستند بنفسك",
+  "This document has no scan yet": "لا توجد نسخة ممسوحة لهذا المستند بعد",
+};

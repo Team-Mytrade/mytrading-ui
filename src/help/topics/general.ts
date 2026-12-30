@@ -132,6 +132,7 @@ export const HOME_TOPICS: HelpTopic[] = [
       "The microphone at the top only makes drafts: nothing is saved, sent, approved or paid by voice, and you need the same rights as on the page it opens. Only your words go to Anthropic; names are looked up in the customers, leads and people you can already see. Each draft counts as one AI use.",
       "One draft at a time: anything else you asked for is listed on the draft, so you can say it next. While you are typing in a box, Ctrl+Shift+V stays the browser's paste without formatting.",
       "Name a branch in the question (e.g. \"Dubai sales this month\") to have the finance and sales reports read for that branch; answers never show branches you don't work in.",
+      "Ask MyTrade is for your company's figures. To learn how to do something, press F1 on any page or open the Help Center, type the question there in English or Arabic and click Ask AI: the answer comes from the help of the pages you can open, with links to them. Your question and those help pages go to Anthropic, never company data; the question isn't saved, and each one is one AI use.",
     ],
     related: [{ route: "/company-settings", label: "Company Settings" }],
   },
@@ -1665,6 +1666,14 @@ export const REPORT_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Export or print", steps: ["Pick By department or By month, then click Excel, PDF or Print."] },
+      {
+        title: "See which teams may lose people",
+        steps: [
+          "Switch on Team leaving risk under Company → Smart checks.",
+          "At the top of the report click Show beside Team leaving risk: each department of 5 people or more, with its resignations, overtime, sick and unpaid days and pay rises; the signs that are rising are in red.",
+          "High means three or more signs, Watch two. Talk with the team's manager about workload and pay; it names nobody.",
+        ],
+      },
     ],
     fields: [
       { name: "Overtime pay", meaning: "Every earning named overtime on the month's salaries: the overtime the payroll worked out, or an overtime amount added to the run." },
@@ -1677,6 +1686,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "When people are paid in more than one currency, the report shows one at a time: choose the Currency beside the filters (the company's own comes first). Amounts in different currencies are never added up, and overtime is only compared with a budget in the same currency. Excel, PDF and Print have the currency shown.",
       "Filter by Location too; the rows stay by department, as overtime budgets are per department. Each salary counts in the location it was paid in (recorded with the salary, like the department); salaries paid before locations were recorded use the employee's current location.",
       "Only salaries of processed payroll runs count. A run still waiting for approval is left out, with a warning.",
+      "Team leaving risk compares the last 3 approved payroll months with the 9 before: resignations of the last 6 months (from Exit requests) at 1.5× the company's rate, with 2 or more; overtime pay at 1.25× its share of gross before and 5% or more; sick and unpaid days a person at 1.5× before and half a day or more; and each person's 12-month pay change, the team's typical one 3 points or more behind the company's. It ignores the period and filters above. Teams under 5 people aren't shown.",
     ],
     related: [
       { route: "/reports/payroll-register", label: "Payroll Register" },
@@ -2370,7 +2380,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       },
       { title: "Logo and colour", steps: ["Upload the logo (PNG, JPEG or WebP up to 512 KB): it prints on invoices, quotations, payslips and PDF exports.", "Pick the Company colour and a Browser tab icon."] },
       { title: "Sign-in", steps: ["Choose Two-step sign-in: off, optional, required for administrators or for everyone.", "Set up single sign-on with Microsoft Entra ID or Google: the client secret, Directory (tenant) ID and email domains."] },
-      { title: "AI", steps: ["Tick Use AI (Claude, by Anthropic) to let Finance read vendor bills and everyone use Ask MyTrade.", "While AI is on, a bar shows this month's AI uses against your plan's limit, with a warning from 80%. Under it, Tokens by service this month lists the uses and tokens of Finance, Sales, Purchase, CRM and the others. The limit counts uses, not tokens."] },
+      { title: "AI", steps: ["Tick Use AI (Claude, by Anthropic) to let Finance read vendor bills and everyone use Ask MyTrade and Ask AI in the help.", "While AI is on, a bar shows this month's AI uses against your plan's limit, with a warning from 80%. Under it, Tokens by service this month lists the uses and tokens of Finance, Sales, Purchase, CRM and the others. The limit counts uses, not tokens."] },
       {
         title: "Outside services",
         steps: [
@@ -2926,6 +2936,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Lead scoring: on Leads, a grade A, B or C and a score out of 100 for each open lead, with the reasons. Source, country, expected value and company name count by how often such leads were won in your last two years (fixed starter points under 20 won or lost leads); status, recent contact, an open deal, quiet time and contact details count fixed points. A from 70, B from 45.",
+      "Campaign audience: on Campaigns, whom to write to for five goals, and how many such customers bought before, after a campaign and without one.",
       "Meeting brief: the Brief button on a customer, lead or deal opens one page for a call or visit, with up to five things to talk about. Everyone sees only what they may open already.",
       "Call and visit notes: after a visit, an interaction or a recorded communication is saved, Next steps offers the follow-up tasks, promise to pay and new close date or value of the deal its note mentions, to check and save. In My day, a call or meeting marked done offers Add a note. Fixed rules, no AI.",
       "Tone alerts: a mark, Unhappy or May leave, on customers who write so on WhatsApp, by email or on a ticket, with their own words, for 30 days. Whoever looks after them gets one alert per conversation in 7 days, and Customer health shows the mark beside the health. Fixed rules, no AI, so it can be wrong. See Service tickets help.",
@@ -2985,6 +2996,9 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Move stock between branches: on Demand Forecast. Each branch's need is its 13-week seasonal forecast scaled to your days of cover, rounded up; free stock is on hand less reserved. Only warehouses with a branch count; closed and vendor-owned ones never do. The shortest branch is filled first, from the one with most to spare; the 200 largest moves by value are shown.",
       "What to do with slow stock: on Stock Aging. A transfer needs a warehouse that sold the product in the last 90 days and holds less than its days of cover; a return needs a goods receipt at most 120 days old with no sale since. The discount is the holding cost rate over the months the rest would take to sell (at most 24), rounded to 5% and kept between 5% and 50%; at least 25% for stock not sold in a year. The 200 products with the most slow stock are shown.",
       "Cost at completion: on a project's Costs tab. From 10% of the work done, the rest of each cost code's budget is scaled by how it has cost so far (never more than double or less than half), and never below what is spent and agreed with subcontractors.",
+      "HS code and duty: on Customs, in a draft declaration. The product's own last posted entry comes first, then products named alike when at least 60% of them share a code, then your HS tariff when the product's name, category or description says every word of an entry's description. Entries of the last 3 years count. The rate is your tariff's, else what customs took on the last entry with that code, else your default.",
+      "Asset from a bill: on Fixed Assets. Only bills that went to purchases and expenses are read, by their Notes; goods received into stock, bills already named on an asset, and running costs such as repairs, rent or spare parts are left out. The cost is before tax and less the vendor's debit notes. Life and method follow your own assets of that kind; without any, usual ones (in India, Schedule II).",
+      "Commission explained: on My earnings, and when finance opens a sales person's statement on Sales Commission. Approved months are compared as approved, others as they stand today; a month left unapproved is taken out of the next one, so each month is compared for itself. More or less sales are valued at the earlier month's average rate, and the rest is the change of rate.",
       "LC document check: on an open letter of credit, under its documents. Documents must reach the bank within 21 days of shipment and before the LC expires; insurance covers at least 110% of the invoice. The day of shipment comes from the order's inbound shipment when you type none. Goods, ports, names and special conditions are not compared: read those yourself.",
       "Cash curve: on a project's Costs tab, before VAT or GST. Claims and milestones come in after the credit days and this customer's usual delay, less the retention and the advance taken back; the rest of the contract, subcontracts and the cost still expected are spread over the days to the end date. Invoices more than 90 days overdue and amounts without a date are named and left out. Tax the customer keeps back and small differences written off are not money in.",
       "Cut plan: at the top of Batches. It never joins a length from two drums, leaves out expired batches, and uses only the free quantity. An end shorter than the length you enter counts as a short end.",

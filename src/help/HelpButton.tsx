@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, CircleHelp } from "lucide-react";
 import RecordDetailDrawer from "../components/common/RecordDetailDrawer";
 import { t } from "../i18n/i18n";
 import HelpContent from "./HelpContent";
+import AskHelp from "./assistant/AskHelp";
 import { findHelpTopic } from "./index";
 import { localizeTopic, useHelpTranslation } from "./translations";
 
@@ -50,6 +51,8 @@ const HelpButton = () => {
         title={topic ? localizeTopic(topic, translation).topic.title : t("Help")}
         subtitle={topic ? `${t("Help")} · ${t(topic.module)}` : undefined}
       >
+        {/* Only while open: whether AI is on is asked when somebody looks */}
+        {open && <AskHelp here={topic && { kind: "topic", id: topic.id }} onNavigate={close} />}
         {topic ? (
           <HelpContent topic={topic} onNavigate={close} />
         ) : (

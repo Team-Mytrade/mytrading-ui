@@ -15,6 +15,7 @@ import VendorSuggestion from "../../smartchecks/VendorSuggestion";
 import { currencies } from "../../company/regional";
 import { RFQ_BASE, Rfq, RfqVendor, rfqApi } from "../../purchase/rfqApi";
 import { VendorRecord } from "./purchaseOrderPdf";
+import RfqAwardWhy from "./RfqAwardWhy";
 import { printRfq, rfqPdf } from "./rfqPdf";
 import { VendorScorecards } from "../../smartchecks/SmartCheckPanels";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
@@ -69,7 +70,7 @@ const Status = ({ value }: { value: string }) => (
  */
 export default function RfqPage() {
   const currencyList = useMemo(() => currencies(), []);
-  const { canCreate, canUpdate } = usePermissions("PURCHASE");
+  const { canCreate, canUpdate, canApprove } = usePermissions("PURCHASE");
   const [rfqs, setRfqs] = useState<Rfq[] | null>(null);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -651,6 +652,9 @@ export default function RfqPage() {
                     </tbody>
                   </table>
                 </div>
+              )}
+              {quotedVendors.length > 0 && (open ? canCreate : shown.status === "AWARDED" && (canCreate || canApprove)) && (
+                <RfqAwardWhy key={`${shown.id}-${shown.status}`} rfqId={shown.id} lines={open ? awardLines : []} awarded={!open} />
               )}
             </div>
           </>

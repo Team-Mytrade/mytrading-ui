@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { CheckCircleIcon, PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, PencilSquareIcon, SparklesIcon, TrashIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -27,6 +27,7 @@ import {
 import { DialogFooter, StatusBadge } from "./invoiceUi";
 import { defaultBankAccountId, useBankAccounts } from "./bankShared";
 import BankAccountField from "./BankAccountField";
+import ExpenseReceiptReader, { readReceiptsLabel } from "./ExpenseReceiptReader";
 import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
 import { markOneOff } from "./oneOff";
 import { useMyBranches } from "../../company/branchesApi";
@@ -103,6 +104,7 @@ const ExpenseRevenue: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<Item | null>(null);
   const [posting, setPosting] = useState<Item | null>(null);
+  const [readOpen, setReadOpen] = useState(false);
   const bankAccounts = useBankAccounts();
   // The company's branches (BR-1): the picker shows once there are some
   const { branches } = useMyBranches();
@@ -338,7 +340,16 @@ const ExpenseRevenue: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Expenses & Revenue")} description="Day-to-day expenses and other income" />
-      <PageBreadcrumb pageTitle="Expenses & Revenue" actions={canCreate ? <AddButton onClick={openCreate} label={t("Record expense / income")} /> : undefined} />
+      <PageBreadcrumb pageTitle="Expenses & Revenue" actions={canCreate ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setReadOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
+            <SparklesIcon className="h-4 w-4" /> {readReceiptsLabel()}
+          </button>
+          <AddButton onClick={openCreate} label={t("Record expense / income")} />
+        </div>
+      ) : undefined} />
+      <ExpenseReceiptReader isOpen={readOpen} onClose={() => setReadOpen(false)} accounts={accounts} bankAccounts={bankAccounts} categories={CATEGORY_OPTIONS} onRecorded={fetchAll} />
 
       <div className="w-full max-w-none space-y-4 py-4">
 

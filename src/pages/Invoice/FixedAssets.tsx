@@ -13,6 +13,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import AssetsFromBills, { AssetSuggestion } from "../../smartchecks/AssetsFromBills";
 
 const API_URL = `${INVOICE_API}/fixed-assets`;
 const INPUT =
@@ -58,6 +59,7 @@ export default function FixedAssets() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [disposal, setDisposal] = useState<{ date: string; proceeds: string; bankAccountId: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(0);
 
   const load = useCallback(() => {
     axios.get<Asset[]>(API_URL).then((r) => setAssets(Array.isArray(r.data) ? r.data : [])).catch((err) => {
@@ -82,6 +84,7 @@ export default function FixedAssets() {
   useEffect(loadPreview, [loadPreview]);
 
   const refresh = () => {
+    setVersion((v) => v + 1);
     load();
     loadPreview();
   };
@@ -96,6 +99,13 @@ export default function FixedAssets() {
       costCentreId: a.costCentreId ? String(a.costCentreId) : "", notes: a.notes ?? "",
     });
   };
+
+  const fromBill = (s: AssetSuggestion) => setForm({
+    ...blank(), name: s.name, category: s.category, acquisitionDate: s.date, depreciationStart: s.depreciationStart, cost: String(s.cost),
+    salvageValue: Number(s.salvageValue) ? String(s.salvageValue) : "", usefulLifeMonths: String(s.usefulLifeMonths), depreciationMethod: s.depreciationMethod,
+    annualRate: s.annualRate != null ? String(s.annualRate) : "", billReference: s.billNumber,
+    costCentreId: s.costCentreId && centres.some((c) => c.active && c.id === s.costCentreId) ? String(s.costCentreId) : "",
+  });
 
   const save = async () => {
     if (!form) return;
@@ -226,6 +236,8 @@ export default function FixedAssets() {
                 </ul>
               ) : <p className="text-sm text-slate-400">{t("Nothing to post up to this month.")}</p>}
             </div>
+
+            <AssetsFromBills version={version} use={canCreate ? fromBill : undefined} />
 
             <div className={`${CARD} overflow-hidden`}>
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
