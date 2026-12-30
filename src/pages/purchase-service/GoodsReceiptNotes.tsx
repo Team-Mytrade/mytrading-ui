@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { SparklesIcon } from "@heroicons/react/24/outline";
-import PurchaseResourcePage, { PurchaseResourceConfig } from "../Purchase/PurchaseResourcePage";
-import { goodsReceiptNoteConfig } from "../Purchase/purchaseResourceConfigs";
+import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
+import type { PurchaseResourceConfig } from "../Purchase/resource/types";
+import { goodsReceiptNoteConfig } from "../Purchase/configs/goodsReceipt";
 import { usePermissions } from "../../access/usePermissions";
 import { tellRejectedReturn } from "./RejectedReturns";
 import DeliveryNoteReader, { DeliveryNoteDraft } from "./DeliveryNoteReader";

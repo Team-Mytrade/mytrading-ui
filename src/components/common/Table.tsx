@@ -821,7 +821,12 @@ export function ReusableTable<T extends { id?: number | string }>({
       ];
       elements.forEach((element) => {
         const title = element.getAttribute("title");
-        if (title) element.dataset.tableTooltip = title;
+        if (title) {
+          // Icon buttons would lose their accessible name with the title
+          const named = element.hasAttribute("aria-label") && element.getAttribute("aria-label") !== element.dataset.tableTooltip;
+          if (!named && !element.textContent?.trim()) element.setAttribute("aria-label", title);
+          element.dataset.tableTooltip = title;
+        }
         element.removeAttribute("title");
       });
     };

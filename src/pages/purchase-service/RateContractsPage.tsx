@@ -148,6 +148,7 @@ export default function RateContractsPage() {
     if (!form) return;
     if (!form.vendorId) return ToasterService.error(td("Choose the vendor"));
     if (!form.validFrom || !form.validTo) return ToasterService.error(td("Enter the contract's first and last day."));
+    if (form.validTo < form.validFrom) return ToasterService.error(t("The last day can't be before the first day."));
     if (!form.lines.length || form.lines.some((l) => !l.productId || !(Number(l.quantity) > 0) || !(Number(l.unitPrice) > 0))) {
       return ToasterService.error(td("Each line needs a product, a quantity and a price above zero."));
     }
@@ -188,6 +189,7 @@ export default function RateContractsPage() {
 
   const place = async (c: RateContract, order: OrderForm) => {
     const lines = c.lines.map((l) => ({ contractLineId: l.id, quantity: Number(order.quantities[l.id]) || 0 })).filter((l) => l.quantity !== 0);
+    if (lines.some((l) => l.quantity < 0)) return ToasterService.error(t("Can't be negative"));
     if (!lines.length) return ToasterService.error(td("Enter the quantity of at least one product."));
     setBusy(true);
     try {

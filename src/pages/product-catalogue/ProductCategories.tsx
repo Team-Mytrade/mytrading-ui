@@ -2,11 +2,8 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { NoSymbolIcon, PlusCircleIcon } from "@heroicons/react/24/outline";
-import PurchaseResourcePage, {
-  PurchaseRecord,
-  PurchaseResourceConfig,
-  SelectOption,
-} from "../Purchase/PurchaseResourcePage";
+import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
+import type { PurchaseRecord, PurchaseResourceConfig, SelectOption } from "../Purchase/resource/types";
 import { APP_ROUTES, recordLink } from "../../utils/appRoutes";
 import { ToasterService } from "../../Services/ToasterService";
 import DynamicPopup from "../../components/common/Popup";

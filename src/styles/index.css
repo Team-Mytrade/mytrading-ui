@@ -1226,7 +1226,7 @@ input[id^="react-select-"][id$="-input"][id] {
 :where(.app-content-tight, [role="dialog"], .fixed.inset-0) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), select, textarea) {
   font-family: inherit;
 }
-html:not(.dark) :where(.app-content-tight, [role="dialog"], .fixed.inset-0) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), select, textarea):not(.page-breadcrumb *, table *, :disabled) {
+html:not(.dark) :where(.app-content-tight, [role="dialog"], .fixed.inset-0) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), select, textarea):not(.page-breadcrumb *, table *, :disabled, [aria-invalid="true"]) {
   border-color: #d1d5db !important;
 }
 :where(.app-content-tight, [role="dialog"], .fixed.inset-0) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), select, textarea):focus {

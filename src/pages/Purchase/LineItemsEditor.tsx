@@ -7,7 +7,10 @@ import { t } from "../../i18n/i18n";
 export type LineItem = {
   id?: number | string;
   productId: number | string;
+  productCode?: string;
   productName?: string;
+  /** The requested quantity, on order lines made from a requisition. */
+  prQuantity?: number;
   categoryId?: number | string;
   quantity: number;
   unitOfMeasure: string;

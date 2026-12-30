@@ -120,6 +120,7 @@ export default function RfqPage() {
   // Opened from a link, by refreshing, or with the browser's Back and Forward
   useEffect(() => {
     if (!linked) {
+      setForm(null);
       setShown(null);
       setQuote(null);
       setAsking(null);
@@ -180,6 +181,10 @@ export default function RfqPage() {
       ToasterService.error("Each item needs a product and a quantity above zero.");
       return;
     }
+    if (form.responseDueDate && form.responseDueDate < form.rfqDate) {
+      ToasterService.error("The reply-by date can't be before the request's date.");
+      return;
+    }
     if (form.vendorIds.length === 0) {
       ToasterService.error("Choose the vendors to ask.");
       return;
@@ -233,6 +238,10 @@ export default function RfqPage() {
     if (!shown || !quote) return;
     if (!declined && !quote.lines.some((l) => l.unitPrice !== "")) {
       ToasterService.error("Enter a price for at least one item, or mark the vendor as declined.");
+      return;
+    }
+    if (!declined && quote.lines.some((l) => l.unitPrice !== "" && !(Number(l.unitPrice) > 0))) {
+      ToasterService.error("Prices must be above zero. Leave the price empty for items the vendor did not quote.");
       return;
     }
     const saved = await act(() => rfqApi.quote(shown.id, quote.vendor.id, {

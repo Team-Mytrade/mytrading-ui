@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import SearchableSelect, { SearchableOption } from "../../components/inputfeild/SearchableSelect";
 import { FloatingInput } from "../../components/inputfeild/FloatingInput";
+import { useCurrentEmployee } from "../../access/useCurrentEmployee";
 import { t } from "../../i18n/i18n";
 
 interface EmployeeRow {
@@ -11,8 +12,9 @@ interface EmployeeRow {
   lastName?: string;
 }
 
-/** Who the requisition is for: an employee found by name or code; empty is the person signed in. */
+/** Who the requisition is for. Empty is the person signed in, if their account has an employee record. */
 export default function RequesterField({ value, onChange }: { value: unknown; onChange: (value: string) => void }) {
+  const { hasEmployee } = useCurrentEmployee();
   const [options, setOptions] = useState<SearchableOption[]>([]);
   // Not everyone may read the employees: they type the ID, as before
   const [unreadable, setUnreadable] = useState(false);
@@ -38,7 +40,7 @@ export default function RequesterField({ value, onChange }: { value: unknown; on
   const id = String(value ?? "");
   if (unreadable) {
     return (
-      <FloatingInput label={t("Requester Employee ID (blank = you)")} type="number" min={1} step={1} value={id}
+      <FloatingInput label={hasEmployee ? t("Requester Employee ID (blank = you)") : `${t("Requester Employee ID")} *`} type="number" min={1} step={1} value={id}
         onChange={(event) => onChange(event.target.value)} onWheel={(event) => event.currentTarget.blur()} />
     );
   }
@@ -47,11 +49,12 @@ export default function RequesterField({ value, onChange }: { value: unknown; on
   return (
     <SearchableSelect
       label="Requester"
+      required={!hasEmployee}
       value={id}
       options={known ? options : [{ value: id, label: t("Employee {id}", { id }) }, ...options]}
       onChange={onChange}
       placeholder="Type a name or code"
-      emptyOptionLabel={t("Myself")}
+      emptyOptionLabel={hasEmployee ? t("Myself") : undefined}
     />
   );
 }

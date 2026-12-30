@@ -1,4 +1,5 @@
-import PurchaseResourcePage, { PurchaseResourceConfig } from "../Purchase/PurchaseResourcePage";
+import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
+import type { PurchaseResourceConfig } from "../Purchase/resource/types";
 import { INDIAN_STATE_OPTIONS, normalizePhone, toStateName, validateVendorForm } from "../../utils/indiaValidators";
 import { companyCurrency, currencyChoices } from "../../company/format";
 import { DEFAULT_PAYMENT_TERM, PAYMENT_TERM_MAX_LENGTH } from "../../utils/paymentTerms";

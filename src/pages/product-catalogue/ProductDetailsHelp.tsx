@@ -5,7 +5,7 @@ import { errorText } from "../../access/accessApi";
 import { usePermissions } from "../../access/usePermissions";
 import { formatNumber } from "../../company/format";
 import { t } from "../../i18n/i18n";
-import type { PurchaseRecord, SelectOption } from "../Purchase/PurchaseResourcePage";
+import type { PurchaseRecord, SelectOption } from "../Purchase/resource/types";
 import { pd } from "./productDetailsWords";
 
 /**

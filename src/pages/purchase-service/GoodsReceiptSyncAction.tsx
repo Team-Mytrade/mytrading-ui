@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { ArrowPathIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
-import type { PurchaseRecord } from "../Purchase/PurchaseResourcePage";
+import type { PurchaseRecord } from "../Purchase/resource/types";
 import { todayIso } from "../../utils/localDate";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";

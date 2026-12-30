@@ -1,36 +1,30 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CheckBadgeIcon } from "@heroicons/react/24/outline";
-import PurchaseResourcePage, { PurchaseResourceConfig } from "../Purchase/PurchaseResourcePage";
-import { purchaseRequisitionConfig } from "../Purchase/purchaseResourceConfigs";
+import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
+import type { PurchaseResourceConfig } from "../Purchase/resource/types";
+import { purchaseRequisitionConfig } from "../Purchase/configs/requisition";
+import { useCurrentEmployee } from "../../access/useCurrentEmployee";
 import { usePermissions } from "../../access/usePermissions";
+import { t } from "../../i18n/i18n";
 import RequisitionAutoApprove, { RequisitionByRule, requisitionRuleLabel } from "./RequisitionAutoApprove";
 
 export default function PurchaseRequisitions() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { hasEmployee } = useCurrentEmployee();
   const { canApprove } = usePermissions("PURCHASE");
   // Short path P1: small requisitions approved by rule
   const [showRule, setShowRule] = useState(false);
 
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const ce = e as CustomEvent<{ requisitionId: string | number }>;
-      const requisitionId = ce.detail?.requisitionId;
-      if (!requisitionId) return;
-
-      navigate("/purchase-service/orders", {
-        state: { prefillRequisitionId: requisitionId },
-      });
-    };
-
-    document.addEventListener("purchase:convert-requisition", handler);
-    return () =>
-      document.removeEventListener("purchase:convert-requisition", handler);
-  }, [navigate]);
-
   const config = useMemo<PurchaseResourceConfig>(() => ({
     ...purchaseRequisitionConfig,
+    fields: purchaseRequisitionConfig.fields.map((field) => field.name !== "userId" ? field : {
+      ...field,
+      validate: (value, form) => !value && !hasEmployee
+        ? t("Choose the requester: your account has no employee record")
+        : field.validate?.(value, form) ?? null,
+    }),
     renderHeaderActions: () => (
       <button type="button" onClick={() => setShowRule(true)}
         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
@@ -46,7 +40,7 @@ export default function PurchaseRequisitions() {
         </div>
       ),
     }),
-  }), []);
+  }), [hasEmployee]);
 
   return (
     <>

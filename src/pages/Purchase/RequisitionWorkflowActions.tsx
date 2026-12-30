@@ -8,7 +8,7 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { AuthContext } from "../../context/AuthContext";
-import {usePermissions} from "../../access/usePermissions"
+import { usePermissions } from "../../access/usePermissions";
 import { RequisitionItemsTable } from "./RequisitionItems";
 import { submittedMessage } from "../purchase-service/RequisitionAutoApprove";
 
@@ -74,14 +74,14 @@ export default function RequisitionWorkflowActions({
   const waiting = status === "SUBMITTED" || status === "IN_REVIEW";
 
   const actions: Action[] = [];
-  if (status === "DRAFT") {
+  if (status === "DRAFT" && canCreate) {
     actions.push({ key: "submit", label: "Submit", done: "{name} submitted for approval", place: "primary", className: PILL.cyan });
   }
   if (waiting && canApprove && !isOwn) {
     actions.push({ key: "approve", label: "Approve", done: "{name} approved", place: "primary", className: PILL.green });
     actions.push({ key: "reject", label: "Reject", done: "{name} rejected", place: "primary", className: PILL.redOutline });
   }
-  if (status === "DRAFT" || status === "SUBMITTED") {
+  if (canCreate && (status === "DRAFT" || status === "SUBMITTED")) {
     actions.push({ key: "cancel", label: "Cancel requisition", done: "{name} cancelled", place: "menu", className: "" });
   }
 
