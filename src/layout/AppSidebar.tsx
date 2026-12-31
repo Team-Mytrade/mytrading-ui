@@ -207,6 +207,7 @@ export const navItems: NavItem[] = [
     icon: <Database className="w-5 h-5" />,
     name: "Common",
     subItems: [
+      { name: "Common Dashboard", path: "/common_dashboard", icon: LayoutDashboard, section: "Overview" },
       // Master data every module uses (mytrade-common-service)
       { name: "Customers", path: "/customer-management", icon: Users, section: "Master data" },
       { name: "Vendors", path: "/common/vendors", icon: Store, section: "Master data" },
@@ -225,6 +226,7 @@ export const navItems: NavItem[] = [
     icon: <Users className="w-5 h-5" />,
     name: "CRM",
     subItems: [
+      { name: "CRM Dashboard", path: "/crm_dashboard", icon: LayoutDashboard, section: "Overview" },
       { name: "My day", path: "/crm-phone", icon: Smartphone, section: "Pipeline" },
       { name: "Leads", path: "/leads", icon: Target, section: "Pipeline" },
       { name: "Deals", path: "/opportunities", icon: Handshake, section: "Pipeline" },
@@ -284,6 +286,7 @@ export const navItems: NavItem[] = [
     // Same name as the Purchase dashboard, so its page snapshot finds these pages
     name: "Purchase",
     subItems: [
+      { name: "Purchase Dashboard", path: "/purchase_dashboard", icon: LayoutDashboard, section: "Overview" },
       { name: "Purchase Requisitions", path: "/purchase-service/requisitions", icon: ClipboardList, section: "Buying" },
       { name: "Requests for Quotation", path: "/purchase-service/rfqs", icon: Scale, section: "Buying" },
       { name: "Rate Contracts", path: "/purchase-service/rate-contracts", icon: ScrollText, section: "Buying" },
@@ -306,6 +309,7 @@ export const navItems: NavItem[] = [
     icon: <Boxes className="w-5 h-5" />,
     name: "Inventory",
     subItems: [
+      { name: "Inventory Dashboard", path: "/inventory_dashboard", icon: LayoutDashboard, section: "Overview" },
       { name: "Stock on Hand", path: "/inventory", icon: Boxes, section: "Stock" },
       { name: "Stock Levels & Reorder", path: "/stock-level", icon: Gauge, section: "Stock" },
       { name: "Reservations", path: "/inventory-reservation", icon: BookmarkCheck, section: "Stock" },
@@ -332,6 +336,7 @@ export const navItems: NavItem[] = [
     icon: <Truck className="w-5 h-5" />,
     name: "Delivery",
     subItems: [
+      { name: "Delivery Dashboard", path: "/delivery_dashboard", icon: LayoutDashboard, section: "Overview" },
       // Order → pick (goods issue) → paperwork → ship → track
       { name: "Delivery Orders", path: "/deliveryOrder", icon: Truck, section: "Deliveries" },
       { name: "Goods Issue", path: "/goodsIssue", icon: PackageMinus, section: "Deliveries" },
@@ -354,6 +359,7 @@ export const navItems: NavItem[] = [
     icon: <CreditCard className="w-5 h-5" />,
     name: "Invoice",
     subItems: [
+      { name: "Invoice Dashboard", path: "/invoice_dashboard", icon: LayoutDashboard, section: "Overview" },
       { name: "Invoices", path: "/invoices", icon: Receipt, section: "Receivables" },
       { name: "Recurring Invoices", path: "/recurringInvoices", icon: Repeat, section: "Receivables" },
       { name: "Payment Receipts", path: "/paymentReceipts", icon: ReceiptText, section: "Receivables" },
@@ -409,6 +415,7 @@ export const navItems: NavItem[] = [
     icon: <Briefcase className="w-5 h-5" />,
     name: "HRMS",
     subItems: [
+      { name: "HRMS Dashboard", path: "/payroll_dashboard", permission: "HRM:APPROVE", icon: LayoutDashboard, section: "Overview" },
       // Everyone's pay and HR records need HRM:APPROVE (HR, managers): the payroll service refuses them to plain
       // HRM:VIEW. Payslips, IT Declaration and Exit Management stay: they show the user's own records.
       { name: "Documents", path: "/employeeDocuments", permission: "HRM:APPROVE", icon: FolderOpen, section: "People" },
@@ -450,6 +457,7 @@ export const navItems: NavItem[] = [
     icon: <Calendar className="w-5 h-5" />,
     name: "Attendance",
     subItems: [
+      { name: "Attendance Dashboard", path: "/attendance_dashboard", permission: "ATTENDANCE:APPROVE", icon: LayoutDashboard, section: "Overview" },
       // What every employee uses, then managers, then HR set-up
       { name: "My Attendance", path: "/att_selfService", icon: UserRound, section: "My attendance" },
       { name: "Attendance Punch", path: "/att_punch", icon: Fingerprint, section: "My attendance" },
@@ -482,6 +490,7 @@ export const navItems: NavItem[] = [
     icon: <BarChart3 className="w-5 h-5" />,
     name: "Reports",
     subItems: [
+      { name: "Reports Dashboard", path: "/reports_dashboard", icon: LayoutDashboard },
       // All reports (with search), then one page per module in flow order; each module page lists that module's
       // reports, the older module report pages included (CRM, payroll and attendance reports are also in their menus).
       // A module shows only when the user can open one of its reports (canAccessPath, access.ts).
@@ -502,6 +511,7 @@ export const navItems: NavItem[] = [
     icon: <Settings className="w-5 h-5" />,
     name: "Settings",
     subItems: [
+      { name: "Settings Dashboard", path: "/settings_dashboard", permission: "USERS:ADMIN", icon: LayoutDashboard, section: "Overview" },
       { name: "My Profile", path: "/profile", icon: UserRound, section: "Account" },
       { name: "MyTrade support", path: "/support-requests", icon: LifeBuoy, section: "Account" },
       { name: "Users", path: "/role_config", icon: UserPlus, section: "Users & roles" },

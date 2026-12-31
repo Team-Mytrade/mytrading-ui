@@ -9,6 +9,7 @@ import {
   FileText,
   Package,
   ShoppingCart,
+  Sparkles,
   Truck,
   Users,
   type LucideIcon,
@@ -33,6 +34,7 @@ const ReportsDashboard = lazy(() => import("./ReportsDashboard"));
 const CommonDashboard = lazy(() => import("./CommonDashboard"));
 const InventoryDashboard = lazy(() => import("./InventoryDashboard"));
 const InvoiceDashboard = lazy(() => import("./InvoiceDashboard"));
+const AiUsageDashboard = lazy(() => import("./AiUsageDashboard"));
 
 // Reports is the default overview; the modules follow the sidebar's business order
 export const dashboardRegistry: DashboardEntry[] = [
@@ -46,6 +48,7 @@ export const dashboardRegistry: DashboardEntry[] = [
   { key: "Invoice", label: "Invoice", description: "Invoices, payments & ledgers", icon: FileText, tone: "rose", Component: InvoiceDashboard },
   { key: "HRMS", label: "HRMS", description: "Payroll, employees & exit", icon: Briefcase, tone: "orange", Component: PayrollDashboard },
   { key: "Attendance", label: "Attendance", description: "Punch, leave, shifts & approvals", icon: Calendar, tone: "emerald", Component: AttendanceDashboard },
+  { key: "AI", label: "AI usage", description: "AI uses and tokens by service", icon: Sparkles, tone: "violet", Component: AiUsageDashboard },
 ];
 
 // Modules that unlock each dashboard tile (any one is enough)
@@ -60,6 +63,7 @@ const DASHBOARD_MODULES: Record<string, string[]> = {
   Delivery: ["DELIVERY"],
   HRMS: ["HRM"],
   Attendance: ["ATTENDANCE"],
+  AI: ["USERS"],
 };
 
 // Dashboards built from everyone's records: the HRMS one shows company payroll, so HR and managers only
@@ -67,6 +71,8 @@ const DASHBOARD_PERMISSIONS: Record<string, string> = {
   HRMS: "HRM:APPROVE",
   // Company-wide attendance (present / absent / late today); staff use My Attendance instead
   Attendance: "ATTENDANCE:APPROVE",
+  // The company's AI use is the administrators', as in Company Settings
+  AI: "USERS:ADMIN",
 };
 
 export function getAccessibleDashboards(access: AccessInfo): DashboardEntry[] {

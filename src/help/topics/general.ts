@@ -35,6 +35,10 @@ export const HOME_TOPICS: HelpTopic[] = [
       },
       { title: "Open a dashboard", steps: ["Pick a module (Reports, Common, CRM, Sales, Purchase, Inventory, Delivery, Invoice, HRMS or Attendance) to load its dashboard."] },
       {
+        title: "See how much AI is used (administrators)",
+        steps: ["Pick AI usage: this month's AI uses against your plan's limit, the failed calls, and the input and output tokens of each service. AI settings opens Company Settings."],
+      },
+      {
         title: "See what you earned today, this week and this month",
         steps: [
           "Open the Reports dashboard. Profit shows the sales before tax, the gross profit (less what the goods cost) and the margin of today, this week and this month so far. Below each figure is the same point before: the same day last week, the same days last week, the same days last month.",
@@ -120,7 +124,7 @@ export const HOME_TOPICS: HelpTopic[] = [
         steps: [
           "Choose the language beside the microphone (English, or Arabic as spoken in the UAE, Saudi Arabia or Egypt) and click Dictate.",
           "Speak your question, click Stop, check the words and click Ask.",
-          "Click the speaker beside an answer to hear it, or tick Read answers aloud to hear every one.",
+          "Click the speaker beside an answer to hear it, or turn on the speaker beside Ask (Read answers aloud) to hear every one.",
         ],
       },
       {
@@ -140,6 +144,8 @@ export const HOME_TOPICS: HelpTopic[] = [
       "With CRM access you can ask about sales work too: deals by stage or closing soon, deals won and lost and why, leads by source, overdue or today's tasks, customers buying less or due to reorder, and what is happening with one customer, deal or lead by name. Only the leads, deals and customers you can see in the CRM are used; phone numbers and email addresses are not sent.",
       "With Delivery access you can ask about fuel and CO2: which vehicle uses more than its usual, or the CO2 by vehicle, driver, route, customer or month. The CO2 is an estimate, and the answer says what it leaves out.",
       "Answers can be wrong: check the figures in the report.",
+      "Chats are kept only in the browser you asked in, for 7 days after the last question, also after you sign out. Only you are shown them when you sign in there, but on a shared computer clear them when you finish. Nothing is kept during a support visit.",
+      "Export leaves out answers from reports you have no export right for.",
       "Dictation works in Chrome, Edge and Safari, on a secure (https) address. MyTrade keeps no sound and gets only the words; your browser may send the sound to its maker to turn it into words. The same Dictate button is on CRM notes, task descriptions, visit outcomes, service tickets, Rep Mode, Site Store and Van Collect; nothing is saved or sent until you click the button for it.",
       "Answers are read with your device's own voices; an Arabic answer needs an Arabic voice on the device.",
       "The microphone at the top only makes drafts: nothing is saved, sent, approved or paid by voice, and you need the same rights as on the page it opens. Only your words go to Anthropic; names are looked up in the customers, leads and people you can already see. Each draft counts as one AI use.",

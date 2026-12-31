@@ -1,28 +1,37 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
 import { AlertTriangle, Banknote, Boxes, ChevronDown, Download, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, Sparkles, Trash2, Users, Volume2, VolumeX, X } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { apiError } from "../../utils/apiError";
 import { AuthContext } from "../../context/AuthContext";
-import { hasPermission } from "../../access/access";
-import { formatDate } from "../../company/format";
-import { CARD, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
+import { type AccessInfo, type AppModule, getSelectedTenant, hasPermission, moduleForPath, pageDenied } from "../../access/access";
+import { formatDate, formatTime } from "../../company/format";
+import { useConfirmDialog } from "../../hooks/useConfirmDialog";
+import { newReference } from "../../offline/sendOnce";
+import { supportAccessId } from "../../support/supportTab";
+import { CARD, PAGE_BODY, PRIMARY_BUTTON, TOOL_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
 import { vt } from "../../voice/dictation";
 import { canReadAloud, useReadAloud } from "../../voice/readAloud";
+import AnswerCard from "./AnswerCard";
+import { usedReports, type AnsweredTurn, type SavedAnswer, type Source } from "./answerParts";
+import { addTurn, clearChats, lastAt, readChats, removeChat, type Chat } from "./askHistory";
 
 const API = "/v1/api/invoice/ask";
+// The chat open in this tab, so coming back from a report finds it again
+const OPEN_KEY = "mytrade-ask-open";
 
-interface Source { tool: string; title: string; link: string; refused: boolean; note: string | null }
 interface Status {
   configured: boolean; enabled: boolean; usedThisMonth: number; monthlyLimit: number | null; resetsOn: string | null; model: string;
   message: string | null; reports: Source[];
 }
-interface Answer { answer: string; sources: Source[]; model: string; usedThisMonth: number; monthlyLimit: number | null }
-interface Turn { id: number; question: string; answer?: Answer; error?: string }
+interface Answer extends SavedAnswer { model: string; usedThisMonth: number; monthlyLimit: number | null }
+interface Turn { id: number; at: string; question: string; answer?: SavedAnswer; error?: string }
+const isAnswered = (turn: Turn): turn is AnsweredTurn => !!turn.answer;
 
 /** A module's own light colour: on: its tab when open; icon; panel: behind its questions; card: each question. */
 interface Look { on: string; icon: string; panel: string; card: string }
@@ -62,15 +71,48 @@ const EXAMPLES: { title: string; icon: React.ElementType; look: Look; questions:
   },
 ];
 
+// Report pages stand outside the modules' own pages; each belongs to the module whose right opens it (access.ts)
+const REPORT_PAGES: Partial<Record<string, AppModule>> = { "/reports/profit-bridge": "INVOICE", "/reports/price-volume-mix": "INVOICE", "/reports/fuel-co2": "DELIVERY" };
+
+/** An answer holds figures of the reports it used: it leaves as a file only with the export right on each of them. */
+const mayExport = (access: AccessInfo, turn: AnsweredTurn): boolean => usedReports(turn.answer.sources).every((s) => {
+  const path = s.link.split("?")[0];
+  const module = REPORT_PAGES[path] ?? moduleForPath(path);
+  return (!module || module === "PLATFORM" || hasPermission(access, `${module}:EXPORT`) || hasPermission(access, `${module}:ADMIN`))
+    && !pageDenied(access, path, "EXPORT");
+});
+
+const readOpen = (): string | null => { try { return sessionStorage.getItem(OPEN_KEY); } catch { return null; } };
+const keepOpen = (id: string) => { try { sessionStorage.setItem(OPEN_KEY, id); } catch { /* it starts empty next time */ } };
+
+/** Whose chats these are: this person in this company. None in a support tab, which is a customer's data. */
+export default function AskPage() {
+  const { access, user } = useContext(AuthContext);
+  const person = user?.userId || user?.username;
+  const company = access.superAdmin ? getSelectedTenant() ?? "*" : access.tenantId;
+  const owner = person && company && !supportAccessId() ? `${company}:${person}` : null;
+  return <AskChats key={owner ?? ""} owner={owner} />;
+}
+
 /**
  * Ask MyTrade (backlog 7.2.3 step 3): questions in plain language, answered only from the company's own reports, each
- * opened as the person asking. The answer names the reports it used and links to them; nothing is changed.
+ * opened as the person asking. The answer names the reports it used and links to them; nothing is changed. Chats stay in
+ * this browser for a week (askHistory).
  */
-export default function AskPage() {
+function AskChats({ owner }: { owner: string | null }) {
   const { access } = useContext(AuthContext);
   const isAdmin = hasPermission(access, "USERS:ADMIN");
   const [status, setStatus] = useState<Status | null>(null);
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [chats, setChats] = useState<Chat[]>(() => readChats(owner));
+  const [chatId, setChatId] = useState(() => {
+    const open = readOpen();
+    return open && readChats(owner).some((c) => c.id === open) ? open : newReference();
+  });
+  const [turns, setTurns] = useState<Turn[]>(() => chats.find((c) => c.id === chatId)?.turns ?? []);
+  const [showHistory, setShowHistory] = useState(false); // on a phone; beside the chat on a wide screen
+  const [showExport, setShowExport] = useState(false);
+  const [exportProblem, setExportProblem] = useState(false);
+  const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmDialog();
   // A page may hand over a question (the profit bridge); it is sent only when the person clicks Ask
   const location = useLocation();
   const [question, setQuestion] = useState(() => {
@@ -89,7 +131,16 @@ export default function AskPage() {
   const [openModule, setOpenModule] = useState<string | null>(EXAMPLES[0].title);
   const shownModule = EXAMPLES.find((m) => m.title === openModule);
   const endRef = useRef<HTMLDivElement | null>(null);
-  const nextId = useRef(1);
+  const exportRef = useRef<HTMLDivElement | null>(null);
+  // One line that grows with the question, up to about five
+  const boxRef = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    box.style.setProperty("height", "auto", "important");
+    box.style.setProperty("height", `${Math.min(box.scrollHeight, 128)}px`, "important");
+  }, [question]);
+  const nextId = useRef(Math.max(0, ...turns.map((turn) => turn.id)) + 1);
   // LEAD-28: the answer read out, when asked for (each one, or always on this device)
   const { auto, setAuto, reading, problem: voiceProblem, read, quiet } = useReadAloud();
   const aloud = useRef(auto);
@@ -99,24 +150,39 @@ export default function AskPage() {
     axios.get<Status>(`${API}/status`).then((r) => setStatus(r.data)).catch(() => setStatus(null));
   }, []);
   useEffect(() => { loadStatus(); }, [loadStatus]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, busy]);
+  useEffect(() => { if (turns.length) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, busy]);
+  useEffect(() => { keepOpen(chatId); }, [chatId]);
+  useEffect(() => {
+    if (!showExport) return;
+    const outside = (e: MouseEvent) => { if (!exportRef.current?.contains(e.target as Node)) setShowExport(false); };
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setShowExport(false); };
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [showExport]);
 
   const ready = !!status && status.configured && status.enabled && !status.message;
 
-  const ask = async (text: string) => {
+  const ask = async (text: string, before: Turn[] = turns) => {
     const q = text.trim();
     if (!q || busy) return;
     quiet();
     // The earlier questions and answers (the server keeps nothing between questions)
-    const history = turns.flatMap((turn) => turn.answer
+    const history = before.flatMap((turn) => turn.answer
       ? [{ role: "user", text: turn.question }, { role: "assistant", text: turn.answer.answer }] : []);
     const id = nextId.current++;
-    setTurns((all) => [...all, { id, question: q }]);
+    setTurns([...before, { id, at: new Date().toISOString(), question: q }]);
     setQuestion("");
     setBusy(true);
     try {
-      const { data } = await axios.post<Answer>(API, { question: q, history });
-      setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, answer: data } : turn)));
+      const { data } = await axios.post<Answer>(API, { question: q, history }, { quiet: true } as object); // the page shows the answer or the problem itself
+      const done: AnsweredTurn = { id, at: new Date().toISOString(), question: q, answer: { answer: data.answer, sources: data.sources } };
+      // Kept even when the person has gone to another page meanwhile
+      setChats(addTurn(owner, chatId, done));
+      setTurns((all) => all.map((turn) => (turn.id === id ? done : turn)));
       setStatus((s) => (s ? { ...s, usedThisMonth: data.usedThisMonth } : s));
       if (aloud.current) void read(id, data.answer);
     } catch (err) {
@@ -127,87 +193,86 @@ export default function AskPage() {
     }
   };
 
-  const allowed = status?.reports.filter((r) => !r.refused) ?? [];
+  const show = (chat: Chat | null) => {
+    quiet();
+    setChatId(chat?.id ?? newReference());
+    setTurns(chat?.turns ?? []);
+    nextId.current = Math.max(0, ...(chat?.turns ?? []).map((turn) => turn.id)) + 1;
+    setShowHistory(false);
+  };
+  const remove = (chat: Chat) => {
+    setChats(removeChat(owner, chat.id));
+    if (chat.id === chatId) show(null);
+  };
+  const clearAll = async () => {
+    if (!(await confirm({ title: t("Clear history"), message: t("Delete all your Ask MyTrade chats from this browser? This can't be undone."), confirmLabel: t("Delete"), cancelLabel: t("Cancel") }))) return;
+    setChats(clearChats(owner));
+    show(null);
+  };
+
+  const days = useMemo(() => {
+    const today = formatDate(new Date().toISOString());
+    const yesterday = formatDate(new Date(Date.now() - 86_400_000).toISOString());
+    const groups: { day: string; chats: Chat[] }[] = [];
+    chats.forEach((chat) => {
+      const date = formatDate(lastAt(chat));
+      const day = date === today ? t("Today") : date === yesterday ? t("Yesterday") : date;
+      const group = groups.find((g) => g.day === day);
+      if (group) group.chats.push(chat);
+      else groups.push({ day, chats: [chat] });
+    });
+    return groups;
+  }, [chats]);
+
+  const answered = turns.filter(isAnswered);
+  const weekTurns = [...chats].reverse().flatMap((c) => c.turns);
+  const chatFile = answered.filter((turn) => mayExport(access, turn));
+  const weekFile = weekTurns.filter((turn) => mayExport(access, turn));
+  const leftOut = Math.max(answered.length - chatFile.length, weekTurns.length - weekFile.length);
+  const exportAs = async (kind: "pdf" | "excel", list: AnsweredTurn[]) => {
+    setShowExport(false);
+    setExportProblem(false);
+    try {
+      const file = await import("./askExport");
+      if (kind === "pdf") await file.savePdf(list);
+      else file.saveExcel(list);
+    } catch {
+      setExportProblem(true);
+    }
+  };
+
+  const reports = [...new Set((status?.reports ?? []).filter((r) => !r.refused).map((r) => t(r.title)))];
+  const exportItem = "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800";
 
   return (
     <>
       <PageMeta title={t("Ask MyTrade")} description="Questions answered from your company's reports" />
-      <PageBreadcrumb pageTitle="Ask MyTrade" />
-      <div className={`${PAGE_BODY} mx-auto flex max-w-4xl flex-col gap-4`}>
-        <p className="text-sm text-slate-600 dark:text-gray-300">
-          {t("Ask about sales, money owed, profit, cash or stock. Answers come only from the reports you can open, with a link to each; nothing is changed.")}
-        </p>
-
-        {status && !ready && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" />
-            <span>
-              {t(status.message ?? "AI questions aren't available.")}
-              {isAdmin && status.configured && !status.enabled && <> <Link className="underline" to="/company-settings">{t("Open Company Settings")}</Link></>}
-            </span>
-          </div>
-        )}
-
-        {turns.length === 0 && (
-          <div className={`${CARD} space-y-3 p-4`}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">{t("Try asking")}</p>
-            <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((e) => (
-                <button key={e} type="button" disabled={!ready || busy} className={`${SECONDARY_BUTTON} text-start`} onClick={() => ask(t(e))}>{t(e)}</button>
-              ))}
-            </div>
-            {allowed.length > 0 && (
-              <p className="text-xs text-slate-500 dark:text-gray-400">
-                {t("Reports it can look at for you")}: {allowed.map((r) => t(r.title)).filter((v, i, a) => a.indexOf(v) === i).join(" · ")}
-              </p>
+      <PageBreadcrumb
+        pageTitle="Ask MyTrade"
+        actions={
+          <div className="flex items-center gap-2">
+            {owner && (
+              <button type="button" className={`${TOOL_BUTTON} lg:hidden`} aria-expanded={showHistory} onClick={() => setShowHistory((on) => !on)}>
+                <History className="h-3.5 w-3.5" /> {t("Chat history")}
+              </button>
             )}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3" aria-live="polite">
-          {turns.map((turn) => (
-            <div key={turn.id} className="flex flex-col gap-2">
-              <div className="self-end max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-ee-sm bg-[rgb(var(--brand-600,0_151_167))] px-4 py-2 text-sm text-white" dir="auto">{turn.question}</div>
-              {turn.answer ? (
-                <div className={`${CARD} max-w-[92%] space-y-3 p-4`}>
-                  <div className="flex items-start gap-2">
-                    <Sparkles className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--brand-600,0_151_167))]" />
-                    <div className="min-w-0 flex-1 whitespace-pre-wrap text-sm leading-6 text-slate-800 dark:text-gray-100" dir="auto">{turn.answer.answer}</div>
-                    {canReadAloud() && (
-                      <button type="button" aria-label={vt(reading === turn.id ? "Stop reading" : "Read aloud")} title={vt(reading === turn.id ? "Stop reading" : "Read aloud")}
-                        className="flex-none rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-gray-800"
-                        onClick={() => (reading === turn.id ? quiet() : void read(turn.id, turn.answer!.answer))}>
-                        {reading === turn.id ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                      </button>
-                    )}
-                  </div>
-                  {turn.answer.sources.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 dark:border-gray-800">
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t("From")}</span>
-                      {turn.answer.sources.map((s) => s.refused ? (
-                        <span key={`${s.tool} ${s.link}`} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-gray-800 dark:text-gray-400" title={t("You don't have access to this report")}>
-                          <Lock className="h-3 w-3" /> {t(s.title)}
-                        </span>
-                      ) : (
-                        <Link key={s.link + s.tool} to={s.link} className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2 py-0.5 text-xs font-medium text-cyan-800 hover:bg-cyan-100 dark:bg-cyan-950/40 dark:text-cyan-200">
-                          {t(s.title)} <ArrowUpRight className="h-3 w-3" />
-                        </Link>
-                      ))}
+            <button type="button" className={TOOL_BUTTON} disabled={busy || turns.length === 0} onClick={() => show(null)}>
+              <MessageSquarePlus className="h-3.5 w-3.5" /> {t("New chat")}
+            </button>
+            <div ref={exportRef} className="relative">
+              <button type="button" className={TOOL_BUTTON} aria-haspopup="true" aria-expanded={showExport} disabled={!answered.length && !weekTurns.length} onClick={() => setShowExport((on) => !on)}>
+                <Download className="h-3.5 w-3.5" /> {t("Export")}
+              </button>
+              {showExport && (
+                <div className="absolute end-0 top-full z-50 mt-1 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-gray-700 dark:bg-[#1f1f1f]">
+                  {([["This chat", chatFile], ...(owner ? [["All chats of the last 7 days", weekFile]] : [])] as [string, AnsweredTurn[]][]).map(([name, list]) => (
+                    <div key={name} className="py-0.5">
+                      <p className="px-2.5 pt-1 text-[11px] font-semibold text-slate-500 dark:text-gray-400">{t(name)}</p>
+                      <button type="button" className={exportItem} disabled={!list.length} onClick={() => void exportAs("pdf", list)}><FileText className="h-4 w-4 text-rose-600" /> {t("PDF")}</button>
+                      <button type="button" className={exportItem} disabled={!list.length} onClick={() => void exportAs("excel", list)}><FileSpreadsheet className="h-4 w-4 text-emerald-600" /> {t("Excel")}</button>
                     </div>
-                  )}
-                </div>
-              ) : turn.error ? (
-                <div className="flex max-w-[92%] items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" />
-                  <span className="flex-1">{turn.error}</span>
-                  <button type="button" className="inline-flex items-center gap-1 text-xs underline" disabled={busy || !ready}
-                    onClick={() => { setTurns((all) => all.filter((x) => x.id !== turn.id)); ask(turn.question); }}>
-                    <RotateCcw className="h-3 w-3" /> {t("Ask again")}
-                  </button>
-                </div>
-              ) : (
-                <div className={`${CARD} max-w-[92%] p-4 text-sm text-slate-500`}>
-                  <span className="inline-flex items-center gap-2"><Sparkles className="h-4 w-4 animate-pulse" /> {t("Looking at your reports…")}</span>
+                  ))}
+                  {leftOut > 0 && <p className="px-2.5 pb-1.5 pt-1 text-xs text-amber-700 dark:text-amber-400">{t("Answers from reports you may not export are left out.")}</p>}
                 </div>
               )}
             </div>
@@ -382,36 +447,9 @@ export default function AskPage() {
             )}
           </div>
         </div>
-
-        <form className={`${CARD} sticky bottom-2 space-y-2 p-2`} onSubmit={(e) => { e.preventDefault(); ask(question); }}>
-          <div className="flex items-end gap-2">
-          <label htmlFor="ask-q" className="sr-only">{t("Your question")}</label>
-          <textarea id="ask-q" rows={2} maxLength={1000} dir="auto" value={question} disabled={!ready}
-            placeholder={t("Ask a question about your business…")}
-            className="min-h-[2.75rem] flex-1 resize-none rounded-lg border-0 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(question); } }} />
-          <button type="submit" className={PRIMARY_BUTTON} disabled={!ready || busy || !question.trim()}><Send className="h-4 w-4" /> {t("Ask")}</button>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <DictateButton value={question} onChange={setQuestion} maxLength={1000} disabled={!ready} className="min-w-0 flex-1" />
-            {canReadAloud() && (
-              <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-gray-300">
-                <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> {vt("Read answers aloud")}
-              </label>
-            )}
-          </div>
-          {voiceProblem && <p role="alert" className="px-1 text-xs text-amber-700 dark:text-amber-400">{vt(voiceProblem)}</p>}
-        </form>
-        {status?.configured && status.enabled && (
-          <p className="text-center text-[11px] text-slate-400">
-            {status.monthlyLimit == null
-              ? t("{n} AI uses this month", { n: status.usedThisMonth })
-              : t("{n} of {limit} AI uses this month", { n: status.usedThisMonth, limit: status.monthlyLimit })}
-            {status.resetsOn ? ` · ${t("resets")} ${formatDate(status.resetsOn)}` : ""} · {t("Answers can be wrong: check the figures in the report.")}
-          </p>
-        )}
       </div>
+      <ConfirmDialog isOpen={confirmState.isOpen} title={confirmState.title} message={confirmState.message} confirmLabel={confirmState.confirmLabel}
+        cancelLabel={confirmState.cancelLabel} variant={confirmState.variant} onConfirm={handleConfirm} onCancel={handleCancel} />
     </>
   );
 }

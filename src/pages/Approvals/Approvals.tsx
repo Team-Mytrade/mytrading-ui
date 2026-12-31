@@ -158,9 +158,18 @@ export default function Approvals() {
             })}
           </div>
         )}
+
         {failed.length > 0 && (
           <Notice tone="red">
-            {t("These couldn't be read, so something may be waiting there:")} {failed.map((q) => t(q.label)).join(", ")}
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                {t("These couldn't be read, so something may be waiting there:")} <strong>{failed.map((q) => t(q.label)).join(", ")}</strong>
+              </span>
+              <button type="button" onClick={() => failed.forEach((q) => void load(q))} className="shrink-0 text-xs font-bold underline-offset-2 hover:underline">
+                {t("Try again")}
+              </button>
+            </div>
           </Notice>
         )}
 

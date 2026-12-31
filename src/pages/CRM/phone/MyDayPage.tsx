@@ -13,9 +13,6 @@ import { AuthContext } from "../../../context/AuthContext";
 import { canAccessPath, hasPermission, pageDenied } from "../../../access/access";
 import { formatDate, formatDateTime, formatNumber, formatTime, weekdayName } from "../../../company/format";
 import { addressesOf, canSeeConsent, useBlocked } from "../../../consent/consentApi";
-import { ToasterService } from "../../../Services/ToasterService";
-import { apiError } from "../../../utils/apiError";
-import { phoneDigits } from "../../Sales/rep/repApi";
 import PhoneNotifications, { canTurnOnPush, usePush } from "../../../pwa/PhoneNotifications";
 import { t } from "../../../i18n/i18n";
 import VisitDayPlan from "../../../smartchecks/VisitDayPlan";
@@ -34,22 +31,6 @@ import "../../../styles/MyDay.css";
 // late, new leads, deals about to close and what is new under the bell. Only their own. The cards are the dashboards'
 // (dashboardKit); their places on a wide screen and their order on a phone are in styles/MyDay.css.
 
-interface Some<T> { rows: T[]; total: number }
-interface DayVisit {
-  visit: { id: number; partyId: number; partyName?: string | null; partyType: string; plannedDate: string; plannedTime?: string | null; purpose?: string | null };
-  status: string;
-}
-interface DayTask {
-  id: number; title: string; type?: string | null; priority?: string | null; due?: string | null; late: boolean;
-  about?: string | null; phone?: string | null; link?: string | null; brief?: { kind: "customers" | "leads"; id: number } | null;
-  contactId?: number | null;
-}
-interface DayLead { id: number; name: string; company?: string | null; phone?: string | null; interest?: string | null; source?: string | null; added?: string | null }
-interface DayDeal { id: number; name: string; with?: string | null; amount?: number | null; currency?: string | null; closes: string; late: boolean }
-interface Day { today: string; visits: DayVisit[]; tasks: Some<DayTask>; newLeads: Some<DayLead>; deals: Some<DayDeal> }
-
-const QUIET = { quiet: true } as AxiosRequestConfig;
-const ALERTS = 5;
 // "Not now" to notifications is asked again on this device after a month
 const ASKED = "mytrade.push.asked";
 const ASK_AGAIN_MS = 30 * 24 * 3600 * 1000;
@@ -90,18 +71,6 @@ const Nothing = ({ icon: Icon, children, action }: { icon: LucideIcon; children:
   </div>
 );
 
-function CallLink({ phone, blocked }: { phone?: string | null; blocked: boolean }) {
-  const digits = phoneDigits(phone);
-  if (!digits) return null;
-  if (blocked) return <NothingAtAll calls />;
-  return (
-    <a href={`tel:${digits}`} aria-label={t("Call {name}", { name: phone ?? "" })} data-call
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
-      <PhoneIcon className="h-5 w-5" />
-    </a>
-  );
-}
-
 export default function MyDayPage() {
   const { access, user } = useContext(AuthContext);
   const my = useMyDay("/crm-phone");
@@ -116,27 +85,6 @@ export default function MyDayPage() {
   const phones = useMemo(() => addressesOf([], [...(day?.tasks.rows ?? []), ...(first?.rows ?? [])].map((r) => r.phone)), [day, first]);
   const nothing = useBlocked(phones, canSeeConsent(access));
 
-  const finish = async (task: DayTask, isDone: boolean) => {
-    setSaving(task.id);
-    try {
-      await axios.put(`/v1/api/crm/activities/${task.id}/done?done=${isDone}`, null, QUIET);
-      setDone((ids) => {
-        const next = new Set(ids);
-        if (isDone) next.add(task.id);
-        else next.delete(task.id);
-        return next;
-      });
-      if (isDone && task.brief && mayNote && !notes) void notesOn().then(setNotes);
-    } catch (err) {
-      ToasterService.error(t(apiError(err, "The task couldn't be saved")));
-    } finally {
-      setSaving(null);
-    }
-  };
-  const openAlert = (item: InboxItem) => {
-    notificationsApi.markRead(item.id).catch(() => undefined);
-    if (item.link?.startsWith("/")) navigate(item.link);
-  };
   const notNow = () => {
     try {
       localStorage.setItem(ASKED, String(Date.now()));
@@ -278,7 +226,7 @@ export default function MyDayPage() {
                             </span>
                           </span>
                           {finished && noted.has(task.id) && <span className={SMALL}>{nt("Note added")}</span>}
-                          {finished && notes && mayNote && task.brief && !noted.has(task.id) && (
+                          {finished && canNote && task.brief && !noted.has(task.id) && (
                             <button type="button" onClick={() => setNoting(task)} data-add-note
                               className="mt-1 rounded-lg border border-cyan-600 px-3 py-1.5 text-sm font-semibold text-cyan-700 dark:text-cyan-300">{nt("Add a note")}</button>
                           )}

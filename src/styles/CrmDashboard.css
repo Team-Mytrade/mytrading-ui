@@ -1,0 +1,6 @@
+/* The CRM dashboard's own columns and stage bars; the screen fit itself is every dashboard's (Dashboard.css) */
+.crm-stages { display:flex; flex-direction:column; gap:10px; }
+@media (min-width:1024px) and (min-height:520px) {
+  .dash-layout > .dash-body.dash-body--crm { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); }
+  .crm-stages { height:100%; justify-content:space-evenly; gap:4px; }
+}

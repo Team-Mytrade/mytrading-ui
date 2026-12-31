@@ -26,6 +26,7 @@ const VOICE_AR: Record<string, string> = {
   "Your browser can't listen in this language. Choose another one.": "لا يستطيع متصفحك الاستماع بهذه اللغة. اختر لغة أخرى.",
   "Dictation stopped. Try again.": "توقف الإملاء. حاول مجددًا.",
   "Say it": "قلها",
+  "Search by voice": "البحث بالصوت",
   "Heard “{words}”: {value}": "سُمع «{words}»: {value}",
   "Heard “{words}”, but that isn't one clear number. Say it again or type it.": "سُمع «{words}»، لكنه ليس رقمًا واحدًا واضحًا. قله مجددًا أو اكتبه.",
   "Heard “{words}”, but that isn't one clear whole number. Say it again or type it.": "سُمع «{words}»، لكنه ليس رقمًا صحيحًا واحدًا واضحًا. قله مجددًا أو اكتبه.",

@@ -209,6 +209,12 @@ const ExpiringDocumentsPage = lazy(() => import("./pages/Payroll/ExpiringDocumen
 const SalesDashboard = lazy(() => import("./pages/Sales/SalesDashboard"));
 const CrmDashboardPage = lazy(() => import("./pages/CRM/CrmDashboardPage"));
 const CrmSettingsPage = lazy(() => import("./pages/CRM/CrmSettings"));
+const ModuleDashboardPage = lazy(() => import("./pages/Dashboard/ModuleDashboardPage"));
+const CommonDashboard = lazy(() => import("./pages/Dashboard/CommonDashboard"));
+const InventoryDashboard = lazy(() => import("./pages/Dashboard/InventoryDashboard"));
+const InvoiceDashboard = lazy(() => import("./pages/Dashboard/InvoiceDashboard"));
+const ReportsDashboard = lazy(() => import("./pages/Dashboard/ReportsDashboard"));
+const SettingsDashboard = lazy(() => import("./pages/Dashboard/SettingsDashboard"));
 const ProcurementDashboard = lazy(() => import("./pages/Purchase/ProcurementDashboard"));
 const DeliveryDashboard = lazy(() => import("./pages/Delivery/DeliveryDashboard"));
 const PayrollDashboard = lazy(() => import("./pages/Payroll/PayrollDashboard"));
@@ -553,6 +559,11 @@ export default function AppRouter() {
           <Route path="/purchase-inventory" element={<Navigate to="/inventory" replace />} />
           <Route path="/purchase-reports" element={<Navigate to="/reports/purchase-analysis" replace />} />
           <Route path="/purchase_dashboard" element={<ProcurementDashboard />} />
+          <Route path="/common_dashboard" element={<ModuleDashboardPage title="Common Dashboard" description="Customers at a glance"><CommonDashboard /></ModuleDashboardPage>} />
+          <Route path="/inventory_dashboard" element={<ModuleDashboardPage title="Inventory Dashboard" description="Stock at a glance"><InventoryDashboard /></ModuleDashboardPage>} />
+          <Route path="/invoice_dashboard" element={<ModuleDashboardPage title="Invoice Dashboard" description="Billing, collections and payables at a glance"><InvoiceDashboard /></ModuleDashboardPage>} />
+          <Route path="/reports_dashboard" element={<ModuleDashboardPage title="Reports Dashboard" description="Sales, purchases, stock and tax at a glance"><ReportsDashboard /></ModuleDashboardPage>} />
+          <Route path="/settings_dashboard" element={<ModuleDashboardPage title="Settings Dashboard" description="Users, roles, use and system health at a glance"><SettingsDashboard /></ModuleDashboardPage>} />
 
           <Route path="/purchaseRequisition" element={<Navigate to="/purchase-service/requisitions" replace />} />
           <Route path="/purchaseOrder" element={<Navigate to="/purchase-service/orders" replace />} />

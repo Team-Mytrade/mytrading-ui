@@ -2,44 +2,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { formatDate, formatNumber } from "../../company/format";
-import { pathWords } from "../../shortpaths/ShortPathDialog";
+import { SERVICE_NAMES, WARN_AT, aiWords as tu, type ServiceTotal } from "./aiUsage";
 
-// Its own Arabic (the shared dictionary is edited by other work at the same time)
-const tu = pathWords({
-  "AI uses this month": "استخدامات الذكاء الاصطناعي هذا الشهر",
-  "{used} of {limit} ({percent}%)": "{used} من {limit} ({percent}%)",
-  "{used} · no limit": "{used} · بلا حد",
-  "Your plan doesn't include AI features.": "لا تتضمن خطتك ميزات الذكاء الاصطناعي.",
-  "{percent}% of this month's AI uses are used.": "استُخدم {percent}% من استخدامات الذكاء الاصطناعي لهذا الشهر.",
-  "All of this month's AI uses are used. AI features work again after the reset, or ask your provider for a larger allowance.":
-    "استُنفدت كل استخدامات الذكاء الاصطناعي لهذا الشهر. تعود الميزات للعمل بعد التجديد، أو اطلب من مزوّدك حدًا أكبر.",
-  "Resets on {date}": "يتجدد في {date}",
-  "Tokens by service this month": "الرموز حسب الخدمة هذا الشهر",
-  "Service": "الخدمة",
-  "Uses": "الاستخدامات",
-  "Failed": "فشلت",
-  "Input tokens": "رموز الإدخال",
-  "Output tokens": "رموز الإخراج",
-  "Total": "الإجمالي",
-  "Finance": "المالية",
-  "Sales": "المبيعات",
-  "Purchase": "المشتريات",
-  "CRM": "إدارة علاقات العملاء",
-  "Payroll": "الرواتب",
-  "Products and names": "المنتجات والأسماء",
-  "Other": "أخرى",
-  "No AI uses yet this month.": "لا استخدامات للذكاء الاصطناعي هذا الشهر بعد.",
-  "Could not load the tokens by service.": "تعذّر تحميل الرموز حسب الخدمة.",
-  "The limit counts uses, not tokens. Failed calls don't count, and their tokens may be missing here.":
-    "يُحسب الحد بالاستخدامات لا بالرموز. لا تُحسب المحاولات الفاشلة، وقد لا تظهر رموزها هنا.",
-});
-
-interface ServiceTotal { service: string; uses: number; failed: number; inputTokens: number; outputTokens: number }
-
-const SERVICE_NAMES: Record<string, string> = {
-  INVOICE: "Finance", SALES: "Sales", PURCHASE: "Purchase", CRM: "CRM", PAYROLL: "Payroll", COMMON: "Products and names",
-};
-const WARN_AT = 80;
 const NUMBER_CELL = "whitespace-nowrap py-1.5 ps-2 text-end tabular-nums";
 
 export default function AiUsagePanel({ used, limit, resetsOn }: { used: number; limit: number | null; resetsOn: string | null }) {

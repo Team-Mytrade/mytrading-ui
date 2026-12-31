@@ -1,6 +1,7 @@
 import type { HelpFlow, HelpTopic } from "./types";
 import { COMMON_TOPICS } from "./topics/common";
 import { CRM_TOPICS } from "./topics/crm";
+import { DASHBOARD_TOPICS } from "./topics/dashboards";
 import { SALES_TOPICS } from "./topics/sales";
 import { PURCHASE_TOPICS } from "./topics/purchase";
 import { INVENTORY_TOPICS } from "./topics/inventory";
@@ -17,7 +18,7 @@ export type { HelpFlow, HelpTopic } from "./types";
 
 /** Every page's help, in menu order. Modules are added one by one (backlog 8.1). Demo-only pages
  *  (access/comingSoon.ts) are left out, so the Help Center, F1 and help search never offer them. */
-export const HELP_TOPICS: HelpTopic[] = [...HOME_TOPICS, ...COMMON_TOPICS, ...CRM_TOPICS, ...SALES_TOPICS, ...PURCHASE_TOPICS, ...INVENTORY_TOPICS, ...DELIVERY_TOPICS, ...INVOICE_TOPICS, ...HR_TOPICS, ...ATTENDANCE_TOPICS, ...REPORT_TOPICS, ...SETTINGS_TOPICS]
+export const HELP_TOPICS: HelpTopic[] = [...HOME_TOPICS, ...DASHBOARD_TOPICS, ...COMMON_TOPICS, ...CRM_TOPICS, ...SALES_TOPICS, ...PURCHASE_TOPICS, ...INVENTORY_TOPICS, ...DELIVERY_TOPICS, ...INVOICE_TOPICS, ...HR_TOPICS, ...ATTENDANCE_TOPICS, ...REPORT_TOPICS, ...SETTINGS_TOPICS]
   .filter((topic) => !isComingSoon(topic.route));
 
 export { HELP_FLOWS };

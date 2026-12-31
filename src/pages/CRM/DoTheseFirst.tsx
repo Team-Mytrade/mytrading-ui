@@ -14,7 +14,8 @@ export interface FirstStep {
 interface First { on: boolean; total: number; rows: FirstStep[] }
 
 const SHOWN = 5;
-const LINK: Record<NextKind, (id: number) => string> = {
+/** The record a step is about. */
+export const FIRST_LINK: Record<NextKind, (id: number) => string> = {
   leads: (id) => `/crm-view/leads/${id}`,
   deals: (id) => `/opportunities?editId=${id}`,
   customers: (id) => `/crm-view/customers/${id}`,
@@ -44,7 +45,7 @@ export function FirstSteps({ first, call }: { first: First; call?: (step: FirstS
           const { title, reason } = nextActionText(row.step);
           return (
             <li key={`${row.kind}-${row.id}`} className="flex items-center gap-3 py-2.5" data-first-step={row.step.code}>
-              <Link to={LINK[row.kind](row.id)} className="flex min-w-0 flex-1 items-start gap-2">
+              <Link to={FIRST_LINK[row.kind](row.id)} className="flex min-w-0 flex-1 items-start gap-2">
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE[row.step.priority]}`} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{title}</span>
