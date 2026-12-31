@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import ReusableTable, { ColumnDef } from "../components/common/Table";
 import { AddButton } from "../components/common/AddButton";
 import { ToasterService } from "../Services/ToasterService";
@@ -10,6 +9,7 @@ import { t } from "../i18n/i18n";
 import { apiError } from "../utils/apiError";
 import { vanMessage } from "./vanText";
 import { askConfirm } from "../Services/dialogs";
+import { DrawerHeader } from "../components/common/DrawerParts";
 
 // Sales → Van Sales → End of day (backlog 8.7.2 step 3): count the van against inventory's figures, then settle —
 // the differences post as stock adjustments in the van, what was counted goes home on an unload sheet (unless it stays
@@ -50,14 +50,11 @@ const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
   return createPortal(
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h3>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="space-y-4 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">{footer}</div>}
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
+      <div data-overlay-panel className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
+        <DrawerHeader title={title} onClose={onClose} />
+        <div className="space-y-4 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">{footer}</div>}
       </div>
     </div>,
     document.body,

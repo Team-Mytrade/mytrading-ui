@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle, Building2, Check, CheckCircle2, LayoutGrid, Mail, Pencil, ShieldCheck, UserRound, X,
+  AlertTriangle, Building2, Check, CheckCircle2, LayoutGrid, Mail, Pencil, ShieldCheck, UserRound, 
 } from "lucide-react";
 import MenuPagePicker from "./MenuPagePicker";
 import CompanyDatabaseProgress from "./CompanyDatabaseProgress";
@@ -12,6 +12,7 @@ import type { Plan } from "../../platform/plansApi";
 import { ToasterService } from "../../Services/ToasterService";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 /*
  * New tenant, step by step: the company and its plan, its main menus and sub menus, its first Tenant Administrator,
@@ -154,10 +155,7 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
       <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
         <div data-overlay-panel role="dialog" aria-labelledby="new-tenant-db-title"
           className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#191919]">
-          <div data-overlay-header className="border-b px-6 pb-4 pt-5">
-            <h3 id="new-tenant-db-title" className="text-base font-semibold text-slate-900 dark:text-white">{created.tenant.tenantName}</h3>
-            <p className="text-xs text-slate-500 dark:text-gray-400">{t("The company is created. Its own database is being made.")}</p>
-          </div>
+          <DrawerHeader id="new-tenant-db-title" title={created.tenant.tenantName} subtitle={t("The company is created. Its own database is being made.")} icon={<Building2 />} />
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
             <CompanyDatabaseProgress tenantId={created.tenant.tenantId} tenantName={created.tenant.tenantName}
               first={created.database} onDone={() => onCreated(created.tenant)} />
@@ -172,20 +170,7 @@ export default function NewTenantWizard({ plans, onClose, onCreated }: Props) {
       <form data-overlay-panel onSubmit={submit} role="dialog" aria-labelledby="new-tenant-title"
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#191919]">
         {/* Header */}
-        <div data-overlay-header className="flex items-start justify-between gap-3 border-b px-6 pb-4 pt-5">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-500/25">
-              <Building2 className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 id="new-tenant-title" className="text-base font-semibold text-slate-900 dark:text-white">{t("New tenant")}</h3>
-              <p className="text-xs text-slate-500 dark:text-gray-400">{t(current.hint)}</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-full p-1.5 text-slate-400 hover:text-slate-600">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        <DrawerHeader id="new-tenant-title" title={t("New tenant")} subtitle={t(current.hint)} icon={<Building2 />} onClose={onClose} />
 
         {/* Steps */}
         <ol className="flex items-center gap-1 border-b border-slate-100 px-6 py-3 dark:border-gray-800">

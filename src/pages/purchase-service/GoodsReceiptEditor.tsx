@@ -6,6 +6,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { t } from "../../i18n/i18n";
 import { matchScan, type ScanProduct, useBarcodeScanner } from "../../scan/scan";
 import { CameraScanButton } from "../../scan/CameraScan";
+import { DrawerFields, DrawerFooter, DrawerMain, DrawerSection } from "../../components/common/DrawerParts";
 import RejectReason from "./RejectReason";
 import PhotoCount from "./receive/PhotoCount";
 import "../../styles/GoodsReceiptEditor.css";
@@ -646,9 +647,16 @@ export default function GoodsReceiptEditor({
   const td = "px-4 py-3 align-middle text-sm text-gray-800 dark:text-gray-200";
 
   return (
-    <form className="goods-receipt-editor" onSubmit={handleSubmit}>
+    <DrawerMain className="goods-receipt-editor" onSubmit={handleSubmit} footer={
+      <DrawerFooter>
+        <button type="button" className="drawer-button" onClick={onCancel}>{t("Cancel")}</button>
+        <button type="submit" className="drawer-button drawer-button--main" disabled={submitting || loadingItems || !items.length}>
+          {t(submitting ? "Saving..." : isEditing ? "Update" : "Create")}
+        </button>
+      </DrawerFooter>
+    }>
       {form.lastGrnReview && (
-        <section className="mb-4 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-950 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-100">
+        <section className="rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-950 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-100">
           <div className="font-semibold">{t("Previous GRN review")}</div>
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs">
             <span>{t("GRN:")} {(form.lastGrnReview as PurchaseRecord).receiptNumber || "--"}</span>
@@ -658,12 +666,8 @@ export default function GoodsReceiptEditor({
           </div>
         </section>
       )}
-      <section className="goods-receipt-editor__receipt">
-        <div className="goods-receipt-editor__receipt-head">
-          <span>{t("GRN RECEIPT")}</span>
-          <time>{displayDate(form.receiptDate)}</time>
-        </div>
-        <div className="goods-receipt-editor__controls">
+      <DrawerSection title={t("Receipt")}>
+        <DrawerFields columns={3}>
           <label>
             {t("Purchase order")}
             {isEditing ? (
@@ -705,10 +709,10 @@ export default function GoodsReceiptEditor({
             />
           </label>
           {!isEditing && form.remarks && (
-            <p className="basis-full text-xs text-slate-500">{String(form.remarks)}</p>
+            <p className="col-span-full text-xs text-slate-500">{String(form.remarks)}</p>
           )}
           {!isEditing && notices.length > 0 && (
-            <label>
+            <label className="md:col-span-3">
               {t("Start from the vendor's shipping notice")}
               <select value={String(form.shippingNoticeId || "")} onChange={(event) => startFromNotice(event.target.value)}>
                 <option value="">{t("None")}</option>
@@ -720,22 +724,13 @@ export default function GoodsReceiptEditor({
               </select>
             </label>
           )}
-        </div>
-      </section>
+        </DrawerFields>
+      </DrawerSection>
 
-      {/* Ordered products: every line of the PO, read-only.
-          The outer section uses the same class as "Received items", so both have the same side margins. */}
+      {/* Ordered products: every line of the PO, read-only. */}
       {orderLines.length > 0 && (
-        <section className="goods-receipt-editor__items">
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-            {/* Header bar: same left padding (px-4) as the table cells, so the title lines up with "Product". */}
-            <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/60">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100">{t("Ordered products")}</h3>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                {orderLines.length} product{orderLines.length === 1 ? "" : "s"} on this purchase order
-              </span>
-            </div>
-            <div className="overflow-x-auto">
+        <DrawerSection title={t("Ordered products")} aside={orderLines.length}>
+            <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
               {/* Product takes the free space; the 4 quantity columns are all the same width, so the gaps are even. */}
               <table className="w-full min-w-[760px] table-fixed">
                 <colgroup>
@@ -780,17 +775,10 @@ export default function GoodsReceiptEditor({
                 </tbody>
               </table>
             </div>
-          </div>
-        </section>
+        </DrawerSection>
       )}
 
-      <section className="goods-receipt-editor__items">
-        <div className="goods-receipt-editor__section-title">
-          <h3>{t("Received items")}</h3>
-          <span>
-            {items.length} item{items.length === 1 ? "" : "s"}
-          </span>
-        </div>
+      <DrawerSection title={t("Received items")} aside={items.length}>
         {loadingItems && <p className="goods-receipt-editor__empty">{t("Loading purchase order items…")}</p>}
         {items.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -894,7 +882,7 @@ export default function GoodsReceiptEditor({
                 const showSerial = !tracking || tracking.serial;
                 if (!showBatch && !showExpiry && !showSerial) {
                   return (
-                    <p className="px-1 pb-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p className="px-3.5 pb-3.5 text-xs text-gray-500 dark:text-gray-400">
                       {t("No batch, expiry or serial tracking for this product.")}
                     </p>
                   );
@@ -949,19 +937,7 @@ export default function GoodsReceiptEditor({
             </article>
           );
         })}
-      </section>
-
-      {/* Same footer and buttons as every other create / edit drawer (styles from Dragger.css). */}
-      <footer className="dragger__footer mt-6">
-        <div className="dragger__footer-actions">
-          <button type="button" className="dragger__cancel" onClick={onCancel}>
-            {t("Cancel")}
-          </button>
-          <button type="submit" className="dragger__submit" disabled={submitting || loadingItems || !items.length}>
-            {t(submitting ? "Saving..." : isEditing ? "Update" : "Create")}
-          </button>
-        </div>
-      </footer>
-    </form>
+      </DrawerSection>
+    </DrawerMain>
   );
 }

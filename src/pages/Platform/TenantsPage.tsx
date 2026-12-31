@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Activity, Building2, CheckCircle2, CreditCard, Database, LogIn, Mail, PauseCircle, Pencil, Power, PowerOff, Trash2, X } from "lucide-react";
+import { Activity, Building2, CheckCircle2, CreditCard, Database, LogIn, Mail, PauseCircle, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
 import TenantPlanDialog from "./TenantPlanDialog";
 import MenuPagePicker from "./MenuPagePicker";
 import NewTenantWizard from "./NewTenantWizard";
@@ -24,6 +24,7 @@ import { formatDate } from "../../company/format";
 import { grafanaLink, monitoringApi } from "../../monitoring/monitoringApi";
 
 import { t as tr } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -408,10 +409,7 @@ export default function TenantsPage() {
       {editing && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div data-overlay-panel className={`${CARD} max-h-full w-full max-w-2xl space-y-4 overflow-y-auto p-5`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr("Edit")} {editing.tenantName}</h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-            </div>
+            <DrawerHeader title={<>{tr("Edit")} {editing.tenantName}</>} onClose={() => setEditing(null)} />
             <div>
               <label className={LABEL} htmlFor="tenant-edit-name">{tr("Company name")}</label>
               <input id="tenant-edit-name" className={INPUT} value={editName} maxLength={255} onChange={(e) => setEditName(e.target.value)} />
@@ -496,10 +494,7 @@ export default function TenantsPage() {
       {statusFor && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div data-overlay-panel className={`${CARD} w-full max-w-lg space-y-4 p-5`} role="dialog" aria-labelledby="tenant-status-title">
-            <div className="flex items-center justify-between">
-              <h3 id="tenant-status-title" className="text-sm font-semibold text-slate-900 dark:text-white">{tr("Status of")} {statusFor.tenantName}</h3>
-              <button type="button" onClick={() => setStatusFor(null)} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-            </div>
+            <DrawerHeader id="tenant-status-title" title={<>{tr("Status of")} {statusFor.tenantName}</>} onClose={() => setStatusFor(null)} />
             <p className="text-xs text-slate-600 dark:text-gray-300">
               {tr("Now")} <b>{STATUS[tenantStatusOf(statusFor)].label}</b>
               {statusFor.statusChangedAt && <> since {changedOn(statusFor.statusChangedAt)}</>}

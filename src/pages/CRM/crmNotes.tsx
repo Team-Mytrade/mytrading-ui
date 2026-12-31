@@ -5,6 +5,7 @@ import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
 import { formatDateTime } from "../../company/format";
 import { ToasterService } from "../../Services/ToasterService";
+import { DrawerSection } from "../../components/common/DrawerParts";
 import DynamicPopup from "../../components/common/Popup";
 import { usePermissions } from "../../access/usePermissions";
 import { DirectoryUser, useUserDirectory } from "../../access/useUserDirectory";
@@ -369,15 +370,9 @@ export function CrmNotes({ ownerType, ownerId, variant = "plain" }: {
 
   if (variant === "drawer") {
     return (
-      <section className="record-detail-dashboard__section" aria-labelledby={`crm-notes-${ownerType}-${ownerId}`} data-crm-notes>
-        <div className="record-detail-dashboard__section-heading">
-          <div>
-            <p>{t("What the team should know")}</p>
-            <h3 id={`crm-notes-${ownerType}-${ownerId}`}>{t("Notes")}</h3>
-          </div>
-        </div>
-        <div className="px-1 pb-2">{body}</div>
-      </section>
+      <DrawerSection title={t("Notes")} hint={t("What the team should know")} data-crm-notes>
+        {body}
+      </DrawerSection>
     );
   }
   return <div data-crm-notes>{body}</div>;

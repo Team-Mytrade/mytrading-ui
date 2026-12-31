@@ -25,6 +25,7 @@ import MyCompOffsCard from "./MyCompOffsCard";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 type DayStatus = 'TODAY' | 'PRESENT' | 'ABSENT' | 'LATE' | 'HALF_DAY' | 'LEAVE' | 'HOLIDAY' | 'WEEK_OFF' | 'ON_DUTY' | 'WFH' | 'REGULAR';
 
 /** Short codes on the small calendar (the large one shows the full label). */
@@ -926,15 +927,11 @@ const EmployeeSelfServicePage: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
             >
               
-              {/* Minimalist Modal Header */}
-              <div data-overlay-header className="px-6 py-3 border-b border-slate-100 dark:border-[#303030] flex items-center justify-between bg-white dark:bg-[#191919] shrink-0">
-                <div>
-                  <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white tracking-tight leading-none">{t("Attendance Calendar")}</h2>
-                  <p className="text-[11px] text-slate-400 dark:text-gray-500 mt-1">{t("Monthly breakdown, punch records, and leave history")}</p>
-                </div>
+              <DrawerHeader title={t("Attendance Calendar")} subtitle={t("Monthly breakdown, punch records, and leave history")} onClose={() => setIsCalendarExpanded(false)} />
 
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center bg-slate-50 dark:bg-[#222222] border border-slate-200/70 dark:border-[#303030] rounded-lg p-0.5">
+              {/* The month shown, and what the colours mean */}
+              <div className="px-6 py-2 bg-slate-50/50 dark:bg-[#222222] border-b border-slate-100 dark:border-[#303030] flex items-center justify-between flex-wrap gap-x-6 gap-y-2 shrink-0">
+                  <div className="flex items-center bg-white dark:bg-[#222222] border border-slate-200/70 dark:border-[#303030] rounded-lg p-0.5">
                     <button 
                       type="button" 
                       onClick={handlePrevMonth}
@@ -954,25 +951,14 @@ const EmployeeSelfServicePage: React.FC = () => {
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
-
-                  <button
-                    onClick={() => setIsCalendarExpanded(false)}
-                    className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222222] rounded-lg transition-colors cursor-pointer"
-                    title={t("Close")}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Minimalist Legend Bar */}
-              <div className="px-6 py-2 bg-slate-50/50 dark:bg-[#222222] border-b border-slate-100 dark:border-[#303030] flex items-center justify-end flex-wrap gap-3.5 text-[11px] text-slate-500 dark:text-gray-400 font-normal shrink-0">
-                {['PRESENT', 'LATE', 'HALF_DAY', 'LEAVE', 'ABSENT', 'HOLIDAY', 'WEEK_OFF', 'ON_DUTY', 'WFH'].map((s) => (
-                  <div key={s} className="flex items-center gap-1.5">
-                    <LegendDot status={s} />
-                    {t(STATUS_LOOK[s].label)}
+                  <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1 text-[11px] text-slate-500 dark:text-gray-400 font-normal">
+                    {['PRESENT', 'LATE', 'HALF_DAY', 'LEAVE', 'ABSENT', 'HOLIDAY', 'WEEK_OFF', 'ON_DUTY', 'WFH'].map((s) => (
+                      <div key={s} className="flex items-center gap-1.5">
+                        <LegendDot status={s} />
+                        {t(STATUS_LOOK[s].label)}
+                      </div>
+                    ))}
                   </div>
-                ))}
               </div>
 
               <div className="relative flex-1 flex min-h-0 overflow-hidden">
@@ -1104,24 +1090,7 @@ const EmployeeSelfServicePage: React.FC = () => {
               className="bg-white dark:bg-[#191919] rounded-2xl shadow-2xl border border-gray-200 dark:border-[#303030] max-w-md w-full overflow-hidden ring-1 ring-black/10 animate-in zoom-in-95 duration-200"
               onClick={(e) => e.stopPropagation()}
             >
-              <div data-overlay-header className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-[#303030] bg-gray-50/70 dark:bg-[#222222]">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-cyan-100 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 flex items-center justify-center">
-                    <Plus className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900 dark:text-white">{t("Apply Leave")}</h3>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">{t("Quick 1-click leave application")}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsApplyLeaveModalOpen(false)}
-                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#222222] transition cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+              <DrawerHeader title={t("Apply Leave")} subtitle={t("Quick 1-click leave application")} icon={<Plus />} onClose={() => setIsApplyLeaveModalOpen(false)} />
 
               <form onSubmit={handleApplyLeaveSubmit} className="p-5 space-y-4">
                 {/* Available Leave Balances */}

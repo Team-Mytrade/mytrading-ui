@@ -1,13 +1,14 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { ExclamationTriangleIcon, LockClosedIcon, ShieldCheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon, LockClosedIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
 import { ToasterService } from "../../Services/ToasterService";
 import { formatDate, formatMoney } from "../../company/format";
 import { apiError } from "./crmShared";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // The credit-aware pipeline (backlog 8.4.16 / V1): each deal's customer, what it owes and how late (finance), its
 // credit limit, and what the company's rule (CRM Settings) makes of it: OK, a warning, or blocked until finance
@@ -266,27 +267,15 @@ export function CreditDialog({ prompt, me, onClose, onProceed }: DialogProps) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true"
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true"
       aria-label={t("Customer credit")}>
-      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-gray-900">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${blocked ? "bg-rose-100 text-rose-600" : "bg-amber-100 text-amber-700"}`}>
-              {blocked ? <LockClosedIcon className="h-5 w-5" /> : <ExclamationTriangleIcon className="h-5 w-5" />}
-            </span>
-            <div>
-              <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                {blocked ? t("Finance must release this deal first") : t("Check the customer's credit")}
-              </h2>
-              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                {t('"{deal}" → {stage}', { deal: deal.dealName, stage: stageName })}
-              </p>
-            </div>
-          </div>
-          <button type="button" aria-label={t("Close")} onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
+      <div data-overlay-panel className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-gray-900">
+        <DrawerHeader
+          title={blocked ? t("Finance must release this deal first") : t("Check the customer's credit")}
+          subtitle={t('"{deal}" → {stage}', { deal: deal.dealName, stage: stageName })}
+          icon={blocked ? <LockClosedIcon className="text-rose-600 dark:text-rose-300" /> : <ExclamationTriangleIcon className="text-amber-700 dark:text-amber-300" />}
+          onClose={onClose}
+        />
         <p className="mb-3 text-sm text-gray-700 dark:text-gray-200">{prompt.message || credit.message}</p>
         <CreditFacts credit={credit} />
 

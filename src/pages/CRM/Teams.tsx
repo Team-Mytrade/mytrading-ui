@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { PlusIcon, TrashIcon, UserGroupIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, TrashIcon, UserGroupIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import DynamicPopup from "../../components/common/Popup";
@@ -11,6 +11,7 @@ import { t } from "../../i18n/i18n";
 import { CrmPicker } from "./crmPicker";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { TEAMS_API, Team, TeamPage, TeamPerson, rememberTeams, withTeamsBelow } from "./crmTeams";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // CRM → Teams (backlog 8.4.11 / X3): who manages whom. Everyone in the CRM reads them; CRM admins change them.
 
@@ -50,11 +51,8 @@ function Editor({ draft, teams, saving, onChange, onCancel, onSave }: {
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby="team-title"
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900">
-        <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 id="team-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">{t(draft.id ? "Edit team" : "New team")}</h3>
-          <button type="button" onClick={onCancel} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <DrawerHeader id="team-title" title={t(draft.id ? "Edit team" : "New team")} onClose={onCancel} />
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
           <label className="block">
             <span className={LABEL}>{t("Team name")} *</span>
             <input className={INPUT} maxLength={100} value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} placeholder={t("e.g. Dubai sales")} />
@@ -77,7 +75,7 @@ function Editor({ draft, teams, saving, onChange, onCancel, onSave }: {
             {t("A person is a member of one team. Results count in the team someone is a member of, or else in the one they manage.")}
           </p>
         </div>
-        <div className="flex justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">
+        <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">
           <button type="button" onClick={onCancel} disabled={saving} className="h-9 rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50">{t("Cancel")}</button>
           <button type="button" onClick={onSave} disabled={saving || !draft.name.trim()}
             className="h-9 rounded-lg bg-cyan-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50">

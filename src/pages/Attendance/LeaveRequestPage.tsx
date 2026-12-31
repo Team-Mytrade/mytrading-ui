@@ -20,6 +20,7 @@ import { approvedAtOnce } from "./LeaveRule";
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const LEAVE_API_URL = "/v1/api/attendance/leave-requests";
 
 interface LeaveRow {
@@ -612,12 +613,7 @@ const LeaveRequestPage: React.FC = () => {
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <form onSubmit={requestCancellation} data-overlay-panel
             className="bg-white dark:bg-[#191919] rounded-2xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#2a2a2a]">
-              <h3 className="text-sm font-bold">{t("Request cancellation")}</h3>
-              <button type="button" onClick={() => setCancelling(null)} className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-lg cursor-pointer">
-                <XCircle className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader title={t("Request cancellation")} onClose={() => setCancelling(null)} />
             <p className="text-xs text-slate-600 dark:text-gray-300">
               {leaveTypeLabel(cancelling.leaveType)} · {cancelling.fromDate}{cancelling.toDate !== cancelling.fromDate ? ` → ${cancelling.toDate}` : ''} · {formatDays(cancelling.totalDays)} {t(Number(cancelling.totalDays) === 1 ? 'day' : 'days')}
             </p>

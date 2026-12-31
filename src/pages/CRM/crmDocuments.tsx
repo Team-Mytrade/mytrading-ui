@@ -4,6 +4,7 @@ import { DocumentTextIcon, PaperClipIcon, PencilSquareIcon, PlusIcon, TrashIcon,
 import { t } from "../../i18n/i18n";
 import { formatDate, todayIso } from "../../company/format";
 import { ToasterService } from "../../Services/ToasterService";
+import { DrawerSection } from "../../components/common/DrawerParts";
 import DynamicPopup from "../../components/common/Popup";
 import { usePermissions } from "../../access/usePermissions";
 import { useCheck } from "../../smartchecks/SmartCheckPanels";
@@ -360,16 +361,9 @@ export function CrmDocuments({ ownerType, ownerId, variant = "plain" }: { ownerT
 
   if (variant === "drawer") {
     return (
-      <section className="record-detail-dashboard__section" aria-labelledby={`crm-documents-${ownerType}-${ownerId}`} data-crm-documents>
-        <div className="record-detail-dashboard__section-heading">
-          <div>
-            <p>{t("Licences, certificates, contracts")}</p>
-            <h3 id={`crm-documents-${ownerType}-${ownerId}`}>{t("Documents")}</h3>
-          </div>
-          {addButton}
-        </div>
-        <div className="px-1 pb-2">{body}</div>
-      </section>
+      <DrawerSection title={t("Documents")} hint={t("Licences, certificates, contracts")} aside={addButton} data-crm-documents>
+        {body}
+      </DrawerSection>
     );
   }
   return (

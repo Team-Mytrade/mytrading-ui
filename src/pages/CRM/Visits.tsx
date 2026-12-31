@@ -271,8 +271,10 @@ export default function Visits() {
     <>
       <PageMeta title={t("Visits")} description={t("Plan visits and check in and out on the phone")} />
       <PageBreadcrumb pageTitle={t("Visits")} />
-      <div className="mx-auto max-w-xl space-y-3 px-3 pb-10" data-visits>
-        <div className="flex items-center justify-between gap-2">
+      <div className="space-y-3 px-3 pb-10" data-visits>
+        {/* One under the other on a phone, one row on a wide screen */}
+        <div className="space-y-3 lg:flex lg:items-center lg:gap-4 lg:space-y-0">
+        <div className="flex items-center justify-between gap-2 lg:w-80">
           <button type="button" onClick={() => setDay(shiftDay(day, -1))} aria-label={t("Previous day")}
             className="rounded-xl border border-slate-300 p-2.5 text-slate-600 dark:border-gray-700 dark:text-gray-300"><ChevronLeftIcon className="h-5 w-5 rtl:rotate-180" /></button>
           <div className="text-center">
@@ -283,24 +285,26 @@ export default function Visits() {
             className="rounded-xl border border-slate-300 p-2.5 text-slate-600 dark:border-gray-700 dark:text-gray-300"><ChevronRightIcon className="h-5 w-5 rtl:rotate-180" /></button>
         </div>
 
-        <button type="button" className={PHONE_PRIMARY} onClick={() => setPlanning({ partyType: "CUSTOMER", plannedDate: day < todayIso() ? todayIso() : day })}>
+        <button type="button" className={`${PHONE_PRIMARY} lg:order-last lg:!w-auto lg:px-6`} onClick={() => setPlanning({ partyType: "CUSTOMER", plannedDate: day < todayIso() ? todayIso() : day })}>
           <PlusIcon className="h-5 w-5" /> {t("Plan a visit")}
         </button>
         <Link to={`/crm-visit-map?day=${day}`} data-to-map
-          className="flex items-center justify-center gap-1.5 text-sm font-semibold text-cyan-700 dark:text-cyan-300">
+          className="flex items-center justify-center gap-1.5 text-sm lg:me-auto font-semibold text-cyan-700 dark:text-cyan-300">
           <MapPinIcon className="h-4 w-4" /> {tv("See this day on the map")}
         </Link>
 
         {team && reps.length > 1 && (
-          <select aria-label={t("Rep")} className={PHONE_INPUT} value={repFilter} onChange={(e) => setRepFilter(e.target.value)}>
+          <select aria-label={t("Rep")} className={`${PHONE_INPUT} lg:!w-64`} value={repFilter} onChange={(e) => setRepFilter(e.target.value)}>
             <option value="">{t("Everyone")}</option>
             {reps.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
           </select>
         )}
+        </div>
 
         {failed && <Notice tone="red">{t("The visits could not be loaded.")} <button type="button" className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button></Notice>}
         {rows && shown.length === 0 && <Notice tone="slate">{t("No visits on this day.")}</Notice>}
 
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((view) => {
           const v = view.visit;
           const s = STATUS[view.status] ?? STATUS.PLANNED;
@@ -373,7 +377,8 @@ export default function Visits() {
               </div>
             </article>
           );
-        })}
+        })}        </div>
+
 
         <p className="pt-2 text-center text-xs text-slate-500">
           {consent?.agreed ? (

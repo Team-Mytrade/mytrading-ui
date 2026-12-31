@@ -87,8 +87,8 @@ export default function OnlinePayments() {
     <>
       <PageMeta title={t("Online Payments")} description="Take card payments for invoices through your payment gateway" />
       <PageBreadcrumb pageTitle="Online Payments" />
-      <div className="w-full max-w-none space-y-4 px-3 py-4">
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="grid w-full max-w-none items-start gap-4 px-3 py-4 xl:grid-cols-2">
+        <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="mb-4 flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               <CreditCardIcon className="h-5 w-5" />
@@ -188,7 +188,7 @@ export default function OnlinePayments() {
           {!editable && <p className="mt-3 text-xs text-amber-700">{t("Only a finance administrator can change this.")}</p>}
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-600 shadow-sm dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300">
+        <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-600 shadow-sm dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300">
           <p className="font-medium text-gray-800 dark:text-gray-100">{t("How it works")}</p>
           <ul className="mt-2 list-disc space-y-1.5 ps-5">
             <li>{t("Open an issued invoice and click Pay link to get its address; send it any way you like. Payment reminders include it too.")}</li>

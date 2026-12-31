@@ -663,7 +663,7 @@ function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, d
         )}
       </div>
 
-      {s.status !== "CANCELLED" && <LandedEstimate kind="shipment" id={s.id} />}
+      {s.status !== "CANCELLED" && <LandedEstimate kind="shipment" id={s.id} canKeep={canUpdate} version={`${s.status}-${s.landedCosts.map((v) => v.status).join()}`} />}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div>

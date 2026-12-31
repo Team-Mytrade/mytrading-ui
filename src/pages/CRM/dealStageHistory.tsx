@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { DrawerSection } from "../../components/common/DrawerParts";
 import { t } from "../../i18n/i18n";
 import { formatDateTime, formatMoney } from "../../company/format";
 import { DEAL_STAGE_OPTIONS } from "./crmShared";
@@ -64,19 +65,13 @@ export function DealStageHistory({ dealId }: { dealId: number }) {
     : [];
 
   return (
-    <section className="record-detail-dashboard__section" aria-labelledby="deal-stage-history-title" data-stage-history>
-      <div className="record-detail-dashboard__section-heading">
-        <div>
-          <p>{t("How the deal moved")}</p>
-          <h3 id="deal-stage-history-title">{t("Stage history")}</h3>
-        </div>
-      </div>
+    <DrawerSection title={t("Stage history")} hint={t("How the deal moved")} data-stage-history>
       {history === null ? (
-        <p className="px-1 py-3 text-xs text-slate-400">{t("Loading…")}</p>
+        <p className="text-xs text-slate-400">{t("Loading…")}</p>
       ) : history === "failed" ? (
-        <p className="px-1 py-3 text-xs text-slate-400">{t("The stage history could not be loaded.")}</p>
+        <p className="text-xs text-slate-400">{t("The stage history could not be loaded.")}</p>
       ) : (
-        <div className="space-y-3 px-1 pb-2">
+        <div className="space-y-3">
           {spent.length > 0 && (
             <div className="flex flex-wrap gap-1.5" aria-label={t("Time in each stage")}>
               {spent.map(([stage, days]) => (
@@ -123,6 +118,6 @@ export function DealStageHistory({ dealId }: { dealId: number }) {
           )}
         </div>
       )}
-    </section>
+    </DrawerSection>
   );
 }

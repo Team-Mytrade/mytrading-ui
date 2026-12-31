@@ -8,6 +8,7 @@ import Label from "../form/Label";
 import { ToasterService } from "../../Services/ToasterService";
 import placeholderImage from "../../images/img-placeholder.png";
 import { showMessage } from "../../Services/dialogs";
+import { DrawerHeader } from "../common/DrawerParts";
 
 interface UserDetails {
   country?: string;
@@ -469,11 +470,7 @@ export default function ResetPasswordCard() {
           <div data-overlay className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div data-overlay-panel className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-xl shadow-lg transform transition-all">
               {/* Modal Header */}
-              <div data-overlay-header className="px-6 pt-6 pb-4 border-b border-gray-200 dark:border-gray-700">
-                <h4 className="text-xl font-semibold text-gray-900 dark:text-white/90">
-                  Reset Your Password
-                </h4>
-              </div>
+              <DrawerHeader title="Reset Your Password" onClose={handleClose} closeDisabled={isLoading} />
 
               <div className="px-6 py-4">
                 {userError && (

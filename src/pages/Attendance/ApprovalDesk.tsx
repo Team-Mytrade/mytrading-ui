@@ -16,6 +16,7 @@ import LeaveCover from '../../smartchecks/LeaveCover';
 import { ApprovedByLeaveRule } from './LeaveRule';
 import { ApprovedByAttendanceRule } from './AttendanceRule';
 import { CreditedByCompOffRule } from './CompOffRule';
+import { DrawerHeader } from '../../components/common/DrawerParts';
 
 /** One approval desk for leave, regularization, on-duty / work-from-home and comp-off requests (approvalDeskConfig.ts). */
 const statusClass = (status: string) =>
@@ -229,14 +230,10 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
       {selected && action && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#2a2a2a]">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                {action === 'view' ? `${selected.type} #${selected.id}` : `${action === 'approve' ? 'Approve' : 'Reject'} ${selected.type.toLowerCase()} #${selected.id}`}
-              </h3>
-              <button type="button" onClick={close} className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-lg cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader
+              title={action === 'view' ? `${selected.type} #${selected.id}` : `${action === 'approve' ? 'Approve' : 'Reject'} ${selected.type.toLowerCase()} #${selected.id}`}
+              onClose={close}
+            />
 
             <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-[#222222] p-3 rounded-xl border border-slate-200/80 dark:border-[#303030] text-xs">
               <div>

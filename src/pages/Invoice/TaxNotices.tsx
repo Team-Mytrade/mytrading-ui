@@ -2,9 +2,11 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, Archive, Ban, CheckCircle2, ExternalLink, FileSearch, Info, MailCheck, Pencil, Plus, RefreshCw, ScrollText, Sparkles, Trash2, X,
+  AlertTriangle, Archive, Ban, CheckCircle2, ExternalLink, FileSearch, Info, MailCheck, Pencil, Plus, RefreshCw, ScrollText, Sparkles, Trash2,
 } from "lucide-react";
 import { formatDate, formatDateTime, formatMoney } from "../../company/format";
+import Dragger from "../../components/common/Dragger";
+import { DrawerFields, DrawerFooter, DrawerMain, DrawerSection, RecordLine } from "../../components/common/DrawerParts";
 import { ToasterService } from "../../Services/ToasterService";
 import { INVOICE_API, apiError, todayInput } from "./invoiceShared";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
@@ -125,6 +127,9 @@ const AR: Record<string, string> = {
   "Status": "الحالة",
   "Demanded": "المطلوب",
   "New notice": "إشعار جديد",
+  "Keep a notice, check it and never miss its reply day.": "احفظ الإشعار وراجعه ولا تفوّت يوم الرد عليه.",
+  "Notice details": "بيانات الإشعار",
+  "What is demanded": "المبالغ المطلوبة",
   "Upload the notice (PDF or photo) or paste its text. AI reads it into the form; nothing is kept until you save.": "ارفع الإشعار (PDF أو صورة) أو الصق نصه. يقرؤه الذكاء الاصطناعي في النموذج؛ ولا يُحفظ شيء حتى تحفظه.",
   "Paste the notice's text": "الصق نص الإشعار",
   "Read with AI": "اقرأ بالذكاء الاصطناعي",
@@ -534,25 +539,52 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
     </ul>
   );
 
-  return (
-    <div className="fixed inset-0 z-[99999] flex justify-end bg-black/30" onClick={onClose}>
-      <aside className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-xl dark:bg-[#191919]" onClick={(e) => e.stopPropagation()} data-notice-drawer>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{notice ? notice.authority : tr("New notice")}</h3>
-            {notice && (
-              <div className="text-xs text-slate-500">
-                {[notice.noticeNumber, tr(TAXES[notice.tax] ?? notice.tax), tr(STATUS[notice.status].label)].filter(Boolean).join(" · ")}
-              </div>
-            )}
-          </div>
-          <button type="button" className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-gray-800" onClick={onClose} aria-label={t("Close")}>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+  const mayChange = mode === "view" && canRecord && !!notice && notice.status !== "CLOSED";
+  const footer = mode === "read" ? (
+    <DrawerFooter>
+      <button type="button" className="drawer-button" onClick={onClose}>{t("Cancel")}</button>
+      <button type="button" className="drawer-button drawer-button--main" data-read
+        disabled={busy || (!file && !pasted.trim()) || !status || !status.configured || !status.enabled || !!status.message}
+        onClick={() => void read()}>
+        <Sparkles /> {busy ? tr("Reading…") : tr("Read with AI")}
+      </button>
+    </DrawerFooter>
+  ) : mode === "form" ? (
+    <DrawerFooter>
+      <button type="button" className="drawer-button" onClick={() => {
+        if (!notice) return onClose();
+        setMode("view");
+        setForm(fromNotice(notice));
+        setChecked(null);
+      }}>{t("Cancel")}</button>
+      <button type="button" className="drawer-button" disabled={busy} onClick={() => void check()} data-check-again>
+        <RefreshCw /> {tr("Check again")}
+      </button>
+      <button type="button" className="drawer-button drawer-button--main" data-save
+        disabled={busy || !form.authority.trim() || !form.summary.trim() || (!stale && blocked)} onClick={() => void save()}>
+        <CheckCircle2 /> {notice ? tr("Save changes") : tr("Save the notice")}
+      </button>
+    </DrawerFooter>
+  ) : undefined;
 
+  return (
+    <Dragger
+      isOpen
+      title={notice ? notice.authority : tr("New notice")}
+      subtitle={notice ? (
+        <RecordLine code={notice.noticeNumber} name={tr(TAXES[notice.tax] ?? notice.tax)}
+          status={<span className={`rounded-full font-semibold ${STATUS[notice.status].tone}`}>{tr(STATUS[notice.status].label)}</span>} />
+      ) : tr("Keep a notice, check it and never miss its reply day.")}
+      icon={<ScrollText />}
+      onClose={onClose}
+      closeOnEscape={false}
+      headerAction={mayChange && (
+        <button type="button" onClick={() => setMode("form")} aria-label={tr("Change")} data-change><Pencil aria-hidden="true" /> <span>{tr("Change")}</span></button>
+      )}
+      content={
+      <DrawerMain footer={footer} data-notice-drawer data-mode={mode}>
         {mode === "read" && (
-          <div className="mt-4 space-y-3" data-reader>
+          <DrawerSection className="space-y-3" data-reader>
             <p className="text-sm text-slate-600 dark:text-gray-300">
               {tr("Upload the notice (PDF or photo) or paste its text. AI reads it into the form; nothing is kept until you save.")}
             </p>
@@ -566,21 +598,14 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
                 ? tr("The file goes to Anthropic to be read and isn't kept. {used} of {limit} AI readings used this month.", { used: status.usedThisMonth, limit: status.monthlyLimit })
                 : tr("The file goes to Anthropic to be read and isn't kept.")}
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" className="text-xs font-medium text-cyan-700 hover:underline" onClick={() => setMode("form")} data-by-hand>
-                <Pencil className="me-1 inline h-3.5 w-3.5" />{tr("Or fill it in by hand")}
-              </button>
-              <button type="button" className={PRIMARY_BUTTON} data-read
-                disabled={busy || (!file && !pasted.trim()) || !status || !status.configured || !status.enabled || !!status.message}
-                onClick={() => void read()}>
-                <Sparkles className="h-4 w-4" /> {busy ? tr("Reading…") : tr("Read with AI")}
-              </button>
-            </div>
-          </div>
+            <button type="button" className="text-xs font-medium text-cyan-700 hover:underline" onClick={() => setMode("form")} data-by-hand>
+              <Pencil className="me-1 inline h-3.5 w-3.5" />{tr("Or fill it in by hand")}
+            </button>
+          </DrawerSection>
         )}
 
         {mode === "form" && (
-          <div className="mt-4 space-y-4" data-notice-form>
+          <>
             {reading && (
               <div className="rounded-lg bg-cyan-50 p-3 text-xs text-cyan-900 dark:bg-cyan-900/20 dark:text-cyan-100" data-reading>
                 <p>{tr("Read from {file}. Check every field against the notice before saving.", { file: reading.fileName })}</p>
@@ -589,7 +614,7 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
                 {reading.unreadable.length > 0 && <p>{tr("Couldn't be read: {fields}.", { fields: reading.unreadable.join(", ") })}</p>}
               </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <DrawerSection title={tr("Notice details")} data-notice-form><DrawerFields>
               <label className={LABEL}>{tr("Who sent it")} *
                 <input className={`${INPUT} mt-1 w-full`} maxLength={150} value={form.authority} onChange={(e) => set("authority", e.target.value)} data-field="authority" />
               </label>
@@ -624,8 +649,8 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
               <label className={LABEL}>{tr("Period to")}
                 <input type="date" className={`${INPUT} mt-1 w-full`} value={form.periodTo} onChange={(e) => set("periodTo", e.target.value)} />
               </label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-5">
+            </DrawerFields></DrawerSection>
+            <DrawerSection title={tr("What is demanded")}><div className="grid gap-3 sm:grid-cols-5">
               <label className={LABEL}>{tr("Currency")}
                 <input className={`${INPUT} mt-1 w-full`} maxLength={3} value={form.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} />
               </label>
@@ -635,17 +660,18 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
                   <input type="number" min={0} step="0.01" className={`${INPUT} mt-1 w-full`} value={form[key]} onChange={(e) => set(key, e.target.value)} />
                 </label>
               ))}
-            </div>
-            <label className={LABEL}>{tr("What it is about")} *
+            </div></DrawerSection>
+            <DrawerSection><DrawerFields>
+            <label className={`${LABEL} md:col-span-2`}>{tr("What it is about")} *
               <textarea className={`${INPUT} mt-1 h-20 w-full`} maxLength={2000} value={form.summary} onChange={(e) => set("summary", e.target.value)} data-field="summary" />
             </label>
             <label className={LABEL}>{tr("How to reply")}
               <input className={`${INPUT} mt-1 w-full`} maxLength={300} value={form.howToReply} onChange={(e) => set("howToReply", e.target.value)} />
             </label>
+            </DrawerFields></DrawerSection>
 
-            <div>
-              <h4 className={CARD_TITLE}>{tr("What it asks for")}</h4>
-              <div className="mt-2 space-y-2">
+            <DrawerSection title={tr("What it asks for")}>
+              <div className="space-y-2">
                 {form.asked.map((a, i) => (
                   <div key={i} className="grid gap-2 sm:grid-cols-[1fr,9rem,11rem,auto]" data-asked-row={i}>
                     <input className={INPUT} maxLength={300} value={a.what} placeholder={tr("What")} aria-label={tr("What")} onChange={(e) => setAsked(i, { what: e.target.value })} />
@@ -666,15 +692,12 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
                   <Plus className="h-3.5 w-3.5" /> {tr("Add a thing it asks for")}
                 </button>
               </div>
-            </div>
+            </DrawerSection>
 
             {checked && (
-              <div className="rounded-lg border border-slate-200 p-3 dark:border-gray-700" data-checks>
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className={CARD_TITLE}>{tr("Checks")}</h4>
-                  {stale && <span className="text-xs text-amber-700" data-stale>{tr("Changed since the last check.")}</span>}
-                </div>
-                <ul className="mt-2 space-y-1 text-xs">
+              <DrawerSection title={tr("Checks")} data-checks
+                aside={stale && <span className="text-xs text-amber-700" data-stale>{tr("Changed since the last check.")}</span>}>
+                <ul className="space-y-1 text-xs">
                   {checked.checks.map((c, i) => {
                     const Icon = LEVEL[c.level].icon;
                     return (
@@ -704,25 +727,14 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
                     </ul>
                   </div>
                 )}
-              </div>
+              </DrawerSection>
             )}
-
-            <div className="flex flex-wrap justify-end gap-2">
-              {notice && <button type="button" className={SECONDARY_BUTTON} onClick={() => { setMode("view"); setForm(fromNotice(notice)); setChecked(null); }}>{tr("Cancel")}</button>}
-              <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void check()} data-check-again>
-                <RefreshCw className="h-4 w-4" /> {tr("Check again")}
-              </button>
-              <button type="button" className={PRIMARY_BUTTON} data-save
-                disabled={busy || !form.authority.trim() || !form.summary.trim() || (!stale && blocked)} onClick={() => void save()}>
-                <CheckCircle2 className="h-4 w-4" /> {notice ? tr("Save changes") : tr("Save the notice")}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {mode === "view" && notice && (
-          <div className="mt-4 space-y-4" data-notice-view>
-            <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-gray-800/60 dark:text-gray-200">
+          <>
+            <DrawerSection className="text-sm text-slate-700 dark:text-gray-200" data-notice-view>
               <p>{notice.summary}</p>
               <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-xs">
                 <dt className="text-slate-500">{tr("Kind")}</dt><dd>{tr(KINDS[notice.kind] ?? notice.kind)}</dd>
@@ -741,95 +753,80 @@ function NoticeDrawer({ notice, canRecord, onClose, onSaved }: {
                 {tr("Kept by {name} · {when}", { name: notice.recordedBy ?? "", when: formatDateTime(notice.recordedAt) })}
                 {notice.fileName ? ` · ${tr("From {file}", { file: notice.fileName })}` : ""}
               </p>
-            </div>
+            </DrawerSection>
 
-            {notice.asked.length > 0 && (
-              <div>
-                <h4 className={CARD_TITLE}>{tr("What it asks for")}</h4>
-                {askedList(notice.asked)}
-              </div>
-            )}
+            {notice.asked.length > 0 && <DrawerSection title={tr("What it asks for")}>{askedList(notice.asked)}</DrawerSection>}
 
             {notice.repliedOn && (
-              <div className="rounded-lg border border-emerald-200 p-3 text-xs dark:border-emerald-900/40" data-replied>
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                  <MailCheck className="h-4 w-4" /> {tr("Replied on {date}", { date: formatDate(notice.repliedOn) })}
-                </div>
-                <dl className="mt-1 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-slate-700 dark:text-gray-200">
+              <DrawerSection title={tr("Replied on {date}", { date: formatDate(notice.repliedOn) })} className="text-xs"
+                aside={<MailCheck className="h-5 w-5 text-emerald-600" />} data-replied>
+                <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-slate-700 dark:text-gray-200">
                   {notice.replyReference && (<><dt className="text-slate-500">{tr("Reply reference")}</dt><dd>{notice.replyReference}</dd></>)}
                   {notice.replyNote && (<><dt className="text-slate-500">{tr("Note")}</dt><dd>{notice.replyNote}</dd></>)}
                   {notice.repliedBy && (<><dt className="text-slate-500">{tr("By")}</dt><dd>{notice.repliedBy}</dd></>)}
                 </dl>
-              </div>
+              </DrawerSection>
             )}
 
             {notice.status === "CLOSED" && (
-              <div className="rounded-lg border border-slate-200 p-3 text-xs dark:border-gray-700" data-closed>
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-gray-200">
-                  <Archive className="h-4 w-4" /> {tr("Closed on {date}", { date: formatDate(notice.closedOn) })}
-                </div>
-                <p className="mt-1 text-slate-700 dark:text-gray-200">{notice.outcome}</p>
+              <DrawerSection title={tr("Closed on {date}", { date: formatDate(notice.closedOn) })} className="text-xs"
+                aside={<Archive className="h-5 w-5" />} data-closed>
+                <p className="text-slate-700 dark:text-gray-200">{notice.outcome}</p>
                 {notice.amountPaid != null && <p className="text-slate-500">{tr("Paid")}: {money(notice.amountPaid, notice.currency)}</p>}
                 {notice.closedBy && <p className="text-slate-500">{tr("By")}: {notice.closedBy}</p>}
-              </div>
+              </DrawerSection>
             )}
 
             {!canRecord ? (
               <p className="text-xs text-slate-500">{tr("Only finance approvers keep and change notices.")}</p>
             ) : notice.status !== "CLOSED" && (
               <>
-                <div className="flex justify-end">
-                  <button type="button" className={SECONDARY_BUTTON} onClick={() => setMode("form")} data-change>
-                    <Pencil className="h-4 w-4" /> {tr("Change")}
-                  </button>
-                </div>
                 {notice.status === "OPEN" && (
-                  <div className="space-y-2" data-mark-replied>
-                    <h4 className={CARD_TITLE}>{tr("Mark it replied")}</h4>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                  <DrawerSection title={tr("Mark it replied")} data-mark-replied>
+                    <DrawerFields>
                       <label className={LABEL}>{tr("Replied on")} *
                         <input type="date" className={`${INPUT} mt-1 w-full`} value={repliedOn} max={todayInput()} onChange={(e) => setRepliedOn(e.target.value)} />
                       </label>
                       <label className={LABEL}>{tr("Reply reference")}
                         <input className={`${INPUT} mt-1 w-full`} maxLength={100} value={replyReference} onChange={(e) => setReplyReference(e.target.value)} />
                       </label>
-                    </div>
-                    <label className={LABEL}>{tr("Note")}
-                      <input className={`${INPUT} mt-1 w-full`} maxLength={500} value={replyNote} onChange={(e) => setReplyNote(e.target.value)} />
-                    </label>
-                    <div className="flex justify-end">
+                      <label className={LABEL}>{tr("Note")}
+                        <input className={`${INPUT} mt-1 w-full`} maxLength={500} value={replyNote} onChange={(e) => setReplyNote(e.target.value)} />
+                      </label>
+                    </DrawerFields>
+                    <div className="mt-4 flex justify-end">
                       <button type="button" className={PRIMARY_BUTTON} disabled={busy || !repliedOn} data-replied-button
                         onClick={() => void act("replied", { repliedOn, reference: orNull(replyReference), note: orNull(replyNote) })}>
                         <MailCheck className="h-4 w-4" /> {tr("Mark replied")}
                       </button>
                     </div>
-                  </div>
+                  </DrawerSection>
                 )}
-                <div className="space-y-2" data-close>
-                  <h4 className={CARD_TITLE}>{tr("Close it")}</h4>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                <DrawerSection title={tr("Close it")} data-close>
+                  <DrawerFields>
                     <label className={LABEL}>{tr("Settled on")} *
                       <input type="date" className={`${INPUT} mt-1 w-full`} value={closedOn} max={todayInput()} onChange={(e) => setClosedOn(e.target.value)} />
                     </label>
                     <label className={LABEL}>{tr("Amount paid")}
                       <input type="number" min={0} step="0.01" className={`${INPUT} mt-1 w-full`} value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} />
                     </label>
-                  </div>
-                  <label className={LABEL}>{tr("What came of it")} *
-                    <input className={`${INPUT} mt-1 w-full`} maxLength={500} value={outcome} onChange={(e) => setOutcome(e.target.value)} />
-                  </label>
-                  <div className="flex justify-end">
+                    <label className={LABEL}>{tr("What came of it")} *
+                      <input className={`${INPUT} mt-1 w-full`} maxLength={500} value={outcome} onChange={(e) => setOutcome(e.target.value)} />
+                    </label>
+                  </DrawerFields>
+                  <div className="mt-4 flex justify-end">
                     <button type="button" className={SECONDARY_BUTTON} disabled={busy || !closedOn || !outcome.trim()} data-close-button
                       onClick={() => void act("closed", { closedOn, outcome: outcome.trim(), amountPaid: number(amountPaid) })}>
                       <Archive className="h-4 w-4" /> {tr("Close the notice")}
                     </button>
                   </div>
-                </div>
+                </DrawerSection>
               </>
             )}
-          </div>
+          </>
         )}
-      </aside>
-    </div>
+      </DrawerMain>
+      }
+    />
   );
 }

@@ -34,6 +34,7 @@ import AddressCheck from "../../smartchecks/AddressCheck";
 
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // ================= TYPES =================
 
 // Match the Customer interface from CustomerManager
@@ -877,22 +878,13 @@ const stats = getStats();
               className="bg-white p-6 rounded-xl w-[700px] max-h-[90vh] overflow-y-auto relative"
             >
               {/* Close Button - X Mark */}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowFormModal(false);
-                  setEditingId(null);
-                }}
-                className="absolute top-4 right-4 p-2 rounded-lg hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
-                disabled={submitting}
-              >
-                <XMarkIcon className="h-6 w-6" />
-              </button>
 
-              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <MapPinIcon className="h-6 w-6 text-cyan-600" />
-                {t(editingId ? "Edit Address" : "Add Customer Address")}
-              </h2>
+              <DrawerHeader
+                title={t(editingId ? "Edit Address" : "Add Customer Address")}
+                icon={<MapPinIcon />}
+                onClose={() => { setShowFormModal(false); setEditingId(null); }}
+                closeDisabled={submitting}
+              />
 
               <div className="grid grid-cols-2 gap-4">
                 {/* A new address opened from the menu: choose whose it is */}
@@ -1084,19 +1076,8 @@ const stats = getStats();
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-[600px] max-h-[90vh] overflow-y-auto relative">
               {/* Close Button - X Mark */}
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="absolute top-4 right-4 p-2 rounded-lg hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
-              >
-                <XMarkIcon className="h-6 w-6" />
-              </button>
 
-              <div className="flex justify-between items-start mb-4">
-                <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                  <MapPinIcon className="h-6 w-6 text-cyan-600" />
-                  {t("Address Details")}
-                </h2>
-              </div>
+              <DrawerHeader title={t("Address Details")} icon={<MapPinIcon />} onClose={() => setShowDetailModal(false)} />
 
               <div className="space-y-4">
                 <div>

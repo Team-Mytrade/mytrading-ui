@@ -23,6 +23,7 @@ interface StatsCardProps {
   onFilter?: () => void;
   onRefresh?: () => void;
   filterControl?: React.ReactNode;
+  exportAllowed?: boolean;
   /** Makes the card clickable (e.g. to filter the table to these records). */
   onClick?: () => void;
   /** Shows the card as the active filter. */
@@ -38,6 +39,8 @@ interface StatsCardActionsProps {
   onFilter?: () => void;
   onRefresh?: () => void;
   filterControl?: React.ReactNode;
+  /** See TableToolbar. */
+  exportAllowed?: boolean;
 }
 
 const getTone = (classes: string) => {
@@ -65,6 +68,7 @@ const StatsCard: React.FC<StatsCardProps> = ({
   onFilter,
   onRefresh,
   filterControl,
+  exportAllowed,
   onClick,
   selected = false,
   title,
@@ -128,6 +132,7 @@ const StatsCard: React.FC<StatsCardProps> = ({
         onFilter={onFilter}
         onRefresh={onRefresh}
         filterControl={filterControl}
+        exportAllowed={exportAllowed}
       />
     </div>
   );
@@ -143,6 +148,7 @@ export const StatsCardActions: React.FC<StatsCardActionsProps> = ({
   onFilter,
   onRefresh,
   filterControl,
+  exportAllowed,
 }) => {
   return (
     <TableToolbar
@@ -152,6 +158,7 @@ export const StatsCardActions: React.FC<StatsCardActionsProps> = ({
       onFilter={onFilter}
       onRefresh={onRefresh}
       filterControl={filterControl}
+      exportAllowed={exportAllowed}
     />
   );
 };

@@ -12,6 +12,7 @@ import { t } from "../../i18n/i18n";
 import { CrmPicker } from "./crmPicker";
 import { apiError, crmDateTime, fieldErrorOf } from "./crmShared";
 import { DOCUMENT_TYPE_LABELS } from "./crmDocuments";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // CRM → Workflow rules (backlog 8.6.1 / W1 + W2): when a lead, a deal or a document is added, changes, reaches a date or
 // is left alone, and it meets the conditions, the rule does its actions. Every run is in the run log. CRM admins only.
@@ -676,11 +677,8 @@ function RuleEditor({ draft, choices, saving, onChange, onCancel, onSave }: {
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby="workflow-rule-title"
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900">
-        <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 id="workflow-rule-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">{t(draft.id ? "Edit rule" : "New rule")}</h3>
-          <button type="button" onClick={onCancel} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        <DrawerHeader id="workflow-rule-title" title={t(draft.id ? "Edit rule" : "New rule")} onClose={onCancel} />
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
               <span className={LABEL}>{t("Rule name")} *</span>
@@ -783,7 +781,7 @@ function RuleEditor({ draft, choices, saving, onChange, onCancel, onSave }: {
 
           <TryRule draft={draft} />
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-gray-100 p-4 dark:border-gray-800">
+        <div className="flex items-center justify-between gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">
           <label className="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
             <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-cyan-600" checked={draft.active} onChange={(e) => onChange({ ...draft, active: e.target.checked })} />
             {t("In use")}

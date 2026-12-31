@@ -215,6 +215,8 @@ export interface CostCentre {
   active: boolean;
   /** Set on a project's cost code (PRJ-1). */
   projectId?: number | null;
+  /** The user told when its budget runs over. */
+  ownerUserId?: string | null;
 }
 
 export const costCentreLabel = (centre: CostCentre) => `${centre.code} · ${centre.name}`;

@@ -12,6 +12,7 @@ import { usePermissions } from "../../../access/usePermissions";
 import { useCompany } from "../../../company/companyApi";
 import { INVOICE_API, apiError, dateLabel, money } from "../../Invoice/invoiceShared";
 import { ExportButtons, Field, ReportColumn, TotalCard, num, useCanExport, useSyncedParams } from "./reportKit";
+import { GstReviewPanel, useGstReview } from "./gstReview";
 import { language, t } from "../../../i18n/i18n";
 
 interface TaxParts { taxable: number; igst: number; cgst: number; sgst: number }
@@ -236,6 +237,8 @@ const GstReturns: React.FC = () => {
   const quarterEnd = Number(month.slice(5)) % 3 === 0;
   const asQuarter = quarter && quarterEnd;
 
+  const review = useGstReview(month, asQuarter, view !== "gstr2b" && company?.taxRegime === "GST");
+
   const load = useCallback(async () => {
     try {
       setBusy(true);
@@ -404,6 +407,8 @@ const GstReturns: React.FC = () => {
         </div>
 
         {view !== "gstr2b" && busy && <p className="text-sm text-slate-500">{t("Loading...")}</p>}
+
+        {view !== "gstr2b" && returns && <GstReviewPanel review={review} />}
 
         {view === "gstr1" && returns && (
           <>

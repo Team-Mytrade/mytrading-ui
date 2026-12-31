@@ -6,7 +6,6 @@ import {
     Calendar as CalendarIcon,
     List,
     BarChart3,
-    X,
     Edit3,
     Trash2,
     CheckCircle2,
@@ -42,6 +41,7 @@ import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const ATTENDANCE_API_URL = "/v1/api/payroll/attendance";
 const EMPLOYEE_API_URL = "/v1/api/common/employee";
 const DEPARTMENT_API_URL = "/v1/api/common/department";
@@ -345,7 +345,7 @@ const AttendanceManagementPage: React.FC = () => {
             {/* Manual Correction Modal */}
             <AnimatePresence>
                 {showModal && (
-                    <motion.div
+                    <motion.div data-overlay data-overlay-dim
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -356,14 +356,8 @@ const AttendanceManagementPage: React.FC = () => {
                             animate={{ scale: 1, y: 0 }}
                             className="bg-white rounded-2xl w-full max-w-xl shadow-xl overflow-hidden relative"
                         >
-                            <button onClick={() => setShowModal(false)} className="absolute top-4 right-4 p-2 bg-gray-50 hover:bg-gray-100 rounded-full text-gray-400 transition-colors">
-                                <X size={18} />
-                            </button>
-                            <div className="p-8 border-b border-gray-100">
-                                <h3 className="text-xl font-bold text-gray-900">{t("Manual Adjustment")}</h3>
-                                <p className="text-sm text-gray-500 mt-1">{t("Override or add attendance logs manually.")}</p>
-                            </div>
-                            <div className="p-8 space-y-6">
+                            <DrawerHeader title={t("Manual Adjustment")} subtitle={t("Override or add attendance logs manually.")} onClose={() => setShowModal(false)} />
+                            <div className="p-5 space-y-5">
                                 <div className="space-y-2">
                                     <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t("Employee")}</label>
                                     <select
@@ -399,7 +393,7 @@ const AttendanceManagementPage: React.FC = () => {
                                     <textarea className="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 outline-none focus:border-indigo-500 transition-colors text-sm font-medium text-gray-700 h-24 resize-none" placeholder={t("Reason for change...")} value={formData.remarks} onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}></textarea>
                                 </div>
                             </div>
-                            <div className="p-6 bg-gray-50 flex gap-4 border-t border-gray-100">
+                            <div className="px-5 py-3 bg-gray-50 flex gap-4 border-t border-gray-100">
                                 <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl font-semibold text-gray-500 hover:text-gray-700 text-sm">{t("Cancel")}</button>
                                 <button onClick={handleAction} className="flex-[2] py-3 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-semibold transition-all shadow-md flex items-center justify-center gap-2 text-sm">
                                     <Check size={16} />

@@ -12,7 +12,6 @@ import {
   TrashIcon,
   UsersIcon,
   UserPlusIcon,
-  XMarkIcon,
   PhoneIcon,
   EnvelopeIcon,
   ArrowRightCircleIcon,
@@ -66,6 +65,7 @@ import { addressStyle } from "../../company/regionalAddress";
 import { OnboardingCheck, OnboardingCheckPanel, useDebouncedCheck } from "./CrmOnboarding";
 import { companyCurrency, currencyChoices, formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const API_URL = "/v1/api/crm/leads";
 const CUSTOMER_API = "/v1/api/common/customers";
 const SALES_PERSONS_API = "/v1/api/sales/sales-persons";
@@ -1060,15 +1060,7 @@ const Leads: React.FC = () => {
     createPortal(
       <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
         <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-auto">
-          <div data-overlay-header className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-              <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>
-            </div>
-            <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}>
-              <XMarkIcon className="h-5 w-5" />
-            </button>
-          </div>
+          <DrawerHeader title={title} subtitle={subtitle} onClose={onClose} />
           <div className="p-5">{body}</div>
         </div>
       </div>,
@@ -1217,22 +1209,7 @@ const Leads: React.FC = () => {
           createPortal(
             <div data-overlay-dim data-overlay className="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
               <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-md mx-auto">
-                <div data-overlay-header className="flex items-center justify-between p-5 border-b border-gray-100">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">
-                      {t("Link to Existing Customer")}
-                    </h3>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {t("Choose an existing customer record to link this lead to")}
-                    </p>
-                  </div>
-                  <button
-                    onClick={closeLinkModal}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    <XMarkIcon className="h-5 w-5" />
-                  </button>
-                </div>
+                <DrawerHeader title={t("Link to Existing Customer")} subtitle={t("Choose an existing customer record to link this lead to")} onClose={closeLinkModal} />
 
                 <div className="p-5">
                   <div className="mb-4 pt-2">

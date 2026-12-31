@@ -1,7 +1,10 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { AuthContext } from "../context/AuthContext";
 import { hasPermission, pageDenied } from "../access/access";
+import { DrawerFields, DrawerSection } from "../components/common/DrawerParts";
+import { fieldsPerRow } from "../components/common/fieldsPerRow";
+import "../styles/RecordDetailDrawer.css";
 import { ToasterService } from "../Services/ToasterService";
 import { errorText } from "../access/accessApi";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pages/Payroll/hrmsUi";
@@ -59,6 +62,10 @@ export default function CustomFieldsPanel({ record, id }: { record: CustomRecord
   const now = values !== null && values !== "failed" ? values : {};
   const filled = fields.filter((f) => now[f.id]);
   const missing = fields.filter((f) => f.required && !now[f.id]);
+  // As in a record's details: small values share their rows, long texts come last on a row each
+  const isLong = (f: CustomField) => f.type === "LONG_TEXT" || now[f.id].length > 120;
+  const small = filled.filter((f) => !isLong(f));
+  const perRow = fieldsPerRow(small.length, Math.max(1, Math.min(5, Math.floor((window.innerWidth - 90) / 210))));
   const canEdit = may("UPDATE") || (may("CREATE") && Object.keys(now).length === 0);
 
   const save = async () => {
@@ -79,26 +86,22 @@ export default function CustomFieldsPanel({ record, id }: { record: CustomRecord
   };
 
   return (
-    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-[#333] dark:bg-[#191919]" onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tc("Custom fields")}</h3>
-        {values !== null && values !== "failed" && !draft && canEdit && (
-          <button type="button" className="text-xs font-medium text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => setDraft({ ...now })}>{tc(filled.length ? "Edit" : "Fill in")}</button>
-        )}
-      </div>
+    <DrawerSection title={tc("Custom fields")} onClick={(e) => e.stopPropagation()} aside={values !== null && values !== "failed" && !draft && canEdit && (
+      <button type="button" className="text-xs font-medium text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => setDraft({ ...now })}>{tc(filled.length ? "Edit" : "Fill in")}</button>
+    )}>
       {values === null ? <p className="text-xs text-slate-400">{tc("Loading…")}</p>
         : values === "failed" ? <p className="text-xs text-slate-500">{tc("The custom fields could not be loaded.")}</p>
           : draft ? (
             <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void save(); }}>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <DrawerFields>
                 {fields.map((f) => (
-                  <div key={f.id} className={f.type === "LONG_TEXT" ? "sm:col-span-2" : ""}>
+                  <div key={f.id} className={f.type === "LONG_TEXT" ? "md:col-span-2" : ""}>
                     <label className={LABEL} htmlFor={`cf-${f.id}`}>{fieldLabel(f)}{f.required && <span className="text-rose-600"> *</span>}</label>
                     <Input field={f} value={draft[f.id] ?? ""} onChange={(v) => setDraft({ ...draft, [f.id]: v })} />
                     {f.helpText && <p className="mt-1 text-xs text-slate-500">{f.helpText}</p>}
                   </div>
                 ))}
-              </div>
+              </DrawerFields>
               <div className="flex justify-end gap-2">
                 <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setDraft(null)}>{tc("Cancel")}</button>
                 <button type="submit" className={PRIMARY_BUTTON} disabled={busy}>{tc("Save")}</button>
@@ -106,19 +109,19 @@ export default function CustomFieldsPanel({ record, id }: { record: CustomRecord
             </form>
           ) : (
             <>
-              {missing.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">{tc("Still to fill in: {names}", { names: missing.map(fieldLabel).join(", ") })}</p>}
+              {missing.length > 0 && <p className="mb-3 text-xs text-amber-700 dark:text-amber-300">{tc("Still to fill in: {names}", { names: missing.map(fieldLabel).join(", ") })}</p>}
               {filled.length === 0 ? <p className="text-xs text-slate-500">{tc("Nothing filled in yet.")}</p> : (
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  {filled.map((f) => (
-                    <div key={f.id} className={f.type === "LONG_TEXT" ? "sm:col-span-2" : ""}>
-                      <dt className="text-xs text-slate-500">{fieldLabel(f)}</dt>
-                      <dd dir="auto" className="whitespace-pre-wrap break-words text-sm font-medium text-slate-800 dark:text-gray-100">{shownValue(f, now[f.id])}</dd>
+                <dl className="record-detail-drawer__details">
+                  {[...small, ...filled.filter(isLong)].map((f, index) => (
+                    <div key={f.id} className="record-detail-drawer__field" style={{ "--per-row": perRow[index] ?? 1 } as CSSProperties}>
+                      <dt>{fieldLabel(f)}</dt>
+                      <dd dir="auto" className="whitespace-pre-wrap">{shownValue(f, now[f.id])}</dd>
                     </div>
                   ))}
                 </dl>
               )}
             </>
           )}
-    </section>
+    </DrawerSection>
   );
 }

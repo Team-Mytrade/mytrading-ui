@@ -31,7 +31,7 @@ const prStatus = (row: PurchaseRecord) => String(row.status || "DRAFT").toUpperC
 export const purchaseRequisitionConfig: PurchaseResourceConfig = {
   title: "Purchase Requisitions",
   singular: "Purchase Requisition",
-  editSubtitle: "Change the products, quantities or dates of this draft requisition.",
+  record: { code: "requisitionNumber" },
   formSubtitle: "Create a requisition with the products and quantities required.",
   description: "Create purchase requisitions for products from Common > Products.",
   endpoint: `${PURCHASE}/purchase-requisitions`,

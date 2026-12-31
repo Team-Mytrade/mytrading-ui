@@ -25,6 +25,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { usePermissions } from '../../access/usePermissions';
 import { apiError } from '../../utils/apiError';
 import { CARD, CARD_TITLE, PAGE_BODY, STATS_ROW, TOOL_BUTTON } from './hrmsUi';
+import { DrawerHeader } from '../../components/common/DrawerParts';
 
 const IT_API = '/v1/api/payroll/it-declaration';
 
@@ -1374,17 +1375,7 @@ const ItDeclarationPage: React.FC = () => {
                             exit={{ opacity: 0, scale: 0.95 }}
                             className="bg-white dark:bg-[#191919] rounded-xl w-full max-w-md overflow-hidden shadow-2xl border border-transparent dark:!border-transparent"
                         >
-                            <div data-overlay-header className="p-4 border-b border-gray-100 dark:!border-transparent flex justify-between items-center bg-gray-50 dark:bg-[#222222]">
-                                <h3 className="font-bold text-gray-900 dark:text-white">
-                                    {t("Add")} {currentSections.find(s => s.code === showAddModal)?.title}
-                                </h3>
-                                <button
-                                    onClick={() => setShowAddModal(null)}
-                                    className="p-1 hover:bg-gray-200 dark:hover:bg-[#282828] rounded-full text-gray-500 dark:text-gray-400"
-                                >
-                                    <X size={18} />
-                                </button>
-                            </div>
+                            <DrawerHeader title={<>{t("Add")} {currentSections.find(s => s.code === showAddModal)?.title}</>} onClose={() => setShowAddModal(null)} />
                             <div className="p-6 space-y-4 bg-white dark:bg-[#191919]">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t("Type")}</label>
@@ -1471,15 +1462,7 @@ const ItDeclarationPage: React.FC = () => {
                             exit={{ opacity: 0, scale: 0.95 }}
                             className="bg-white dark:bg-[#191919] rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl border border-transparent dark:!border-transparent"
                         >
-                            <div data-overlay-header className="p-6 border-b border-gray-100 dark:!border-transparent flex justify-between items-center bg-white dark:bg-[#191919]">
-                                <h3 className="text-xl font-bold text-gray-900 dark:text-white">{t("Tax Regime Comparison")}</h3>
-                                <button
-                                    onClick={() => setShowComparison(false)}
-                                    className="p-2 hover:bg-gray-100 dark:hover:bg-[#222222] rounded-full text-gray-500 dark:text-gray-400"
-                                >
-                                    <X size={20} />
-                                </button>
-                            </div>
+                            <DrawerHeader title={t("Tax Regime Comparison")} onClose={() => setShowComparison(false)} />
                             <div className="p-6 bg-white dark:bg-[#191919]">
                                 <div className="bg-cyan-50 dark:bg-[#222222] border border-cyan-100 dark:!border-transparent rounded-lg p-4 mb-6">
                                     <div className="flex items-start gap-3">

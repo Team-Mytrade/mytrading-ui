@@ -4,6 +4,7 @@ import { canAccessPath } from "../access/access";
 import { formatDate, formatMoney } from "../company/format";
 import { AuthContext } from "../context/AuthContext";
 import { FoldBox, Name, NOTE } from "./FoldBox";
+import LostNotesAi from "./LostNotesAi";
 import { useCheck } from "./SmartCheckPanels";
 import { st } from "./smartCheckWords";
 
@@ -15,7 +16,7 @@ interface ThemeRow { key: Key; recent: number; recentShare: number; before: numb
 interface Standout { kind: "PRODUCT" | "REP" | "COMPETITOR"; name: string; key: Key; count: number; lost: number; share: number; othersShare: number; deals: DealLine[] }
 interface Winner { name: string; count: number; recent: number; value: number; mostly: Key | null; mostlyCount: number; deals: DealLine[] }
 interface Result { recentLost: number; beforeLost: number; silent: number; themes: ThemeRow[]; standouts: Standout[]; winners: Winner[] }
-interface View { on: boolean; allowed: boolean; from: string | null; recentFrom: string | null; currency: string | null; result: Result | null; missingRates: string[] }
+interface View { on: boolean; allowed: boolean; from: string | null; recentFrom: string | null; currency: string | null; result: Result | null; missingRates: string[]; notesToRead?: number }
 
 const THEME: Record<string, string> = {
   PRICE: "Price",
@@ -140,6 +141,8 @@ export default function LostThemes() {
               </ul>
             </>
           )}
+
+          {(view.notesToRead ?? 0) > 0 && <LostNotesAi count={view.notesToRead ?? 0} themeName={(t) => st(THEME[t] ?? t)} canOpen={canOpen} />}
 
           <div className={`${NOTE} mt-3 space-y-1`}>
             {r.silent > 0 && <p>{st("Lost deals with no usable reason or note: {n} of {t}. A short note when a deal is marked Lost makes this list better.", { n: r.silent, t: lost })}</p>}

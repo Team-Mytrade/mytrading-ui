@@ -13,6 +13,7 @@ import {
   XCircleIcon,
 } from "@heroicons/react/24/outline";
 import { AddButton } from "../../components/common/AddButton";
+import { DrawerEditButton } from "../../components/common/DrawerParts";
 import DynamicPopup from "../../components/common/Popup";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
@@ -1016,16 +1017,7 @@ const BatchManagement: React.FC = () => {
           enableRowDetails={true}
           rowDetailsTitle="Batch Details"
           suspendRowDetails={showFormModal}
-          rowDetailsActions={(batch) => (
-            canUpdate && <button
-              type="button"
-              onClick={() => openEdit(batch)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-sm font-medium text-cyan-700 transition-colors hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-300 dark:hover:bg-cyan-900/40"
-            >
-              <PencilSquareIcon className="h-4 w-4" />
-              {t("Edit")}
-            </button>
-          )}
+          rowDetailsActions={(batch) => canUpdate && <DrawerEditButton onClick={() => openEdit(batch)} />}
           emptyState={
             <div className="flex flex-col items-center justify-center py-12">
               <CubeIcon className="mb-3 h-12 w-12 text-gray-400 dark:text-slate-500" />

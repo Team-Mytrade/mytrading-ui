@@ -1,0 +1,205 @@
+/*
+ * Drawer.css: the one look of every side drawer (add, edit and details): header, sections, field grid, footer.
+ * The parts are in components/common/DrawerParts.tsx. Panel, backdrop and motion are in Dragger.css and
+ * RecordDetailDrawer.css. Sides are written as start / end, so Arabic mirrors by itself.
+ */
+html {
+  --drawer-paper: #fff;
+  --drawer-ground: #f3f7fa;
+  --drawer-line: #e1e9ef;
+  --drawer-field-line: #d1d5db;
+  --drawer-ink: #0f172a;
+  --drawer-text: #334155;
+  --drawer-muted: #64748b;
+  --drawer-accent: rgb(var(--brand-700, 0 111 122));
+  --drawer-tint: rgb(var(--brand-50, 224 247 250));
+  --drawer-tint-line: rgb(var(--brand-100, 178 235 242));
+  --drawer-header-wash: linear-gradient(180deg, color-mix(in srgb, var(--drawer-tint) 55%, #fff), #fff);
+}
+html.dark {
+  --drawer-paper: var(--dark-surface);
+  --drawer-ground: var(--dark-page);
+  --drawer-line: var(--dark-border);
+  --drawer-field-line: var(--dark-control);
+  --drawer-ink: var(--dark-heading);
+  --drawer-text: var(--dark-text);
+  --drawer-muted: var(--dark-muted);
+  --drawer-accent: var(--dark-accent);
+  --drawer-tint: var(--dark-tint);
+  --drawer-tint-line: rgb(var(--brand-400, 34 211 238) / .28);
+  --drawer-header-wash: linear-gradient(180deg, var(--dark-raised), var(--dark-surface));
+}
+
+/* ---------- Header: the page's icon, the title over one useful line, the buttons ---------- */
+.drawer-header {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 20px 14px 24px;
+  padding-inline: 24px 20px;
+  border-bottom: 1px solid var(--drawer-line);
+  background: var(--drawer-header-wash);
+}
+.drawer-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, rgb(var(--brand-600, 0 151 167)), rgb(var(--brand-300, 77 208 225)));
+}
+[dir="rtl"] .drawer-header::before { transform: scaleX(-1); }
+.drawer-header__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--drawer-tint-line);
+  border-radius: 12px;
+  background: var(--drawer-tint);
+  color: var(--drawer-accent);
+}
+.drawer-header__icon svg { width: 21px; height: 21px; stroke-width: 1.8; }
+/* A company's logo in its place keeps its own shape and colours */
+.drawer-header__icon:has(img) { width: auto; min-width: 42px; border: 0; background: none; }
+.drawer-header__text { flex: 1; min-width: 0; }
+.drawer-header h2 { margin: 0; color: var(--drawer-ink); font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.drawer-header__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 3px;
+  color: var(--drawer-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.drawer-header__code {
+  padding: 1px 7px;
+  border: 1px solid var(--drawer-line);
+  border-radius: 6px;
+  background: var(--drawer-paper);
+  color: var(--drawer-text);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.drawer-header__name { overflow-wrap: anywhere; color: var(--drawer-text); font-weight: 600; }
+.drawer-header__line > span.rounded-full { padding: 2px 9px; font-size: 11px; line-height: 1.4; }
+.drawer-header__actions { display: flex; flex: none; align-items: center; gap: 8px; align-self: flex-start; padding-top: 2px; }
+.drawer-header__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--drawer-line);
+  border-radius: 10px;
+  background: var(--drawer-paper);
+  color: var(--drawer-muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.drawer-header__actions button:hover:not(:disabled) { border-color: var(--drawer-tint-line); background: var(--drawer-tint); color: var(--drawer-accent); }
+.drawer-header__actions button:disabled { cursor: not-allowed; opacity: .5; }
+.drawer-header__actions button:focus-visible { outline: 2px solid rgb(var(--brand-500, 6 182 212)); outline-offset: 2px; }
+.drawer-header__actions svg { width: 18px; height: 18px; }
+.drawer-header__actions svg + span { padding-inline-end: 4px; }
+
+/* A name, number or phone in Latin letters keeps its own order in Arabic, at the right-hand side like the rest */
+[dir="rtl"] :is(.drawer-header h2, .record-detail-dashboard__metric strong, .record-detail-drawer__field dd) { unicode-bidi: plaintext; text-align: right; }
+
+/* ---------- Under the header: a tinted ground that scrolls, a footer that stays ---------- */
+.drawer-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.drawer-body { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px 22px; background: var(--drawer-ground); }
+.drawer-body > * { flex: none; min-width: 0; }
+
+/* ---------- Sections: a card each, its title in plain letters ---------- */
+.drawer-section {
+  min-width: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--drawer-line);
+  border-radius: 14px;
+  background: var(--drawer-paper);
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+}
+.drawer-section__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.drawer-section__title { min-width: 0; }
+.drawer-section__title h3 { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--drawer-ink); font-size: 14px; font-weight: 700; line-height: 1.35; }
+.drawer-section__title h3::before { content: ""; flex: none; width: 3px; height: 15px; border-radius: 3px; background: rgb(var(--brand-500, 6 182 212)); }
+.drawer-section__title p { margin: 2px 0 0; padding-inline-start: 12px; color: var(--drawer-muted); font-size: 12px; }
+.drawer-section__aside { flex: none; color: var(--drawer-muted); font-size: 12px; font-weight: 600; }
+
+/* ---------- Fields: they grow to fill their row, so none leaves half a row empty ---------- */
+.drawer-fields { display: flex; flex-wrap: wrap; gap: 15px 16px; }
+/* The gap is the space between rows; the inputs bring a margin of their own (FIELD_GROUP in FloatingInput) */
+.drawer-fields > [style*="margin-bottom: 12px"],
+.drawer-fields > div > [style*="margin-bottom: 12px"]:last-child,
+.drawer-fields [style*="margin-bottom: 12px"]:only-child { margin-bottom: 0 !important; }
+.drawer-fields > * { flex: 1 1 100%; min-width: 0; }
+.drawer-fields > :empty:not(input, select, textarea) { display: none; }
+@media (min-width: 768px) {
+  .drawer-fields > :not(.md\:col-span-2) { flex-basis: calc(50% - 9px); }
+  .drawer-fields--three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- Footer ---------- */
+.drawer-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--drawer-line);
+  background: var(--drawer-paper);
+  box-shadow: 0 -4px 14px rgb(15 23 42 / .05);
+}
+.drawer-footer__info { min-width: 0; color: var(--drawer-muted); font-size: 12px; }
+.drawer-footer__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+.drawer-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  min-width: 92px;
+  padding: 0 16px;
+  border: 1px solid var(--drawer-line);
+  border-radius: 9px;
+  background: var(--drawer-paper);
+  color: var(--drawer-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.drawer-button svg { flex: none; width: 16px; height: 16px; }
+.drawer-button:hover:not(:disabled) { border-color: var(--drawer-muted); background: var(--drawer-ground); }
+/* The app's primary button (see ADD_BUTTON_COLORS) */
+.drawer-button--main { border-color: rgb(var(--brand-400, 38 198 218)); background: rgb(var(--brand-300, 77 208 225)); color: rgb(var(--brand-950, 8 51 68)); box-shadow: 0 1px 3px rgb(var(--brand-600, 0 151 167) / .35); }
+.drawer-button--main:hover:not(:disabled) { border-color: rgb(var(--brand-600, 0 172 193)); background: rgb(var(--brand-400, 38 198 218)); }
+.drawer-button--danger { border-color: #b91c1c; background: #dc2626; color: #fff; }
+.drawer-button--danger:hover:not(:disabled) { border-color: #b91c1c; background: #b91c1c; }
+.drawer-button:disabled { cursor: not-allowed; opacity: .5; }
+.drawer-button:focus-visible { outline: 2px solid rgb(var(--brand-500, 6 182 212)); outline-offset: 2px; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .drawer-header { gap: 11px; padding: 15px 14px 12px; }
+  .drawer-header__icon { width: 38px; height: 38px; border-radius: 11px; }
+  .drawer-header h2 { font-size: 16px; }
+  .drawer-header__actions svg + span { display: none; }
+  .drawer-body { gap: 12px; padding: 12px 12px 16px; }
+  .drawer-section { padding: 14px 14px 16px; border-radius: 12px; }
+  .drawer-footer { padding: 10px 12px; }
+  .drawer-footer__actions { flex: 1; }
+  .drawer-footer__actions > .drawer-button { flex: 1 1 auto; min-width: 0; padding: 0 10px; }
+}

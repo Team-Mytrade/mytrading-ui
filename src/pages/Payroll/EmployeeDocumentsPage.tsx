@@ -60,6 +60,7 @@ import { t } from "../../i18n/i18n";
 import { stampCompany } from "../../company/pdfStamp";
 import { brandShade } from "../../company/brand";
 import { askText } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 interface EmployeeDocument {
     id: number;
     employeeId?: number;
@@ -690,21 +691,11 @@ const EmployeeDocumentsPage: React.FC = () => {
                     <div data-overlay className="fixed inset-0 z-50 overflow-y-auto">
                         <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                             <div data-overlay-dim className="fixed inset-0 transition-opacity bg-black/60 backdrop-blur-xs" onClick={() => setViewModalOpen(false)}></div>
-                            <div className="inline-block align-bottom bg-white dark:bg-[#191919] rounded-lg text-left overflow-hidden shadow-xl border border-gray-100 dark:!border-transparent transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                            <div data-overlay-panel className="inline-block align-bottom bg-white dark:bg-[#191919] rounded-lg text-left overflow-hidden shadow-xl border border-gray-100 dark:!border-transparent transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                                <DrawerHeader title={t("Document Details")} onClose={() => setViewModalOpen(false)} />
                                 <div className="bg-white dark:bg-[#191919] px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                                     <div className="sm:flex sm:items-start">
                                         <div className="mt-3 text-center sm:mt-0 sm:text-left w-full">
-                                            <div className="flex justify-between items-center mb-4">
-                                                <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-white">
-                                                    {t("Document Details")}
-                                                </h3>
-                                                <button
-                                                    onClick={() => setViewModalOpen(false)}
-                                                    className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-                                                >
-                                                    <XCircleIcon className="h-6 w-6" />
-                                                </button>
-                                            </div>
 
                                             <div className="mb-6 p-4 bg-gray-50 dark:bg-[#222222] rounded-lg border border-gray-100 dark:!border-transparent">
                                                 <div className="grid grid-cols-2 gap-4">
@@ -792,24 +783,11 @@ const EmployeeDocumentsPage: React.FC = () => {
                                 URL.revokeObjectURL(previewUrl);
                                 setPreviewUrl(null);
                             }}></div>
-                            <div className="inline-block align-bottom bg-white dark:bg-[#191919] rounded-lg text-left overflow-hidden shadow-xl border border-gray-100 dark:!border-transparent transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+                            <div data-overlay-panel className="inline-block align-bottom bg-white dark:bg-[#191919] rounded-lg text-left overflow-hidden shadow-xl border border-gray-100 dark:!border-transparent transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+                                <DrawerHeader title={t("Document Preview")} onClose={() => { URL.revokeObjectURL(previewUrl); setPreviewUrl(null); }} />
                                 <div className="bg-white dark:bg-[#191919] px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                                     <div className="sm:flex sm:items-start">
                                         <div className="mt-3 text-center sm:mt-0 sm:text-left w-full">
-                                            <div className="flex justify-between items-center mb-4">
-                                                <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-white">
-                                                    {t("Document Preview")}
-                                                </h3>
-                                                <button
-                                                    onClick={() => {
-                                                        URL.revokeObjectURL(previewUrl);
-                                                        setPreviewUrl(null);
-                                                    }}
-                                                    className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-                                                >
-                                                    <XCircleIcon className="h-6 w-6" />
-                                                </button>
-                                            </div>
                                             <div className="bg-gray-100 dark:bg-[#222222] rounded-lg p-4 min-h-[500px] flex items-center justify-center">
                                                 {previewFileType.includes('image') ? (
                                                     <img src={previewUrl} alt="Preview" className="max-w-full max-h-[70vh] object-contain" />

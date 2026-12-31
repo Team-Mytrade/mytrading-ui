@@ -42,7 +42,7 @@ export default function CrmWhatsApp() {
     }
   };
   return (
-    <section data-crm-whatsapp className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+    <section data-crm-whatsapp className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("WhatsApp messages")}</h2>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {t("Messages to your company's WhatsApp number are kept with the lead, contact or customer whose number it is, as an interaction. Its owner, or else the CRM admins, are told under the bell.")}

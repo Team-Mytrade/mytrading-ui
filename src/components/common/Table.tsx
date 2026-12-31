@@ -18,11 +18,14 @@ import LastPageIcon from "@mui/icons-material/LastPage";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import noDataImage from "../../images/no_data.png";
+import { DrawerSection } from "./DrawerParts";
+import { pageInMenu } from "./pageIcon";
 import RecordDetailDrawer from "./RecordDetailDrawer";
+import { fieldsPerRow } from "./fieldsPerRow";
 import TableExportModal from "./TableExportModal";
 import { formatMoney as formatCompanyMoney, formatNumber, formatDate, formatDateTime } from "../../company/format";
 import "../../styles/Table.css";
-import { t } from "../../i18n/i18n";
+import { isRightToLeft, t } from "../../i18n/i18n";
 import { textMatcher, useArabicNames } from "../../names/arabicNames";
 
 export interface ColumnDef<T> {
@@ -91,10 +94,10 @@ export interface ReusableTableProps<T extends { id?: number | string }> {
   toolbar?: React.ReactNode;
   onRowClick?: (row: T) => void;
   enableRowDetails?: boolean;
-  /** Drawer heading, or a function that derives one from the selected row. */
+  /** What the drawer calls the row. As a text ("Batch Details") it is the line under the row's own name or number. */
   rowDetailsTitle?: string | ((row: T) => string);
-  /** Optional supporting text shown beneath the drawer heading. */
-  rowDetailsSubtitle?: string;
+  /** The line under the drawer's title. Default: the page's name. */
+  rowDetailsSubtitle?: React.ReactNode | ((row: T) => React.ReactNode);
   /** Labels for raw fields in the drawer (e.g. gstNumber → "TRN" for a UAE vendor), fixed or per row. */
   detailLabels?: Record<string, string> | ((row: T) => Record<string, string>);
   /**
@@ -308,15 +311,15 @@ export function isMoneyLikeKey(key: string): boolean {
   return /amount|price|total|cost|discount|tax/i.test(key);
 }
 
+/** A raw field's name as a label: legalName → "Legal Name", uom → "UOM". */
 function formatDetailLabel(key: string): string {
-  if (key === "fromDate") return "FROM DATE";
-  if (key === "toDate") return "TO DATE";
   return key
     .replace(/([A-Z])/g, " $1")
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .toUpperCase();
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+    .replace(/\b(uom|gst|gstin|pan|vat|trn|iban|ifsc|hsn?|sac|sku|mrp|grn|po|cr|tds|url|ctc|uan|sla)\b/gi, (word) => word.toUpperCase());
 }
 
 function formatPrimitiveValue(v: unknown, fieldName = ""): string {
@@ -522,16 +525,14 @@ function renderDetailValue(
     return (
       <div className="space-y-3 w-full">
         {scalars.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
             {scalars.map(([k, v]) => (
               <div
                 key={k}
-                className="flex flex-col sm:flex-row sm:items-center justify-between py-2 px-3 rounded-lg bg-gray-50/80 border border-gray-100 dark:bg-gray-800/50 dark:border-gray-800 text-xs gap-1.5"
+                className="flex grow basis-full sm:basis-[calc(50%-1rem)] min-w-0 flex-col sm:flex-row sm:items-center justify-between py-2 px-3 rounded-lg bg-gray-50/80 border border-gray-100 dark:bg-gray-800/50 dark:border-gray-800 text-xs gap-1.5"
               >
-                <span className="font-semibold text-gray-500 uppercase text-[10px] tracking-wider break-words pr-2">
-                  {formatDetailLabel(k)}
-                </span>
-                <span className="font-semibold text-cyan-700 dark:text-cyan-400 break-words sm:text-right shrink-0">
+                <span className="font-medium text-gray-500 break-words">{t(formatDetailLabel(k))}</span>
+                <span className="font-semibold text-cyan-700 dark:text-cyan-400 break-words sm:text-right min-w-0">
                   {formatPrimitiveValue(v, k)}
                 </span>
               </div>
@@ -546,9 +547,7 @@ function renderDetailValue(
                 key={k}
                 className="rounded-lg border border-gray-100 bg-gray-50/40 p-2.5 space-y-1.5 dark:border-gray-800 dark:bg-gray-800/30"
               >
-                <span className="font-semibold text-gray-500 uppercase text-[10px] tracking-wider block">
-                  {formatDetailLabel(k)}
-                </span>
+                <span className="block text-xs font-medium text-gray-500">{t(formatDetailLabel(k))}</span>
                 <div>{renderDetailValue(v, depth + 1, k)}</div>
               </div>
             ))}
@@ -559,6 +558,14 @@ function renderDetailValue(
   }
 
   return formatPrimitiveValue(value, fieldName);
+}
+
+/** What a row is called: the first number, name or title among its columns. */
+function nameOfRow<T>(row: T, columns: ColumnDef<T>[]): string | undefined {
+  return columns
+    .filter((column) => /(number|code|name|title|subject)$/i.test(column.key))
+    .map((column) => getCellValue(row, column.key))
+    .find((value): value is string => typeof value === "string" && value.trim() !== "");
 }
 
 function getDetailEntries<T>(
@@ -608,7 +615,7 @@ function getDetailEntries<T>(
 
       return {
         key,
-        label: labels[key] || column?.label || formatDetailLabel(key),
+        label: t(labels[key] || column?.label || formatDetailLabel(key)),
         value: val,
       };
     })
@@ -627,6 +634,13 @@ function isDashboardHighlight(value: unknown): boolean {
     ["string", "number", "boolean"].includes(typeof value) ||
     React.isValidElement(value)
   );
+}
+
+/** A value that needs a whole row in the details: a list, a record or a long text. A badge does not. */
+function isWideDetail(value: unknown): boolean {
+  if (typeof value === "string") return value.length > 120;
+  if (Array.isArray(value)) return value.length > 0;
+  return typeof value === "object" && value !== null && !React.isValidElement(value);
 }
 
 function rowMatchesSearch<T>(
@@ -710,8 +724,8 @@ export function ReusableTable<T extends { id?: number | string }>({
   toolbar,
   onRowClick,
   enableRowDetails = true,
-  rowDetailsTitle = "Row Details",
-  rowDetailsSubtitle = "Read-only record details",
+  rowDetailsTitle,
+  rowDetailsSubtitle,
   detailLabels,
   hiddenDetailKeys = [],
   rowDetailsActions,
@@ -865,7 +879,8 @@ export function ReusableTable<T extends { id?: number | string }>({
     const resizeDrawer = (event: PointerEvent) => {
       const reservedSidebarWidth = window.innerWidth >= 1024 ? 220 : 0;
       const maxWidth = Math.max(360, window.innerWidth - reservedSidebarWidth);
-      setDrawerWidth(Math.max(360, Math.min(maxWidth, window.innerWidth - event.clientX)));
+      // In Arabic the drawer is on the left
+      setDrawerWidth(Math.max(360, Math.min(maxWidth, isRightToLeft() ? event.clientX : window.innerWidth - event.clientX)));
     };
     const stopResizing = () => setIsDrawerResizing(false);
     document.addEventListener("pointermove", resizeDrawer);
@@ -1024,11 +1039,10 @@ export function ReusableTable<T extends { id?: number | string }>({
         : 140);
   const actionsColumn = visibleColumns.find(isActionsColumn);
   const shownColumns = visibleColumns.filter((column) => !(hidesActions && isActionsColumn(column)));
-  const tableMinWidth = Math.max(360, shownColumns.reduce((total, column) => total + columnMinWidth(column), selection ? SELECT_WIDTH : 0));
+  const tableMinWidth = Math.max(320, shownColumns.reduce((total, column) => total + columnMinWidth(column), selection ? SELECT_WIDTH : 0));
   const fixedWidth = !hidesActions && actionsColumn?.compactActions ? columnMinWidth(actionsColumn) : 0;
-  const proportionalWidth = (width: number) => fixedWidth
-    ? `calc((100% - ${fixedWidth}px) * ${width / (tableMinWidth - fixedWidth)})`
-    : `${(width / tableMinWidth) * 100}%`;
+  // Plain percentages of what the fixed actions column leaves: browsers ignore a calc() with % on a <col> and make all columns equal
+  const proportionalWidth = (width: number) => `${(width / (tableMinWidth - fixedWidth)) * 100}%`;
   const columnWidth = (column: ColumnDef<T>) => {
     if (isActionsColumn(column) && (hidesActions || fixedWidth)) return fixedWidth;
     return proportionalWidth(columnMinWidth(column));
@@ -1213,11 +1227,11 @@ export function ReusableTable<T extends { id?: number | string }>({
     // The toolbar's search box (and a page that searches by it) clears too
     window.dispatchEvent(new CustomEvent("reusable-table:quick-search", { detail: "" }));
   };
-  const selectedRowDetailsTitle = selectedRow
-    ? typeof rowDetailsTitle === "function"
-      ? rowDetailsTitle(selectedRow)
-      : rowDetailsTitle
-    : "Row Details";
+  const selectedRowName = selectedRow && (typeof rowDetailsTitle === "function" ? rowDetailsTitle(selectedRow) : nameOfRow(selectedRow, columns));
+  const detailsOf = typeof rowDetailsTitle === "string"
+    ? t(rowDetailsTitle)
+    : [selectedRow && t(pageInMenu()?.name ?? ""), t("Details")].filter(Boolean).join(" · ");
+  const selectedRowSubtitle = typeof rowDetailsSubtitle === "function" ? selectedRow && rowDetailsSubtitle(selectedRow) : rowDetailsSubtitle;
   const selectedDetailEntries = selectedRow
     ? getDetailEntries(selectedRow, columns, hiddenDetailKeys,
         typeof detailLabels === "function" ? detailLabels(selectedRow) : detailLabels || {})
@@ -1226,9 +1240,14 @@ export function ReusableTable<T extends { id?: number | string }>({
     .filter((entry) => isDashboardHighlight(entry.value))
     .slice(0, 4);
   const summaryKeys = new Set(summaryEntries.map((entry) => entry.key));
-  const informationEntries = selectedDetailEntries.filter(
+  const otherEntries = selectedDetailEntries.filter(
     (entry) => !summaryKeys.has(entry.key),
   );
+  // Lists and long texts take a row each, after the small values
+  const smallEntries = otherEntries.filter((entry) => !isWideDetail(entry.value));
+  const informationEntries = [...smallEntries, ...otherEntries.filter((entry) => isWideDetail(entry.value))];
+  // A field is at least 200px wide; the 90 is what the drawer and its card leave at the sides
+  const perRow = fieldsPerRow(smallEntries.length, Math.max(1, Math.floor((Math.min(drawerWidth, window.innerWidth) - 90) / 210)));
 
   return (
     <div
@@ -1616,14 +1635,14 @@ export function ReusableTable<T extends { id?: number | string }>({
 
       <RecordDetailDrawer
         isOpen={Boolean(selectedRow) && !suspendRowDetails}
-        title={selectedRowDetailsTitle}
-        subtitle={rowDetailsSubtitle}
+        title={selectedRowName || detailsOf}
+        subtitle={selectedRowSubtitle ?? (selectedRowName && detailsOf)}
         onClose={() => setSelectedRow(null)}
         // Edit (and other actions) sit in the header, right next to the close button.
         headerActions={selectedRow && rowDetailsActions ? rowDetailsActions(selectedRow) : undefined}
         drawerWidth={drawerWidth}
         isResizing={isDrawerResizing}
-        resizeHandle={<button type="button" className="record-detail-drawer__resize-handle" onPointerDown={(event) => { event.preventDefault(); setIsDrawerResizing(true); }} aria-label="Resize details panel" />}
+        resizeHandle={<button type="button" className="record-detail-drawer__resize-handle" onPointerDown={(event) => { event.preventDefault(); setIsDrawerResizing(true); }} aria-label={t("Resize drawer")} />}
       >
       {selectedRow && (
           <div className="record-detail-dashboard">
@@ -1638,27 +1657,16 @@ export function ReusableTable<T extends { id?: number | string }>({
               </section>
       )}
             {informationEntries.length > 0 && (
-              <section className="record-detail-dashboard__section" aria-labelledby="record-information-title">
-                <div className="record-detail-dashboard__section-heading">
-                  <div>
-                    <p>Record information</p>
-                    <h3 id="record-information-title">Details</h3>
-                  </div>
-                  <span className="dark:bg-white/10 dark:text-white dark:border-white/15 backdrop-blur-sm">
- {informationEntries.length} {informationEntries.length === 1 ? "field" : "fields"}</span>
-                </div>
+              <DrawerSection title={t("Details")}>
                 <dl className="record-detail-drawer__details">
-                  {informationEntries.map((entry) => {
-                    const isComplex = typeof entry.value === "object" && entry.value !== null;
-                    return (
-                      <div key={entry.key} className={`record-detail-drawer__field ${isComplex ? "record-detail-drawer__field--wide" : ""}`}>
-                        <dt>{entry.label}</dt>
-                        <dd>{renderDetailValue(entry.value, 0, entry.key)}</dd>
-                      </div>
-                    );
-                  })}
+                  {informationEntries.map((entry, index) => (
+                    <div key={entry.key} className="record-detail-drawer__field" style={{ "--per-row": perRow[index] ?? 1 } as React.CSSProperties}>
+                      <dt>{entry.label}</dt>
+                      <dd>{renderDetailValue(entry.value, 0, entry.key)}</dd>
+                    </div>
+                  ))}
                 </dl>
-              </section>
+              </DrawerSection>
             )}
             {rowDetailsExtra?.(selectedRow)}
           </div>

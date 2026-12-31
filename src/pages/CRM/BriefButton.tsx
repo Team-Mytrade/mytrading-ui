@@ -14,7 +14,7 @@ const FRESH_MS = 5 * 60 * 1000;
 // Asked once for a whole list of deals, and again after a while or for another company
 let asked: { key: string; at: number; on: Promise<boolean> } | null = null;
 
-function useBriefOn(): boolean {
+export function useBriefOn(): boolean {
   const { access } = useContext(AuthContext);
   const [on, setOn] = useState(false);
   const may = hasPermission(access, "CRM:VIEW");

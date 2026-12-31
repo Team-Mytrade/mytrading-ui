@@ -63,6 +63,7 @@ import DirectOrderItems, { CatalogueProduct, directWords, priceKey } from "./Dir
 import { taxRateFromCode } from "../Purchase/LineItemsEditor";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 type Address = {
   id: number;
   customerId: number;
@@ -2827,13 +2828,7 @@ const SalesOrders: React.FC = () => {
           onClick={() => setProofOrder(null)}>
           <div data-overlay-panel role="dialog" aria-modal="true" aria-label={tp("Proof of delivery")}
             className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{tp("Proof of delivery")}</h2>
-                <p className="text-sm text-gray-500">{proofOrder.orderNumber}</p>
-              </div>
-              <button type="button" onClick={() => setProofOrder(null)} className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100">{tp("Close")}</button>
-            </div>
+            <DrawerHeader title={tp("Proof of delivery")} subtitle={proofOrder.orderNumber} onClose={() => setProofOrder(null)} />
             <ProofOfDelivery query={{ salesOrderId: proofOrder.id }} showEmpty />
           </div>
         </div>
@@ -2898,7 +2893,11 @@ const SalesOrders: React.FC = () => {
           title={t("Release credit hold")}
           subtitle={`${releasingOrder.orderNumber} ${t("would go over the customer's available credit by")} ${money(releasingOrder.creditShortfall)}. ${t("Releasing lets the order be confirmed; it is recorded with your reason.")}`}
           submitLabel={t("Release hold")}
-          note={<div className="space-y-2"><ApprovalAdvice kind="credit" id={releasingOrder.id} /><CreditHoldAdvice id={releasingOrder.id} /></div>}
+          note={<div className="space-y-2"><ApprovalAdvice kind="credit" id={releasingOrder.id} /><CreditHoldAdvice<SalesOrder> id={releasingOrder.id} onSplit={(order, rest) => {
+            if (rest) upsertOrder(rest);
+            upsertOrder(order);
+            setReleasingOrder(null);
+          }} /></div>}
           onSubmit={releaseCredit}
           onClose={() => setReleasingOrder(null)}
         />

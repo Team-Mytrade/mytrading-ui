@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { SparklesIcon } from "@heroicons/react/24/outline";
-import CloseButton from "../../components/common/CloseButton";
 import { errorText } from "../../access/accessApi";
 import { formatNumber } from "../../company/format";
 import { t } from "../../i18n/i18n";
@@ -9,6 +8,7 @@ import type { PurchaseRecord } from "../Purchase/resource/types";
 import { formValues, PhotoProduct, toCheck } from "./photoProducts";
 import { pw } from "./photoWords";
 import { smallerPhoto } from "./smallerPhoto";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const URL_PHOTO = "/v1/api/common/products/from-photo";
 /** Small print on a catalogue page must stay readable. */
@@ -107,10 +107,7 @@ export default function ProductFromPhoto({ open, asksArabic, onClose, onUse }: P
     <div data-overlay className="fixed inset-0 z-[9990] flex items-center justify-center p-4 text-start" role="dialog" aria-modal="true" aria-labelledby="from-photo-title">
       <div data-overlay-dim className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       <div data-overlay-panel className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-[#191919]">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3 dark:border-gray-800">
-          <h2 id="from-photo-title" className="text-base font-semibold text-slate-900 dark:text-white">{pw("Add a product from a photo")}</h2>
-          <CloseButton onClick={() => { if (!busy) onClose(); }} />
-        </div>
+        <DrawerHeader id="from-photo-title" title={pw("Add a product from a photo")} onClose={() => { if (!busy) onClose(); }} />
         <div className="space-y-4 overflow-y-auto p-5">
           <p className="text-sm text-slate-700 dark:text-gray-200">{pw("Take a photo of the product, its box or its label, or choose a page of a vendor's catalogue (a photo, or a PDF of up to 5 pages).")}</p>
           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy} aria-label={pw("Photo or catalogue page")}

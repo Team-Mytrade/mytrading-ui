@@ -69,7 +69,7 @@ export default function ExpenseCodingAi({ type, description, isSet, use, label }
               {open.map((f) => (
                 <button key={f.field} type="button" onClick={() => use(f)} title={t("Click to use it")}
                   className="rounded-full border border-cyan-300 bg-white px-2.5 py-1 text-start hover:bg-cyan-100 dark:border-cyan-800 dark:bg-[#222222]">
-                  {t(NAME[f.field] ?? f.field)}: <span className="font-semibold">{f.label ?? label(f)}</span>
+                  {t(NAME[f.field] ?? f.field)}: <bdi className="font-semibold" dir={f.field === "ACCOUNT" ? "ltr" : undefined}>{f.label ?? label(f)}</bdi>
                 </button>
               ))}
             </div>

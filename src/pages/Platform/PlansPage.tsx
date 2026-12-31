@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pencil, Trash2, X } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { AddButton } from "../../components/common/AddButton";
@@ -14,6 +14,7 @@ import { CARD, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGE
 
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -221,10 +222,7 @@ export default function PlansPage() {
       {companiesOf && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div data-overlay-panel className={`${CARD} max-h-[80vh] w-full max-w-lg space-y-3 overflow-y-auto p-5`} role="dialog" aria-labelledby="plan-companies-title">
-            <div className="flex items-center justify-between">
-              <h3 id="plan-companies-title" className="text-sm font-semibold text-slate-900 dark:text-white">{t("Companies on")} {companiesOf.name}</h3>
-              <button type="button" onClick={() => setCompaniesOf(null)} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-            </div>
+            <DrawerHeader id="plan-companies-title" title={<>{t("Companies on")} {companiesOf.name}</>} onClose={() => setCompaniesOf(null)} />
             {companyRows === null ? (
               <p className="text-xs text-slate-500">{t("Loading...")}</p>
             ) : companyRows.length === 0 ? (
@@ -255,12 +253,7 @@ export default function PlansPage() {
       {editing && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div data-overlay-panel className={`${CARD} max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto p-5`} role="dialog" aria-labelledby="plan-title">
-            <div className="flex items-center justify-between">
-              <h3 id="plan-title" className="text-sm font-semibold text-slate-900 dark:text-white">
-                {editing === "new" ? t("New plan") : `${t("Edit")} ${editing.name}`}
-              </h3>
-              <button type="button" aria-label={t("Close")} onClick={() => setEditing(null)} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-            </div>
+            <DrawerHeader id="plan-title" title={editing === "new" ? t("New plan") : `${t("Edit")} ${editing.name}`} onClose={() => setEditing(null)} />
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className={LABEL} htmlFor="plan-code">{t("Code")}</label>

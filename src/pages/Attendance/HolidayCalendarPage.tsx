@@ -2,7 +2,7 @@ import { ADD_BUTTON_COLORS } from "../../components/common/AddButton";
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { 
-  CalendarDays, Plus, Trash2, Eye, Edit, RotateCw, X, Calendar, Copy, Download, Sparkles, Filter, CheckCircle2, XCircle, FileSpreadsheet, Layers
+  CalendarDays, Plus, Trash2, Eye, Edit, RotateCw, Calendar, Copy, Download, Sparkles, Filter, CheckCircle2, XCircle, FileSpreadsheet, Layers
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { TOOL_BUTTON } from '../Payroll/hrmsUi';
@@ -19,6 +19,7 @@ import HolidayListView from "./HolidayListView";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // Base relative API endpoints (routing via Vite dev proxy)
 const BASE_CALENDAR_URL = '/v1/api/attendance/holiday-calendars';
 
@@ -1017,17 +1018,11 @@ const HolidayCalendarPage: React.FC = () => {
       {isCalendarModalOpen && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 my-4 sm:my-0 max-h-[90vh] overflow-y-auto">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                  {t(editingCalendar ? 'Edit Holiday Calendar' : 'Create Holiday Calendar')}
-                </h3>
-              </div>
-              <button type="button" onClick={() => setIsCalendarModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader
+              title={t(editingCalendar ? 'Edit Holiday Calendar' : 'Create Holiday Calendar')}
+              icon={<CalendarDays />}
+              onClose={() => setIsCalendarModalOpen(false)}
+            />
 
             <form onSubmit={handleCalendarSubmit} className="space-y-3">
               <div>
@@ -1114,17 +1109,11 @@ const HolidayCalendarPage: React.FC = () => {
       {isHolidayManageModalOpen && activeCalendarForHolidays && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-3xl w-full p-4 sm:p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 my-4 sm:my-0 max-h-[90vh] overflow-y-auto">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div>
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                  {t("Manage Holidays:")} {activeCalendarForHolidays.calendarName}
-                </h3>
-                <p className="text-[11px] font-mono text-cyan-600 dark:text-cyan-400">{t("Calendar ID:")} {activeCalendarForHolidays.id}</p>
-              </div>
-              <button type="button" onClick={() => setIsHolidayManageModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader
+              title={<>{t("Manage Holidays:")} {activeCalendarForHolidays.calendarName}</>}
+              subtitle={<>{t("Calendar ID:")} {activeCalendarForHolidays.id}</>}
+              onClose={() => setIsHolidayManageModalOpen(false)}
+            />
 
             {/* Bulk Options Header */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-gray-50 dark:bg-[#222222] p-3 rounded-xl border border-gray-200/80 dark:!border-transparent">
@@ -1245,18 +1234,12 @@ const HolidayCalendarPage: React.FC = () => {
       {viewingCalendarDetails && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 my-4 sm:my-0 max-h-[90vh] overflow-y-auto">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">{viewingCalendarDetails.calendarName}</h3>
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-mono">{viewingCalendarDetails.calendarCode} • FY {viewingCalendarDetails.calendarYear}</span>
-                </div>
-              </div>
-              <button type="button" onClick={() => setViewingCalendarDetails(null)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader
+              title={viewingCalendarDetails.calendarName}
+              subtitle={<>{viewingCalendarDetails.calendarCode} • FY {viewingCalendarDetails.calendarYear}</>}
+              icon={<CalendarDays />}
+              onClose={() => setViewingCalendarDetails(null)}
+            />
 
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between p-2.5 bg-gray-50 dark:bg-[#222222] rounded-xl border border-gray-200/80 dark:!border-transparent">

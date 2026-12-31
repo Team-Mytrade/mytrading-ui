@@ -113,9 +113,10 @@ export type PurchaseResourceConfig = {
   singular?: string;
   description: string;
   endpoint: string;
+  /** Columns that say which record it is, in the headers of its drawers. party: whom a document is with. */
+  record: { code?: string; name?: string; party?: string };
+  /** Under the title of the add form: what is added. */
   formSubtitle?: string;
-  /** Default: formSubtitle. */
-  editSubtitle?: string;
   getByIdEndpoint?: (row: PurchaseRecord) => string;
   /** Loads the full record when GET-by-id doesn't return every field. Overrides getByIdEndpoint. */
   loadRecord?: (row: PurchaseRecord) => Promise<PurchaseRecord>;
@@ -144,8 +145,6 @@ export type PurchaseResourceConfig = {
   ) => ReactNode;
 
   hiddenDetailKeys?: string[];
-  detailsTitle?: (row: PurchaseRecord) => string;
-  detailsSubtitle?: string;
   /** Labels for raw fields in the details drawer, per row (e.g. "TRN" instead of "Gst Number" abroad). */
   detailLabels?: (row: PurchaseRecord) => Record<string, string>;
   detailsExtra?: (row: PurchaseRecord) => ReactNode;

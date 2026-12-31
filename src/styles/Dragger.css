@@ -1,6 +1,6 @@
 /*
- * Dragger.css: create / edit drawer and modal (used by every module).
- * One file: layout, opening animation, compact buttons, close (✕) hover, dark mode.
+ * Dragger.css: the panel, backdrop, step tabs and motion of the create / edit drawer and modal.
+ * Header, sections, fields and footer are the shared ones in Drawer.css.
  */
 
 /* ---------- Overlay ---------- */
@@ -9,68 +9,33 @@
 .dragger--modal { align-items: center; justify-content: center; padding: 24px; }
 
 /* ---------- Panel ---------- */
-.dragger__panel { display: flex; flex-direction: column; background: #fff; box-shadow: -16px 0 42px rgba(15, 23, 42, .22); }
-/* Standard drawer width: 880px, full width on phones. Slides in from the right. */
+.dragger__panel { display: flex; flex-direction: column; overflow: hidden; background: var(--drawer-paper); box-shadow: 0 0 48px rgba(15, 23, 42, .24); }
+/* Standard drawer width: 880px, full width on phones. Slides in from the end side (the left in Arabic). */
 .dragger__panel--drawer { width: min(880px, 100vw); height: 100dvh; animation: dragger-slide-in .22s cubic-bezier(.22, 1, .36, 1); }
+[dir="rtl"] .dragger__panel--drawer { animation-name: dragger-slide-in-rtl; }
 .dragger__panel--modal { width: min(1344px, 100%); max-height: min(590px, calc(100dvh - 48px)); border-radius: 16px; box-shadow: 0 24px 52px rgba(15, 23, 42, .26); animation: dragger-pop-in .2s cubic-bezier(.22, 1, .36, 1); }
 /* Documents with line items (quotations): more room for the lines */
 .dragger__panel--drawer.dragger__panel--wide { width: min(1120px, 100vw); }
-.dragger__panel--compact { height: auto; max-height: calc(100dvh - 32px); margin: 16px 0; border-radius: 14px 0 0 14px; }
+.dragger__panel--compact { height: auto; max-height: calc(100dvh - 32px); margin: 16px 0; border-start-start-radius: 14px; border-end-start-radius: 14px; }
 
-/* ---------- Header ---------- */
-.dragger__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border-bottom: 1px solid #e2e8f0; padding: 18px 24px; background: linear-gradient(120deg, rgb(var(--brand-50, 236 254 255)) 0%, #ffffff 65%); }
-/* A short brand-coloured bar before the title */
-.dragger__header h2 { display: flex; align-items: center; gap: 10px; margin: 0; color: #0f172a; font-size: 18px; font-weight: 700; }
-.dragger__header h2::before { content: ""; width: 4px; height: 20px; border-radius: 4px; background: rgb(var(--brand-500, 6 182 212)); }
-.dragger__header p { padding-left: 14px; }
-.dragger__header p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
-.dragger__header-actions, .dragger__footer-actions { display: flex; align-items: center; gap: 8px; }
-.dragger__header-meta { display: flex; align-items: center; gap: 12px; color: #64748b; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.dragger__approved-by { border-right: 1px solid #e2e8f0; padding-right: 12px; color: #475569; }
-.dragger__header-meta input { width: 210px; border: 1px solid #bae6fd; border-radius: 8px; background: #f8fdff; color: #0f172a; padding: 7px 9px; font: inherit; }
-
-/* Header buttons (✕ and any icon button): no box at rest, soft blue-violet square on hover, no animation.
-   Same look as the Edit / ✕ icons in the row-details drawer. */
-.dragger__header button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #9ca3af; }
-.dragger__header button:hover { background: #eef2ff; color: #4f46e5; }
-.dragger__header button:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(99, 102, 241, .5); }
-.dragger__header svg { width: 20px; height: 20px; }
+/* ---------- Extra text or fields in the header ---------- */
+.dragger__header-meta { display: flex; align-items: center; gap: 12px; color: var(--drawer-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.dragger__header-meta input { width: 210px; border: 1px solid var(--drawer-line); border-radius: 8px; background: var(--drawer-paper); color: var(--drawer-ink); padding: 7px 9px; font: inherit; }
 
 /* ---------- Step tabs ---------- */
-.dragger__steps { display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #e2e8f0; padding: 12px 24px 0; }
-.dragger__steps button { flex: 0 0 auto; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: #94a3b8; padding: 10px 18px; font: 500 14px/1.25 inherit; }
-.dragger__steps button:hover { color: #475569; }
-.dragger__steps .is-active { background: rgb(var(--brand-50, 236 254 255)); color: rgb(var(--brand-700, 14 116 144)); }
-
-/* ---------- Body ---------- */
-.dragger__form { display: flex; min-height: 0; flex: 1; flex-direction: column; }
-.dragger__body { flex: 1; overflow-y: auto; padding: 20px 24px; background: #f4f7fb; }
-/* The form itself: a white sheet, so its sections stand out from the tinted body */
-.dragger__sheet { border: 1px solid #e5eaf1; border-radius: 14px; background: #fff; padding: 20px 22px 8px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
-
-/* ---------- Footer: buttons on the right, compact ---------- */
-.dragger__footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #e2e8f0; padding: 12px 24px; background: #fff; box-shadow: 0 -4px 12px rgba(15, 23, 42, .04); }
-.dragger__footer-actions { margin-left: auto; }
-.dragger__progress { color: #64748b; font-size: 12px; }
-
-.dragger__cancel, .dragger__submit { height: 36px; min-width: 88px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1; transition: background-color .15s ease, border-color .15s ease; }
-.dragger__cancel { border: 1px solid #d1d5db; background: #fff; color: #374151; }
-.dragger__cancel:hover:not(:disabled) { background: #f9fafb; border-color: #9ca3af; }
-.dragger__submit { border: 1px solid rgb(var(--brand-400, 38 198 218)); background: rgb(var(--brand-300, 77 208 225)); color: rgb(var(--brand-950, 8 51 68)); box-shadow: 0 1px 3px rgb(var(--brand-600, 0 151 167) / .35); }   /* the app's primary button (see ADD_BUTTON_COLORS) */
-.dragger__submit:hover:not(:disabled) { background: rgb(var(--brand-400, 38 198 218)); border-color: rgb(var(--brand-600, 0 172 193)); }
-.dragger__cancel:disabled, .dragger__submit:disabled { cursor: not-allowed; opacity: .5; }
-.dragger__cancel:focus-visible, .dragger__submit:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--brand-600, 8 145 178) / .25); }
+.dragger__steps { display: flex; flex: none; gap: 8px; overflow-x: auto; border-bottom: 1px solid var(--drawer-line); padding: 10px 24px 0; }
+.dragger__steps button { flex: 0 0 auto; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: var(--drawer-muted); padding: 10px 18px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.dragger__steps button:hover { color: var(--drawer-ink); }
+.dragger__steps .is-active { background: var(--drawer-tint); color: var(--drawer-accent); }
 
 /* ---------- Compact variant ---------- */
-.dragger__panel--compact .dragger__form { flex: 0 1 auto; }
-.dragger__panel--compact .dragger__body { flex: 0 1 auto; max-height: calc(100dvh - 180px); padding: 16px 20px; }
-.dragger__panel--compact .dragger__sheet { padding: 16px 16px 4px; }
-.dragger__panel--compact .dragger__header { padding: 16px 20px; }
-.dragger__panel--compact .dragger__footer { padding: 12px 20px; }
+.dragger__panel--compact .drawer-main { flex: 0 1 auto; }
+.dragger__panel--compact .drawer-body { flex: 0 1 auto; max-height: calc(100dvh - 180px); }
 
 /* ---------- Animations ---------- */
 @keyframes dragger-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dragger-slide-in { from { transform: translateX(32px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes dragger-slide-in-rtl { from { transform: translateX(-32px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @keyframes dragger-pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .dragger, .dragger__panel--drawer, .dragger__panel--modal { animation: none; }
@@ -80,30 +45,10 @@
 @media (max-width: 640px) {
   .dragger--modal { align-items: flex-end; padding: 0; }
   .dragger__panel--drawer, .dragger__panel--modal { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 14px 14px 0 0; }
-  .dragger__header, .dragger__footer { padding-right: 16px; padding-left: 16px; }
-  .dragger__body { padding: 12px; }
-  .dragger__sheet { padding: 14px 14px 4px; border-radius: 12px; }
-  .dragger__steps { padding-right: 16px; padding-left: 16px; }
+  .dragger__steps { padding-inline: 14px; }
   .dragger__steps button { padding: 10px 14px; }
 }
 
-/* ---------- Dark mode (Tailwind "dark" class on <html>) ---------- */
+/* ---------- Dark mode ---------- */
 .dark .dragger { background: rgba(2, 6, 23, .6); }
-.dark .dragger__panel { background: var(--dark-surface); box-shadow: -16px 0 42px rgba(0, 0, 0, .5); }
-.dark .dragger__header, .dark .dragger__steps, .dark .dragger__footer { border-color: var(--dark-border); }
-.dark .dragger__header { background: linear-gradient(120deg, rgb(var(--brand-600, 8 145 178) / .14) 0%, var(--dark-surface) 65%); }
-.dark .dragger__body { background: var(--dark-field); }
-.dark .dragger__sheet { border-color: var(--dark-border); background: var(--dark-surface); box-shadow: none; }
-.dark .dragger__header h2 { color: var(--dark-heading); }
-.dark .dragger__header p, .dark .dragger__header-meta, .dark .dragger__progress { color: var(--dark-muted); }
-.dark .dragger__approved-by { border-color: var(--dark-border); color: var(--dark-text); }
-.dark .dragger__header-meta input { border-color: rgb(var(--brand-800, 21 94 117)); background: var(--dark-field); color: var(--dark-text); }
-.dark .dragger__header button { color: var(--dark-muted); }
-.dark .dragger__header button:hover { background: rgba(30, 27, 75, .5); color: var(--dark-accent); }
-.dark .dragger__steps button { color: var(--dark-muted); }
-.dark .dragger__steps button:hover { color: var(--dark-text); }
-.dark .dragger__steps .is-active { background: rgb(var(--brand-600, 8 145 178) / .15); color: rgb(var(--brand-300, 103 232 249)); }
-.dark .dragger__footer { background: var(--dark-surface); }
-.dark .dragger__cancel { border-color: var(--dark-border); background: var(--dark-field); color: var(--dark-text); }
-.dark .dragger__cancel:hover:not(:disabled) { background: var(--dark-hover); border-color: var(--dark-control); }
-.dark .dragger__submit:hover:not(:disabled) { background: rgb(var(--brand-400, 38 198 218)); border-color: rgb(var(--brand-600, 0 172 193)); }
+.dark .dragger__panel { box-shadow: 0 0 48px rgba(0, 0, 0, .55); }

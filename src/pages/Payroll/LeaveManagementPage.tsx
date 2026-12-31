@@ -28,6 +28,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { Employee } from '../../shared/types/employee.types';
 import { LeaveRequest, LeaveBalance, LeaveType, LeaveStatus } from '../../shared/types/leave.types';
 import { showMessage } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const LEAVE_API_URL = "/v1/api/payroll/leave";
 const EMPLOYEE_API_URL = "/v1/api/common/employee";
@@ -234,7 +235,7 @@ const LeaveManagementPage: React.FC = () => {
             {/* Application Modal */}
             <AnimatePresence>
                 {isModalOpen && (
-                    <motion.div
+                    <motion.div data-overlay data-overlay-dim
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -245,14 +246,12 @@ const LeaveManagementPage: React.FC = () => {
                             animate={{ scale: 1, y: 0 }}
                             className="bg-white rounded-[3rem] w-full max-w-lg shadow-2xl overflow-hidden relative"
                         >
-                            <button onClick={() => setIsModalOpen(false)} className="absolute top-8 right-8 p-3 bg-gray-50 hover:bg-gray-100 rounded-2xl text-gray-400 transition-all">
-                                <X size={20} />
-                            </button>
-                            <div className="p-10 border-b">
-                                <h3 className="text-3xl font-black text-gray-800 italic uppercase leading-none">{t("Leave Request")}</h3>
-                                <p className="text-gray-400 font-bold mt-1 uppercase tracking-widest text-[9px]">{t("Submit your absence for organizational approval")}</p>
-                            </div>
-                            <form onSubmit={handleApply} className="p-10 space-y-8">
+                            <DrawerHeader
+                              title={t("Leave Request")}
+                              subtitle={t("Submit your absence for organizational approval")}
+                              onClose={() => setIsModalOpen(false)}
+                            />
+                            <form onSubmit={handleApply} className="p-5 space-y-5">
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2">{t("Leave Framework")}</label>
                                     <select
@@ -293,7 +292,7 @@ const LeaveManagementPage: React.FC = () => {
                                     <span className="font-black text-indigo-600 text-lg">{differenceInDays(new Date(formData.endDate), new Date(formData.startDate)) + 1} Net Days</span>
                                 </div>
                             </form>
-                            <div className="p-10 bg-gray-50/50 flex gap-4 border-t">
+                            <div className="px-5 py-3 bg-gray-50/50 flex gap-4 border-t">
                                 <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 h-14 rounded-2xl font-black text-gray-400 uppercase tracking-widest text-[10px]">{t("Cancel")}</button>
                                 <button onClick={handleApply} className="flex-[2] h-14 bg-gray-900 hover:bg-gray-800 text-white rounded-2xl font-black transition-all shadow-xl flex items-center justify-center gap-3 uppercase tracking-widest text-[10px]">
                                     <Send size={18} />

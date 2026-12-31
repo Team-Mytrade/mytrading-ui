@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
-import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { TrashIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { AddButton } from "../../components/common/AddButton";
@@ -26,6 +26,7 @@ import { PAGES_ACCEPT, isPdf, pagesWanted, readPages, sheetOf, type PagesRead } 
 import { boqText } from "../../sales/boqWords";
 import BoqSections, { BoqProgress, type Boq, type BoqChosen } from "../Sales/BoqSections";
 import { BOQ_AI, BOQ_STATE, type BoqAi, type BoqState, type TenderBoqLine, newKey, pagesUrl, readSheets, rememberProducts, suggestProducts, tenderLines } from "./tenderBoq";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // CRM → Tenders (backlog 8.7.3 step 1): the tender register. Each tender has its client, deadline and deal (in a
 // Tenders pipeline when the company has one), its bill of quantities (BOQ) imported from Excel, a submission checklist
@@ -109,14 +110,11 @@ const Due = ({ tender }: { tender: Tender }) => {
 
 function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   return createPortal(
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className={`flex max-h-[90vh] w-full ${wide ? "max-w-6xl" : "max-w-3xl"} flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900`} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h3>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="space-y-4 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">{footer}</div>}
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
+      <div data-overlay-panel className={`flex max-h-[90vh] w-full ${wide ? "max-w-6xl" : "max-w-3xl"} flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900`} onClick={(e) => e.stopPropagation()}>
+        <DrawerHeader title={title} onClose={onClose} />
+        <div className="space-y-4 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">{footer}</div>}
       </div>
     </div>,
     document.body,

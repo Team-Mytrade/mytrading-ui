@@ -25,6 +25,7 @@ import { pw } from "./photoWords";
 import { usePermissions } from "../../access/usePermissions";
 import { st } from "../../smartchecks/smartCheckWords";
 import { ProductUnitRow, ProductUnitsEditor, tu, unitsError, unitsPayload, unitsSummary } from "./productUnits";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 /* ------------------------------------------------------------------ */
 /* Endpoints & constants                                               */
 /* ------------------------------------------------------------------ */
@@ -556,6 +557,7 @@ const renderAmount = (key: string) => (row: PurchaseRecord) =>
 const baseProductConfig: PurchaseResourceConfig = {
   title: "Products",
   singular: "Product",
+  record: { code: "productCode", name: "productName" },
   customRecord: "PRODUCT",
   description: "Maintain the products every module uses.",
   endpoint: PRODUCTS,
@@ -885,7 +887,7 @@ export default function Products() {
     autoOpenCreate: Boolean(categoryId || seed),
     autoOpenCreateKey: seed ? `photo-product-${seed.n}` : categoryId ? `category-product-${categoryId}` : undefined,
     initialCreateState: seed ? { ...(categoryId ? { categoryId } : {}), ...seed.values, fromPhoto: seed.n } : categoryId ? { categoryId } : undefined,
-    formSubtitle: categoryName ? `Creating a product in ${categoryName}.` : undefined,
+    formSubtitle: categoryName ? `Creating a product in ${categoryName}.` : "Add an item you buy, sell or keep in stock.",
 
     renderHeaderActions: canCreate ? () => (
       <button type="button" onClick={() => setPhotoOpen(true)}
@@ -950,24 +952,12 @@ export default function Products() {
             className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 id="upload-product-image-title" className="text-lg font-semibold text-slate-900">
-                  {t("Upload Product Image")}
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  {t("Product created successfully. Upload an image for")} {createdProduct.productName || "this product"}.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closePostCreatePopup}
-                aria-label={t("Close")}
-                className="rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-              >
-                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
+            <DrawerHeader
+              id="upload-product-image-title"
+              title={t("Upload Product Image")}
+              subtitle={<>{t("Product created successfully. Upload an image for")} {createdProduct.productName || "this product"}.</>}
+              onClose={closePostCreatePopup}
+            />
 
             <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-sm font-medium text-slate-700">{t("Allowed types: JPEG, PNG, WEBP")}</div>

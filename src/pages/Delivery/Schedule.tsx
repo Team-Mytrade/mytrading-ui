@@ -5,7 +5,6 @@ import axios from "axios";
 import {
   PencilSquareIcon,
   TrashIcon,
-  XMarkIcon,
   CalendarDaysIcon,
   ClockIcon,
   MapPinIcon,
@@ -22,6 +21,7 @@ import { todayIso } from "../../utils/localDate";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 // ScheduleResponseDTO: times come as "HH:mm:ss"
@@ -478,19 +478,11 @@ const SchedulePage: React.FC = () => {
               className="fixed inset-0 z-50 flex items-start justify-center bg-black bg-opacity-50 backdrop-blur-sm overflow-y-auto p-4 sm:items-center"
             >
               <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-auto max-h-[calc(100vh-2rem)] overflow-y-auto animate-slide-up">
-                <div data-overlay-header className="flex items-center justify-between p-5 border-b border-gray-100">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">
-                      {t(form.id ? "Edit Schedule" : "Create New Schedule")}
-                    </h3>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {t(form.id ? "Update this schedule's details" : "Assign a route and vehicle to a time slot")}
-                    </p>
-                  </div>
-                  <button onClick={resetForm} className="text-gray-400 hover:text-gray-600 transition-colors">
-                    <XMarkIcon className="h-5 w-5" />
-                  </button>
-                </div>
+                <DrawerHeader
+                  title={t(form.id ? "Edit Schedule" : "Create New Schedule")}
+                  subtitle={t(form.id ? "Update this schedule's details" : "Assign a route and vehicle to a time slot")}
+                  onClose={resetForm}
+                />
 
                 <form onSubmit={handleSubmit} className="p-5 max-h-[70vh] overflow-y-auto">
                   <div className="space-y-4 pt-2">

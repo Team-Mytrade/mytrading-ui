@@ -29,6 +29,7 @@ import PhotoCheck from "./PhotoCheck";
 import { PhotoPicker, ProofBadge, SignaturePad, SignaturePadHandle, shrinkPhoto, tp } from "./proofOfDelivery";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // Driver Mode: the driver's phone shares the vehicle's location during a trip and updates deliveries.
 // Browsers only give GPS to HTTPS pages (or localhost) and pause it when the page is in the background,
 // so the screen is kept awake and the page asks the driver to keep it open.
@@ -919,12 +920,7 @@ const Sheet: React.FC<{ title: string; onClose: () => void; children: React.Reac
       aria-modal="true"
       aria-label={title}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100" aria-label={t("Close")}>
-          <XIcon className="h-5 w-5" />
-        </button>
-      </div>
+      <DrawerHeader title={title} onClose={onClose} />
       <div className="mt-2">{children}</div>
     </div>
   </div>

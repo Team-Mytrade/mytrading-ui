@@ -5,7 +5,7 @@ import { PRODUCTS, PURCHASE } from "./shared";
 export const requisitionLineItemConfig: PurchaseResourceConfig = {
   title: "Requisition Line Items",
   singular: "Requisition Line Item",
-  editSubtitle: "Change this product line of the requisition.",
+  record: { code: "productCode", name: "productName" },
   description: "Manage line items for purchase requisitions.",
   formSubtitle: "Add a product line to this requisition.",
   endpoint: `${PURCHASE}/requisition-line-items`,

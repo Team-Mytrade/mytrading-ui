@@ -112,7 +112,8 @@ const parentOptionsFor = (form: PurchaseRecord, all: SelectOption[]): SelectOpti
 const productCategoryConfig: PurchaseResourceConfig = {
   title: "Product Categories",
   singular: "Product Category",
-  formSubtitle: "Add or update a product category.",
+  record: { code: "categoryCode", name: "categoryName" },
+  formSubtitle: "Add a category to group products.",
   description: "Manage the product categories every module uses.",
   endpoint: CATEGORIES,
   // Activate / deactivate use their own PATCH APIs (row action below),

@@ -13,7 +13,6 @@ import {
   PhoneIcon,
   EnvelopeIcon,
   CalendarIcon,
-  XMarkIcon,
   ChatBubbleLeftIcon,
   ClockIcon,
   UserIcon,
@@ -55,6 +54,7 @@ import NoteNextSteps from "./NoteNextSteps";
 import { NoteView, readNote } from "./noteText";
 import ToneStrip, { ToneLabel, ToneWords, useToneMarks } from "./ToneStrip";
 import { toneT } from "./toneText";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 interface CommunicationEntry {
   id: number;
   type: string;
@@ -831,17 +831,7 @@ const Interactions: React.FC = () => {
         {showNotesModal && selectedEntry && (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black bg-opacity-50 backdrop-blur-sm p-4 sm:items-center">
             <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-auto max-h-[90vh] overflow-y-auto">
-              <div data-overlay-header className="sticky top-0 bg-white z-10 flex items-center justify-between p-5 border-b border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-900">
-                  {t("Interaction Notes")}
-                </h3>
-                <button
-                  onClick={closeNotes}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <XMarkIcon className="h-5 w-5" />
-                </button>
-              </div>
+              <DrawerHeader title={t("Interaction Notes")} onClose={closeNotes} />
               <div className="p-5">
                 <div className="mb-4 flex items-center gap-2">
                   <span

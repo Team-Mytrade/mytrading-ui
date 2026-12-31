@@ -16,7 +16,6 @@ import {
   TrashIcon,
   PlusIcon,
   UsersIcon,
-  XMarkIcon,
   CalendarIcon,
   BanknotesIcon,
   TagIcon,
@@ -71,7 +70,7 @@ import { MineAllToggle, OwnRecordsNote, OwnerCell, isMine, useCrmSettings, useMy
 import { NextActionBar, NextStepCell, NextStepFilter, nextActionText, useNextActions, useNextStepFilter } from "./nextAction";
 import { DoTheseFirstBox } from "./DoTheseFirst";
 import { AiSummaryButton } from "./AiSummary";
-import { BriefButton } from "./BriefButton";
+import { BriefButton, useBriefOn } from "./BriefButton";
 import { formatDate, companyCurrency, moneyDecimals, currencyChoices } from "../../company/format";
 import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
 import { numberProblem } from "../Purchase/lineNumbers";
@@ -80,6 +79,7 @@ import { t } from "../../i18n/i18n";
 import { Pipeline, PipelineStage, defaultPipeline, pipelineOf, stageByKey, stageKey, stageOf, usePipelines } from "./pipelines";
 import { FieldsAsk, StageFieldsDialog, fieldsToAsk } from "./StageFieldsDialog";
 import { CustomValues, useCustomFields } from "../../customfields/customFields";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const API_URL = "/v1/api/crm/deals";
 const LEADS_API = "/v1/api/crm/leads";
 const CUSTOMERS_API = "/v1/api/common/customers";
@@ -713,9 +713,13 @@ export default function Deals() {
     }
   };
 
+  // Asked here so that More actions doesn't count a button that isn't shown
+  const briefOn = useBriefOn();
+
   const tableColumns: ColumnDef<Opportunity>[] = [
     {
       key: "dealName",
+      minWidth: 170,
       label: "Deal Name",
       sortable: true,
       render: (o) => (
@@ -725,8 +729,8 @@ export default function Deals() {
               {o.dealName.charAt(0).toUpperCase()}
             </span>
           </div>
-          <div>
-            <div className="text-sm font-medium text-gray-900 truncate max-w-[150px]">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium text-gray-900 truncate" title={o.dealName}>
               {o.dealName}
             </div>
             {(o.lead || o.customer) && (
@@ -740,7 +744,7 @@ export default function Deals() {
               </div>
             )}
             {o.quotationNumber && (
-              <div className="text-xs text-cyan-700 truncate max-w-[150px]">{t("Quotation")} {o.quotationNumber}</div>
+              <div className="text-xs text-cyan-700 truncate">{t("Quotation")} {o.quotationNumber}</div>
             )}
             <CreditChip credit={creditOf(o)} released={releaseActive(o)} />
           </div>
@@ -749,6 +753,7 @@ export default function Deals() {
     },
     {
       key: "amount",
+      minWidth: 130,
       label: "Amount",
       sortable: true,
       render: (o) => {
@@ -771,6 +776,7 @@ export default function Deals() {
     },
     {
       key: "probability",
+      minWidth: 126,
       label: "Probability",
       sortable: true,
       sortValueGetter: (o) => probabilityOf(o),
@@ -778,6 +784,7 @@ export default function Deals() {
     },
     {
       key: "nextStep",
+      minWidth: 150,
       label: "Next step",
       sortable: true,
       sortValueGetter: (o) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 } as Record<string, number>)[nextSteps[o.id as number]?.priority ?? "LOW"] ?? 3,
@@ -790,6 +797,7 @@ export default function Deals() {
     } as ColumnDef<Opportunity>,
     {
       key: "expectedCloseDate",
+      minWidth: 104,
       label: "Closing Date",
       sortable: true,
       render: (o) => (
@@ -803,6 +811,7 @@ export default function Deals() {
     },
     {
       key: "stage",
+      minWidth: 142,
       label: "Stage",
       sortable: true,
       render: (o) => !canUpdate ? (
@@ -837,6 +846,7 @@ export default function Deals() {
     },
     {
       key: "status",
+      minWidth: 120,
       label: "Status",
       sortable: true,
       render: (o) =>
@@ -893,6 +903,7 @@ export default function Deals() {
     ...(territories.length > 0
       ? [{
           key: "territoryId",
+          minWidth: 114,
           label: "Territory",
           sortable: true,
           sortValueGetter: (row) => territoryName(territories, row.territoryId),
@@ -903,6 +914,7 @@ export default function Deals() {
       : []),
     {
       key: "ownerName",
+      minWidth: 124,
       label: "Owner",
       sortable: true,
       sortValueGetter: (o) => o.ownerName || o.owner || "",
@@ -911,14 +923,13 @@ export default function Deals() {
     {
       key: "actions",
       label: "Actions",
+      compactActions: true,
+      minWidth: 124,
       sortable: false,
       headerClassName: "text-right",
       className: "text-right",
       render: (o) => (
-        <div
-          className="flex items-center justify-end gap-1"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <>
           {canUpdate && (
             <button
               type="button"
@@ -933,6 +944,8 @@ export default function Deals() {
               <PencilSquareIcon className="h-4 w-4" />
             </button>
           )}
+          {/* 8.6.6: AI summary of the deal. One of the first two: its panel would close with the More actions menu */}
+          <AiSummaryButton kind="deal" id={o.id} name={o.dealName} variant="icon" />
 
           {o.quotationId ? (
             <button
@@ -966,9 +979,7 @@ export default function Deals() {
               <SparklesIcon className="h-4 w-4" />
             </button>
           )}
-          {/* 8.6.6: AI summary of the deal */}
-          <AiSummaryButton kind="deal" id={o.id} name={o.dealName} variant="icon" />
-          {(o.customer?.id || o.lead?.id) && <BriefButton kind="deals" id={o.id} variant="icon" />}
+          {briefOn && (o.customer?.id || o.lead?.id) && <BriefButton kind="deals" id={o.id} variant="icon" />}
 
           {o.lead ? (
             <button
@@ -1037,7 +1048,7 @@ export default function Deals() {
               <TrashIcon className="h-4 w-4" />
             </button>
           )}
-        </div>
+        </>
       ),
     },
   ];
@@ -1606,15 +1617,7 @@ export default function Deals() {
         createPortal(
           <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
             <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-md mx-auto">
-              <div data-overlay-header className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">{t("Why was the deal lost?")}</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">{lostPrompt.deal.dealName}</p>
-                </div>
-                <button type="button" onClick={() => setLostPrompt(null)} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}>
-                  <XMarkIcon className="h-5 w-5" />
-                </button>
-              </div>
+              <DrawerHeader title={t("Why was the deal lost?")} subtitle={lostPrompt.deal.dealName} onClose={() => setLostPrompt(null)} />
               <div className="p-5">
                 <FloatingSelect
                   label={t("Lost reason")}

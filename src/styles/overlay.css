@@ -64,7 +64,24 @@
   outline: none;
 }
 
-/* ---------- Header: a soft brand wash when the row reaches the panel's edges (it has its own side padding)
+/* ---------- Header: the side drawers' own (DrawerHeader), from edge to edge and in place while the rest scrolls.
+   A panel with padding of its own gives it back: --panel-pad is that padding ---------- */
+[data-overlay-panel].p-4 { --panel-pad: 16px; }
+[data-overlay-panel].p-5 { --panel-pad: 20px; }
+[data-overlay-panel].p-6 { --panel-pad: 24px; }
+@media (min-width: 640px) { [data-overlay-panel].sm\:p-5 { --panel-pad: 20px; } }
+[data-overlay-panel] > .drawer-header {
+  position: sticky;
+  top: calc(-1 * var(--panel-pad, 0px)); /* a sticky row stops at the panel's padding, not at its edge */
+  z-index: 10;
+  margin: calc(-1 * var(--panel-pad, 0px)) calc(-1 * var(--panel-pad, 0px)) var(--panel-gap, 0px);
+  padding-inline: var(--panel-pad, 20px);
+  border-radius: 17px 17px 0 0;
+}
+[data-overlay-panel] > .drawer-header::before { border-radius: 17px 17px 0 0; }
+[data-overlay-panel]:is(.p-4, .p-5, .p-6):not([class*="space-y-"], [class*="gap-"]) { --panel-gap: 16px; }
+
+/* ---------- Header of an older pop-up: a soft brand wash when the row reaches the panel's edges (it has its own side padding)
    and has no colour of its own (a cyan header with white text keeps its look) ---------- */
 [data-overlay-header]:is([class*="px-"], [class^="p-"], [class*=" p-"]):not([class*="bg-"]) {
   background: linear-gradient(120deg, #e3f8fd 0%, #f4fcfe 45%, #ffffff 100%);
@@ -87,12 +104,19 @@
   border-radius: 9999px;
 }
 
-/* ---------- Footer: the last row with a top border gets a frosted strip ---------- */
+/* ---------- Footer: the last row with a top border, as in the side drawers ---------- */
 [data-overlay-panel] > :last-child[class*="border-t"]:not([class*="bg-"]) {
-  background-color: rgb(255 255 255 / .75);
-  border-top-color: var(--overlay-line) !important;
+  background-color: var(--drawer-paper);
+  border-top-color: var(--drawer-line) !important;
+  box-shadow: 0 -4px 14px rgb(15 23 42 / .05);
   border-bottom-left-radius: 17px;
   border-bottom-right-radius: 17px;
+}
+/* ...and from edge to edge when the panel has padding of its own */
+[data-overlay-panel]:is(.p-4, .p-5, .p-6) > :last-child[class*="border-t"]:not([class*="bg-"]) {
+  margin-inline: calc(-1 * var(--panel-pad));
+  margin-bottom: calc(-1 * var(--panel-pad));
+  padding: 14px var(--panel-pad);
 }
 
 /* ---------- Motion ---------- */
@@ -135,4 +159,3 @@
   background: var(--overlay-accent) top / 100% 3px no-repeat, linear-gradient(120deg, rgb(8 145 178 / .20) 0%, var(--dark-surface) 70%);
 }
 .dark [data-overlay-header] button:is([aria-label*="lose"], [aria-label="Close"]):hover { color: var(--dark-accent); }
-.dark [data-overlay-panel] > :last-child[class*="border-t"]:not([class*="bg-"]) { background-color: rgb(13 17 23 / .6); }

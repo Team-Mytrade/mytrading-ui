@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { ClipboardDocumentIcon, CreditCardIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ClipboardDocumentIcon, CreditCardIcon } from "@heroicons/react/24/outline";
 import { ToasterService } from "../../Services/ToasterService";
 import { INVOICE_API, apiError, money } from "./invoiceShared";
 import { formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // An invoice's pay-online link (backlog 7.1.3): made on opening, copied to send, checked or stopped here.
 
@@ -88,16 +89,7 @@ export default function PaymentLinkDialog({ invoiceId, invoiceNumber, canCancel,
   return (
     <div data-overlay data-overlay-dim className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
       <div data-overlay-panel role="dialog" aria-labelledby="pay-link-title" className="w-full max-w-lg overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-transparent dark:bg-[#191919]">
-        <div data-overlay-header className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-gray-800">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-cyan-50 text-cyan-600"><CreditCardIcon className="h-4 w-4" /></span>
-            <div>
-              <h3 id="pay-link-title" className="text-sm font-semibold text-slate-900 dark:text-white">{t("Pay link")}</h3>
-              <p className="text-[11px] text-slate-500">{t("Invoice")} {invoiceNumber}</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600" aria-label={t("Close")}><XMarkIcon className="h-5 w-5" /></button>
-        </div>
+        <DrawerHeader id="pay-link-title" title={t("Pay link")} subtitle={<>{t("Invoice")} {invoiceNumber}</>} icon={<CreditCardIcon />} onClose={onClose} />
         <div className="space-y-3 px-5 py-4">
           {busy && !link && <p className="text-sm text-slate-500">{t("Loading…")}</p>}
           {problem && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{problem}</p>}

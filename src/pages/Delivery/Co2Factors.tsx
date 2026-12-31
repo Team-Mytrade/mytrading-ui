@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { PencilIcon, RotateCcwIcon, XIcon } from "lucide-react";
+import { PencilIcon, RotateCcwIcon } from "lucide-react";
 import DynamicPopup from "../../components/common/Popup";
 import { FloatingInput } from "../../components/inputfeild/FloatingInput";
 import { ToasterService } from "../../Services/ToasterService";
@@ -11,6 +11,7 @@ import { t, useLanguage } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { CO2_FACTORS_API, Co2Factor, co2Error, fuelTypeText, tc, unitText } from "../reports/center/fuelCo2Shared";
 import { typedNumber } from "./fuelShared";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
@@ -161,10 +162,7 @@ const FactorDialog = ({ factor, onClose, onSaved }: { factor: Co2Factor; onClose
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black bg-opacity-50 p-4 backdrop-blur-sm sm:items-center">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-label={tc("Factor for {fuel}", { fuel: fuelTypeText(factor.fuelType) })}
         className="mx-auto w-full max-w-lg rounded-xl bg-white shadow-xl dark:bg-[#191919]">
-        <div data-overlay-header className="flex items-center justify-between border-b border-gray-100 p-5 dark:border-gray-800">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tc("Factor for {fuel}", { fuel: fuelTypeText(factor.fuelType) })}</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><XIcon className="h-5 w-5" /></button>
-        </div>
+        <DrawerHeader title={tc("Factor for {fuel}", { fuel: fuelTypeText(factor.fuelType) })} onClose={onClose} />
         <form onSubmit={save} className="space-y-4 p-5">
           {factor.fuelType === "ELECTRIC" && (
             <p className="text-xs text-slate-500 dark:text-gray-400">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, RefreshCw, Trash2, Undo2, X } from "lucide-react";
+import { Download, RefreshCw, Trash2, Undo2 } from "lucide-react";
 import axios from "axios";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText, TenantAccess } from "../../access/accessApi";
@@ -8,6 +8,7 @@ import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -114,12 +115,7 @@ export default function TenantClosureDialog({ tenant, closure, onClose, onChange
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div data-overlay-panel className={`${CARD} w-full max-w-lg space-y-4 p-5`} role="dialog" aria-labelledby="tenant-closure-title">
-        <div className="flex items-center justify-between">
-          <h3 id="tenant-closure-title" className="text-sm font-semibold text-slate-900 dark:text-white">
-            {t("Close")} {tenant.tenantName}
-          </h3>
-          <button type="button" aria-label={t("Close")} onClick={onClose} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-        </div>
+        <DrawerHeader id="tenant-closure-title" title={<>{t("Close")} {tenant.tenantName}</>} onClose={onClose} />
 
         {!active ? (
           <>

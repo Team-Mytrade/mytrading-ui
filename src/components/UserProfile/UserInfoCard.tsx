@@ -15,8 +15,8 @@ import {
     XCircleIcon,
     BuildingOfficeIcon,
     UserGroupIcon,
-    XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { DrawerHeader } from "../common/DrawerParts";
 
 interface UserData {
     userId: string;
@@ -243,24 +243,9 @@ export default function UserInfoCard() {
             </div>
 
             {/* Edit Modal */}
-            <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[600px] m-4">
-                <div className="relative w-full bg-white rounded-xl shadow-xl overflow-hidden">
-                    <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-cyan-50 to-blue-50">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 bg-white rounded-lg shadow-sm">
-                                    <PencilSquareIcon className="h-5 w-5 text-cyan-600" />
-                                </div>
-                                <div>
-                                    <h3 className="text-lg font-semibold text-gray-900">Edit Personal Information</h3>
-                                    <p className="text-sm text-gray-500">Update your personal details</p>
-                                </div>
-                            </div>
-                            <button onClick={closeModal} className="text-gray-400 hover:text-gray-500">
-                                <XMarkIcon className="h-6 w-6" />
-                            </button>
-                        </div>
-                    </div>
+            <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[600px] m-4"
+                header={<DrawerHeader title="Edit Personal Information" subtitle="Update your personal details" icon={<PencilSquareIcon />} onClose={closeModal} />}>
+                <div className="relative w-full overflow-hidden rounded-b-[17px]">
 
                     <div className="p-6">
                         <div className="space-y-4">

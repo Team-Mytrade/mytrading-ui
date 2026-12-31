@@ -7,7 +7,6 @@ import {
   MagnifyingGlassIcon,
   PrinterIcon,
   ShareIcon,
-  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { ToasterService } from "../../Services/ToasterService";
 import { companyDisplayName, currentCompanyCountry } from "../../company/companyApi";
@@ -17,6 +16,7 @@ import { apiError } from "../../utils/apiError";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../pages/Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { quotationText } from "../common/customerTexts";
+import { DrawerHeader } from "../common/DrawerParts";
 
 // Lists the quotations to pick one or more, then prints, downloads, emails (one mail with every PDF) or sends them by
 // WhatsApp together. The page makes the PDFs, as for the single download.
@@ -230,24 +230,15 @@ export default function QuotationShareDialog({
   };
 
   const header = (
-    <div data-overlay-header className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-gray-800">
-      <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-cyan-50 text-cyan-600"><ShareIcon className="h-4 w-4" /></span>
-        <div>
-          <h3 id="quotation-share-title" className="text-sm font-semibold text-slate-900 dark:text-white">
-            {mode === "email" ? t("Email quotations") : mode === "whatsapp" ? t("Send quotations by WhatsApp") : t("Share quotations")}
-          </h3>
-          <p className="text-[11px] text-slate-500">
-            {mode === "select"
-              ? t("Pick one or more quotations to print or send together.")
-              : `${selected.length} ${t("selected")}: ${selected.map(numberOf).join(", ")}`}
-          </p>
-        </div>
-      </div>
-      <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600" aria-label={t("Close")}>
-        <XMarkIcon className="h-5 w-5" />
-      </button>
-    </div>
+    <DrawerHeader
+      id="quotation-share-title"
+      title={mode === "email" ? t("Email quotations") : mode === "whatsapp" ? t("Send quotations by WhatsApp") : t("Share quotations")}
+      subtitle={mode === "select"
+        ? t("Pick one or more quotations to print or send together.")
+        : `${selected.length} ${t("selected")}: ${selected.map(numberOf).join(", ")}`}
+      icon={<ShareIcon />}
+      onClose={onClose}
+    />
   );
 
   const problemBox = problem && (

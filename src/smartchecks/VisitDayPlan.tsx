@@ -21,7 +21,7 @@ const km = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1
  * Smart check field.visit-plan on My day: today's visits chosen from visits planned, customers not seen for a month,
  * quotations waiting and overdue invoices, in route order from the last check-in. Plan puts one on today's visits.
  */
-export default function VisitDayPlan({ canPlan, onPlanned }: { canPlan: boolean; onPlanned: () => void }) {
+export default function VisitDayPlan({ canPlan, onPlanned, className = PHONE_CARD }: { canPlan: boolean; onPlanned: () => void; className?: string }) {
   const [version, setVersion] = useState(0);
   const view = useCheck<View>(`/v1/api/crm/visits/day-plan?v=${version}`);
   const [busy, setBusy] = useState<number | null>(null);
@@ -54,7 +54,7 @@ export default function VisitDayPlan({ canPlan, onPlanned }: { canPlan: boolean;
   };
 
   return (
-    <section className={PHONE_CARD} data-smart-check="visit-plan">
+    <section className={className} data-smart-check="visit-plan">
       <h2 className="text-base font-semibold">{st("Suggested route for today")}</h2>
       <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">
         {plan.totalKm != null

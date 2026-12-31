@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link, useSearchParams } from "react-router-dom";
-import { FileText, X } from "lucide-react";
+import { FileText } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
@@ -15,6 +15,7 @@ import { rupees as money, monthLabel } from "./taxTracker";
 import PfReturn from "./PfReturn";
 import EsiReturn from "./EsiReturn";
 import ProfessionalTaxRegister from "./ProfessionalTaxRegister";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 interface Month {
   month: string;
@@ -241,12 +242,7 @@ const StatutoryCompliancesPage: React.FC = () => {
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div data-overlay-panel role="dialog" aria-modal="true" aria-label={t(open.label)}
             className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white dark:bg-[#191919]">
-            <div data-overlay-header className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-gray-800">
-              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                {t(open.label)} · {monthLabel(month)}
-              </h3>
-              <button type="button" onClick={() => setOpen(null)} aria-label={t("Close")} className="rounded p-1 hover:bg-slate-100 dark:hover:bg-[#2a2a2a]"><X size={18} /></button>
-            </div>
+            <DrawerHeader title={<>{t(open.label)} · {monthLabel(month)}</>} onClose={() => setOpen(null)} />
             <div className="p-5">
               <open.Panel month={month} onDownloaded={() => setOpen(null)} />
             </div>

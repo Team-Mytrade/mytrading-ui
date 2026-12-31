@@ -19,6 +19,7 @@ import { SEPARATION_LABELS, SeparationType } from './settlementStatement';
 import SettlementStatementDialog from './SettlementStatementDialog';
 import { Link } from 'react-router-dom';
 import type { LineType, NoticeSettlementAction, SeveranceBasis, SeverancePayout } from '../../Services/FinalSettlementService';
+import { DrawerHeader } from '../../components/common/DrawerParts';
 
 const NOTICE_ACTIONS: Record<NoticeSettlementAction, string> = {
     RECOVER: 'Recover from the employee',
@@ -455,15 +456,11 @@ const ExitApprovalsPage: React.FC = () => {
             {viewing && (
                 <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setViewing(null)}>
                     <div data-overlay-panel className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-[#191919]" onClick={(e) => e.stopPropagation()}>
-                        <div data-overlay-header className="flex items-start justify-between border-b border-gray-100 px-5 py-3 dark:border-[#2a2a2a]">
-                            <div>
-                                <h3 className="text-base font-semibold text-gray-900 dark:text-white">{viewing.employeeName || `EMP-${viewing.employeeId}`}</h3>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">
-                                    {viewing.employeeCode || '—'} · {viewing.designation || '—'} · {STATUS_LABEL[viewing.status] || viewing.status}
-                                </p>
-                            </div>
-                            <button type="button" onClick={() => setViewing(null)} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><X size={18} /></button>
-                        </div>
+                        <DrawerHeader
+                          title={viewing.employeeName || `EMP-${viewing.employeeId}`}
+                          subtitle={<>{viewing.employeeCode || '—'} · {viewing.designation || '—'} · {STATUS_LABEL[viewing.status] || viewing.status}</>}
+                          onClose={() => setViewing(null)}
+                        />
 
                         <div className="space-y-4 overflow-y-auto px-5 py-4 text-xs">
                             <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:grid-cols-3 dark:border-[#2a2a2a] dark:bg-[#222222]">

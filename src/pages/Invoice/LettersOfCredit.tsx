@@ -13,6 +13,7 @@ import { type BankAccount, bankAccountLabel, useBankAccounts } from "./bankShare
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
 import LcDocumentCheck from "../../smartchecks/LcDocumentCheck";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const API = `${INVOICE_API}/letters-of-credit`;
 const INPUT =
@@ -608,7 +609,7 @@ function ActionDialog({ action, busy, onCancel, onSubmit }: {
   return (
     <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t(title, { number: lc.lcNumber })}>
       <div data-overlay-panel className={`${CARD} max-h-[90vh] w-full max-w-2xl space-y-3 overflow-y-auto p-4`}>
-        <h2 className={CARD_TITLE}>{t(title, { number: lc.lcNumber })}</h2>
+        <DrawerHeader title={t(title, { number: lc.lcNumber })} onClose={onCancel} closeDisabled={busy} />
         {kind === "pay" && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">

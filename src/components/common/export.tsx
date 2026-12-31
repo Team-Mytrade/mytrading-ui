@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowDownTrayIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import { jsPDF } from "jspdf";
 import { createPdf } from "../../utils/pdfDocument";
 import autoTable, { RowInput, UserOptions } from "jspdf-autotable";
@@ -11,6 +11,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { loadCompany, loadCompanyLogo } from "../../company/companyApi";
 import { brandShade } from "../../company/brand";
 import { formatDate, formatDateTime, pdfText } from "../../company/format";
+import { DrawerHeader } from "./DrawerParts";
 
 type Primitive = string | number | boolean | null | undefined | Date;
 type ExportRangePreset = "all" | "1m" | "3m" | "6m" | "custom";
@@ -615,22 +616,7 @@ export function ListingPdfExportButton<T extends object>({
       {showExportModal && (
         <div data-overlay data-overlay-dim className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div data-overlay-panel className="w-full max-w-lg rounded-xl bg-white shadow-xl">
-            <div data-overlay-header className="flex items-start justify-between border-b border-gray-100 p-5">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">Export {title} PDF</h3>
-                <p className="mt-1 text-xs text-gray-500">
-                  Choose a statement-style period before downloading.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowExportModal(false)}
-                className="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-                aria-label="Close export options"
-              >
-                <XMarkIcon className="h-5 w-5" />
-              </button>
-            </div>
+            <DrawerHeader title={`Export ${title} PDF`} subtitle="Choose a statement-style period before downloading." onClose={() => setShowExportModal(false)} closeLabel="Close export options" />
 
             <div className="space-y-4 p-5">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Database, Trash2, X } from "lucide-react";
+import { AlertTriangle, Database, Trash2 } from "lucide-react";
 import { CompanyDatabase, DatabaseServer, canTakeCompany, companyDatabasesApi } from "../../platform/companyDatabasesApi";
 import { formatDate } from "../../company/format";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -61,12 +62,7 @@ export default function MoveCompanyDialog({ tenantId, tenantName, db, onClose, o
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div data-overlay-panel className={`${CARD} max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto p-5`} role="dialog" aria-labelledby="move-company-title">
-        <div className="flex items-center justify-between">
-          <h3 id="move-company-title" className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-            <Database className="h-4 w-4 text-cyan-600" />{t(title)}: {tenantName}
-          </h3>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-        </div>
+        <DrawerHeader id="move-company-title" title={<>{t(title)}: {tenantName}</>} icon={<Database />} onClose={onClose} />
 
         {own && <p className="text-xs text-slate-600 dark:text-gray-300">{t("Its database is on:")} <b>{placeName(db.server, db.serverCountry)}</b></p>}
         {(own ? places.length > 0 : places.length > 1) && (

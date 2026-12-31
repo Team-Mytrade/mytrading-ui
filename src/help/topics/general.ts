@@ -69,9 +69,10 @@ export const HOME_TOPICS: HelpTopic[] = [
       {
         title: "Decide something",
         steps: [
-          "Open it: the amount, who it is for and what is on it are shown.",
+          "Each card at the top counts one kind of request. Click a card to list only those; click it again for all of them.",
+          "Click Review: the amount, who it is for and what is on it are shown.",
           "Give a reason where one is asked for, then Approve (Release hold, Approve prices, Approve and pay), or Reject.",
-          "Open the page shows it with everything else on its own page, for changes or a closer look.",
+          "Open the page (the arrow beside Review) shows it with everything else on its own page, for changes or a closer look.",
         ],
       },
     ],
@@ -79,9 +80,10 @@ export const HOME_TOPICS: HelpTopic[] = [
       "What you raised yourself is marked as yours: someone else decides it. A large purchase order still needs its second person.",
       "Without a connection nothing can be decided. If an answer doesn't come back the list is read again: what's gone from it went through.",
       "Resignations and payroll are decided on their own pages, since they need more than yes or no.",
-      "With the Approval helper switched on (Company → Smart checks), a suggestion with its reasons stands beside each one except cancellations and stock counts. The decision stays yours.",
+      "With the Approval helper switched on (Company → Smart checks), a suggestion with its reasons stands beside each one except cancellations and stock counts. The decision stays yours. Where your company uses AI, Explain with AI under it weighs the points in two or three sentences and says what to ask first (orders on credit hold, quotation prices, purchase orders, requisitions, vendor payments and expense claims).",
       "A stock count difference shows what may explain it instead, when that smart check is on.",
       "An expense claim is approved in full here. To approve less or see the receipts, open Expense Claims.",
+      "Export and Share are shown when you may export in every module that has something on the list.",
     ],
     related: [
       { route: "/", label: "Command Center" },
@@ -100,8 +102,22 @@ export const HOME_TOPICS: HelpTopic[] = [
       {
         title: "Ask a question",
         steps: [
+<<<<<<< Updated upstream
           "Type your question (or click one under Try asking) and click Ask.",
           "Read the answer and open the reports it links to; Ask again for a follow-up.",
+=======
+          "Type your question and click Ask, or open a module (Finance, Sales and stock, Customers and follow-up) and click one of its questions. Click the open module again to close it.",
+          "Read the answer. Every answer has the same order: the answer itself, Key figures, Details, Next step, Good to know and the Reports used; a part with nothing to say is left out. Customers, products, weeks or causes side by side come as a table.",
+          "Open the reports it links to, or ask a follow-up question below it. New chat starts over.",
+        ],
+      },
+      {
+        title: "Find or export an earlier chat",
+        steps: [
+          "Choose it under Chat history (on a phone, click Chat history at the top). You can go on asking in it; its figures are from the date and time on each answer.",
+          "Click Export and choose PDF or Excel (laid out like the answers, with the tables), for this chat or for all chats of the last 7 days. Copy on an answer takes just that one.",
+          "Delete one chat with its bin, or all of them with Clear history.",
+>>>>>>> Stashed changes
         ],
       },
       {
@@ -1066,6 +1082,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Click Show in the Lost deal themes box. The table compares the last 90 days with the year before; a theme marked rising has grown clearly.",
           "What stands out names a product, sales person or competitor that loses more often for one reason than the rest. Who won instead lists the competitors.",
           "Click a line to see the latest deals behind it, with their notes.",
+          "When some notes say why in words the fixed list doesn't know, the box offers Sort with AI. AI sorts the notes of the last 90 days into the same reasons, each with the note's own words; click a reason to see its deals. It counts as one AI use and needs AI switched on in Company Settings. Only the notes are sent, without e-mail addresses or phone numbers, never the deal, customer or sales person. A reason without words found in the note is left out, and nothing is saved or added to the table.",
         ],
       },
     ],
@@ -1983,6 +2000,14 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Choose GSTR-1 or GSTR-3B.",
           "Read Check before you file: what may be refused, and the documents left out of the return. Correct them and open the page again.",
           "Click Download JSON (needs the Export right) and upload the file on the GST portal or in its offline tool.",
+        ],
+      },
+      {
+        title: "See what is unusual before you file",
+        steps: [
+          "An administrator switches on Return review under Company → Smart checks.",
+          "Choose the return month. Against your past returns, above the tables, lists what is far from your past returns, more input tax than tax on sales when you usually pay, and products billed at a rate they never had.",
+          "Click a line to see its largest documents. Click an invoice number to open the invoice.",
         ],
       },
       {
@@ -3049,14 +3074,14 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Short payment reasons: lists invoices with a payment in the last 180 days and up to 20% still open, or more when the payment's note names a reason. The note counts first: words for damage, price, tax, discount or bank charges, in English and Arabic. Without one, the open amount is compared with the invoice's tax, usual discounts, the price of up to 10 of one item or a whole line, tax rates deducted in India, and, for a payment in another currency, a bank's fee of up to 1%. Customers on a payment plan are left out. Nothing is posted.",
       "Accrual suggestions: what came in at least 4 of the 6 months before and isn't in for this one. Goods received and not billed are in the books already, so they are not listed.",
       "Journal review: when a hand-made journal entry is posted, against your entries of the last year. An account at least 95% posted by documents (20 lines or more), an account not used by hand (once you have 10 hand-made entries), a round thousand when under a fifth of yours are round, more than three times your 90th-percentile entry, a weekday with at most 2% of your entries (under 100 entries: Friday and Saturday in Qatar, Saudi Arabia, Kuwait, Bahrain and Oman, Sunday in India, else Saturday and Sunday), a date ahead or over 7 days back (as in Audit samples), no description, the same total and accounts as a hand-made entry within 60 days, one account on both sides. You can post anyway.",
-      "Budget overrun: for each budget running this month, measured like Budget against actual. An expense account is ahead when spend so far is more than 10% above the plan so far (this month's plan counted by the days gone) and by at least 100 or 1% of the budget's year of expenses, whichever is more; above this month's plan when this month already passed its whole plan by that much; not budgeted when it has no plan this year and spent that much. The pace to the year's end grows the year's plan as much as spend so far is ahead.",
+      "Budget overrun: for each budget running this month, measured like Budget against actual. An expense account is ahead when spend so far is more than 10% above the plan so far (this month's plan counted by the days gone) and by at least 100 or 1% of the budget's year of expenses, whichever is more; above this month's plan when this month already passed its whole plan by that much; not budgeted when it has no plan this year and spent that much. The pace to the year's end grows the year's plan as much as spend so far is ahead. The bell alert waits longer: it comes when spend passes the plan counted to the end of this month by that much, or has no plan.",
       "Year-end forecast: on Budgets, for each budget running this month, expense accounts only, measured like Budget against actual. Still to come: when the account had postings a year earlier in at least 6 of the months gone, each month left is last year's same month × this year's spend ÷ last year's for the months gone (the ratio kept between 0.5 and 2); else the average of the last 3 closed months; in the budget's first month, the plan. This month counts its expected whole less what is already posted. Over or under plan: the year end differs from the year's plan by more than 5% and by the minimum (100, or 1% of the budget's year of expenses if more). Open purchase orders not yet billed aren't counted.",
       "Reorder levels to review: under the settings on Reorder Suggestions. Each warehouse's own net sales per week over the last 13 weeks give the daily sales and their spread (weekly spread ÷ √7). The lead time and its spread come from the product's orders of the last year, else its last vendor's (the spread needs 3 orders); without orders, the default lead time. Safety stock = z × √(lead time × daily spread² + daily sales² × lead-time spread²); reorder level = daily sales × lead time + safety stock; maximum = reorder level + the cover days. Too low: under 80% of the proposal or not set; too high: over 150% and a week of sales above it. Warehouses with no sales get no proposal.",
-      "Return review: on VAT Return, each box against the middle figure of the same box in past returns (the four periods before and the same period last year, those with documents; at least two). A box is flagged when it moved by more than half and by at least 100 or 0.5% of usual sales, whichever is more; when it is usually empty; when net VAT is refundable but usually payable; and when VAT on standard-rated supplies is more than half a point off the usual rate, with the invoices furthest from that rate.",
+      "Return review: on VAT Return, each box against the middle figure of the same box in past returns (the four periods before and the same period last year, those with documents; at least two). A box is flagged when it moved by more than half and by at least 100 or 0.5% of usual sales, whichever is more; when it is usually empty; when net VAT is refundable but usually payable; and when VAT on standard-rated supplies is more than half a point off the usual rate, with the invoices furthest from that rate. On GST Returns (India) it does the same with taxed sales to registered customers and to others, exports, nil-rated sales, credit notes, input tax, reverse charge and the tax to pay, for a change of at least 1,000 rupees or 0.5% of usual sales. Instead of one average rate it lists products billed at a rate they never had in those returns (billed at least twice before). While the period isn't over, low figures and the tax to pay are not judged.",
       "Spend analysis: the last 90 days of purchase orders, drafts and cancelled ones left out, in the company's currency at each order's rate. Split orders: one buyer, one vendor, orders within 7 days of the first, each under the own- or second-approval limit and at least a fifth of it, together over it. Prices far apart: an item from two vendors or more whose price per base unit differs by more than the price-variance percent, when buying all at the best price would have saved at least 100 or 0.2% of the period's spend. Off contract: a line not on a contract priced above an approved rate contract valid that day, in the same currency.",
-      "Bank line coding: on Bank Reconciliation, a statement line no bank rule takes gets the account at least 2 lines like it went to in the last 12 months, when at least two thirds of them went there. Alike: the same way, two words in common (one long word when a line has only one), leaving out numbers, months and words every transfer has. From lines posted from the statement or matched to a hand-made journal entry; never accounts kept by documents.",
+      "Bank line coding: on Bank Reconciliation, a statement line no bank rule takes gets the account at least 2 lines like it went to in the last 12 months, when at least two thirds of them went there. Alike: the same way, two words in common (one long word when a line has only one), leaving out numbers, months and words every transfer has. From lines posted from the statement or matched to a hand-made journal entry; never accounts kept by documents. A line that names nobody gets the customer or vendor whose receipts or payments at least 2 lines like it, and two thirds of them, were matched to, leaving out words three or more of them share.",
       "Expiry actions: on Near-Expiry Stock, for each batch, what won't sell before it expires at the warehouse's 90-day pace (first-expiring first), and a move, return, discount or write-off for it.",
-      "Credit hold advice: for an order on credit hold. Release is suggested when the customer pays well (grade A or B, nothing overdue, no cheque returned), is within the credit without the order, and it goes over by at most a tenth of itself. A part delivery keeps whole lines, biggest first, then whole units of the next, within the credit left; it is suggested when at least half the order fits. Otherwise, and always for a customer who pays badly, an advance of the amount over the credit. Only for finance viewers and sales approvers; it changes nothing.",
+      "Credit hold advice: for an order on credit hold. Release is suggested when the customer pays well (grade A or B, nothing overdue, no cheque returned), is within the credit without the order, and it goes over by at most a tenth of itself. A part delivery keeps whole lines, biggest first, then whole units of the next, within the credit left; it is suggested when at least half the order fits. Otherwise, and always for a customer who pays badly, an advance of the amount over the credit. Only for finance viewers and sales approvers. It changes nothing by itself; a sales approver can click Split the order. The split is worked out again by the credit of that moment and only done if it is still what was shown; whoever raised the order counts as having raised both. Orders with a trade scheme, a proforma, money recorded on them or from an online store are split by editing them.",
       "Win price per line: from your quotations of the last year that were accepted, turned into orders or turned down, in the same currency and unit and for half to twice the line's quantity, per unit after the line's discount. It suggests what this customer last accepted, else the median accepted price (two quotations at least). When that is at or above the lowest turned-down price (two at least) and accepted prices were lower, the median accepted price instead. It notes a price at or above what was turned down, well under the usual accepted price, or more than a tenth from the customer's last.",
       "Expected landed cost: the goods after discount at finance's latest exchange rate, plus what the Incoterm leaves to you. Freight, insurance and clearing: what you type, else what is recorded on the shipment, else the middle percentage of the goods' value on your received shipments of the last 24 months by the same mode, ten at most: this vendor's, else the same country's, else all, with three at least. Duty: on goods, freight and insurance, at the rate set by hand on the item's last posted customs entry from this vendor, else your rate for its HS code, else your default. Import VAT is shown apart, as it is claimed back. Costs are spread by value or by quantity.",
       "Vendor suggestion: from your placed purchase orders of the last two years. A vendor that sold you the request's products comes first (the more of them the higher), then one that sold you other products of the same category; within that the better vendor scorecard, then who was bought from last. Vendors already chosen, inactive or graded D are left out; five at most.",
@@ -3104,13 +3129,44 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Stock classes: on ABC Analysis, always over the last 52 weeks. A, B and C are the report's own classes; X, Y and Z say how far sales in each 4 weeks lie from their average: up to 50% X, up to 100% Y, more Z. What sold is counted as in the demand forecast, less customer returns. An item with fewer than 12 weeks in stock records gets no letter yet. An item that sells only in its season comes out as Z, though the demand forecast may foresee it well. It changes no reorder setting.",
       "Role review: on Roles & Permissions, for administrators only. From up to 90 days of the audit log it lists logins with no sign-in and no recorded work, and modules in which someone may create, edit, delete or approve but no recorded work was seen. Rights to view and export, Attendance, and logins or logs younger than 30 days are never judged. It also lists people who hold two rights that are safer apart, whether or not they used them; a role's page limits aren't taken into account. Company administrators are only counted. It takes no right away.",
       "Leave cover: where a leave request is decided, it warns on working days when, with this leave, half or more of the team (the same manager), the department or the work location would be away, or everyone with the same job in the department. The leave alone never sets it off: somebody else must be away too. Only approved leave counts; a half day counts as away; working elsewhere doesn't. Colleagues are named for the team only. It offers the nearest dates before and after, up to four weeks away, but not for sick leave or leave that has begun.",
-      "Approval helper: on Approvals, and where a credit hold, quotation prices, a purchase order, an attendance request, a loan request or a vendor's change of details is decided, a suggestion to approve, look closer or hold, with its reasons. One serious point (a sale below cost, a bill already paid, a badly paying customer on credit hold, too little leave, a loan the salary can't carry, a receipt already on another claim, a vendor changing bank and contact details together) means hold; new bank details are never simply suggested for approval; one open point means look. The margin shows only to people who may see cost, and who else is away only to whoever decides the leave.",
+      "Approval helper: on Approvals, and where a credit hold, quotation prices, a purchase order, an attendance request, a loan request or a vendor's change of details is decided, a suggestion to approve, look closer or hold, with its reasons. One serious point (a sale below cost, a bill already paid, a badly paying customer on credit hold, too little leave, a loan the salary can't carry, a receipt already on another claim, a vendor changing bank and contact details together) means hold; new bank details are never simply suggested for approval; one open point means look. The margin shows only to people who may see cost, and who else is away only to whoever decides the leave. Explain with AI words the suggestion and never changes it; each click is one AI use. Names of customers, vendors and employees aren't sent with it unless they stand in the document's notes, and requests about employees and changes of bank details are never explained with AI.",
       "The checks only warn: none stops, changes or posts anything in your books. They follow fixed rules and send nothing to an AI.",
       "Each person sees a result only where they may open the record it is about. Changes on this page are in the audit log.",
     ],
     related: [
       { route: "/risk-findings", label: "Risk & fraud", why: "What looked unusual afterwards, from the audit log" },
       { route: "/monthClose", label: "Month Close", why: "Where accrual suggestions show" },
+    ],
+  },
+  {
+    id: "short-paths",
+    route: "/short-paths",
+    module: "Settings",
+    title: "Rules that shorten steps",
+    summary: "Every rule that takes a step off a flow when its conditions hold, on one page: whether it is on, on trial or off, what it did in the last 30 days and what waits to be looked at.",
+    who: TENANT_ADMIN,
+    tasks: [
+      {
+        title: "See what the rules are doing",
+        steps: [
+          "Open Company → Rules that shorten steps. The rules are listed by module, each with On, Try or Off.",
+          "Under each rule you see what it did in the last 30 days: what it would have done on trial, what it did, what it left to a person and what it is trying again.",
+          "Click To look at at the top to see only the rules with documents picked for a second look.",
+          "Click Open the page to switch a rule, change its limits or look at its documents.",
+        ],
+      },
+    ],
+    rules: [
+      "The page only reads. A rule is switched on its own page, by someone with the right that page needs.",
+      "Can't be read means you don't have the right to see that rule, or its service isn't running.",
+      "Switched off by itself: the rule stopped, for example because the person whose rights it uses lost them. The reason is shown under it.",
+      "Two rules are plain switches with nothing to look at afterwards: Confirm and dispatch, and Only batch used.",
+      "Home: when rules picked documents nobody has looked at yet, Needs your attention shows Documents picked by rules to look at; clicking it opens this page on To look at. The number is read again at most every 15 minutes.",
+      "The bell: once an hour, the person whose right a rule uses is told when it picked new documents to look at, one item per rule, such as 3 documents picked by Quick order to look at. It goes away when the last one is marked as looked at. No email is sent.",
+    ],
+    related: [
+      { route: "/smart-checks", label: "Smart checks", why: "Checks that only warn" },
+      { route: "/approvals", label: "Approvals", why: "What still waits for a person" },
     ],
   },
   {

@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { X } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
 import { formatMoney } from "../../company/format";
 import { currenciesOf, payCurrency, totalPerCurrency } from "./payCurrency";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 interface ReviewRow {
   employeeId: number; employeeCode?: string | null; employeeName?: string | null; department?: string | null; month: string;
@@ -90,18 +90,11 @@ const PayrollRunReviewDialog: React.FC<{ reference: string; onClose: () => void;
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div data-overlay-panel className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-[#191919]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between border-b border-gray-100 px-5 py-3 dark:border-[#2a2a2a]">
-          <div>
-            <h3 className="text-base font-semibold text-gray-900 dark:text-white">{t("Review run")} {reference}</h3>
-            {review && (
-              <p className="text-xs text-gray-500">
-                {review.salaryMonth} · {t("prepared by")} {review.preparedBy || "—"}
-                {review.approvedBy ? ` · ${t("approved by")} ${review.approvedBy}` : ""}
-              </p>
-            )}
-          </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><X size={18} /></button>
-        </div>
+        <DrawerHeader
+          title={<>{t("Review run")} {reference}</>}
+          subtitle={review && <>{review.salaryMonth} · {t("prepared by")} {review.preparedBy || "—"} {review.approvedBy ? ` · ${t("approved by")} ${review.approvedBy}` : ""}</>}
+          onClose={onClose}
+        />
 
         {!review ? (
           <p className="p-6 text-sm text-gray-500">{t("Loading...")}</p>

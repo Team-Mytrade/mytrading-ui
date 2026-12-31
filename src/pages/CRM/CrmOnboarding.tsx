@@ -147,7 +147,7 @@ export default function CrmOnboarding() {
   };
 
   return (
-    <section data-onboarding-rules className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+    <section data-onboarding-rules className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Onboarding")}</h2>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {t("What a lead needs before it becomes a customer: the buyer details your e-invoices need, and the documents you ask of business buyers.")}

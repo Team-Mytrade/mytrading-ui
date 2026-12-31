@@ -27,7 +27,7 @@ import { saveReturnPath } from "../utils/sessionRecovery";
 const LayoutContent: React.FC = () => {
   const { isExpanded, isHovered, sidebarWidth, isResizing } = useSidebar();
   const location = useLocation();
-  const { access, isLoggedIn } = useContext(AuthContext);
+  const { access, isLoggedIn, loading } = useContext(AuthContext);
   // Dates, times and money follow the company's regional settings
   const regional = useRegionalVersion(isLoggedIn);
   const lang = useLanguage();
@@ -91,7 +91,9 @@ const LayoutContent: React.FC = () => {
         {/* Every page scrolls vertically when its content is taller than the window (a list of "scrollable
             pages" used to decide this, and pages missing from it were cut off); never sideways */}
         <div className={`app-content-tight app-page app-content-scroll min-h-0 flex-1 w-full overflow-x-hidden overflow-y-auto overscroll-contain px-2 py-[3px] md:px-3 md:py-[3px] ${isSalesModule ? "sales-module" : ""}`}>
-          {!regional.ready && isLoggedIn ? (
+          {/* Sign-in still finishing (the stored token may have expired): a page opened now would load its data
+              before the session is renewed and before requests learn to renew on 401, and keep the failure */}
+          {loading || (!regional.ready && isLoggedIn) ? (
             <PageLoading />
           ) : needsCompany && (pageModule === "HRM" || pageModule === "ATTENDANCE") ? (
             <ChooseCompany module={pageModule} />
@@ -116,10 +118,12 @@ const AppLayout: React.FC = () => {
   const hasStoredSession = !!localStorage.getItem("accessToken");
   const location = useLocation();
 
-  // A request opened from an approval email or notification (?requestId=): back to it after signing in
+  // A request opened from an approval email or notification (?requestId=), and My day kept on a phone's Home Screen: back
+  // to it after signing in
+  const comesBack = /[?&]requestId=/.test(location.search) || location.pathname === "/crm-phone";
   useEffect(() => {
-    if (!loading && !isLoggedIn && /[?&]requestId=/.test(location.search)) saveReturnPath();
-  }, [loading, isLoggedIn, location.search]);
+    if (!loading && !isLoggedIn && comesBack) saveReturnPath();
+  }, [loading, isLoggedIn, comesBack]);
 
   // A customer's portal account never sees the staff application
   if (isLoggedIn && access.portalCustomerId != null) {

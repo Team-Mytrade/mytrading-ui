@@ -9,7 +9,6 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 
-import { XMarkIcon } from "@heroicons/react/24/solid";
 import {
   ClipboardListIcon,
   CalendarIcon,
@@ -34,6 +33,7 @@ import {
 
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // Tracking board: every update is recorded on the order (who, when, remarks) and moves it to that status.
 
 const API = {
@@ -334,18 +334,12 @@ const DeliveryStatusPage: React.FC = () => {
         {showTrackingModal && selected && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-full max-w-lg">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                    <ClipboardListIcon className="h-6 w-6 text-cyan-600" />
-                    {selected.deliveryOrderNumber}
-                  </h2>
-                  <p className="text-sm text-slate-500 mt-1">{lookups.customerName(selected.customerId, selected.customerName)}</p>
-                </div>
-                <button onClick={() => setShowTrackingModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg">
-                  <XMarkIcon className="h-5 w-5 text-gray-500" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={selected.deliveryOrderNumber}
+                subtitle={lookups.customerName(selected.customerId, selected.customerName)}
+                icon={<ClipboardListIcon />}
+                onClose={() => setShowTrackingModal(false)}
+              />
 
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between"><span className="text-slate-500">{t("Status")}</span><StatusBadge status={selected.status} /></div>
@@ -398,10 +392,7 @@ const DeliveryStatusPage: React.FC = () => {
         {showStatusModal && selected && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-full max-w-md">
-              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <ArrowRightLeftIcon className="h-6 w-6 text-purple-600" />
-                {t("Post an Update")}
-              </h2>
+              <DrawerHeader title={t("Post an Update")} icon={<ArrowRightLeftIcon />} onClose={() => setShowStatusModal(false)} closeDisabled={submitting} />
               <div className="mb-4 flex items-center justify-between text-sm">
                 <span className="font-medium text-gray-700">{selected.deliveryOrderNumber}</span>
                 <StatusBadge status={selected.status} />

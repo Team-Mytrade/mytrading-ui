@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import { t } from "../../i18n/i18n";
 import { CUSTOM_FIELDS_API, CustomField, CustomValues, fieldLabel } from "../../customfields/customFields";
 import { CustomFieldInput } from "../../customfields/CustomFieldsPanel";
 import { Pipeline, PipelineStage, customFieldIdOf, neededFields } from "./pipelines";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // Backlog 8.6.2 step 2: before a deal moves to a stage that asks for the company's own deal fields (COM-5), the ones
 // still empty are filled in here and sent with the move. The CRM checks them again and saves them with the deal.
@@ -52,15 +52,7 @@ export function StageFieldsDialog({ ask, onCancel, onDone }: { ask: FieldsAsk; o
   return createPortal(
     <div data-overlay-dim data-overlay data-stage-fields className="fixed inset-0 z-[90] flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
       <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-auto">
-        <div data-overlay-header className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900">{t("Fill in before moving to {stage}", { stage: ask.stageName })}</h3>
-            {ask.dealName && <p className="text-xs text-gray-500 mt-0.5">{ask.dealName}</p>}
-          </div>
-          <button type="button" onClick={onCancel} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}>
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
+        <DrawerHeader title={t("Fill in before moving to {stage}", { stage: ask.stageName })} subtitle={ask.dealName} onClose={onCancel} />
         <form
           className="p-5"
           noValidate

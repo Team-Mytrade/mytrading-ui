@@ -15,7 +15,6 @@ import {
     Zap,
     Coffee,
     Plus,
-    X,
     TrendingUp,
     ChevronRight,
     Bell,
@@ -32,6 +31,7 @@ import { AttendanceRecord } from "../../shared/types/attendance.types";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const ATTENDANCE_API_URL = "/v1/api/payroll/attendance";
 const EMPLOYEE_API_URL = "/v1/api/common/employee";
 const LEAVE_BALANCE_API_URL = "/v1/api/payroll/leave-balances";
@@ -467,7 +467,7 @@ const ApplyLeaveModal: React.FC<{ isOpen: boolean, onClose: () => void, employee
     return (
         <AnimatePresence>
             {isOpen && (
-                <motion.div
+                <motion.div data-overlay data-overlay-dim
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -481,18 +481,7 @@ const ApplyLeaveModal: React.FC<{ isOpen: boolean, onClose: () => void, employee
                         className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
-                            <div>
-                                <h3 className="text-xl font-semibold text-gray-900">{t("Apply for Leave")}</h3>
-                                <p className="text-sm text-gray-500 mt-0.5">{t("Submit your time off request")}</p>
-                            </div>
-                            <button
-                                onClick={onClose}
-                                className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center transition-colors"
-                            >
-                                <X size={18} className="text-gray-600" />
-                            </button>
-                        </div>
+                        <DrawerHeader title={t("Apply for Leave")} subtitle={t("Submit your time off request")} onClose={onClose} />
 
                         <form onSubmit={handleSubmit} className="p-6 space-y-5">
                             <div>
