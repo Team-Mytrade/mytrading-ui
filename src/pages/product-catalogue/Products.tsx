@@ -1,6 +1,6 @@
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { ArrowDownTrayIcon, MegaphoneIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, CameraIcon, MegaphoneIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useSearchParams } from "react-router-dom";
 import { ToasterService } from "../../Services/ToasterService";
 import PurchaseResourcePage from "../Purchase/PurchaseResourcePage";
@@ -19,6 +19,9 @@ import MissingNames from "../../names/MissingNames";
 import ProductDetailsHelp from "./ProductDetailsHelp";
 import ListingText from "./ListingText";
 import { lw } from "./listingWords";
+import ProductFromPhoto from "./ProductFromPhoto";
+import type { PhotoSeed } from "./photoProducts";
+import { pw } from "./photoWords";
 import { usePermissions } from "../../access/usePermissions";
 import { st } from "../../smartchecks/smartCheckWords";
 import { ProductUnitRow, ProductUnitsEditor, tu, unitsError, unitsPayload, unitsSummary } from "./productUnits";
@@ -822,7 +825,10 @@ const baseProductConfig: PurchaseResourceConfig = {
 /* ------------------------------------------------------------------ */
 
 export default function Products() {
-  const { canUpdate } = usePermissions();
+  const { canCreate, canUpdate } = usePermissions();
+  // A photo or catalogue page read by AI, and the form opened with one of its products (master.product-from-photo)
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [seed, setSeed] = useState<PhotoSeed | null>(null);
   // Its marketplace text is being written (ecom.listing-writer)
   const [listed, setListed] = useState<PurchaseRecord | null>(null);
 
@@ -835,6 +841,13 @@ export default function Products() {
   const [createdProduct, setCreatedProduct] = useState<PurchaseRecord | null>(null);
   const [postCreateImageFile, setPostCreateImageFile] = useState<File | null>(null);
   const [isPostCreateUploading, setIsPostCreateUploading] = useState(false);
+
+  const closePhoto = useCallback(() => setPhotoOpen(false), []);
+  const openWithPhoto = (values: PurchaseRecord, check: string[], picture: File | null) => {
+    const note = pw("Filled in from the photo by AI. Compare each field with the product; nothing is saved yet.");
+    setSeed((last) => ({ n: (last?.n ?? Date.now()) + 1, values, picture, note: check.length ? `${note} ${pw("Look twice at: {parts}.", { parts: check.join(", ") })}` : note }));
+    setPhotoOpen(false);
+  };
 
   const closePostCreatePopup = () => {
     setCreatedProduct(null);
@@ -868,12 +881,20 @@ export default function Products() {
     ...baseProductConfig,
 
     // Coming from a category: open the create form with that category pre-selected.
-    autoOpenCreate: Boolean(categoryId),
-    autoOpenCreateKey: categoryId ? `category-product-${categoryId}` : undefined,
-    initialCreateState: categoryId ? { categoryId } : undefined,
+    // From a photo: with what was read from it.
+    autoOpenCreate: Boolean(categoryId || seed),
+    autoOpenCreateKey: seed ? `photo-product-${seed.n}` : categoryId ? `category-product-${categoryId}` : undefined,
+    initialCreateState: seed ? { ...(categoryId ? { categoryId } : {}), ...seed.values, fromPhoto: seed.n } : categoryId ? { categoryId } : undefined,
     formSubtitle: categoryName ? `Creating a product in ${categoryName}.` : undefined,
 
-    afterSubmit: ({ savedRow, isCreate }) => {
+    renderHeaderActions: canCreate ? () => (
+      <button type="button" onClick={() => setPhotoOpen(true)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-gray-200">
+        <CameraIcon className="h-4 w-4 text-cyan-600" aria-hidden="true" /> {pw("From a photo")}
+      </button>
+    ) : undefined,
+
+    afterSubmit: ({ form, savedRow, isCreate }) => {
       forgetArabicNames();
       if (!isCreate || !savedRow?.id) return;
 
@@ -882,7 +903,10 @@ export default function Products() {
       if (categoryId) setSearchParams({}, { replace: true });
 
       setCreatedProduct(savedRow);
-      setPostCreateImageFile(null);
+      // The photo it was read from is offered as its picture, not one of a form that was closed again
+      setPostCreateImageFile(seed && form.fromPhoto === seed.n ? seed.picture : null);
+      // Else the form would open again when the list is loaded anew
+      setSeed(null);
     },
     actionsWidth: canUpdate ? 168 : undefined,
     renderRowActions: (row) => canUpdate && !row.serviceItem && (
@@ -893,7 +917,10 @@ export default function Products() {
     ),
     formExtrasSection: "Category & Name",
     // Not before there is a name to go by, so it leaves no gap in the form
-    renderFormExtras: ({ form, setForm, editingRow, options }) => String(form.productName ?? "").trim().length < 3 ? null : (
+    renderFormExtras: ({ form, setForm, editingRow, options }) => String(form.productName ?? "").trim().length < 3 ? null : (<>
+      {seed && form.fromPhoto === seed.n && (
+        <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">{seed.note}</p>
+      )}
       <ProductDetailsHelp
         form={form} setForm={setForm} productId={editingRow ? Number(editingRow.id) : null}
         categories={(options.categoryId || []).filter((o) => o.raw?.active !== false)} taxCodes={taxCodeChoices(options.taxCode)}
@@ -901,13 +928,14 @@ export default function Products() {
         // A service has a code (SAC) in India only
         asksHsCode={asksHsCode() && (!form.serviceItem || companyIso() === "IN")}
       />
-    ),
+    </>),
     renderAboveList: () => <><DataQuality kind="products" /><DuplicateMasters kind="products" /><MissingNames kind="products" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
   };
 
   return (
     <>
       <PurchaseResourcePage key={reloadKey} config={productConfig} />
+      <ProductFromPhoto open={photoOpen} asksArabic={asksArabicNames(currentCompanyCountry())} onClose={closePhoto} onUse={openWithPhoto} />
       {listed && <ListingText key={String(listed.id)} product={listed} load={loadProduct} asksArabic={asksArabicNames(currentCompanyCountry())} onClose={() => setListed(null)} />}
 
       {createdProduct && (

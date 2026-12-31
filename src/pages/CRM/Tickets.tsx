@@ -27,6 +27,7 @@ import TicketTriage, { TicketAdvice } from "../../smartchecks/TicketTriage";
 import TicketFields, { FormReader } from "../../smartchecks/TicketFields";
 import WarrantyClaim from "../../smartchecks/WarrantyClaim";
 import PartsForecast, { TicketParts } from "../../smartchecks/PartsForecast";
+import TicketArticles from "../Support/TicketArticles";
 import TicketRules, { ticketRulesLabel } from "./TicketRules";
 import WarrantyRule, { Claim, ClaimDecision, claimEventWords, hasClaim, warrantyRuleLabel } from "./WarrantyRule";
 
@@ -324,6 +325,8 @@ function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEd
       {hasClaim(ticket) && <ClaimDecision<Ticket> ticketId={ticket.id} claim={ticket.claim} canChange={canUpdate && ticket.status !== "CLOSED"} onChanged={onChanged} />}
       <TicketFields<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged} />
       <TicketAdvice<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged}
+        onAnswer={canCreate && ticket.answerBy ? (text) => setAnswer((now) => (now.trim() ? `${now}\n\n${text}` : text)) : undefined} />
+      <TicketArticles ticketId={ticket.id} version={ticket}
         onAnswer={canCreate && ticket.answerBy ? (text) => setAnswer((now) => (now.trim() ? `${now}\n\n${text}` : text)) : undefined} />
       <TicketParts ticketId={ticket.id} canCreate={canCreate} canUpdate={canUpdate} onChanged={onParts} />
       {ticket.description && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200"><ToneWords text={ticket.description} mark={tone} /></p>}

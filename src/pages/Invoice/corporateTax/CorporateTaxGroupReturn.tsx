@@ -7,7 +7,7 @@ import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANG
 import { INVOICE_API, apiError } from "../invoiceShared";
 import { t } from "../../../i18n/i18n";
 import { CT_API, QUIET, percentText, periodText } from "./corporateTaxShared";
-import { INPUT, LABEL, NOTE, TD, TH, num, shownNumber } from "./corporateTaxUi";
+import { CELL, INPUT, LABEL, NOTE, PLAIN, TD, TH, num, shownNumber } from "./corporateTaxUi";
 import type { GroupPeriod } from "./CorporateTaxGroup";
 import { askConfirm } from "../../../Services/dialogs";
 
@@ -266,7 +266,7 @@ export const GroupAdjustments: React.FC<{ view: GroupPeriod; canEdit: boolean; o
                   {a.stock !== null && a.margin !== null && <span className="block text-[11px] text-slate-400">{t("{stock} at {margin}", { stock: formatAmount(a.stock), margin: percentText(Number(a.margin)) })}</span>}
                   {a.id === null && <span className="block text-[11px] text-slate-400">{t("Comes from the return before by itself; what is still in stock now is deducted again")}</span>}</td>
                 <td className={TD}>{a.otherName ? `${a.companyName} → ${a.otherName}` : a.companyName}</td>
-                <td className={`${TD} text-end tabular-nums ${a.effect < 0 ? "text-rose-600" : ""}`}><Money value={a.effect} /></td>
+                <td className={`${CELL} text-end tabular-nums ${a.effect < 0 ? "text-rose-600" : PLAIN}`}><Money value={a.effect} /></td>
                 {editable && (
                   <td className={`${TD} text-end`}>{a.id !== null && (
                     <span className="inline-flex gap-1">

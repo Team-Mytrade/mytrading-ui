@@ -871,7 +871,7 @@ const DeliveryOrderPage: React.FC = () => {
                 </div>
               </div>
 
-              <ProofOfDelivery className="mt-4 border-t pt-4" query={{ deliveryOrderId: selected.id }}
+              <ProofOfDelivery className="mt-4 border-t pt-4" query={{ deliveryOrderId: selected.id }} checkPhotos
                 showEmpty={["DELIVERED", "PARTIAL"].includes(selected.status)} />
 
               <div className="mt-4 border-t pt-4 flex flex-wrap justify-end gap-2">

@@ -17,6 +17,8 @@ import { t } from "../../i18n/i18n";
 import { PortalAccountSettings, tv } from "./portalShared";
 import { CustomerMoved, CustomerSwitcher, usePortalCustomer } from "./portalCustomers";
 import PortalSupport from "./PortalSupport";
+import PortalAssistant, { ASSISTANT_API } from "./PortalAssistant";
+import { ta } from "./portalAssistantWords";
 import { PORTAL_SALES, PortalMyOrders, PortalOrdering, type Catalogue, type OrderView, type Prefill } from "./PortalOrders";
 import { PortalSecondarySales, SECONDARY_API, type DealerView } from "./PortalSecondarySales";
 
@@ -35,7 +37,7 @@ interface Statement {
   openingBalance: number; totalDebit: number; totalCredit: number; closingBalance: number;
   entries: { transactionDate: string; type: string; documentNumber: string | null; description: string | null; debit: number | null; credit: number | null }[];
 }
-type Tab = "ORDER" | "ORDERS" | "SALES" | "INVOICES" | "PAYMENTS" | "CREDITS" | "STATEMENT" | "SUPPORT" | "ACCOUNT";
+type Tab = "ORDER" | "ORDERS" | "SALES" | "INVOICES" | "PAYMENTS" | "CREDITS" | "STATEMENT" | "ASK" | "SUPPORT" | "ACCOUNT";
 
 const STATUS: Record<string, string> = {
   ISSUED: "Issued", PARTIALLY_PAID: "Partly paid", PAID: "Paid", OVERDUE: "Overdue", CANCELLED: "Cancelled", VOID: "Cancelled",
@@ -75,6 +77,8 @@ export default function CustomerPortal() {
   const [secondary, setSecondary] = useState<DealerView | null>(null);
   // Last month's sales to shops not sent yet (the company reminds dealers by email too): a notice and a dot on My sales
   const [owed, setOwed] = useState<string | null>(null);
+  // Questions about the account (portal.assistant): the tab shows once the company has switched it on
+  const [canAsk, setCanAsk] = useState(false);
 
   const payNow = async (invoiceId: number) => {
     setPaying(invoiceId);
@@ -100,6 +104,7 @@ export default function CustomerPortal() {
       // The first month shown is last month; a dealer with nothing bought has nothing to report
       setOwed(view && view.period && view.status !== "SUBMITTED" && view.products.length > 0 ? view.period : null);
     }).catch(() => setSecondary(null));
+    axios.get<{ on: boolean }>(ASSISTANT_API, { quiet: true } as object).then((r) => setCanAsk(r.data?.on === true)).catch(() => setCanAsk(false));
     axios.get<{ enabled: boolean }>(`${PORTAL}/online-payments`).then((r) => setCanPay(!!r.data?.enabled)).catch(() => setCanPay(false));
   }, []);
 
@@ -139,6 +144,11 @@ export default function CustomerPortal() {
   const money = (value: number | null | undefined, currency: string) => (value == null ? "—" : formatMoney(value, { currency }));
   const empty = (cols: number, text: string) => <tr><td colSpan={cols} className="px-3 py-8 text-center text-sm text-slate-400">{t(text)}</td></tr>;
   const loadingRow = (cols: number) => empty(cols, "Loading...");
+  const tabs = [
+    ...(catalogue ? [["ORDER", "Order"], ["ORDERS", "My orders"]] : []), ...(secondary ? [["SALES", "My sales"]] : []),
+    ["INVOICES", "Invoices"], ["PAYMENTS", "Payments"], ["CREDITS", "Credit notes"], ["STATEMENT", "Statement"],
+    ...(canAsk ? [["ASK", "Ask"]] : []), ["SUPPORT", "Support"], ["ACCOUNT", "My account"],
+  ] as [Tab, string][];
 
   return (
     <div className="min-h-screen bg-[#eaf8fa] dark:bg-[#1f1f1f]">
@@ -173,9 +183,9 @@ export default function CustomerPortal() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {([...(catalogue ? [["ORDER", "Order"], ["ORDERS", "My orders"]] : []), ...(secondary ? [["SALES", "My sales"]] : []), ["INVOICES", "Invoices"], ["PAYMENTS", "Payments"], ["CREDITS", "Credit notes"], ["STATEMENT", "Statement"], ["SUPPORT", "Support"], ["ACCOUNT", "My account"]] as [Tab, string][]).map(([id, label]) => (
+          {tabs.map(([id, label]) => (
             <button key={id} type="button" className={`${tab === id ? PRIMARY_BUTTON : SECONDARY_BUTTON} relative`} onClick={() => setTab(id)}>
-              {tv(label)}
+              {id === "ASK" ? ta(label) : tv(label)}
               {id === "SALES" && owed && <span data-owed className="absolute -end-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-[#1f1f1f]" aria-label={t("Not sent yet")} />}
             </button>
           ))}
@@ -202,9 +212,15 @@ export default function CustomerPortal() {
           if (view.period === owed && view.status === "SUBMITTED") setOwed(null);
         }} />}
         {tab === "ORDERS" && <PortalMyOrders placed={placed} onReorder={catalogue ? (again) => { setPrefill(again); setTab("ORDER"); } : undefined} />}
+        {/* Kept while other tabs show, so the answers are still there after looking at a list */}
+        {canAsk && (
+          <div className={tab === "ASK" ? "" : "hidden"}>
+            <PortalAssistant company={company?.companyName ?? ""} tabs={tabs.map(([id]) => id)} onOpen={(id) => setTab(id as Tab)} />
+          </div>
+        )}
         {/* Service requests (8.5.7): the invoice is offered by number only */}
         {tab === "SUPPORT" && <PortalSupport invoices={(invoices ?? []).map((i) => i.invoiceNumber)} />}
-        <div className={`${CARD} overflow-x-auto ${["ACCOUNT", "SUPPORT", "ORDER", "ORDERS", "SALES"].includes(tab) ? "hidden" : ""}`}>
+        <div className={`${CARD} overflow-x-auto ${["ACCOUNT", "SUPPORT", "ORDER", "ORDERS", "SALES", "ASK"].includes(tab) ? "hidden" : ""}`}>
           {tab === "INVOICES" && (
             <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
               <thead className="bg-slate-50 dark:bg-[#222222]"><tr>

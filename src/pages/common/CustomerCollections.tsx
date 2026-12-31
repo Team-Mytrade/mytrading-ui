@@ -59,7 +59,9 @@ interface Collections {
 
 const CARD = "rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-[#333] dark:bg-[#1f1f1f]";
 const TH = "px-2 py-1.5 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const INPUT = "h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 
 const tomorrowAt10 = () => {
@@ -271,7 +273,7 @@ export default function CustomerCollections({ customerId, customerName }: { cust
                     <tr key={inv.invoiceId} className="border-b border-slate-50 last:border-0 dark:border-[#2a2a2a]">
                       <td className={`${TD} font-medium`}>{inv.invoiceNumber || `#${inv.invoiceId}`}</td>
                       <td className={TD}>{inv.dueDate ? formatDate(inv.dueDate) : "—"}</td>
-                      <td className={`${TD} ${inv.daysLate > 0 ? "font-semibold text-rose-600" : "text-slate-400"}`}>
+                      <td className={`${CELL} ${inv.daysLate > 0 ? "font-semibold text-rose-600" : "text-slate-400"}`}>
                         {inv.daysLate > 0 ? t("{days} days", { days: String(inv.daysLate) }) : t("Not due")}
                       </td>
                       <td className={`${TD} text-end tabular-nums`}>{formatMoney(inv.balance, inv.currency || undefined)}</td>

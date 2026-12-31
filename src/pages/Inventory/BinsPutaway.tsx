@@ -17,7 +17,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const TYPES: Record<string, string> = { STORAGE: "Storage", PICKING: "Picking", BULK: "Bulk / reserve", QUARANTINE: "Quarantine" };
 const MOVE_TYPES: Record<string, string> = { PUTAWAY: "Put away", MOVE: "Moved", UNASSIGNED: "Back to unassigned", RELEASED: "Left the warehouse" };
 
@@ -178,7 +180,7 @@ export default function BinsPutaway() {
                       <tr key={p.productId}>
                         <td className={TD}>{product(p.productId)}</td>
                         <td className={`${TD} text-end`}>{p.onHand}</td>
-                        <td className={`${TD} text-end font-semibold text-amber-700`}>{p.unassigned}</td>
+                        <td className={`${CELL} text-end font-semibold text-amber-700`}>{p.unassigned}</td>
                         <td className={TD}>{p.bins.length ? p.bins.map((b) => `${b.binCode} (${b.quantity})`).join(", ") : "—"}</td>
                         <td className={`${TD} text-end`}>
                           {canUpdate && openBins.length > 0 && warehouse && isOpen(warehouse) && (

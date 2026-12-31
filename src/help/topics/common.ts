@@ -95,6 +95,7 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "Open the customer: the tabs at the bottom show its Timeline (interactions, tasks, deals opened and closed, deliveries), Deals, Quotations, Sales Orders, Deliveries, Invoices & payments, Notes, Documents and Contacts.",
           "Deliveries lists each delivery order with its status, vehicle and who received it; below it, the proof of delivery (signature, photos, the place and whether the one-time code was checked). The timeline shows when each delivery was planned, went out, was delivered or came back.",
           "Documents keeps the customer's trade licence, VAT certificate, contracts and the like, with their numbers, dates and files; one with an expiry date reminds whoever added it and the CRM admins before it expires.",
+          "With the smart check Ask a document on, click Ask a question under a PDF (up to 100 pages), photo or Word file. The answer comes with its sentences and pages: click the page to open it, and check any sentence marked not found. ID papers can't be asked about.",
           "Notes holds what the team wants to remember about the customer; type @ to name a colleague and they get a bell alert. Everyone in the CRM sees a customer's notes.",
           "In the customer list, tick customers and choose Add to segment… to put up to 100 of them in a segment at once; inactive ones are skipped.",
           "Each tab shows only for people who may open that module; click a deal to open it.",
@@ -292,6 +293,16 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "Where your company has AI features on, Suggest the rest with AI fills the gaps, with the Arabic name for Gulf companies (one AI use).",
           "Check what is marked check it, and always the HS code: it decides the duty. Your customs broker can confirm it.",
           "Look through the rest of the form, change what isn't right and save. Nothing is saved before that.",
+        ],
+      },
+      {
+        title: "Add a product from a photo or a catalogue page",
+        steps: [
+          "Click From a photo at the top of the page (it needs the right to add products, and AI features on).",
+          "Take a photo of the product, its box or its label, or choose a page of a vendor's catalogue: a photo, or a PDF of up to 5 pages. Click Read with AI (one AI use).",
+          "Each product found is listed with its brand, model, barcode and weight. The page says what was hard to read and whether you already have the product.",
+          "Click Open the form: the usual Add Product form opens filled in. Choose the category and tax code, compare the rest with the product, enter your own prices and save. A printed price is shown but never filled in.",
+          "A photo of a single product is offered as its picture after saving. For the next product of a page, click From a photo again: the list is still there until you leave the page.",
         ],
       },
       {

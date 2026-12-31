@@ -7,9 +7,11 @@ import { errorText } from "../../access/accessApi";
 import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON, TOOL_INPUT } from "../Payroll/hrmsUi";
 import {
-  ALERT_BAD, ALERT_GOOD, ALERT_WARN, BAD_TEXT, CARD_HEAD, CHIP_BAD, CHIP_GOOD, CHIP_NEUTRAL, CHIP_WARN, EMPTY, GOOD_TEXT, INTRO, KIND_ICON,
+  ALERT_BAD, ALERT_GOOD, ALERT_WARN, BAD_TEXT, CARD_HEAD, CELL, CHIP_BAD, CHIP_GOOD, CHIP_NEUTRAL, CHIP_WARN, EMPTY, GOOD_TEXT, INTRO, KIND_ICON,
   NOTE, PANEL, TABLE_BOX, TBODY, TD, TH, THEAD, TOOL_SELECT, WARN_TEXT, saveBlob,
 } from "./importUi";
+import ColumnHelp from "./ColumnHelp";
+import { cw } from "./columnWords";
 import {
   GoLiveResult, MappingView, MigrationBatch, MigrationColumn, MigrationProject, MigrationRow, MigrationStage, MissingRecord, ParallelRunReport, RunFigure, UnmatchedValue, migrationApi,
 } from "../../migration/migrationApi";
@@ -66,7 +68,9 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
   const [runReport, setRunReport] = useState<ParallelRunReport | null>(null);
   const [grid, setGrid] = useState<{ type: string; title: string; columns: MigrationColumn[]; rows: string[][] } | null>(null);
   const [mappingFor, setMappingFor] = useState<{ type: string; title: string; file: File; view: MappingView;
-    choice: Record<string, string>; remember: boolean } | null>(null);
+    choice: Record<string, string>; remember: boolean;
+    /** Columns AI suggested, by header: whether it was sure. */
+    ai?: Record<string, boolean> } | null>(null);
   const workbookInput = useRef<HTMLInputElement>(null);
   const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmDialog();
 
@@ -291,6 +295,9 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
     }
   };
 
+  // Headers the rules couldn't place and nobody has chosen for: what AI may be asked about
+  const unplaced = mappingFor
+    ? mappingFor.view.headers.filter((h) => h.how === "NONE" && h.header.trim() && !mappingFor.choice[h.header]).map((h) => h.header).slice(0, 100) : [];
   const mappedMissing = mappingFor
     ? mappingFor.view.columns.filter((c) => c.required && !Object.values(mappingFor.choice).includes(c.key)).map((c) => c.header)
     : [];
@@ -589,6 +596,25 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
             {mappingFor.view.problems.length > 0 && (
               <p className={`text-sm ${BAD_TEXT}`}>{mappingFor.view.problems.map((p) => p.message).join(" ")}</p>
             )}
+            <ColumnHelp title={mappingFor.title} disabled={busy !== null} note={cw("One AI use. Only the headers go to the AI, nothing about employees.")}
+              columns={mappingFor.view.columns.map((c) => ({ header: c.header, required: c.required, note: c.note, choices: [],
+                taken: Object.values(mappingFor.choice).includes(c.key) }))}
+              file={unplaced.map((header) => ({ header, shapes: [], words: [], column: null }))}
+              onAnswer={(answer) => {
+                // What was chosen while AI was thinking stays
+                setMappingFor((m) => {
+                  if (!m) return m;
+                  const choice = { ...m.choice };
+                  const ai = { ...m.ai };
+                  answer.matches.forEach(({ file, column, sure }) => {
+                    const header = unplaced[file];
+                    const key = m.view.columns[column]?.key;
+                    if (header && key && !choice[header] && !Object.values(choice).includes(key)) { choice[header] = key; ai[header] = sure; }
+                  });
+                  return { ...m, choice, ai };
+                });
+                return answer.matches.length;
+              }} />
             <div className={`${TABLE_BOX} max-h-[420px]`}>
               <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
                 <thead className={`sticky top-0 ${THEAD}`}>
@@ -600,22 +626,28 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
                 </thead>
                 <tbody className={TBODY}>
                   {mappingFor.view.headers.filter((h) => h.header.trim()).map((h) => {
-                    const how = h.how === "FUZZY" ? "Similar spelling: check it" : h.how === "SYNONYM" ? "Known name"
+                    const ai = mappingFor.choice[h.header] ? mappingFor.ai?.[h.header] : undefined;
+                    const how = ai !== undefined ? (ai ? "AI" : "AI, not sure: check it") : h.how === "FUZZY" ? "Similar spelling: check it" : h.how === "SYNONYM" ? "Known name"
                       : h.how === "PROFILE" ? "Saved mapping" : h.how === "READY" ? `Built-in for ${mappingFor.view.readyProfile ?? ""}`
                       : h.how === "EXACT" ? "Same name" : "Not matched";
                     return (
-                      <tr key={h.header} className={h.how === "FUZZY" ? "bg-amber-50/50 dark:bg-amber-950/10" : ""}>
+                      <tr key={h.header} className={h.how === "FUZZY" || ai === false ? "bg-amber-50/50 dark:bg-amber-950/10" : ""}>
                         <td className={`${TD} whitespace-nowrap font-medium`}>{h.header}</td>
                         <td className="px-3 py-1">
                           <select aria-label={`${t("Column for")} ${h.header}`} className={TOOL_SELECT} value={mappingFor.choice[h.header] ?? ""}
-                            onChange={(e) => setMappingFor((m) => m && ({ ...m, choice: { ...m.choice, [h.header]: e.target.value } }))}>
+                            onChange={(e) => setMappingFor((m) => {
+                              if (!m) return m;
+                              const ai = { ...m.ai };
+                              delete ai[h.header];
+                              return { ...m, choice: { ...m.choice, [h.header]: e.target.value }, ai };
+                            })}>
                             <option value="">{t("Ignore this column")}</option>
                             {mappingFor.view.columns.map((c) => (
                               <option key={c.key} value={c.key}>{c.header}{c.required ? " *" : ""}</option>
                             ))}
                           </select>
                         </td>
-                        <td className={`${TD} text-xs ${h.how === "FUZZY" ? WARN_TEXT : "text-slate-500 dark:text-gray-400"}`}>{t(how)}</td>
+                        <td className={`${CELL} text-xs ${h.how === "FUZZY" || ai === false ? WARN_TEXT : "text-slate-500 dark:text-gray-400"}`}>{cw(how)}</td>
                       </tr>
                     );
                   })}
@@ -828,7 +860,7 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
                                       return (
                                         <tr key={r.id}>
                                           <td className={TD}>{r.row}</td>
-                                          <td className={`${TD} text-xs ${BAD_TEXT}`}>
+                                          <td className={`${CELL} text-xs ${BAD_TEXT}`}>
                                             {r.problems.map((p, i) => <div key={i}>{p.column ? <strong>{p.column}: </strong> : null}{p.message}</div>)}
                                           </td>
                                           {columnsOf(b).map((c) => (

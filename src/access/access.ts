@@ -163,6 +163,7 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/communication-history", "CRM"],
   ["/activities", "CRM"],
   ["/tickets", "CRM"],
+  ["/knowledgeBase", "CRM"],
   // Maintenance contracts (8.6.4 step 3)
   ["/amc-contracts", "CRM"],
   // Opportunities from operations (8.7.4)

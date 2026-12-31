@@ -26,7 +26,9 @@ const QUIET = { quiet: true } as object;
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const COLORS = {
   light: { line: "#0891b2", forecast: "#64748b", area: "#cffafe", grid: "#e2e8f0", axis: "#64748b", surface: "#ffffff" },
   dark: { line: "#0891b2", forecast: "#9ca3af", area: "#164e63", grid: "#2a2a2a", axis: "#9ca3af", surface: "#191919" },
@@ -324,7 +326,7 @@ export default function DemandForecast() {
                     <td className={TD}>{name(l.productId)}</td>
                     <td className={`${TD} text-end`}>{formatNumber(l.last13, 0)}</td>
                     <td className={`${TD} text-end font-medium`}>{formatNumber(l.next13, 1)}</td>
-                    <td className={`${TD} text-end ${l.changePercent != null && l.changePercent > 0 ? "text-emerald-700 dark:text-emerald-400" : l.changePercent != null && l.changePercent < 0 ? "text-rose-700 dark:text-rose-400" : ""}`}>
+                    <td className={`${CELL} text-end ${l.changePercent != null && l.changePercent > 0 ? "text-emerald-700 dark:text-emerald-400" : l.changePercent != null && l.changePercent < 0 ? "text-rose-700 dark:text-rose-400" : PLAIN}`}>
                       {l.changePercent == null ? "—" : `${l.changePercent > 0 ? "+" : ""}${l.changePercent}%`}
                     </td>
                     <td className={TD}>

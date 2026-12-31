@@ -240,6 +240,7 @@ export const navItems: NavItem[] = [
       { name: "Tasks", path: "/activities", icon: ListTodo, section: "Follow-up" },
       { name: "Interactions", path: "/communication-history", icon: MessagesSquare, section: "Follow-up" },
       { name: "Service tickets", path: "/tickets", icon: LifeBuoy, section: "Follow-up" },
+      { name: "Knowledge base", path: "/knowledgeBase", icon: BookOpen, section: "Follow-up" },
       { name: "Maintenance contracts", path: "/amc-contracts", icon: LifeBuoy, section: "Follow-up" },
       { name: "Visits", path: "/crm-visits", icon: MapPin, section: "Follow-up" },
       { name: "Visit map", path: "/crm-visit-map", icon: Route, section: "Follow-up" },

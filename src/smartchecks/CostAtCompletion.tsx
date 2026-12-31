@@ -15,7 +15,9 @@ interface View {
 }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 align-top text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 align-top text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const money = (v: number | null | undefined) => (v == null ? "—" : formatMoney(v));
 const signed = (v: number) => (v > 0 ? `+${formatMoney(v)}` : formatMoney(v));
 
@@ -65,7 +67,7 @@ export default function CostAtCompletion({ projectId }: { projectId: number }) {
                 <td className={`${TD} text-end`}>{money(c.spent)}</td>
                 <td className={`${TD} text-end`}>{money(c.committed)}</td>
                 <td className={`${TD} text-end font-medium`}>{money(c.forecast)}</td>
-                <td className={`${TD} text-end ${c.flag === "OVER" || c.flag === "NO_BUDGET" ? "font-semibold text-red-600 dark:text-red-400" : c.flag === "UNDER" ? "text-emerald-700 dark:text-emerald-400" : ""}`}>
+                <td className={`${CELL} text-end ${c.flag === "OVER" || c.flag === "NO_BUDGET" ? "font-semibold text-red-600 dark:text-red-400" : c.flag === "UNDER" ? "text-emerald-700 dark:text-emerald-400" : PLAIN}`}>
                   {signed(c.variance)}{c.flag && <span className="ms-1">({st(FLAG[c.flag])})</span>}
                 </td>
                 <td className={TD}>{st(METHOD[c.method])}</td>

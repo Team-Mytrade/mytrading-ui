@@ -8,6 +8,7 @@ import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANG
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
 import { askConfirm } from "../../Services/dialogs";
+import PromoPlanCard from "../../smartchecks/PromoPlan";
 
 // Sales → Price Lists → Trade schemes (backlog 9.2.6 SAL-1): free goods (buy X get Y) and slab discounts by quantity or
 // value, for all customers or some, over a period. Quotations and orders take them when saved.
@@ -51,6 +52,17 @@ const fromScheme = (s: Scheme): Form => ({
   slabs: s.slabs.length ? s.slabs.map((x) => ({ fromAmount: String(x.fromAmount), discountPercent: String(x.discountPercent) })) : [{ fromAmount: "", discountPercent: "" }],
 });
 
+/** What the form sends when saved (and to the scheme plan, edition.promo-plan). */
+const bodyOf = (form: Form) => ({
+  code: form.code, name: form.name, kind: form.kind, validFrom: form.validFrom || null, validTo: form.validTo || null, active: form.active,
+  allCustomers: form.allCustomers, customerIds: form.allCustomers ? [] : form.customerIds, notes: form.notes || null,
+  buyProductId: form.buyProductId ? Number(form.buyProductId) : null, buyQuantity: form.buyQuantity === "" ? null : Number(form.buyQuantity),
+  freeProductId: form.freeProductId ? Number(form.freeProductId) : null, freeQuantity: form.freeQuantity === "" ? null : Number(form.freeQuantity),
+  repeatFree: form.repeatFree, basis: form.basis, currencyCode: form.basis === "VALUE" ? form.currencyCode : null, productIds: form.productIds,
+  slabs: form.slabs.filter((x) => x.fromAmount !== "" || x.discountPercent !== "")
+    .map((x) => ({ fromAmount: Number(x.fromAmount), discountPercent: Number(x.discountPercent) })),
+});
+
 /** The schemes list and its form. products / customers: as the page loaded them. */
 export default function TradeSchemesPanel({ products, customers, canCreate, canUpdate, canDelete }: {
   products: Product[]; customers: Customer[]; canCreate: boolean; canUpdate: boolean; canDelete: boolean;
@@ -78,15 +90,7 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
 
   const save = async () => {
     if (!form) return;
-    const body = {
-      code: form.code, name: form.name, kind: form.kind, validFrom: form.validFrom || null, validTo: form.validTo || null, active: form.active,
-      allCustomers: form.allCustomers, customerIds: form.allCustomers ? [] : form.customerIds, notes: form.notes || null,
-      buyProductId: form.buyProductId ? Number(form.buyProductId) : null, buyQuantity: form.buyQuantity === "" ? null : Number(form.buyQuantity),
-      freeProductId: form.freeProductId ? Number(form.freeProductId) : null, freeQuantity: form.freeQuantity === "" ? null : Number(form.freeQuantity),
-      repeatFree: form.repeatFree, basis: form.basis, currencyCode: form.basis === "VALUE" ? form.currencyCode : null, productIds: form.productIds,
-      slabs: form.slabs.filter((x) => x.fromAmount !== "" || x.discountPercent !== "")
-        .map((x) => ({ fromAmount: Number(x.fromAmount), discountPercent: Number(x.discountPercent) })),
-    };
+    const body = bodyOf(form);
     try {
       setSaving(true);
       await (form.id ? axios.put(`${API}/${form.id}`, body) : axios.post(API, body));
@@ -225,6 +229,8 @@ export default function TradeSchemesPanel({ products, customers, canCreate, canU
           )}
           <label className="block"><span className={LABEL}>{t("Notes")}</span><input className={INPUT} value={form.notes} maxLength={500} onChange={(e) => set({ notes: e.target.value })} /></label>
         </div>
+        {/* What it is likely to do (smart check edition.promo-plan; shows nothing while it is off) */}
+        <PromoPlanCard body={bodyOf(form)} productLabel={productLabel} />
         <div className="flex justify-end gap-2">
           <button type="button" className={SECONDARY_BUTTON} onClick={() => setForm(null)}>{t("Cancel")}</button>
           <button type="button" className={PRIMARY_BUTTON} disabled={saving} onClick={save}>{saving ? t("Saving…") : t("Save")}</button>

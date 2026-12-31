@@ -33,7 +33,7 @@ export const COMING_SOON_PAGES: ComingSoonPage[] = [
   { path: "/campaignReports", name: "Campaign reports", backlog: CAMPAIGNS, redirect: "/campaigns" },
 
   // CRM Support (pages/Support)
-  { path: "/knowledgeBase", name: "Knowledge base", backlog: "S5 Knowledge base", seeInstead: [{ path: "/help", label: "Help Center" }] },
+  // /knowledgeBase is built: pages/Support/KnowledgeBase.tsx
   { path: "/sLAManagement", name: "SLA management", backlog: TICKETS },
   // The Report Center's Ticket Report (8.5.7 step 3) does its job
   { path: "/SupportReports", name: "Support reports", backlog: "R6 Ticket report", redirect: "/reports/tickets" },

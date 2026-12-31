@@ -15,7 +15,9 @@ interface Forecast { month: string; today: string; daysLeft: number; sellingDays
 interface View { on: boolean; targetsUnavailable: boolean; forecast: Forecast | null }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const NUM = `${TD} text-end tabular-nums`;
 const WORD: Record<Status, string> = { REACHED: "Reached", LIKELY: "On course", CLOSE: "Close", UNLIKELY: "Short", NO_TARGET: "No target" };
 const TONE: Record<Status, string> = {
@@ -65,7 +67,7 @@ export default function TargetForecast() {
                       <td className={NUM}>{money(row.forecast)}</td>
                       <td className={NUM}>{pct(row.percentOfTarget)}</td>
                       <td className={NUM}>{row.neededPerDay > 0 ? money(row.neededPerDay) : "—"}</td>
-                      <td className={`${TD} ${TONE[row.status]}`}>{st(WORD[row.status])}</td>
+                      <td className={`${CELL} ${TONE[row.status]}`}>{st(WORD[row.status])}</td>
                     </tr>
                   );
                 })}

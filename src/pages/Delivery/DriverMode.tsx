@@ -25,6 +25,7 @@ import { formatTime, formatDateTime as companyFormatDateTime } from "../../compa
 import { currentCompanyCountry } from "../../company/companyApi";
 import DriverFuelSheet from "./DriverFuelSheet";
 import { tf } from "./fuelShared";
+import PhotoCheck from "./PhotoCheck";
 import { PhotoPicker, ProofBadge, SignaturePad, SignaturePadHandle, shrinkPhoto, tp } from "./proofOfDelivery";
 
 import { t } from "../../i18n/i18n";
@@ -727,6 +728,11 @@ const DriverMode: React.FC = () => {
               <div>
                 <p className="mb-1 text-xs font-medium text-slate-500">{tp("Photos")}</p>
                 <PhotoPicker photos={photos} onChange={setPhotos} />
+                {/* Other photos: the last answer no longer holds */}
+                {photos.length > 0 && (
+                  <PhotoCheck key={photos.map((p) => `${p.name}-${p.size}-${p.lastModified}`).join("|")} driver
+                    photos={() => Promise.all(photos.map((p) => shrinkPhoto(p)))} />
+                )}
               </div>
               <div className="rounded-xl bg-slate-50 p-3 dark:bg-gray-800">
                 <p className="text-xs font-medium text-slate-500">{tp("One-time code (optional)")}</p>

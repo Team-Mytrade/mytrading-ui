@@ -15,7 +15,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const PAGE_SIZE = 50;
 const EXPORT_LIMIT = 5000;
 
@@ -255,8 +257,8 @@ export default function AuditLogPage() {
                                   {row.changes.map((c) => (
                                     <tr key={c.field}>
                                       <td className={`${TD} font-medium`}>{t(fieldLabel(c.field))}</td>
-                                      <td className={`${TD} text-red-700 dark:text-red-300`}>{c.from ?? <span className="text-slate-400">—</span>}</td>
-                                      <td className={`${TD} text-emerald-700 dark:text-emerald-300`}>{c.to ?? <span className="text-slate-400">—</span>}</td>
+                                      <td className={`${CELL} text-red-700 dark:text-red-300`}>{c.from ?? <span className="text-slate-400">—</span>}</td>
+                                      <td className={`${CELL} text-emerald-700 dark:text-emerald-300`}>{c.to ?? <span className="text-slate-400">—</span>}</td>
                                     </tr>
                                   ))}
                                 </tbody>

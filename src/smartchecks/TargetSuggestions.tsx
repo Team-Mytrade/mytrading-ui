@@ -19,7 +19,9 @@ interface Result { month: string; recentMonths: string[]; seasonKnown: boolean; 
 interface View { on: boolean; targetsUnavailable: boolean; suggestion: Result | null }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const NUM = `${TD} text-end tabular-nums`;
 const WORD: Record<Verdict, string> = { NO_TARGET: "No target yet", LOW: "Low", FAIR: "Fair", STRETCH: "Stretch" };
 const TONE: Record<Verdict, string> = {
@@ -110,7 +112,7 @@ export default function TargetSuggestions({ onUsed }: { onUsed?: () => void }) {
                       <td className={`${NUM} font-semibold`}>{p.suggested == null ? <span className="font-normal text-slate-500">{st("Too little to go by")}</span> : money(p.suggested)}</td>
                       <td className={NUM}>{p.low == null ? "—" : <bdi>{`${money(p.low)} – ${money(p.high)}`}</bdi>}</td>
                       <td className={NUM}>{money(target)}</td>
-                      <td className={`${TD} ${verdict ? TONE[verdict] : ""}`}>{verdict ? st(WORD[verdict]) : "—"}</td>
+                      <td className={`${CELL} ${verdict ? TONE[verdict] : PLAIN}`}>{verdict ? st(WORD[verdict]) : "—"}</td>
                       <td className={TD}>{p.targetsSet > 0 ? st("{met} of {set}", { met: p.targetsMet, set: p.targetsSet }) : "—"}</td>
                       <td className={TD}>
                         {canSet && p.suggested != null && target == null && (

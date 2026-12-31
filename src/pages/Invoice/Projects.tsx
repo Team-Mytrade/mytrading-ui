@@ -26,7 +26,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-400 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const EMPTY = "px-3 py-8 text-center text-sm text-slate-400";
 const TABLE = "min-w-full divide-y divide-slate-100 dark:divide-gray-800";
 
@@ -641,7 +643,7 @@ export default function Projects() {
                       <td className={TD}>{c.costCentreCode}</td>
                       <td className={`${TD} text-end`}>{money(c.budget)}</td>
                       <td className={`${TD} text-end`}>{money(c.cost)}</td>
-                      <td className={`${TD} text-end ${num(c.left) < 0 ? "text-red-600 dark:text-red-400" : ""}`}>{money(c.left)}</td>
+                      <td className={`${CELL} text-end ${num(c.left) < 0 ? "text-red-600 dark:text-red-400" : PLAIN}`}>{money(c.left)}</td>
                       <td className={TD}><Used used={c.used} over={c.over} /></td>
                       <td className={`${TD} text-end`}>{money(c.income)}</td>
                       <td className={`${TD} text-end`}>
@@ -731,7 +733,7 @@ export default function Projects() {
                   <td className={TD}>{tx(c.category)}</td>
                   <td className={`${TD} text-end`}>{money(c.budget)}</td>
                   <td className={`${TD} text-end`}>{money(c.cost)}</td>
-                  <td className={`${TD} text-end ${num(c.budget) < num(c.cost) ? "text-red-600 dark:text-red-400" : ""}`}>{money(num(c.budget) - num(c.cost))}</td>
+                  <td className={`${CELL} text-end ${num(c.budget) < num(c.cost) ? "text-red-600 dark:text-red-400" : PLAIN}`}>{money(num(c.budget) - num(c.cost))}</td>
                 </tr>
               ))}
             </tbody>

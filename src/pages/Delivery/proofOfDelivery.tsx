@@ -7,6 +7,7 @@ import axios from "axios";
 import { BadgeCheckIcon, CameraIcon, ImageIcon, MapPinIcon, PenLineIcon, ShieldCheckIcon, XIcon } from "lucide-react";
 import { DELIVERY_API } from "./deliveryShared";
 import { formatDateTime as companyDateTime } from "../../company/format";
+import PhotoCheck from "./PhotoCheck";
 import { language, t, useLanguage } from "../../i18n/i18n";
 
 export const PROOF_API = `${DELIVERY_API}/proofs`;
@@ -159,6 +160,13 @@ const AuthImage: React.FC<{ url: string; alt: string; className?: string; onOpen
   );
 };
 
+/** A proof's photos, small enough to have them checked. */
+const storedPhotos = (proof: DeliveryProof, fileUrl: (proof: DeliveryProof, file: ProofFile) => string) =>
+  Promise.all(proof.photos.map(async (photo) => {
+    const { data } = await axios.get<Blob>(fileUrl(proof, photo), { responseType: "blob" });
+    return shrinkPhoto(new File([data], "photo", { type: photo.contentType }));
+  }));
+
 /* ================= Display ================= */
 
 interface ProofListProps {
@@ -170,11 +178,13 @@ interface ProofListProps {
   fileUrl?: (proof: DeliveryProof, file: ProofFile) => string;
   /** Say so when there is none (otherwise nothing is shown). */
   showEmpty?: boolean;
+  /** Offer the AI check of the photos: on delivery's own pages only (needs a right in delivery). */
+  checkPhotos?: boolean;
   className?: string;
 }
 
 /** Proof of delivery card(s): receiver, time, map link, code, signature and photos. */
-export const ProofOfDelivery: React.FC<ProofListProps> = ({ proofs, query, listUrl = PROOF_API, fileUrl = officeFileUrl, showEmpty, className }) => {
+export const ProofOfDelivery: React.FC<ProofListProps> = ({ proofs, query, listUrl = PROOF_API, fileUrl = officeFileUrl, showEmpty, checkPhotos, className }) => {
   useLanguage();
   const [loaded, setLoaded] = useState<DeliveryProof[] | null>(proofs ?? null);
   const [failed, setFailed] = useState(false);
@@ -282,6 +292,7 @@ export const ProofOfDelivery: React.FC<ProofListProps> = ({ proofs, query, listU
                 )}
               </div>
             )}
+            {checkPhotos && p.photos.length > 0 && <PhotoCheck photos={() => storedPhotos(p, fileUrl)} />}
           </div>
         ))}
       </div>

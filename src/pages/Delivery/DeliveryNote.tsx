@@ -767,7 +767,7 @@ const DeliveryNote: React.FC = () => {
                 </div>
               </div>
 
-              <ProofOfDelivery className="mt-4 border-t pt-4" query={{ deliveryNoteId: selected.id }} showEmpty={!!selected.deliveryOrderId} />
+              <ProofOfDelivery className="mt-4 border-t pt-4" query={{ deliveryNoteId: selected.id }} checkPhotos showEmpty={!!selected.deliveryOrderId} />
               <EwayBillPanel className="mt-4 border-t pt-4" deliveryNoteId={selected.id} open={selected.status !== "CANCELLED"} canEdit={canCreate} />
 
               <div className="mt-4 border-t pt-4 flex flex-wrap justify-end gap-2">

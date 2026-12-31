@@ -396,4 +396,6 @@ export function DashboardLayout({ failed = [], links, kpis, panelClass = "lg:gri
 // One line per cell: the tables scroll sideways on narrow screens instead of wrapping dates into stacks; the head
 // stays in view while a list scrolls inside its card
 export const TABLE_HEAD = "sticky top-0 z-[1] whitespace-nowrap bg-[#f4fcfd] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:bg-[#2f2f2f] dark:text-[#b0b0b0]";
-export const TABLE_CELL = "whitespace-nowrap px-4 py-2 text-sm text-slate-600 dark:text-[#d4d4d4]";
+export const TABLE_CELL_BOX = "whitespace-nowrap px-4 py-2 text-sm";
+export const TABLE_CELL_PLAIN = "text-slate-600 dark:text-[#d4d4d4]";
+export const TABLE_CELL = `${TABLE_CELL_BOX} ${TABLE_CELL_PLAIN}`;

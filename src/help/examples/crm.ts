@@ -162,6 +162,16 @@ export const CRM_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "Ravi gets the bell alert, visits, and resolves the ticket with \"Gas refilled, cooling OK\".",
   },
+  "knowledge-base": {
+    story: "Ravi has solved the same AC problem for four customers and writes it down for his colleagues.",
+    data: [
+      { label: "Title", value: "AC does not cool after a power cut" },
+      { label: "How it shows", value: "The unit runs but the room stays warm" },
+      { label: "What solves it", value: "1. Reset the breaker. 2. Hold Mode for 5 seconds." },
+      { label: "Category", value: "Repair" },
+    ],
+    result: "The next ticket about an AC that is not cooling after a power cut shows the article, and one click puts the steps in the answer.",
+  },
   "key-contacts": {
     story: "Sales adds the person who approves payments at Smart Office Solutions.",
     data: [

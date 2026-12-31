@@ -8,6 +8,7 @@ import {
   insertAt, isArabic, languageName, metaProblem, said, variableName, withExamples,
 } from "./messagesApi";
 import { Bubble, INPUT, LABEL, MAIN, MessageFrame, NOTE, QUIET } from "./messageUi";
+import CampaignCopy from "./CampaignCopy";
 
 // Adding and changing a message template (backlog 8.5.3)
 
@@ -137,6 +138,10 @@ export default function TemplateDialog({ template, fields, meta, onClose, onSave
           </label>
         </div>
       </fieldset>
+
+      {email && purpose === "MARKETING" && (
+        <CampaignCopy disabled={busy} onDraft={(drafted, people) => { setTexts(drafted); setUsedFor(people); setLanguage(drafted.en ? "en" : "ar"); }} />
+      )}
 
       {!whatsApp && (
         <>

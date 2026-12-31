@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import {
-  CHART_GRID, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
+  CHART_GRID, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_CELL_PLAIN, TABLE_HEAD,
   countOf, formatMoney, formatNumber, getList, mostCommon, sourcesForModules, titleCase, useDashboardSources,
 } from "./dashboardKit";
 import { companyCurrency } from "../../company/format";
@@ -208,7 +208,7 @@ export default function CommonDashboard() {
                     <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{c.customerName || `Customer #${c.id}`}</td>
                     <td className={TABLE_CELL}>{formatMoney(balanceOf(c), c.currencyCode || currency)}</td>
                     <td className={TABLE_CELL}>{limit == null ? "No limit" : formatMoney(limit, c.currencyCode || currency)}</td>
-                    <td className={`${TABLE_CELL} font-semibold ${used != null && used > 100 ? "text-red-600" : used != null && used >= 80 ? "text-amber-600" : ""}`}>
+                    <td className={`${TABLE_CELL_BOX} font-semibold ${used != null && used > 100 ? "text-red-600" : used != null && used >= 80 ? "text-amber-600" : TABLE_CELL_PLAIN}`}>
                       {used == null ? "—" : `${used}%`}
                     </td>
                   </tr>
@@ -235,7 +235,7 @@ export default function CommonDashboard() {
                 <tr key={c.id} onClick={() => navigate("/customer-management")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
                   <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{c.customerName || `Customer #${c.id}`}</td>
                   <td className={TABLE_CELL}>{titleCase(c.status || "ACTIVE")}</td>
-                  <td className={`${TABLE_CELL} text-amber-700`}>{c.gaps.join(", ")}</td>
+                  <td className={`${TABLE_CELL_BOX} text-amber-700`}>{c.gaps.join(", ")}</td>
                 </tr>
               ))}
             </tbody>

@@ -6,7 +6,7 @@ import { companyCurrency } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { apiError, money } from "./invoiceShared";
 import { bankAccountLabel, type BankAccount } from "./bankShared";
-import { FINANCE_API, HINT, INPUT, LABEL, TD, TH, num, type FinancePartner, type FinancePlatform } from "./invoiceFinanceShared";
+import { CELL, FINANCE_API, HINT, INPUT, LABEL, PLAIN, TD, TH, num, type FinancePartner, type FinancePlatform } from "./invoiceFinanceShared";
 import { tx } from "./invoiceFinanceText";
 
 type Form = {
@@ -136,7 +136,7 @@ export default function FinancePartners({ partners, banks, canChange, onSaved }:
                       </td>
                       <td className={`${TD} whitespace-nowrap text-end tabular-nums`}>{p.creditLimit == null ? tx("No limit noted") : money(p.creditLimit, base)}</td>
                       <td className={`${TD} whitespace-nowrap text-end tabular-nums`}>{money(p.used, base)}</td>
-                      <td className={`${TD} whitespace-nowrap text-end tabular-nums ${p.free != null && p.free < 0 ? "font-semibold text-rose-600 dark:text-rose-400" : ""}`}>{p.free == null ? "—" : money(p.free, base)}</td>
+                      <td className={`${CELL} whitespace-nowrap text-end tabular-nums ${p.free != null && p.free < 0 ? "font-semibold text-rose-600 dark:text-rose-400" : PLAIN}`}>{p.free == null ? "—" : money(p.free, base)}</td>
                       <td className={`${TD} text-end`}>
                         {canChange && (
                           <button type="button" className={ROW_ICON_BUTTON} aria-label={tx("Edit")} onClick={() => setForm({

@@ -21,8 +21,11 @@ const INPUT =
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const THE = `${TH} text-end`;
-const TD = "px-3 py-2 text-sm text-slate-700 dark:text-gray-200";
-const TDE = `${TD} text-end whitespace-nowrap`;
+const CELL = "px-3 py-2 text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
+const CELL_END = `${CELL} text-end whitespace-nowrap`;
+const TDE = `${CELL_END} ${PLAIN}`;
 const EMPTY = "px-3 py-6 text-center text-sm text-slate-400";
 const TABLE = "min-w-full divide-y divide-slate-100 dark:divide-gray-800";
 const THEAD = "bg-slate-50 dark:bg-[#222222]";
@@ -529,7 +532,7 @@ export function ProjectProfit({ projectId, code, to: upTo }: { projectId: number
                 <tbody className={TBODY}>
                   {section("Income", "Total income", data.lines.filter((l) => l.accountType === "INCOME"), data.income)}
                   {section("Cost", "Total cost", data.lines.filter((l) => l.accountType !== "INCOME"), data.cost)}
-                  <tr><td colSpan={2} className={`${TD} font-bold`}>{tx("Profit")}</td><td className={`${TDE} font-bold ${num(data.profit) < 0 ? RED : ""}`}>{money(data.profit)}</td></tr>
+                  <tr><td colSpan={2} className={`${TD} font-bold`}>{tx("Profit")}</td><td className={`${CELL_END} font-bold ${num(data.profit) < 0 ? RED : PLAIN}`}>{money(data.profit)}</td></tr>
                 </tbody>
               </table>
             )}
@@ -588,10 +591,10 @@ export function ProjectWip({ onOpen }: { onOpen: (id: number) => void }) {
                     <tr key={r.id}>
                       <td className={TD}><button type="button" className={LINK} onClick={() => onOpen(r.id)}>{r.code} · {r.name}</button>{r.customerName && <span className={`block ${NOTE}`}>{r.customerName}</span>}</td>
                       <td className={TDE}>{money(r.contract)}</td><td className={TDE}>{money(r.expectedCost)}</td>
-                      <td className={`${TDE} ${num(r.expectedProfit ?? 0) < 0 ? RED : ""}`}>{money(r.expectedProfit)}</td>
+                      <td className={`${CELL_END} ${num(r.expectedProfit ?? 0) < 0 ? RED : PLAIN}`}>{money(r.expectedProfit)}</td>
                       <td className={TDE}>{money(r.cost)}</td><td className={TDE}>{money(r.committed)}</td><td className={TDE}>{r.percent === null ? "—" : `${plain(r.percent)}%`}</td>
                       <td className={TDE}>{money(r.earned)}</td><td className={TDE}>{money(r.billed)}</td><td className={TDE}>{money(r.unbilled)}</td>
-                      <td className={`${TDE} ${num(r.earnedProfit ?? 0) < 0 ? RED : ""}`}>{money(r.earnedProfit)}</td>
+                      <td className={`${CELL_END} ${num(r.earnedProfit ?? 0) < 0 ? RED : PLAIN}`}>{money(r.earnedProfit)}</td>
                     </tr>
                   ))}
                 </tbody>

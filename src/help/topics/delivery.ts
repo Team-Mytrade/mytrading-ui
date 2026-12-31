@@ -320,7 +320,8 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
         steps: [
           "Delivered and Partly open the proof of delivery: type the receiver's name (and mobile).",
           "Ask the receiver to sign on the screen with a finger, or tap Send code: a one-time code goes to that mobile by SMS / WhatsApp and the receiver reads it out to you.",
-          "Add photos of the goods at the door with Take photo or Choose photo (up to 5).",
+          "Add photos of the goods at the door, and of the signed paper if there is one, with Take photo or Choose photo (up to 5).",
+          "Tap Check the photos with AI, if it is there, before you leave: it says whether the paper can be read and has a signature or stamp. Take a bad photo again.",
           "Tap Confirm. The receiver, signature, photos, time and place are saved and the office sees them on the delivery order, delivery note, sales order and invoice; the customer sees them in the customer portal.",
         ],
       },
@@ -342,6 +343,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
       "Delivered here updates the delivery only; the office confirms the delivery note with the delivered quantities, which takes the goods out of stock.",
       "When the vehicle has a delivery run today, deliveries show in stop order with the stop number and planned arrival, and Navigate goes to the map pin.",
       "Proof of delivery needs the receiver's name and a signature or the one-time code. Signature and name work without HTTPS; camera and location need HTTPS (photos can still be chosen from the gallery).",
+      "Check the photos with AI is one AI use for all photos of the delivery. It only tells: you can confirm with any photo. The office finds it too, under Proof of delivery on the delivery order and delivery note. It doesn't check whose signature it is.",
       "The one-time code needs the company's SMS or WhatsApp channel switched on (Settings → Alert channels). It is valid for 15 minutes, 5 tries.",
     ],
     related: [

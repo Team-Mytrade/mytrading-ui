@@ -11,6 +11,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { INVOICE_API, apiError, todayInput } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import TaxNotices from "./TaxNotices";
 
 type FilingStatus = "FILED" | "OPEN" | "LATE" | "DUE_SOON" | "TO_FILE";
 
@@ -274,6 +275,8 @@ export default function GovernmentFilings() {
             </div>
           </div>
         )}
+
+        {desk && <TaxNotices />}
 
         {desk && desk.connections.length > 0 && (
           <div className={`${CARD} p-4`}>

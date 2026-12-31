@@ -14,7 +14,9 @@ interface Result { today: string; companyDelay: number; companyPast: number; ope
 interface View { on: boolean; salesUnavailable: boolean; result: Result | null }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 align-top text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 align-top text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 
 export default function PoLateRisk() {
   const view = useCheck<View>("/v1/api/purchase/purchase-orders/late-risk");
@@ -56,7 +58,7 @@ export default function PoLateRisk() {
                     </td>
                     <td className={TD}><bdi>{x.vendorName ?? "—"}</bdi></td>
                     <td className={TD}>{formatDate(x.due)}</td>
-                    <td className={`${TD} font-medium text-rose-700 dark:text-rose-400`}>
+                    <td className={`${CELL} font-medium text-rose-700 dark:text-rose-400`}>
                       {formatDate(x.expected)}
                       <div className={NOTE}>{st("{d} days late", { d: x.daysLate })}</div>
                     </td>

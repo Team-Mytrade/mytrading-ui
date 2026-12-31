@@ -1379,6 +1379,16 @@ export const REPORT_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print, for example to agree balances with the vendor."] },
+      {
+        title: "Compare it with the vendor's own statement",
+        steps: [
+          "Switch on Vendor statement match under Company → Smart checks (a company administrator does this once).",
+          "Choose the vendor and click Compare with their statement, then choose their Excel or CSV file, or a PDF or photo when AI features are on.",
+          "For Excel or CSV, check which column is which. For a PDF or photo, AI reads the lines: look at the yellow ones, such as an amount that doesn't lead to the balance printed next to it, and correct them.",
+          "Statement in several files or photos: click Add more pages for each of the others.",
+          "Click Compare. The list shows what isn't in your books, what isn't on their statement and what has another amount; nothing is saved or posted.",
+        ],
+      },
     ],
     rules: [
       "Bills count on their bill date, opening bills (from Data Import) included; cancelled, void and rejected bills don't.",
@@ -2945,6 +2955,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Call and visit notes: after a visit, an interaction or a recorded communication is saved, Next steps offers the follow-up tasks, promise to pay and new close date or value of the deal its note mentions, to check and save. In My day, a call or meeting marked done offers Add a note. Fixed rules, no AI.",
       "Tone alerts: a mark, Unhappy or May leave, on customers who write so on WhatsApp, by email or on a ticket, with their own words, for 30 days. Whoever looks after them gets one alert per conversation in 7 days, and Customer health shows the mark beside the health. Fixed rules, no AI, so it can be wrong. See Service tickets help.",
       "Search in plain words: on quotations, sales orders without a quotation, Rep Mode and the customer portal, products are found by words in any order, in English or Arabic, also with a typing mistake. They are listed under Also close and never picked by themselves. Fixed rules, no AI. See Quotations help.",
+      "Questions in the customer portal: customers get a tab Ask, where AI (Claude, by Anthropic) answers questions about their own orders, invoices, payments, statement and rebates. It uses your plan's AI uses, at most half of them in a month. See Customer Portal help.",
       "Requisition from a note: on a new or draft purchase requisition, what is needed is typed, pasted or said, and the lines, date and place are proposed to check and add. Nothing is saved or submitted by it. Fixed rules, no AI. See Purchase Requisitions help.",
       "Margin guard: the lines of a sales order below the margin floor, shown when you confirm it, with the price that keeps the floor. Set the floor in Pricing rules. Only people who may see cost see it.",
       "Unusual order check: a quantity or total many times the customer's usual, an item or address they haven't had, or much shorter notice. It needs at least 3 earlier orders in the last twelve months.",
@@ -2955,7 +2966,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Tax number check: on Customers and Vendors, the tax numbers of records in use that need a look: not in their country's format, a mistyped GSTIN (its last character is a check on the others), the same number on two records, a PAN that isn't the one inside the GSTIN, or a GSTIN from a state where the record has no address. The last one can be right for a buyer with several branches. A wrong number is also refused when you enter or change one, whether this is on or off; one saved earlier doesn't stop other changes. It doesn't ask the tax authority whether a number is registered.",
       "Duplicate masters: on Products, Customers and Vendors, active records that look entered twice: the same tax number, barcode, name, phone or email, or a name a letter or two apart (for products only the same words in another order). Two with different tax numbers or barcodes are listed only when the name is the same. The fuller record is proposed to keep, or the one entered first. It merges nothing: documents, balances and stock stay with the record they were made on. Choose Not the same and the pair isn't shown again.",
       "Coding suggestions: on a new bill, the cost centre, tax rate, reverse charge and credit days of the vendor's last 12 bills without a goods receipt; on a new expense or income, the category and account of entries with a like description in the last two years. Offered when at least 2 and 6 out of 10 had the same. Nothing is filled in until you click it.",
-      "Vendor statement match: on the Vendor Ledger, choose the vendor and click Compare with their statement. Choose the Excel or CSV file, check which column is which, then Compare. Lines are matched by document number, then by the same amount near the date (a payment may reach them up to 45 days later). The list shows what is not in your books, not on their statement, or has another amount. It needs the right to create invoices; the file is not kept and nothing is posted.",
+      "Vendor statement match: on the Vendor Ledger, choose the vendor and click Compare with their statement. Choose the Excel or CSV file, check which column is which, then Compare. When AI features are on you can also choose a PDF or photo: AI (Claude, by Anthropic) reads its lines, one AI use for each file. Lines in yellow need a look, such as an amount that does not lead to the balance printed next to it; correct them, use Add more pages for the rest of a long statement, then Compare. Lines are matched by document number, then by the same amount near the date (a payment may reach them up to 45 days later). The list shows what is not in your books, not on their statement, or has another amount. It needs the right to create invoices; the file is not kept and nothing is posted.",
       "Expected payment date: the middle of the customer's own payments in the last year (at least 3), counting only payments at least as late as the invoice already is. A promise to pay logged in CRM comes first; with little history, all customers' payments are used. Accounts Receivable says how close the dates have been. The cash-flow forecast uses them too, but never earlier than the due date.",
       "Collector call list: on Collections, who to call first. A larger amount counts more, but ten times the money only about three times as much. A broken promise or payment plan, a credit grade of D or E, no reminder left to send, more than 60 days late and later than the customer's habit move a customer up. Still within their usual lateness, or called in the last 3 days, moves them down. A running promise, a payment plan or a call today leaves them out. The best time comes from at least 3 calls logged in CRM in the last 180 days.",
       "Payment promises in messages: looks at WhatsApp and email conversations and call notes with customers of the last 14 days, in English, Arabic and common Hindi words. A sentence counts when it promises a payment and names a day; questions, refusals, conditions (once you deliver) and payments already made don't. Words like next week become that week's Thursday, marked About. Only each customer's latest promise shows, until it is logged. Our own messages are left out by our users' names.",
@@ -3227,6 +3238,16 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Let customers ask about their account",
+        steps: [
+          "Turn AI features on first, then in Company → Smart checks turn on Questions in the customer portal.",
+          "Every customer portal account gets a tab Ask. They type a question, such as How much do I owe, and what is overdue? or Where is my last order?, in any language.",
+          "AI answers from that customer's account alone: orders and what was sent, invoices, payments, credit notes, the statement and rebates. Buttons under the answer open the list it came from.",
+          "When an answer has a number that isn't in the account, the customer doesn't see it: the page says it can't answer for certain and offers the lists and Support.",
+          "Read what customers asked in the Audit Log.",
+        ],
+      },
+      {
         title: "Handle an order from the portal",
         steps: [
           "The order desk (SALES:UPDATE) and the customer's sales person get a bell alert: Customer placed order SO-… in the portal.",
@@ -3267,6 +3288,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "The order uses each product's sales unit. An order sent twice (for example after a lost connection) is saved once.",
       "Emails go only for orders sent from the portal, to the account that sent them, and never to an address that asked for no emails. They need email set up for the sales service; if sending fails, the order and the dispatch still stand.",
       "Customers see only confirmed dispatches of their own orders, and only proof of delivery recorded for them.",
+      "Ask changes nothing: it can't place, change or cancel an order, or pay. Each contact can ask 20 questions a day, and all customers together use at most half of your plan's AI uses for the month. The questions, and what is looked up in the account to answer them, go to Anthropic.",
       "Sales to shops are quantities only, never prices. The same shop and product twice in a month is added up into one line.",
       "Reminders go once a month, only to dealers who bought from you in the last 15 months, at their active portal accounts (first the ones that sent their reports or orders), never to an address that asked for no emails. Until last month is sent, the dealer also sees a notice in the portal.",
     ],
@@ -3366,6 +3388,16 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Import another system's file",
+        steps: [
+          "Choose what to import and upload the file as it is; you don't have to copy it into the template.",
+          "When its headers aren't the template's, Match the columns opens. Look at Found by, and choose a column for the rest or leave Ignore this column.",
+          "For headers that weren't matched, click Suggest with AI (one AI use) and check each suggestion, first those marked not sure.",
+          "Under Values that aren't in MyTrade's list, choose what each one means, such as Nos = Pieces.",
+          "Click Check with these columns. The problems show the row numbers of your own file.",
+        ],
+      },
+      {
         title: "Move from Tally",
         steps: [
           "In Tally export All Masters as XML, with closing balances as opening and the bills of bill-wise ledgers.",
@@ -3396,6 +3428,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     ],
     rules: [
       "Nothing is saved until the whole file is right.",
+      "Suggest with AI sees the headers, what values look like with letters and digits masked, and short words that repeat, such as units or cities; never the rows. For HR, payroll and attendance files it sees only the headers.",
       "Past imports lists what was imported, by whom.",
       "Products: Other units lists each unit with how many base units it holds, optionally its barcode: CARTON=24@6291041500220; PACK=6. Buying unit and Selling unit name one of them (blank = the base unit).",
       "Leads (needs CRM create): the Source must be one of the lead sources in CRM Settings; Owner is a login's username or email (empty = unassigned); Status is New, Contacted or Qualified. A row whose email or phone is already on a lead, a customer or another row is a problem unless Allow duplicate is Yes. Owners get no bell alert for imported leads.",

@@ -116,10 +116,10 @@ const AskHelp = ({ here, onNavigate }: { here: HelpPlace | null; onNavigate?: ()
         <label htmlFor="ask-help" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-gray-200">
           {here ? ha("Ask about this page or any other") : ha("Ask about any page")}
         </label>
-        <div className="flex items-center gap-2">
-          <input id="ask-help" type="text" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={MOST_QUESTION} dir="auto" autoComplete="off"
+        <div className="flex flex-wrap items-center gap-2">
+          <input id="ask-help" type="text" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={MOST_QUESTION} dir={question ? "auto" : undefined} autoComplete="off"
             placeholder={ha("e.g. How do I approve a purchase order?")}
-            className="h-8 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 dark:border-gray-700 dark:bg-[#1f1f1f] dark:text-white" />
+            className="h-8 min-w-48 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 dark:border-gray-700 dark:bg-[#1f1f1f] dark:text-white" />
           <button type="submit" disabled={assistant.busy || !question.trim()}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-cyan-400 bg-cyan-300 px-3 text-sm font-semibold text-cyan-950 hover:border-cyan-600 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50">
             <Sparkles className="h-4 w-4" aria-hidden="true" />

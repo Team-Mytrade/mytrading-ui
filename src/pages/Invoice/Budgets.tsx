@@ -22,7 +22,9 @@ const INPUT =
 const CELL = "w-24 rounded border border-slate-200 bg-white px-2 py-1 text-end text-xs text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 text-sm text-slate-700 dark:text-gray-200";
+const TD_BOX = "px-3 py-2 text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${TD_BOX} ${PLAIN}`;
 
 interface BudgetLine { accountId: number; accountCode: string; accountName: string; accountType: string; amounts: number[]; total: number }
 interface Budget {
@@ -168,7 +170,7 @@ export default function Budgets() {
           <td className={TD}>{l.accountCode} · {l.accountName}{!l.budget && <span className="ms-2 text-xs text-amber-600">{t("Not budgeted")}</span>}</td>
           <td className={`${TD} text-end`}>{money(l.budget)}</td>
           <td className={`${TD} text-end`}>{money(l.actual)}</td>
-          <td className={`${TD} text-end font-medium ${l.variance < 0 ? "text-rose-600" : "text-emerald-700"}`}>{money(l.variance)}</td>
+          <td className={`${TD_BOX} text-end font-medium ${l.variance < 0 ? "text-rose-600" : "text-emerald-700"}`}>{money(l.variance)}</td>
         </tr>
       ))}
       <tr className="font-semibold">
@@ -327,7 +329,7 @@ export default function Budgets() {
                       <td className={TD}>{t("Net profit")}</td>
                       <td className={`${TD} text-end`}>{money(report.budgetNet)}</td>
                       <td className={`${TD} text-end`}>{money(report.actualNet)}</td>
-                      <td className={`${TD} text-end ${report.actualNet < report.budgetNet ? "text-rose-600" : "text-emerald-700"}`}>{money(report.actualNet - report.budgetNet)}</td>
+                      <td className={`${TD_BOX} text-end ${report.actualNet < report.budgetNet ? "text-rose-600" : "text-emerald-700"}`}>{money(report.actualNet - report.budgetNet)}</td>
                     </tr>
                   </tbody>
                 </table>

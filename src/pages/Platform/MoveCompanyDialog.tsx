@@ -135,7 +135,7 @@ export default function MoveCompanyDialog({ tenantId, tenantName, db, onClose, o
                 </p>
                 <div className="flex gap-2">
                   <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => setConfirming(false)}>{t("Keep it")}</button>
-                  <button type="button" className={`${SECONDARY_BUTTON} text-red-700 dark:text-red-300`} disabled={busy} onClick={() => run(() => companyDatabasesApi.deleteOldCopies(tenantId))}>
+                  <button type="button" className={`${SECONDARY_BUTTON} !text-red-700 dark:!text-red-300`} disabled={busy} onClick={() => run(() => companyDatabasesApi.deleteOldCopies(tenantId))}>
                     {t(busy ? "Deleting..." : "Delete the old copy")}
                   </button>
                 </div>

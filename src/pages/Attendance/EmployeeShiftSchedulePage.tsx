@@ -17,6 +17,7 @@ import { hasPermission } from "../../access/access";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import RosterSuggestion from "../../smartchecks/RosterSuggestion";
 // Relative API Base URL (routing via Vite dev proxy)
 const BASE_SCHEDULE_URL = '/v1/api/attendance/shiftShedules';
 
@@ -424,6 +425,9 @@ const EmployeeShiftSchedulePage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Week roster of a shift (smart check attendance.roster; shows nothing while it is off) */}
+        <RosterSuggestion />
 
         {/* Assignments Master Table */}
         <div className="bg-white dark:bg-[#191919] rounded-xl shadow-2xs border border-gray-200/80 dark:border-transparent p-4">

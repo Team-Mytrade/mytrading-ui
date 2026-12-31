@@ -13,8 +13,11 @@ interface Result { latestMonth: string | null; recentMonths: string[]; companyRe
 interface View { on: boolean; result: Result | null }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 text-xs text-slate-700 dark:text-gray-200";
-const NUM = `${TD} text-end tabular-nums`;
+const CELL = "px-2 py-1.5 text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
+const NUM_CELL = `${CELL} text-end tabular-nums`;
+const NUM = `${NUM_CELL} ${PLAIN}`;
 const WORD: Record<Risk, string> = { HIGH: "High", WATCH: "Watch", STEADY: "Stable" };
 const TONE: Record<Risk, string> = {
   HIGH: "text-rose-700 dark:text-rose-400", WATCH: "text-amber-700 dark:text-amber-400", STEADY: "text-emerald-700 dark:text-emerald-400",
@@ -54,13 +57,13 @@ export default function TeamAttrition() {
                   <tr key={t.department} className="border-t border-slate-100 dark:border-gray-800">
                     <td className={TD}><bdi>{t.department || st("No department")}</bdi></td>
                     <td className={NUM}>{t.people}</td>
-                    <td className={`${NUM} ${t.resignRising ? RISE : ""}`}>
+                    <td className={`${NUM_CELL} ${t.resignRising ? RISE : PLAIN}`}>
                       {t.resignations}{t.resignations > 0 && <span className="block text-slate-500">{st("{rate}% a year", { rate: n(t.resignRate) })}</span>}
                     </td>
-                    <td className={`${NUM} ${t.overtimeRising ? RISE : ""}`}>{pair(`${n(t.overtimeBefore)}%`, `${n(t.overtimeNow)}%`)}</td>
-                    <td className={`${NUM} ${t.absenceRising ? RISE : ""}`}>{pair(n(t.absenceBefore), n(t.absenceNow))}</td>
-                    <td className={`${NUM} ${t.payBehind ? RISE : ""}`}>{t.payChange == null ? "—" : `${n(t.payChange)}%`}</td>
-                    <td className={`${TD} ${TONE[t.risk]}`}>{st(WORD[t.risk])}{t.signals > 0 && <span className="block text-slate-500">{st("{n} of 4 signs", { n: t.signals })}</span>}</td>
+                    <td className={`${NUM_CELL} ${t.overtimeRising ? RISE : PLAIN}`}>{pair(`${n(t.overtimeBefore)}%`, `${n(t.overtimeNow)}%`)}</td>
+                    <td className={`${NUM_CELL} ${t.absenceRising ? RISE : PLAIN}`}>{pair(n(t.absenceBefore), n(t.absenceNow))}</td>
+                    <td className={`${NUM_CELL} ${t.payBehind ? RISE : PLAIN}`}>{t.payChange == null ? "—" : `${n(t.payChange)}%`}</td>
+                    <td className={`${CELL} ${TONE[t.risk]}`}>{st(WORD[t.risk])}{t.signals > 0 && <span className="block text-slate-500">{st("{n} of 4 signs", { n: t.signals })}</span>}</td>
                   </tr>
                 ))}
               </tbody>

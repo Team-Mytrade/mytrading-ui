@@ -71,6 +71,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Click the lead's row: in its details panel, Documents lists what is kept with it.",
           "Click Add document: choose the kind (trade licence, VAT certificate…), enter its number and dates, and attach the file if you have it.",
           "With an expiry date, the lead's owner gets bell reminders before it expires. When the lead becomes a customer, its documents move to the customer.",
+          "With the smart check Ask a document on, click Ask a question under a PDF (up to 100 pages), photo or Word file. The answer comes with its sentences and pages: click the page to open it, and check any sentence marked not found. ID papers can't be asked about.",
         ],
       },
       {
@@ -211,6 +212,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "In the Table view, click the deal's row: below Stage history, Documents lists what is kept with it (the customer's purchase order, the signed contract…).",
           "Click Add document, choose the kind, enter its number and dates, and attach the file (PDF, picture, Word or Excel, up to 10 MB).",
           "With an expiry date, the deal's owner gets bell reminders before it expires. A deal with documents can't be deleted until they are.",
+          "With the smart check Ask a document on, click Ask a question under a PDF (up to 100 pages), photo or Word file. The answer comes with its sentences and pages: click the page to open it, and check any sentence marked not found. ID papers can't be asked about.",
         ],
       },
       {
@@ -833,6 +835,55 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "knowledge-base",
+    route: "/knowledgeBase",
+    module: "CRM",
+    title: "Knowledge base",
+    summary: "Your company's own articles about problems customers have and what solves them, so the next ticket like it is answered faster. For staff only.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Write an article",
+        steps: [
+          "Click New article.",
+          "Under Title write the problem as a customer would say it, for example: AC does not cool after a power cut.",
+          "Under How it shows use the customers' own words. Under What solves it write the steps, for example: 1. Reset the breaker. 2. Hold Mode for 5 seconds.",
+          "Choose a category and type the product if it is about one.",
+          "Tick Published when it is ready, and Save. Without the tick it stays a draft.",
+        ],
+      },
+      {
+        title: "Use an article on a ticket",
+        steps: [
+          "Open a ticket that isn't finished. From the knowledge base shows up to three published articles with the same words.",
+          "Check that it is the same problem.",
+          "Click Put it in the answer, read and change it, then send the answer.",
+        ],
+      },
+      {
+        title: "Write articles for problems you solve again and again",
+        steps: [
+          "An administrator switches on Articles from solved tickets under Company → Smart checks.",
+          "At the top of Knowledge base you see problems solved three times or more in the last 12 months without an article. Show the tickets lists them.",
+          "Click Draft with AI, or Write it myself to start from what was done on one of them.",
+          "Read the draft against the tickets. The yellow box names what differs between them and any number they don't have.",
+          "Tick Published and Save, or click Not needed.",
+        ],
+      },
+    ],
+    rules: [
+      "Customers never see the articles, not on the portal either. An answer reaches them only when you send it.",
+      "Everyone who can open CRM reads all articles, drafts too. Only published ones show on tickets.",
+      "Tickets and articles are matched by the words they share, in the same language: an English article isn't found for an Arabic ticket.",
+      "A problem leaves the top list once an article, even a draft, was written from one of its tickets or says the same. Not needed hides it on this device until three more are solved.",
+      "Only tickets you can see are counted, and only those where somebody wrote what was done. Maintenance visits don't count.",
+      "Draft with AI uses one of the company's AI uses and reads up to 10 of the tickets. The names of the customer, contact and staff, phone numbers, email addresses and serial numbers on the ticket are taken out first; other names typed in the text are not. Nothing is saved until you save it.",
+    ],
+    related: [
+      { route: "/tickets", label: "Service tickets", why: "Where the articles show." },
+    ],
+  },
+  {
     id: "key-contacts",
     route: "/contactPerson",
     module: "CRM",
@@ -929,6 +980,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Who gets it is fixed when the campaign is made, from the segment as you see it then. Up to 5,000 people a campaign.",
       "Messages go in batches of 40 a minute. Each one sent is logged as an interaction on the customer, contact or lead.",
       "Someone a template's field isn't known for (e.g. a first name) is skipped rather than sent a message with a gap.",
+      "A campaign email can be written with AI under Message templates (Write it with AI): it is told what you wrote and the segment's rules, never who is in it, and adds no price, discount or date of its own.",
       "Replied: they wrote to the company's WhatsApp number or one of its mailboxes after their message. Opted out: they said no to news and offers on that channel since.",
       "Bought within 30 days: an invoice to the customer, or to the customer a lead became, in the 30 days after their message, whatever the reason. The amount (before tax) shows only to people who may see customers' money figures.",
     ],
@@ -1633,6 +1685,16 @@ export const CRM_TOPICS: HelpTopic[] = [
           "Look at it under As someone could get it, and click Save.",
         ],
         who: "CRM admin, Tenant Admin",
+      },
+      {
+        title: "Have AI write a campaign email",
+        steps: [
+          "Click Add template, choose Email and set Kind of message to Marketing.",
+          "Click Write it with AI. Choose the segment it is for (or say whether they are customers or leads), the tone, and write what the campaign is about, with every price, discount and date you want in it.",
+          "Click Write the email: one AI use writes it in English and in Arabic. Read what it points out: fields it can't fill, numbers that aren't in what you wrote, a link, a promise or pressure to buy now.",
+          "Click Put it in the form. It replaces both languages and sets Used on to customers or leads. Correct it, give the template a name and save it; then choose it in a campaign.",
+        ],
+        who: "Who may add campaigns",
       },
       {
         title: "Use the templates Meta approved",

@@ -23,7 +23,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 
 interface Named { id: number; name?: string; vendorCode?: string; code?: string; active?: boolean }
 const asArray = <T,>(data: unknown): T[] =>
@@ -632,7 +634,7 @@ function ShipmentDetail({ shipment: s, busy, canUpdate, canCreate, warehouses, d
                       <td className={TD}><input className={INPUT} maxLength={60} aria-label={t("Batch")} value={r.batchNumber} onChange={(e) => set({ batchNumber: e.target.value })} /></td>
                       <td className={TD}><input type="date" className={INPUT} aria-label={t("Expiry")} value={r.expiryDate} onChange={(e) => set({ expiryDate: e.target.value })} /></td>
                       <td className={TD}><input className={INPUT} aria-label={t("Serials")} placeholder={t("comma separated")} value={r.serials} onChange={(e) => set({ serials: e.target.value })} /></td>
-                    </> : <td colSpan={5} className={`${TD} text-xs text-emerald-600`}>{t("All received")}</td>)}
+                    </> : <td colSpan={5} className={`${CELL} text-xs text-emerald-600`}>{t("All received")}</td>)}
                   </tr>
                 );
               })}

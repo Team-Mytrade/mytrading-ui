@@ -15,7 +15,9 @@ import { INVOICE_API, apiError, dateLabel, money } from "./invoiceShared";
 const INPUT =
   "mt-1 block rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const NUMBER = "whitespace-nowrap text-end";
 const LINK = "font-medium text-cyan-700 hover:underline dark:text-cyan-400";
 
@@ -238,10 +240,10 @@ export default function CashPosition() {
     const show = (value: number) => amount(value, false, code ?? currency);
     return (
       <>
-        <td className={`${TD} ${NUMBER} ${below(moved.opening)}`}>{show(moved.opening)}</td>
+        <td className={`${CELL} ${NUMBER} ${below(moved.opening) || PLAIN}`}>{show(moved.opening)}</td>
         <td className={`${TD} ${NUMBER}`}>{Number(moved.in) === 0 ? "—" : show(moved.in)}</td>
         <td className={`${TD} ${NUMBER}`}>{Number(moved.out) === 0 ? "—" : show(moved.out)}</td>
-        <td className={`${TD} ${NUMBER} ${strong ? "font-semibold" : "font-medium"} ${below(moved.closing)}`}>{show(moved.closing)}</td>
+        <td className={`${CELL} ${NUMBER} ${strong ? "font-semibold" : "font-medium"} ${below(moved.closing) || PLAIN}`}>{show(moved.closing)}</td>
       </>
     );
   };
