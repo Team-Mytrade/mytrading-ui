@@ -1,9 +1,3 @@
-<<<<<<< Updated upstream
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios, { AxiosRequestConfig } from "axios";
-import { ArrowPathIcon, CheckCircleIcon, ChevronLeftIcon, ChevronRightIcon, PhoneIcon } from "@heroicons/react/24/outline";
-=======
 import { type ReactNode, useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
@@ -13,19 +7,11 @@ import {
 } from "lucide-react";
 import { ADD_BUTTON_COLORS } from "../../../components/common/AddButton";
 import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
->>>>>>> Stashed changes
 import PageMeta from "../../../components/common/PageMeta";
 import { Notice } from "../../../components/phone/PhoneUi";
 import { AuthContext } from "../../../context/AuthContext";
-<<<<<<< Updated upstream
-import { canAccessPath, getSelectedTenant, hasPermission, pageDenied } from "../../../access/access";
-import { formatDate, formatDateTime, formatMoney, formatTime } from "../../../company/format";
-import { InboxItem, NOTIFICATIONS_CHANGED, notificationsApi } from "../../../notifications/notificationsApi";
-import { NothingAtAll } from "../../../consent/ContactConsent";
-=======
 import { canAccessPath, hasPermission, pageDenied } from "../../../access/access";
 import { formatDate, formatDateTime, formatNumber, formatTime, weekdayName } from "../../../company/format";
->>>>>>> Stashed changes
 import { addressesOf, canSeeConsent, useBlocked } from "../../../consent/consentApi";
 import { ToasterService } from "../../../Services/ToasterService";
 import { apiError } from "../../../utils/apiError";
@@ -37,17 +23,12 @@ import { DASH_CARD, DASH_TITLE, DashboardLayout, EmptyState, KpiCard, ModuleTile
 import { TOOL_BUTTON } from "../../Payroll/hrmsUi";
 import { FirstSteps, useDoTheseFirst } from "../DoTheseFirst";
 import { BriefButton } from "../BriefButton";
-<<<<<<< Updated upstream
-import { notesOn, nt } from "../noteText";
-import TaskNote from "./TaskNote";
-=======
 import { AlertsPanel, Badge, dayFigures, LeadsAndDealsPanel } from "../dashboardWork";
 import { nt } from "../noteText";
 import CallLink from "./CallLink";
 import TaskNote from "./TaskNote";
 import { type DayTask, TASK_TYPES, useMyDay, VISIT_STATUS } from "./useMyDay";
 import "../../../styles/MyDay.css";
->>>>>>> Stashed changes
 
 // CRM → My day (backlog 8.6.3 step 2): a sales person's day, on the phone and at the desk — today's visits, tasks due or
 // late, new leads, deals about to close and what is new under the bell. Only their own. The cards are the dashboards'
@@ -73,25 +54,11 @@ const ALERTS = 5;
 const ASKED = "mytrade.push.asked";
 const ASK_AGAIN_MS = 30 * 24 * 3600 * 1000;
 
-<<<<<<< Updated upstream
-const TYPES: Record<string, string> = { CALL: "Call", MEETING: "Meeting", EMAIL: "Email", TASK: "Task" };
-const VISIT_STATUS: Record<string, { label: string; tone: string }> = {
-  PLANNED: { label: "Planned", tone: "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-gray-200" },
-  CHECKED_IN: { label: "Checked in", tone: "bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200" },
-  DONE: { label: "Done", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" },
-  CANCELLED: { label: "Cancelled", tone: "bg-slate-100 text-slate-500 line-through dark:bg-white/5 dark:text-gray-400" },
-  MISSED: { label: "Missed", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200" },
-};
-const LINKS: [string, string][] = [
-  ["/crm-visits", "Visits"], ["/activities", "Tasks"], ["/leads", "Leads"], ["/opportunities", "Deals"],
-  ["/customer-management", "Customers"], ["/sales-rep", "Rep Mode"], ["/approvals", "Approvals"], ["/my-earnings", "My earnings"],
-=======
 const LINKS: DashboardTile[] = [
   { route: "/crm-visits", name: "Visits", icon: MapPin, tone: "cyan" }, { route: "/activities", name: "Tasks", icon: ListTodo, tone: "cyan" },
   { route: "/leads", name: "Leads", icon: Target, tone: "cyan" }, { route: "/opportunities", name: "Deals", icon: Handshake, tone: "cyan" },
   { route: "/customer-management", name: "Customers", icon: Users, tone: "cyan" }, { route: "/sales-rep", name: "Rep Mode", icon: Smartphone, tone: "cyan" },
   { route: "/approvals", name: "Approvals", icon: CheckSquare, tone: "cyan" }, { route: "/my-earnings", name: "My earnings", icon: Wallet, tone: "cyan" },
->>>>>>> Stashed changes
 ];
 
 const askedLately = () => {
@@ -136,27 +103,9 @@ function CallLink({ phone, blocked }: { phone?: string | null; blocked: boolean 
 }
 
 export default function MyDayPage() {
-<<<<<<< Updated upstream
-  const { access, user, logout } = useContext(AuthContext);
-  const navigate = useNavigate();
-  const tenant = access.superAdmin ? getSelectedTenant() : access.tenantId;
-  const mayFinish = hasPermission(access, "CRM:UPDATE") && !pageDenied(access, "/activities", "UPDATE") && !pageDenied(access, "/crm-phone", "UPDATE");
-
-  const [day, setDay] = useState<Day | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [alerts, setAlerts] = useState<{ items: InboxItem[]; unread: number }>({ items: [], unread: 0 });
-  // Marked done here: they stay in place, with a way back, until the page loads again
-  const [done, setDone] = useState<Set<number>>(new Set());
-  const [saving, setSaving] = useState<number | null>(null);
-  // A note on a call or meeting just marked done (smart check crm.call-notes); asked when the first one is
-  const mayNote = hasPermission(access, "CRM:CREATE") && !pageDenied(access, "/communication-history", "CREATE") && !pageDenied(access, "/crm-phone", "CREATE");
-  const [notes, setNotes] = useState(false);
-=======
   const { access, user } = useContext(AuthContext);
   const my = useMyDay("/crm-phone");
   const { tenant, day, failed, loading, alerts, done, saving, mayFinish, canNote, load, loadAlerts, finish } = my;
->>>>>>> Stashed changes
   const [noting, setNoting] = useState<DayTask | null>(null);
   const [noted, setNoted] = useState<Set<number>>(new Set());
   const [asked, setAsked] = useState(askedLately);
@@ -164,48 +113,7 @@ export default function MyDayPage() {
   // After the day itself, and again with it
   const first = useDoTheseFirst(day);
 
-<<<<<<< Updated upstream
-  const loadAlerts = useCallback(() => {
-    // The bell's service being away doesn't take the day away
-    Promise.all([notificationsApi.inbox(true, ALERTS), notificationsApi.unreadCount()])
-      .then(([items, unread]) => setAlerts({ items, unread }), () => undefined);
-  }, []);
-  const loadedAt = useRef(0);
-  const load = useCallback(async () => {
-    loadedAt.current = Date.now();
-    setLoading(true);
-    try {
-      setDay((await axios.get<Day>("/v1/api/crm/my-day")).data);
-      setDone(new Set());
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    if (!tenant) return undefined;
-    void load();
-    loadAlerts();
-    // An installed app stays open in the background for days
-    const back = () => {
-      if (document.visibilityState !== "visible" || Date.now() - loadedAt.current < 60_000) return;
-      void load();
-      loadAlerts();
-    };
-    document.addEventListener("visibilitychange", back);
-    window.addEventListener(NOTIFICATIONS_CHANGED, loadAlerts);
-    return () => {
-      document.removeEventListener("visibilitychange", back);
-      window.removeEventListener(NOTIFICATIONS_CHANGED, loadAlerts);
-    };
-  }, [tenant, load, loadAlerts]);
-
-  const phones = useMemo(() => addressesOf([], [...(day?.tasks.rows ?? []), ...(day?.newLeads.rows ?? []), ...(first?.rows ?? [])].map((r) => r.phone)), [day, first]);
-=======
   const phones = useMemo(() => addressesOf([], [...(day?.tasks.rows ?? []), ...(first?.rows ?? [])].map((r) => r.phone)), [day, first]);
->>>>>>> Stashed changes
   const nothing = useBlocked(phones, canSeeConsent(access));
 
   const finish = async (task: DayTask, isDone: boolean) => {
@@ -361,14 +269,6 @@ export default function MyDayPage() {
                       const finished = done.has(task.id);
                       const text = (
                         <>
-<<<<<<< Updated upstream
-                          <span className={`block text-sm font-medium ${finished ? "text-slate-400 line-through" : ""}`}>{task.title}</span>
-                          <span className={SMALL}>
-                            {[t(TYPES[task.type ?? "TASK"] ?? "Task"), task.about].filter(Boolean).join(" · ")}
-                          </span>
-                          <span className={task.late && !finished ? LATE : SMALL}>
-                            {task.late ? `${t("Late")} · ` : ""}{formatDateTime(task.due)}{task.priority === "HIGH" ? ` · ${t("High priority")}` : ""}
-=======
                           <span className={finished ? `${NAME} !font-medium !text-slate-400 line-through` : NAME}><bdi>{task.title}</bdi></span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-x-2">
                             {finished ? <Badge look="done">{t("Done")}</Badge> : <Badge look={task.late ? "late" : "today"}>{task.late ? t("Late") : formatTime(task.due)}</Badge>}
@@ -376,7 +276,6 @@ export default function MyDayPage() {
                             <span className={SMALL}>
                               {[t(TASK_TYPES[task.type ?? "TASK"] ?? "Task"), task.about, task.priority === "HIGH" && t("High priority")].filter(Boolean).join(" · ")}
                             </span>
->>>>>>> Stashed changes
                           </span>
                           {finished && noted.has(task.id) && <span className={SMALL}>{nt("Note added")}</span>}
                           {finished && notes && mayNote && task.brief && !noted.has(task.id) && (

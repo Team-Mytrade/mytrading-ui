@@ -1,11 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
-<<<<<<< Updated upstream
-import { AlertTriangle, ArrowUpRight, Lock, RotateCcw, Send, Sparkles, Volume2, VolumeX } from "lucide-react";
-=======
 import { AlertTriangle, Banknote, Boxes, ChevronDown, Download, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, Sparkles, Trash2, Users, Volume2, VolumeX, X } from "lucide-react";
->>>>>>> Stashed changes
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { apiError } from "../../utils/apiError";
@@ -28,19 +24,6 @@ interface Status {
 interface Answer { answer: string; sources: Source[]; model: string; usedThisMonth: number; monthlyLimit: number | null }
 interface Turn { id: number; question: string; answer?: Answer; error?: string }
 
-<<<<<<< Updated upstream
-const EXAMPLES = [
-  "Which customers owe us the most, and how much of it is overdue?",
-  "What was our profit last month?",
-  "Why did our profit change last month?",
-  "What should we reorder this week?",
-  "Will our cash drop below zero in the next 8 weeks?",
-  "How are sales doing this month?",
-  // 8.6.6 step 3: sales questions, answered from the CRM records the asker may see
-  "Which deals should close in the next two weeks?",
-  "Which customers are buying less or have stopped buying?",
-  "What are my overdue tasks?",
-=======
 /** A module's own light colour: on: its tab when open; icon; panel: behind its questions; card: each question. */
 interface Look { on: string; icon: string; panel: string; card: string }
 const GREEN: Look = {
@@ -77,7 +60,6 @@ const EXAMPLES: { title: string; icon: React.ElementType; look: Look; questions:
       "What are my overdue tasks?",
     ],
   },
->>>>>>> Stashed changes
 ];
 
 /**
@@ -229,10 +211,6 @@ export default function AskPage() {
                 </div>
               )}
             </div>
-<<<<<<< Updated upstream
-          ))}
-          <div ref={endRef} />
-=======
           </div>
         }
       />
@@ -403,7 +381,6 @@ export default function AskPage() {
               </p>
             )}
           </div>
->>>>>>> Stashed changes
         </div>
 
         <form className={`${CARD} sticky bottom-2 space-y-2 p-2`} onSubmit={(e) => { e.preventDefault(); ask(question); }}>

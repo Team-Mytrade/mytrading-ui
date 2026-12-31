@@ -1719,10 +1719,13 @@ const SalesOrders: React.FC = () => {
     [customerOrders]
   );
 
+  // Widths that fit each column's values: together (997px) the list fits a 1366px screen without scrolling sideways,
+  // and wider screens share the extra room in the same proportions
   const columns: ColumnDef<SalesOrder>[] = [
     {
       key: "orderNumber",
       label: "Order",
+      minWidth: 160,
       sortable: true,
       render: (order) => (
         <div>
@@ -1751,6 +1754,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "customerId",
       label: "Customer",
+      minWidth: 170,
       sortable: true,
       render: (order) => {
         const customer = customers.find((item) => Number(item.id) === Number(order.customerId));
@@ -1783,6 +1787,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "salesChannelId",
       label: "Channel",
+      minWidth: 110,
       sortable: true,
       render: (order) => {
         const channel = salesChannels.find(
@@ -1814,6 +1819,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "orderDate",
       label: "Order Date",
+      minWidth: 110,
       sortable: true,
       render: (order) => (
         <span className="text-sm text-slate-700 dark:text-slate-300">
@@ -1824,6 +1830,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "status",
       label: "Status",
+      minWidth: 125,
       sortable: true,
       render: (order) => (
         <div className="flex flex-col items-start gap-1">
@@ -1857,6 +1864,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "grandTotal",
       label: "Grand Total",
+      minWidth: 110,
       sortable: true,
       render: (order) => (
         <span className="font-semibold text-slate-900 dark:text-white">
@@ -1867,12 +1875,15 @@ const SalesOrders: React.FC = () => {
     {
       key: "paid",
       label: "Paid",
+      minWidth: 80,
       sortable: true,
       render: (order) => t(order.paid ? "Yes" : "No"),
     },
     {
       key: "actions",
       compactActions: true,
+      // Two icons and the "more" button with its count
+      minWidth: 132,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",

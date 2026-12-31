@@ -8,8 +8,6 @@ const CRM_WHO = [
 // CRM: from the first contact to a customer and a quotation (menu: CRM).
 export const CRM_TOPICS: HelpTopic[] = [
   {
-<<<<<<< Updated upstream
-=======
     id: "crm-dashboard",
     route: "/crm_dashboard",
     module: "CRM",
@@ -41,7 +39,6 @@ export const CRM_TOPICS: HelpTopic[] = [
     ],
   },
   {
->>>>>>> Stashed changes
     id: "leads",
     route: "/leads",
     module: "CRM",

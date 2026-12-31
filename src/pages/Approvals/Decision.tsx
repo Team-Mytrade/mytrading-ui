@@ -48,19 +48,12 @@ export default function Decision({ queue, card, onClose, onDone }: { queue: Appr
           <span className="text-lg font-semibold">{card.amount}</span>
         </div>
       )}
-<<<<<<< Updated upstream
-      <ul className="mt-3 space-y-1 text-sm text-slate-700 dark:text-gray-200">
-        {card.details.map((line, i) => <li key={i}>{line}</li>)}
-      </ul>
-      {queue.advice && !card.mine && <div className="mt-3 space-y-3"><ApprovalAdvice kind={queue.advice} id={card.id} />{queue.advice === "leave" && <LeaveCover id={card.id} />}{queue.advice === "credit" && <CreditHoldAdvice id={card.id} />}</div>}
-=======
       {card.details.length > 0 && (
         <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 px-4 text-sm text-slate-700 dark:divide-gray-800 dark:border-gray-700 dark:text-gray-200">
           {card.details.map((line, i) => <li key={i} className="break-words py-2">{line}</li>)}
         </ul>
       )}
       {queue.advice && !card.mine && <div className="mt-3 space-y-3"><ApprovalAdvice kind={queue.advice} id={card.id} about={card.amount ? [card.amount, ...card.details] : card.details} />{queue.advice === "leave" && <LeaveCover id={card.id} />}{queue.advice === "credit" && <CreditHoldAdvice id={card.id} onSplit={onDone} />}</div>}
->>>>>>> Stashed changes
       {card.countList != null && !card.mine && <div className="mt-3"><CountExplain listId={card.countList} itemId={card.id} version="approvals" /></div>}
       {problem && <div className="mt-3"><Notice tone="red">{problem}</Notice></div>}
       {card.mine ? (

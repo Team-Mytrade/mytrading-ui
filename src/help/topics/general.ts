@@ -102,10 +102,6 @@ export const HOME_TOPICS: HelpTopic[] = [
       {
         title: "Ask a question",
         steps: [
-<<<<<<< Updated upstream
-          "Type your question (or click one under Try asking) and click Ask.",
-          "Read the answer and open the reports it links to; Ask again for a follow-up.",
-=======
           "Type your question and click Ask, or open a module (Finance, Sales and stock, Customers and follow-up) and click one of its questions. Click the open module again to close it.",
           "Read the answer. Every answer has the same order: the answer itself, Key figures, Details, Next step, Good to know and the Reports used; a part with nothing to say is left out. Customers, products, weeks or causes side by side come as a table.",
           "Open the reports it links to, or ask a follow-up question below it. New chat starts over.",
@@ -117,7 +113,6 @@ export const HOME_TOPICS: HelpTopic[] = [
           "Choose it under Chat history (on a phone, click Chat history at the top). You can go on asking in it; its figures are from the date and time on each answer.",
           "Click Export and choose PDF or Excel (laid out like the answers, with the tables), for this chat or for all chats of the last 7 days. Copy on an answer takes just that one.",
           "Delete one chat with its bin, or all of them with Clear history.",
->>>>>>> Stashed changes
         ],
       },
       {

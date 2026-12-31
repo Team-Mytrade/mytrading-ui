@@ -7,8 +7,6 @@ const CRM_WHO = [
 ];
 
 export const AR_CRM: Record<string, TopicText> = {
-<<<<<<< Updated upstream
-=======
   "crm-dashboard": {
     title: "لوحة إدارة العملاء",
     summary: "عملك لليوم في قائمة واحدة، المتأخر أولًا، وبجانبها تنبيهاتك الجديدة والعملاء المحتملون الجدد والصفقات التي أوشكت على الإغلاق ومسار الصفقات. تفتح «إدارة علاقات العملاء» هنا.",
@@ -33,7 +31,6 @@ export const AR_CRM: Record<string, TopicText> = {
     ],
     related: [{ label: "يومي" }, { label: "المهام" }, { label: "الصفقات" }],
   },
->>>>>>> Stashed changes
   leads: {
     title: "العملاء المحتملون",
     summary: "أشخاص وشركات قد يصبحون عملاء. تابع كل عميل محتمل من «جديد» إلى «مؤهل»، ثم حوّله إلى عميل.",
