@@ -31,10 +31,13 @@ export const tb = (text: string, vars?: Record<string, string | number>): string
 export const pickLabel = (p: BatchPick) =>
   `${p.batchNumber} × ${p.take} (${p.daysLeft == null ? tb("no expiry") : p.daysLeft <= 0 ? tb("expires today") : tb("expires in {days} days", { days: p.daysLeft })})`;
 
+// Suggesting saves nothing: no "Saved successfully" (AuthContext)
+const SUGGEST_ONLY = { quiet: true } as object;
+
 export const batchApi = {
   /** An order's lines to dispatch, quantities in their own units, from the warehouse it was confirmed for. */
   forOrder: (orderId: number, lines: { salesOrderItemId: number; quantity: number }[]) =>
-    axios.post<LineBatches[]>(`/v1/api/sales/batch-suggestions/orders/${orderId}`, lines).then((r) => r.data),
+    axios.post<LineBatches[]>(`/v1/api/sales/batch-suggestions/orders/${orderId}`, lines, SUGGEST_ONLY).then((r) => r.data),
   /**
    * The first-expiring batch base pieces of a product would come from in a warehouse (null when none / not reachable).
    * only: it is the one batch there and the company uses it without choosing (short path I1).
@@ -42,7 +45,7 @@ export const batchApi = {
   first: async (warehouseId: number, productId: number, pieces: number, customerId?: number | null): Promise<{ number: string; available: number; only: boolean } | null> => {
     try {
       const { data } = await axios.post<{ picks?: BatchPick[]; only?: string | null }[]>("/v1/api/sales/batch-suggestions",
-        { warehouseId, customerId: customerId ?? null, lines: [{ productId, quantity: Math.max(1, Math.ceil(pieces)) }] });
+        { warehouseId, customerId: customerId ?? null, lines: [{ productId, quantity: Math.max(1, Math.ceil(pieces)) }] }, SUGGEST_ONLY);
       const pick = data?.[0]?.picks?.[0];
       return pick ? { number: pick.batchNumber, available: pick.available, only: data[0].only === pick.batchNumber } : null;
     } catch {
