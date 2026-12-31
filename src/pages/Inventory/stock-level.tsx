@@ -28,6 +28,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatAmount, formatMoney, formatNumber } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { overLimit } from "./stockRules";
 import { inUnit, SHOW_IN, ShowIn, tu } from "../product-catalogue/productUnits";
 // ---------- Type Definitions ----------
@@ -399,6 +400,7 @@ const StockLevelsManager: React.FC = () => {
     setEditingStock(null);
     setShowFormModal(false);
   };
+  const { requestClose, discardDialog } = useDiscardGuard(showFormModal, form, closeForm);
 
   const confirmDelete = async () => {
     if (!deletingStock) return;
@@ -723,6 +725,7 @@ const StockLevelsManager: React.FC = () => {
       </div>
 
       {/* Stock Operation Modal */}
+      {discardDialog}
       <PaginatedPopup
         isOpen={showFormModal}
         title={t(editingStock ? "Adjust Stock" : "Add Stock")}
@@ -731,7 +734,7 @@ const StockLevelsManager: React.FC = () => {
             ? "Choose an operation and quantity to apply to this stock level"
             : "Select a product, warehouse, and quantity to add to stock"
         )}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSubmit}
         submitting={submitting}
         submitLabel={

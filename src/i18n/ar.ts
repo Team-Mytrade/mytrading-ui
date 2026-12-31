@@ -14697,6 +14697,7 @@ export const ar: Record<string, string> = {
   "Please wait...": "يرجى الانتظار...",
   "Sent to Vendor": "أُرسل إلى المورد",
   "Partly Received": "مستلم جزئيًا",
+  "Add another product": "إضافة منتج آخر",
   "{onHand} on hand here, {available} available": "{onHand} في المخزون هنا، {available} متاح",
   "Only {count} can be taken from this warehouse.": "يمكن سحب {count} فقط من هذا المستودع.",
   "The date can't be in the future.": "لا يمكن أن يكون التاريخ في المستقبل.",

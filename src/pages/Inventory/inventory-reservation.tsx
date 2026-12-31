@@ -31,6 +31,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { quantityProblem } from "../Purchase/lineNumbers";
 import { codeName, overLimit, stockAt, stockText, type StockRow } from "./stockRules";
 /**
@@ -48,13 +49,6 @@ import { codeName, overLimit, stockAt, stockText, type StockRow } from "./stockR
  *   3. No createdBy/tenantId added — unlike every other inventory module,
  *      this confirmed schema genuinely has no such fields, so nothing to add.
  *
- * ⚠️ STILL NEEDS BACKEND CONFIRMATION:
- *   - `PUT .../update` (used here for editing a reservation) does NOT appear
- *     in the confirmed endpoint list — only PUT .../{id}/release,
- *     PUT .../{id}/consume, GET, POST, and GET/{id} were shown. Left as-is
- *     since it may simply not have been included in what was shared, but
- *     worth confirming the real update endpoint shape with backend.
- *   - DELETE was also not shown in the confirmed list — same caveat applies.
  * =====================================================================================
  */
 
@@ -123,13 +117,13 @@ type SalesOrder = {
   orderNumber?: string;
 };
 
+type FormLine = { productId: string; reservedQty: string };
+
 type InventoryForm = {
   salesOrderId: string;
   warehouseId: string;
-  status: string;
   reservationDate: string;
-  productId: string;
-  reservedQty: string;
+  lines: FormLine[];
 };
 
 const API_URL = "/v1/api/inventory/inventory-reservations";
@@ -139,7 +133,6 @@ const PRODUCT_API_URL = "/v1/api/common/products";
 const CUSTOMER_API_URL = "/v1/api/common/customers";
 const STOCK_LEVELS_API_URL = "/v1/api/inventory/stock-levels";
 const SALES_ORDER_API_URL = "/v1/api/sales/sales-orders";
-const ENUM_API_URL = "/v1/api/inventory/enums";
 const PAGE_SIZE = 10;
 
 const PRODUCT_ROUTE = "/purchase-products";
@@ -147,24 +140,13 @@ const WAREHOUSE_ROUTE = "/warehouse";
 const CUSTOMERS_PAGE_PATH = "/customer-management";
 const SALES_ORDERS_ROUTE = "/sales-orders";
 
-// CORRECTED: DRAFT and PARTIALLY_RESERVED added to the user-selectable
-// fallback set (used only if the live enum fetch fails).
-const USER_SELECTABLE_STATUSES = [
-  "DRAFT",
-  "RESERVED",
-  "PARTIALLY_RESERVED",
-  "RELEASED",
-  "CONSUMED",
-  "CANCELLED",
-];
+const emptyLine: FormLine = { productId: "", reservedQty: "" };
 
 const emptyForm: InventoryForm = {
   salesOrderId: "",
   warehouseId: "",
-  status: "",
   reservationDate: todayIso(),
-  productId: "",
-  reservedQty: "",
+  lines: [emptyLine],
 };
 
 function toNumber(value: string | number | undefined | null): number {
@@ -201,7 +183,6 @@ const InventoryReservationManager: React.FC = () => {
   // null while unknown: the server then decides alone
   const [stockLevels, setStockLevels] = useState<StockRow[] | null>(null);
   const [form, setForm] = useState<InventoryForm>(emptyForm);
-  const [editingId, setEditingId] = useState<number | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -209,11 +190,8 @@ const InventoryReservationManager: React.FC = () => {
   const [actionId, setActionId] = useState<number | null>(null);
   const [actionType, setActionType] = useState<"release" | "consume" | null>(null);
 
-  const [statusOptions, setStatusOptions] = useState<string[]>(USER_SELECTABLE_STATUSES);
-  const [enumLoading, setEnumLoading] = useState(false);
 
   useEffect(() => {
-    fetchEnums();
     fetchReservations();
     fetchDropdowns();
     fetchStock();
@@ -237,34 +215,6 @@ const InventoryReservationManager: React.FC = () => {
     if (index >= 0) return getSalesOrderLabel(salesOrders[index], index);
     // Never fall back to the raw id.
     return "Sales Order";
-  };
-
-  const fetchEnums = async (): Promise<void> => {
-    try {
-      setEnumLoading(true);
-      const response = await axios.get(`${ENUM_API_URL}?type=RESERVATION_STATUS`, { headers });
-      const data = Array.isArray(response.data) ? response.data : [];
-
-      const codes = data
-        .map((item: any) => {
-          if (typeof item === "string") return item;
-          return item.id ?? item.value ?? item.code ?? item.key ?? item.name ?? null;
-        })
-        .filter(Boolean) as string[];
-
-      const userSelectable = codes.filter((code) => code !== "EXPIRED");
-      setStatusOptions(userSelectable.length > 0 ? userSelectable : USER_SELECTABLE_STATUSES);
-
-      setForm((prev) => ({
-        ...prev,
-        status: userSelectable.length > 0 ? userSelectable[0] : USER_SELECTABLE_STATUSES[0],
-      }));
-    } catch (error) {
-      console.warn("Failed to fetch reservation status, using fallback");
-      setStatusOptions(USER_SELECTABLE_STATUSES);
-    } finally {
-      setEnumLoading(false);
-    }
   };
 
   // CORRECTED: previously this only checked `Array.isArray(res.data)` and
@@ -349,29 +299,15 @@ const InventoryReservationManager: React.FC = () => {
   };
 
   const openCreate = (): void => {
-    setEditingId(null);
-    setForm({ ...emptyForm, status: statusOptions[0] || "RESERVED" });
+    setForm({ ...emptyForm, reservationDate: todayIso() });
     setShowFormModal(true);
   };
 
   const closeForm = (): void => {
-    setEditingId(null);
     setForm(emptyForm);
     setShowFormModal(false);
   };
-
-  const openEdit = (reservation: InventoryReservation): void => {
-    setEditingId(reservation.id || null);
-    setForm({
-      salesOrderId: String(reservation.salesOrderId || ""),
-      warehouseId: String(reservation.warehouseId || ""),
-      status: reservation.status || statusOptions[0] || "RESERVED",
-      reservationDate: reservation.reservationDate || emptyForm.reservationDate,
-      productId: String(reservation.items?.[0]?.productId || ""),
-      reservedQty: String(reservation.items?.[0]?.reservedQty || ""),
-    });
-    setShowFormModal(true);
-  };
+  const { requestClose, discardDialog } = useDiscardGuard(showFormModal, form, closeForm);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>): void => {
     const { name, value } = e.target;
@@ -384,20 +320,7 @@ const InventoryReservationManager: React.FC = () => {
     // The only status a new one can have; Release and Consume change it later
     status: "RESERVED",
     reservationDate: form.reservationDate,
-    items: [
-      { productId: toNumber(form.productId), reservedQty: toNumber(form.reservedQty) },
-    ],
-  });
-
-  const buildUpdatePayload = () => ({
-    id: editingId || 0,
-    salesOrderId: toNumber(form.salesOrderId),
-    warehouseId: toNumber(form.warehouseId),
-    status: form.status,
-    reservationDate: form.reservationDate,
-    items: [
-      { id: 0, productId: toNumber(form.productId), reservedQty: toNumber(form.reservedQty) },
-    ],
+    items: form.lines.map((line) => ({ productId: toNumber(line.productId), reservedQty: toNumber(line.reservedQty) })),
   });
 
   const handleSubmit = async (e: FormEvent): Promise<void> => {
@@ -411,35 +334,20 @@ const InventoryReservationManager: React.FC = () => {
       ToasterService.error("Please select a warehouse");
       return;
     }
-    if (!form.productId || toNumber(form.productId) <= 0) {
+    if (form.lines.some((line) => toNumber(line.productId) <= 0)) {
       ToasterService.error("Please select a product");
       return;
     }
-    if (!form.reservedQty || toNumber(form.reservedQty) <= 0) {
-      ToasterService.error("Reserved quantity is required");
-      return;
-    }
-
-    const uom = products.find((p) => String(p.id) === form.productId)?.uom || "PIECES";
-    const problem = quantityProblem(form.reservedQty, uom) ?? overLimit(toNumber(form.reservedQty), stockHere?.available);
-    if (problem) {
-      ToasterService.error("Invalid quantity", problem);
+    const wrong = form.lines.find((line) => lineProblem(line));
+    if (wrong) {
+      ToasterService.error("Invalid quantity", `${productNameOf(toNumber(wrong.productId))}: ${lineProblem(wrong)}`);
       return;
     }
 
     try {
       setSubmitting(true);
-      const payload = editingId ? buildUpdatePayload() : buildCreatePayload();
-
-      if (editingId) {
-        // NOTE: `/update` is not in the confirmed endpoint list — see the
-        // top-of-file comment. Left as-is; confirm with backend.
-        await axios.put(`${API_URL}/update`, payload, { headers });
-        ToasterService.success("Reservation updated successfully");
-      } else {
-        await axios.post(API_URL, payload, { headers });
-        ToasterService.success("Reservation created successfully");
-      }
+      await axios.post(API_URL, buildCreatePayload(), { headers });
+      ToasterService.success("Reservation created successfully");
 
       closeForm();
       await Promise.all([fetchReservations(), fetchStock()]);
@@ -486,8 +394,6 @@ const InventoryReservationManager: React.FC = () => {
     if (!deleteId) return;
     try {
       setSubmitting(true);
-      // NOTE: DELETE is not in the confirmed endpoint list either — same
-      // caveat as `/update` above. Left as-is; confirm with backend.
       await axios.delete(`${API_URL}/${deleteId}?cascade=true`, { headers });
       ToasterService.success("Reservation deleted successfully");
       setDeleteId(null);
@@ -499,7 +405,13 @@ const InventoryReservationManager: React.FC = () => {
     }
   };
 
-  const stockHere = stockAt(stockLevels, form.productId, form.warehouseId);
+  const availableFor = (line: FormLine) => stockAt(stockLevels, line.productId, form.warehouseId);
+  const lineProblem = (line: FormLine): string | null =>
+    quantityProblem(line.reservedQty, products.find((p) => String(p.id) === line.productId)?.uom || "PIECES")
+    ?? overLimit(toNumber(line.reservedQty), availableFor(line)?.available);
+
+  const setLine = (index: number, change: Partial<FormLine>) =>
+    setForm((current) => ({ ...current, lines: current.lines.map((line, i) => (i === index ? { ...line, ...change } : line)) }));
 
   const stats = useMemo(
     () => ({
@@ -584,6 +496,16 @@ const InventoryReservationManager: React.FC = () => {
   const productNameOf = (productId?: number, name?: string) => {
     const product = products.find((p) => Number(p.id) === Number(productId));
     return name || product?.productName || product?.name || "—";
+  };
+
+  const totalQty = (reservation: InventoryReservation) =>
+    (reservation.items ?? []).reduce((sum, item) => sum + (Number(item.reservedQty) || 0), 0);
+
+  /** The first product, and how many more there are (all of them are in the details). */
+  const productsLabel = (reservation: InventoryReservation) => {
+    const more = (reservation.items?.length ?? 0) - 1;
+    const first = productNameOf(reservation.productId, reservation.productName);
+    return more > 0 ? `${first} ${t("+{count} more", { count: more })}` : first;
   };
 
   const getReservationCustomer = (reservation: InventoryReservation) => {
@@ -826,7 +748,7 @@ const InventoryReservationManager: React.FC = () => {
           <CubeIcon className="h-4 w-4 text-slate-400 dark:text-slate-500" />
           <div className="text-left">
             <p className="text-sm text-slate-700 dark:text-slate-300">
-              {productNameOf(reservation.productId, reservation.productName)}
+              {productsLabel(reservation)}
             </p>
             {reservation.productCategory && reservation.productCategory !== "--" && (
               <p className="text-xs text-slate-400 dark:text-slate-500">
@@ -903,9 +825,10 @@ const InventoryReservationManager: React.FC = () => {
       key: "reservedQty",
       label: "Qty",
       sortable: true,
+      sortValueGetter: totalQty,
       render: (reservation) => (
         <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-          {reservation.items?.[0]?.reservedQty || 0}
+          {totalQty(reservation)}
         </span>
       ),
     },
@@ -1028,7 +951,7 @@ const InventoryReservationManager: React.FC = () => {
             columns={[
               { header: "Reservation No", accessor: (row) => row.reservationNo || "-" },
               { header: "Customer", accessor: (row) => getReservationCustomerName(row) },
-              { header: "Product", accessor: (row) => productNameOf(row.productId, row.productName) },
+              { header: "Product", accessor: (row) => productsLabel(row) },
               {
                 header: "Sales Order",
                 accessor: (row) => getReservationOrderLabel(row),
@@ -1039,10 +962,10 @@ const InventoryReservationManager: React.FC = () => {
                   warehouses.find((w) => Number(w.id) === Number(row.warehouseId))?.name ||
                   `Warehouse #${row.warehouseId}`,
               },
-              { header: "Status", accessor: (row) => row.status },
+              { header: "Status", accessor: (row) => codeName(row.status) },
               {
                 header: "Quantity",
-                accessor: (row) => String(row.items?.[0]?.reservedQty || 0),
+                accessor: (row) => String(totalQty(row)),
               },
               {
                 header: "Reservation Date",
@@ -1065,7 +988,7 @@ const InventoryReservationManager: React.FC = () => {
         <ReusableTable
           data={reservations}
           columns={columns}
-          loading={loading || enumLoading}
+          loading={loading}
           pageSize={PAGE_SIZE}
           defaultSortKey="id"
           defaultSortOrder="desc"
@@ -1090,14 +1013,15 @@ const InventoryReservationManager: React.FC = () => {
         />
       </div>
 
+      {discardDialog}
       <PaginatedPopup
         isOpen={showFormModal}
-        title={t(editingId ? "Edit Reservation" : "Create Reservation")}
+        title={t("Create Reservation")}
         subtitle={t("Reserve stock for a customer order")}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSubmit}
         submitting={submitting}
-        submitLabel={t(editingId ? "Update Reservation" : "Create Reservation")}
+        submitLabel={t("Create Reservation")}
         maxWidthClassName="max-w-2xl"
         tabs={[
           {
@@ -1136,30 +1060,59 @@ const InventoryReservationManager: React.FC = () => {
                 onChange={handleChange}
                 required
               />,
-              <FloatingSelect
-                key="productId"
-                label={t("Product")}
-                name="productId"
-                value={form.productId}
-                onChange={handleChange}
-                options={products.map((p) => ({
-                  id: String(p.id),
-                  name: p.productName || p.name || `Product #${p.id}`,
-                }))}
-                required
-              />,
-              <FloatingInput
-                key="reservedQty"
-                label={t("Reserved Quantity")}
-                name="reservedQty"
-                type="number"
-                min={1}
-                value={form.reservedQty}
-                onChange={handleChange}
-                error={overLimit(toNumber(form.reservedQty), stockHere?.available) ?? undefined}
-                required
-              />,
-              stockHere && <p key="stock-here" className="text-xs text-gray-500 dark:text-slate-400">{stockText(stockHere)}</p>,
+              <div key="lines" className="space-y-3 md:col-span-2">
+                {form.lines.map((line, index) => {
+                  const stock = availableFor(line);
+                  return (
+                    <div key={index} className="flex items-start gap-2">
+                      <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2">
+                        <FloatingSelect
+                          label={t("Product")}
+                          name={`productId-${index}`}
+                          value={line.productId}
+                          onChange={(e) => setLine(index, { productId: e.target.value })}
+                          // One line per product
+                          options={products
+                            .filter((p) => !form.lines.some((other, i) => i !== index && other.productId === String(p.id)))
+                            .map((p) => ({ id: String(p.id), name: p.productName || p.name || `Product #${p.id}` }))}
+                          required
+                        />
+                        <div>
+                          <FloatingInput
+                            label={t("Reserved Quantity")}
+                            name={`reservedQty-${index}`}
+                            type="number"
+                            min={1}
+                            value={line.reservedQty}
+                            onChange={(e) => setLine(index, { reservedQty: e.target.value })}
+                            error={overLimit(toNumber(line.reservedQty), stock?.available) ?? undefined}
+                            required
+                          />
+                          {stock && <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">{stockText(stock)}</p>}
+                        </div>
+                      </div>
+                      {form.lines.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setForm((current) => ({ ...current, lines: current.lines.filter((_, i) => i !== index) }))}
+                          className="mt-5 rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
+                          title={t("Remove this line")}
+                          aria-label={t("Remove this line")}
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setForm((current) => ({ ...current, lines: [...current.lines, emptyLine] }))}
+                  className="text-sm font-medium text-cyan-700 hover:underline dark:text-cyan-400"
+                >
+                  + {t("Add another product")}
+                </button>
+              </div>,
             ],
           },
         ]}

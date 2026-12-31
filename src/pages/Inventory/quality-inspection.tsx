@@ -31,6 +31,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 interface Product { id: number; productName: string; sku?: string; code?: string; }
 type ResultCode = "PASS" | "FAIL" | "HOLD" | "REJECT";
 type InspectionTypeCode = "INCOMING" | "RETURN" | "RANDOM" | "AUDIT";
@@ -305,6 +306,7 @@ const QualityInspectionManager: React.FC = () => {
     setEditingId(null);
     setFormData(emptyFormState);
   };
+  const { requestClose, discardDialog } = useDiscardGuard(showForm, formData, closeForm);
 
   const totalRecords = records.length;
   const passedCount = records.filter((r) => r.result === "PASS").length;
@@ -504,11 +506,12 @@ const QualityInspectionManager: React.FC = () => {
         ]}]}
       />
 
+      {discardDialog}
       <PaginatedPopup
         isOpen={showForm}
         title={formMode === "add" ? "Add Inspection Record" : "Edit Inspection Record"}
         subtitle={t("Enter the quality inspection details")}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSave}
         submitting={submitting}
         submitLabel={formMode === "add" ? "Create" : "Update"}

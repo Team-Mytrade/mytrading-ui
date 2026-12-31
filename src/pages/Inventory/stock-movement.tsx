@@ -25,6 +25,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatNumber, formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { quantityProblem } from "../Purchase/lineNumbers";
 import { codeName, futureDate, overLimit, stockAt, stockText } from "./stockRules";
 // ======================== ENUM TYPE ========================
@@ -547,6 +548,7 @@ const StockMovementsManager: React.FC = () => {
     setForm(emptyForm);
     setShowFormModal(false);
   };
+  const { requestClose, discardDialog } = useDiscardGuard(showFormModal, form, closeForm);
 
   const stats = useMemo(() => {
     const transferOptionIds = new Set(
@@ -990,11 +992,12 @@ const StockMovementsManager: React.FC = () => {
       </div>
 
       {/* Form Modal */}
+      {discardDialog}
       <PaginatedPopup
         isOpen={showFormModal}
         title={t(editingId ? "Edit Stock Movement" : "Add Stock Movement")}
         subtitle={t("Enter stock movement details")}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSubmit}
         submitting={submitting}
         submitLabel={t(editingId ? "Update Movement" : "Create Movement")}

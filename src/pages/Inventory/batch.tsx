@@ -30,6 +30,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 import CutPlan from "../../smartchecks/CutPlan";
 import { SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import SingleBatch, { singleBatchLabel } from "./SingleBatch";
@@ -379,6 +380,7 @@ const BatchManagement: React.FC = () => {
     setForm(emptyForm);
     setShowFormModal(false);
   };
+  const { requestClose, discardDialog } = useDiscardGuard(showFormModal, form, closeForm);
 
   const openEdit = (batch: Batch) => {
     setEditingId(batch.id);
@@ -1060,6 +1062,7 @@ const BatchManagement: React.FC = () => {
       </div>
 
       {/* Form Modal */}
+      {discardDialog}
       <PaginatedPopup
         isOpen={showFormModal}
         title={t(editingId ? "Edit Batch" : "Create Batch")}
@@ -1068,7 +1071,7 @@ const BatchManagement: React.FC = () => {
             ? "Update batch details"
             : "Enter batch details — the batch number is generated automatically"
         )}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSubmit}
         submitting={submitting}
         submitLabel={t(editingId ? "Update Batch" : "Create Batch")}

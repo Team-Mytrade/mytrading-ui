@@ -27,6 +27,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 // ---------- Interfaces ----------
 interface Product {
   id: number;
@@ -445,6 +446,7 @@ const SerialNumberManager: React.FC = () => {
     setForm(emptyForm);
     setShowFormModal(false);
   };
+  const { requestClose, discardDialog } = useDiscardGuard(showFormModal, form, closeForm);
 
   const confirmDelete = async () => {
     if (!deletingSerial) return;
@@ -742,11 +744,12 @@ const SerialNumberManager: React.FC = () => {
         />
       </div>
 
+      {discardDialog}
       <PaginatedPopup
         isOpen={showFormModal}
         title={t(editingId ? "Edit Serial Number" : "Create Serial Number")}
         subtitle={t("Enter serial number details including current status")}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSubmit}
         submitting={submitting}
         submitLabel={t(editingId ? "Update Serial Number" : "Create Serial Number")}

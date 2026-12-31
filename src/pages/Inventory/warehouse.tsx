@@ -26,6 +26,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { branchLabel, useBranches } from "../../company/branchesApi";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { formatNumber } from "../../company/format";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 type WarehouseLocationType = string;
@@ -293,6 +294,7 @@ const WarehousePage: React.FC = () => {
     setForm(emptyForm);
     setShowFormModal(false);
   };
+  const { requestClose, discardDialog } = useDiscardGuard(showFormModal, form, closeForm);
 
   const openEdit = (warehouse: Warehouse): void => {
     setEditingId(warehouse.id);
@@ -793,11 +795,12 @@ const WarehousePage: React.FC = () => {
         />
       </div>
 
+      {discardDialog}
       <PaginatedPopup
         isOpen={showFormModal}
         title={t(editingId ? "Edit Warehouse" : "Create Warehouse")}
         subtitle={t("Enter warehouse information")}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSubmit}
         submitting={submitting}
         submitLabel={t(editingId ? "Update Warehouse" : "Create Warehouse")}

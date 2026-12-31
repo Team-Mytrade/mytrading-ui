@@ -25,6 +25,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatNumber, formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { tu } from "../product-catalogue/productUnits";
 import { quantityProblem } from "../Purchase/lineNumbers";
 import { codeName, futureDate, overLimit, stockAt, stockText, type StockRow } from "./stockRules";
@@ -626,6 +627,7 @@ const StockAdjustmentManager: React.FC = () => {
     setFilteredSerialNumbers([]);
     setShowFormModal(false);
   };
+  const { requestClose, discardDialog } = useDiscardGuard(showFormModal, form, closeForm);
 
   // ---------- Computed data ----------
   const stats = useMemo(
@@ -1047,11 +1049,12 @@ const StockAdjustmentManager: React.FC = () => {
       </div>
 
       {/* ---------- Form Modal ---------- */}
+      {discardDialog}
       <PaginatedPopup
         isOpen={showFormModal}
         title={t(editingId ? "Edit Stock Adjustment" : "Add Stock Adjustment")}
         subtitle={t("Enter stock adjustment details")}
-        onClose={closeForm}
+        onClose={requestClose}
         onSubmit={handleSubmit}
         submitting={submitting}
         submitLabel={t(editingId ? "Update Adjustment" : "Create Adjustment")}
