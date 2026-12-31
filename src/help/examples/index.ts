@@ -2,6 +2,7 @@ import type { HelpExample, SampleCompany } from "../types";
 import { GENERAL_EXAMPLES } from "./general";
 import { COMMON_EXAMPLES } from "./common";
 import { CRM_EXAMPLES } from "./crm";
+import { DASHBOARD_EXAMPLES } from "./dashboards";
 import { SALES_EXAMPLES } from "./sales";
 import { PURCHASE_EXAMPLES } from "./purchase";
 import { INVENTORY_EXAMPLES } from "./inventory";
@@ -26,6 +27,7 @@ export const HELP_EXAMPLES: Record<string, HelpExample> = {
   ...GENERAL_EXAMPLES,
   ...COMMON_EXAMPLES,
   ...CRM_EXAMPLES,
+  ...DASHBOARD_EXAMPLES,
   ...SALES_EXAMPLES,
   ...PURCHASE_EXAMPLES,
   ...INVENTORY_EXAMPLES,

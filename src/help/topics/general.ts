@@ -103,7 +103,16 @@ export const HOME_TOPICS: HelpTopic[] = [
         title: "Ask a question",
         steps: [
           "Type your question (or click one under Try asking) and click Ask.",
-          "Read the answer and open the reports it links to; Ask again for a follow-up.",
+          "Read the answer. Every answer has the same order: the answer itself, Key figures, Details, Next step, Good to know and the Reports used; a part with nothing to say is left out.",
+          "Open the reports it links to, or ask a follow-up question below it. New chat starts over.",
+        ],
+      },
+      {
+        title: "Find or export an earlier chat",
+        steps: [
+          "Choose it under Chat history (on a phone, click Chat history at the top). You can go on asking in it; its figures are from the date and time on each answer.",
+          "Click Export and choose PDF or Excel, for this chat or for all chats of the last 7 days. Copy on an answer takes just that one.",
+          "Delete one chat with its bin, or all of them with Clear history.",
         ],
       },
       {
@@ -131,6 +140,8 @@ export const HOME_TOPICS: HelpTopic[] = [
       "With CRM access you can ask about sales work too: deals by stage or closing soon, deals won and lost and why, leads by source, overdue or today's tasks, customers buying less or due to reorder, and what is happening with one customer, deal or lead by name. Only the leads, deals and customers you can see in the CRM are used; phone numbers and email addresses are not sent.",
       "With Delivery access you can ask about fuel and CO2: which vehicle uses more than its usual, or the CO2 by vehicle, driver, route, customer or month. The CO2 is an estimate, and the answer says what it leaves out.",
       "Answers can be wrong: check the figures in the report.",
+      "Chats are kept only in the browser you asked in, for 7 days after the last question, also after you sign out. Only you are shown them when you sign in there, but on a shared computer clear them when you finish. Nothing is kept during a support visit.",
+      "Export leaves out answers from reports you have no export right for.",
       "Dictation works in Chrome, Edge and Safari, on a secure (https) address. MyTrade keeps no sound and gets only the words; your browser may send the sound to its maker to turn it into words. The same Dictate button is on CRM notes, task descriptions, visit outcomes, service tickets, Rep Mode, Site Store and Van Collect; nothing is saved or sent until you click the button for it.",
       "Answers are read with your device's own voices; an Arabic answer needs an Arabic voice on the device.",
       "The microphone at the top only makes drafts: nothing is saved, sent, approved or paid by voice, and you need the same rights as on the page it opens. Only your words go to Anthropic; names are looked up in the customers, leads and people you can already see. Each draft counts as one AI use.",

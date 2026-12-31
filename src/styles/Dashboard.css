@@ -1,0 +1,23 @@
+/*
+ * Every module dashboard (DashboardLayout in dashboardKit) fills the window on a laptop or desktop screen, on its own page
+ * and as a Command Center tab: links and figures keep their height, the cards share the rest, a chart takes its card's
+ * height and a long list or table scrolls inside its card. Small screens stack everything and scroll as usual. In a very
+ * low window the cards keep a readable height instead.
+ */
+@media (min-width:1024px) and (min-height:520px) {
+  .app-content-scroll:has(> .dash-layout) { display:flex; flex-direction:column; }
+  .app-content-scroll > .page-breadcrumb:has(+ .dash-layout) { flex:none; }
+  .app-content-scroll > .dash-layout { flex:1 0 0; padding-bottom:4px; }
+  .cc-panel > .dash-layout { height:100%; }
+  .dash-layout > .dash-body { flex:1 1 0; min-height:290px; grid-auto-rows:minmax(0,1fr); }
+  .dash-body > section { min-height:0; display:flex; flex-direction:column; }
+  .dash-body > section > .dash-panel-body { flex:1 1 0; min-height:0; overflow:auto; }
+  .dash-layout .dash-chart, .dash-layout .dash-empty { height:100% !important; min-height:0; }
+}
+/* A low laptop window: slimmer card headings and figures leave the charts and lists more room */
+@media (min-width:1024px) and (min-height:520px) and (max-height:800px) {
+  .dash-layout { gap:8px; }
+  .app-page .dash-body > section > div:first-child, .dash-body > section > div:first-child { padding-block:6px; }
+  .dash-body > section > .dash-panel-body:not(:has(> table)) { padding-block:6px; }
+  .dash-layout > .grid:not(.dash-body) > div:not(:has(> .crm-figure)), .dash-layout .crm-figure { padding-block:6px; }
+}

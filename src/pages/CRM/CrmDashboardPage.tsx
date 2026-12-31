@@ -1,19 +1,21 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
-import { BarChart3, CalendarCheck, Handshake, Percent, Radar, Target, TrendingUp, Trophy, UserPlus, Users, Wallet } from "lucide-react";
+import { AlarmClock, BarChart3, CalendarCheck, CalendarClock, Handshake, MapPin, Smartphone, Target, TrendingUp, Trophy, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
-  DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, formatMoney, type DashboardTile,
+  DASH_CARD, DashboardLayout, EmptyState, ModuleTiles, Panel, countOf, formatMoney, listOf, toneIcon, type DashboardTile,
 } from "../Dashboard/dashboardKit";
-import { formatDateTime } from "../../company/format";
+import { formatDate, formatNumber } from "../../company/format";
 import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath } from "../../access/access";
 
 import { t } from "../../i18n/i18n";
-import { tx } from "./operationsOpportunitiesText";
-// Live CRM overview. Every figure comes from the CRM service; nothing is hard-coded.
+import { AlertsPanel, dayFigures, LeadsAndDealsPanel, WorkList } from "./dashboardWork";
+import { useMyDay } from "./phone/useMyDay";
+import "../../styles/CrmDashboard.css";
+// CRM's own dashboard, opened by CRM in the menu and as the Command Center's CRM tab: the person's work for today, then
+// the pipeline. Every figure comes from the services; nothing is hard-coded.
 
 interface CrmReport {
   leadConversionRate?: number;
@@ -33,23 +35,35 @@ interface Deal {
   status?: string;
 }
 
-interface Activity {
-  id: number;
-  title?: string;
-  status?: string;
-  scheduledTime?: string;
-  assignedTo?: string;
-}
-
 const STAGE_ORDER = ["PROSPECTING", "QUALIFIED", "NEGOTIATION", "WON", "LOST"];
 
-const listOf = <T,>(data: unknown): T[] => {
-  if (Array.isArray(data)) return data as T[];
-  const content = (data as { content?: unknown })?.content;
-  return Array.isArray(content) ? (content as T[]) : [];
-};
-
 const money = (value: number) => formatMoney(value);
+const STAGE_COLOR: Record<string, string> = { WON: "bg-emerald-500", LOST: "bg-rose-500" };
+// Stages still open: the company's colour, stronger the further along
+const OPEN_COLORS = ["bg-cyan-300", "bg-cyan-500", "bg-cyan-700", "bg-cyan-900"];
+const stageName = (stage: string) => t(stage.charAt(0) + stage.slice(1).toLowerCase().replace(/_/g, " "));
+
+/** A figure tinted by what it means: red late, amber today, green won. No tone: nothing to say. */
+const TINT = {
+  red: "bg-rose-50 dark:bg-rose-400/10", amber: "bg-amber-50 dark:bg-amber-400/10", cyan: "bg-cyan-50 dark:bg-cyan-400/10", emerald: "bg-emerald-50 dark:bg-emerald-400/10",
+};
+function Figure({ label, value, hint, icon: Icon, tone, loading }: { label: string; value: string; hint: string; icon: LucideIcon; tone: keyof typeof TINT | null; loading: boolean }) {
+  return (
+    // The tint is on a layer of its own: PageLook.css paints every dashboard card itself white
+    <div className={`min-w-0 overflow-hidden ${DASH_CARD}`}>
+      <div className={`crm-figure flex h-full items-start gap-3 px-4 py-3 ${tone ? TINT[tone] : ""}`}>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-semibold text-slate-600 dark:text-gray-300">{label}</p>
+          <p className="mt-0.5 truncate text-lg font-bold leading-tight tabular-nums sm:text-[22px] text-slate-900 dark:text-white">
+            {loading ? <span className="inline-block h-6 w-20 animate-pulse rounded bg-slate-200/80 align-middle dark:bg-[#3a3a3a]" /> : value}
+          </p>
+          <p className="mt-0.5 truncate text-[11px] text-slate-600 dark:text-gray-300" title={hint}>{loading ? "\u00a0" : hint}</p>
+        </div>
+        <span className={`hidden h-9 w-9 flex-none place-items-center rounded-xl sm:grid ${toneIcon(tone ?? "blue")}`}><Icon className="h-[18px] w-[18px]" /></span>
+      </div>
+    </div>
+  );
+}
 
 export default function CrmDashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -58,7 +72,8 @@ export default function CrmDashboardPage() {
   const [customers, setCustomers] = useState(0);
   const [leads, setLeads] = useState(0);
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [activities, setActivities] = useState<Activity[]>([]);
+  const [tasks, setTasks] = useState(0);
+  const my = useMyDay("/crm_dashboard");
   // My earnings (8.6.7): a quick link for people whose login is a sales person's; quietly left out otherwise
   const [salesPerson, setSalesPerson] = useState(false);
   const { access } = useContext(AuthContext);
@@ -82,11 +97,11 @@ export default function CrmDashboardPage() {
 
   useEffect(() => {
     const sources = [
-      ["reports", axios.get("/v1/api/crm/reports")],
-      ["customers", axios.get("/v1/api/common/customers")],
-      ["leads", axios.get("/v1/api/crm/leads")],
-      ["deals", axios.get("/v1/api/crm/deals")],
-      ["activities", axios.get("/v1/api/crm/activities")],
+      ["reports", axios.get("/v1/api/crm/reports").then((res) => res.data)],
+      ["customers", countOf("/v1/api/common/customers")],
+      ["leads", countOf("/v1/api/crm/leads")],
+      ["deals", axios.get("/v1/api/crm/deals").then((res) => res.data)],
+      ["activities", countOf("/v1/api/crm/activities")],
     ] as const;
     Promise.allSettled(sources.map(([, request]) => request)).then((results) => {
       const errors: string[] = [];
@@ -96,12 +111,12 @@ export default function CrmDashboardPage() {
           errors.push(name);
           return;
         }
-        const data = result.value.data;
+        const data = result.value;
         if (name === "reports") setReport(data ?? {});
-        if (name === "customers") setCustomers(listOf(data).length);
-        if (name === "leads") setLeads(listOf(data).length);
+        if (name === "customers") setCustomers(Number(data));
+        if (name === "leads") setLeads(Number(data));
         if (name === "deals") setDeals(listOf<Deal>(data));
-        if (name === "activities") setActivities(listOf<Activity>(data));
+        if (name === "activities") setTasks(Number(data));
       });
       setFailed(errors);
       setLoading(false);
@@ -114,14 +129,18 @@ export default function CrmDashboardPage() {
   const pipelineValue = Number(report.pipelineValue ?? 0);
   const weightedValue = Number(report.weightedPipelineValue ?? 0);
   const wonValue = Number(report.wonValue ?? 0);
-  const pendingActivities = activities.filter((a) => a.status !== "COMPLETED" && a.status !== "CANCELLED");
+  const figures = dayFigures(my);
+  // Nothing to count without a company, or when the day couldn't be read
+  const noDay = !my.day;
 
   const stages = useMemo(() => {
     const breakdown = report.opportunityStageBreakdown ?? {};
     const keys = [...STAGE_ORDER.filter((s) => s in breakdown), ...Object.keys(breakdown).filter((s) => !STAGE_ORDER.includes(s))];
-    const max = Math.max(1, ...keys.map((k) => breakdown[k] ?? 0));
-    return keys.map((k) => ({ stage: k, count: breakdown[k] ?? 0, pct: ((breakdown[k] ?? 0) / max) * 100 }));
+    let open = 0;
+    return keys.map((stage) => ({ stage, count: breakdown[stage] ?? 0, color: STAGE_COLOR[stage] ?? OPEN_COLORS[Math.min(open++, OPEN_COLORS.length - 1)] }));
   }, [report]);
+
+  const mostInStage = Math.max(1, ...stages.map((s) => s.count));
 
   const monthly = useMemo(() => {
     const entries = Object.entries(report.monthlyLeads ?? {});
@@ -129,18 +148,17 @@ export default function CrmDashboardPage() {
     return entries.map(([month, count]) => ({ month, count, pct: (count / max) * 100 }));
   }, [report]);
 
-  const upcoming = [...pendingActivities]
-    .sort((a, b) => String(a.scheduledTime ?? "").localeCompare(String(b.scheduledTime ?? "")))
-    .slice(0, 6);
-
   const tiles: DashboardTile[] = [
-    { name: "Customers", count: failed.includes("customers") ? null : customers, route: "/customer-management", icon: Users, tone: "blue" },
-    { name: "Leads", count: failed.includes("leads") ? null : leads, route: "/leads", icon: UserPlus, tone: "emerald" },
-    { name: "Opportunities", count: failed.includes("deals") ? null : deals.length, route: "/opportunities", icon: Handshake, tone: "amber" },
-    { name: "Activities", count: failed.includes("activities") ? null : activities.length, route: "/activities", icon: CalendarCheck, tone: "purple" },
-    { name: "CRM Reports", route: "/crm-reports", icon: BarChart3, tone: "teal" },
-    ...(salesPerson ? [{ name: "My earnings", route: "/my-earnings", icon: Wallet, tone: "emerald" } as DashboardTile] : []),
+    { name: "Customers", count: failed.includes("customers") ? null : customers, route: "/customer-management", icon: Users, tone: "cyan" },
+    { name: "Leads", count: failed.includes("leads") ? null : leads, route: "/leads", icon: UserPlus, tone: "cyan" },
+    { name: "Deals", count: failed.includes("deals") ? null : deals.length, route: "/opportunities", icon: Handshake, tone: "cyan" },
+    { name: "Tasks", count: failed.includes("activities") ? null : tasks, route: "/activities", icon: CalendarCheck, tone: "cyan" },
+    { name: "Visits", route: "/crm-visits", icon: MapPin, tone: "cyan" },
+    { name: "CRM Reports", route: "/crm-reports", icon: BarChart3, tone: "cyan" },
+    { name: "My day", route: "/crm-phone", icon: Smartphone, tone: "cyan" },
+    ...(salesPerson ? [{ name: "My earnings", route: "/my-earnings", icon: Wallet, tone: "cyan" } as DashboardTile] : []),
   ];
+  const links = tiles.filter((tile) => canAccessPath(access, tile.route));
 
   return (
     <>
@@ -149,51 +167,51 @@ export default function CrmDashboardPage() {
 
       <DashboardLayout
         failed={failed}
-        links={<ModuleTiles tiles={tiles} loading={loading} />}
-        panelClass="lg:grid-cols-3"
+        links={<ModuleTiles tiles={links} loading={loading} />}
+        panelClass="lg:grid-cols-3 dash-body--crm"
         kpis={
           <>
-            <KpiCard label={t("Pipeline Value")} value={money(pipelineValue)}
-              hint={t("{count} open deal(s) · weighted {value}", { count: openDeals.length, value: money(weightedValue) })}
-              icon={Target} tone="cyan" loading={loading} />
-            <KpiCard label={t("Won Value")} value={money(wonValue)} hint={t("{count} deal(s) won", { count: deals.filter((d) => d.stage === "WON").length })}
-              icon={Trophy} tone="emerald" loading={loading} />
-            <KpiCard label={t("Lead Conversion")} value={`${(report.leadConversionRate ?? 0).toFixed(1)}%`} hint={t("{count} lead(s) in total", { count: leads })}
-              icon={Percent} tone="indigo" loading={loading} />
-            <KpiCard label={t("Pending Activities")} value={pendingActivities.length} hint={t("Not completed or cancelled")}
-              icon={CalendarCheck} tone="orange" loading={loading} />
+            <Figure label={t("Late")} value={noDay ? "—" : figures.late} icon={AlarmClock} tone={figures.anyLate ? "red" : null} loading={my.loading && noDay}
+              hint={noDay ? "" : figures.oldest ? t("Oldest from {date}", { date: formatDate(figures.oldest) }) : figures.anyLate ? "" : t("Nothing is late.")} />
+            <Figure label={t("Due today")} value={noDay ? "—" : formatNumber(figures.tasksToday + figures.visitsToday)} icon={CalendarClock}
+              tone={figures.tasksToday + figures.visitsToday > 0 ? "amber" : null} loading={my.loading && noDay}
+              hint={noDay ? "" : t("Tasks: {tasks} · Visits: {visits}", { tasks: figures.tasksToday, visits: figures.visitsToday })} />
+            <Figure label={t("Pipeline value")} value={failed.includes("reports") ? "—" : money(pipelineValue)} icon={Target} tone="cyan" loading={loading}
+              hint={t("{count} open deal(s) · weighted {value}", { count: openDeals.length, value: money(weightedValue) })} />
+            <Figure label={t("Won value")} value={failed.includes("reports") ? "—" : money(wonValue)} icon={Trophy} tone="emerald" loading={loading}
+              hint={t("{count} deal(s) won", { count: deals.filter((d) => d.stage === "WON").length })} />
           </>
         }
       >
-        <Panel title={t("Deal pipeline by stage")} subtitle={t("Deals in each stage")} icon={Handshake} iconClass="text-amber-500">
-          {stages.length === 0 ? (
-            <EmptyState loading={loading}>{t("No deals yet.")}</EmptyState>
+        <WorkList my={my} className="lg:row-span-2" />
+
+        <Panel title={t("Deal pipeline by stage")} subtitle={t("Deals in each stage")} icon={Handshake}>
+          {stages.every((s) => !s.count) ? (
+            <EmptyState loading={loading} height={120}>{t("No deals yet.")}</EmptyState>
           ) : (
-            <ul className="space-y-3">
+            <ul className="crm-stages">
               {stages.map((s) => (
-                <li key={s.stage}>
-                  <div className="flex justify-between text-xs text-gray-600 dark:text-gray-300">
-                    <span>{s.stage.charAt(0) + s.stage.slice(1).toLowerCase()}</span>
-                    <span className="font-semibold">{s.count}</span>
-                  </div>
-                  <div className="mt-1 h-2 rounded bg-gray-100 dark:bg-gray-800">
-                    <div className="h-2 rounded bg-[rgb(var(--brand-600,0_151_167))]" style={{ width: `${s.pct}%` }} />
-                  </div>
+                <li key={s.stage} className="grid grid-cols-[5.5rem_minmax(0,1fr)_1.75rem] items-center gap-2 text-xs text-slate-600 dark:text-gray-300">
+                  <span className="truncate" title={stageName(s.stage)}>{stageName(s.stage)}</span>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-[#3a3a3a]" aria-hidden="true">
+                    <span className={`block h-full rounded-full ${s.color}`} style={{ width: `${(s.count / mostInStage) * 100}%` }} />
+                  </span>
+                  <span className="text-end font-bold tabular-nums text-slate-900 dark:text-white">{s.count}</span>
                 </li>
               ))}
             </ul>
           )}
         </Panel>
 
-        <Panel title={t("New leads per month")} subtitle={t("Leads created each month")} icon={TrendingUp} iconClass="text-emerald-500">
+        <Panel title={t("New leads per month")} subtitle={`${t("Lead conversion")}: ${(report.leadConversionRate ?? 0).toFixed(1)}%`} icon={TrendingUp} iconClass="text-emerald-500">
           {monthly.length === 0 ? (
             <EmptyState loading={loading}>{t("No leads yet.")}</EmptyState>
           ) : (
-            <div className="dash-chart flex h-[240px] items-end gap-2">
+            <div className="dash-chart flex h-[160px] items-end gap-2">
               {monthly.map((m) => (
                 <div key={m.month} className="flex h-full flex-1 flex-col items-center justify-end" title={`${m.month}: ${m.count}`}>
                   <span className="mb-1 text-[10px] text-gray-500">{m.count}</span>
-                  <div className="w-full rounded-t bg-[rgb(var(--brand-300,77_208_225))]" style={{ height: `${Math.max(m.pct, 2)}%` }} />
+                  <div className="flex min-h-0 w-full flex-1 items-end"><div className="w-full rounded-t bg-[rgb(var(--brand-300,77_208_225))]" style={{ height: `${Math.max(m.pct, 2)}%` }} /></div>
                   <span className="mt-1 truncate text-[10px] text-gray-500">{m.month.slice(0, 3)}</span>
                 </div>
               ))}
@@ -201,39 +219,9 @@ export default function CrmDashboardPage() {
           )}
         </Panel>
 
-        <Panel title={t("Upcoming activities")} subtitle={t("Earliest first")} icon={CalendarCheck} iconClass="text-purple-500" bodyClass="px-4 py-1">
-          {operations?.enabled && operations.waiting > 0 && (
-            <Link to="/operations-opportunities" className="my-2 flex items-center gap-2.5 rounded-lg bg-amber-50 px-3 py-2 hover:bg-amber-100 dark:bg-amber-400/10 dark:hover:bg-amber-400/20">
-              <Radar className="h-4 w-4 flex-none text-amber-600 dark:text-amber-400" />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-gray-900 dark:text-white">
-                  {operations.waiting === 1 ? tx("1 opportunity from operations waits") : tx("{n} opportunities from operations wait", { n: operations.waiting })}
-                </span>
-                <span className="block text-xs text-gray-500 dark:text-gray-400">
-                  {[operations.foundToday > 0 && tx("{n} new today", { n: operations.foundToday }), operations.value != null && operations.value > 0 && tx("worth {value}", { value: money(operations.value) })]
-                    .filter(Boolean).join(" · ")}
-                </span>
-              </span>
-            </Link>
-          )}
-          {upcoming.length === 0 ? (
-            <EmptyState loading={loading}>{t("Nothing pending.")}</EmptyState>
-          ) : (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-              {upcoming.map((a) => (
-                <li key={a.id}>
-                  <Link to="/activities" className="block py-2 hover:text-cyan-700">
-                    <p className="truncate text-sm font-medium text-gray-900 dark:text-white">{a.title || "Untitled"}</p>
-                    <p className="truncate text-xs text-gray-500">
-                      {a.scheduledTime ? formatDateTime(a.scheduledTime) : "No date"}
-                      {a.assignedTo ? ` · ${a.assignedTo}` : ""}
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+        <AlertsPanel my={my} operations={operations?.enabled && operations.waiting > 0
+          ? { waiting: operations.waiting, foundToday: operations.foundToday, value: operations.value ? money(operations.value) : null } : null} />
+        <LeadsAndDealsPanel my={my} />
       </DashboardLayout>
     </>
   );

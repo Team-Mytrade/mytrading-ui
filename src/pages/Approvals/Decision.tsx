@@ -41,15 +41,18 @@ export default function Decision({ queue, card, onClose, onDone }: { queue: Appr
 
   return (
     <Sheet title={card.title} onClose={() => { if (!busy) onClose(); }}>
+      <p className="text-xs font-semibold text-cyan-700 dark:text-cyan-400">{t(queue.label)}</p>
       {(card.who || card.amount) && (
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm text-slate-600 dark:text-gray-300">{card.who}</span>
-          <span className="text-lg font-semibold">{card.amount}</span>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-cyan-50 px-4 py-3 dark:bg-cyan-400/10">
+          <span className="min-w-0 text-sm font-semibold text-slate-700 dark:text-gray-200">{card.who}</span>
+          {card.amount && <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-white">{card.amount}</span>}
         </div>
       )}
-      <ul className="mt-3 space-y-1 text-sm text-slate-700 dark:text-gray-200">
-        {card.details.map((line, i) => <li key={i}>{line}</li>)}
-      </ul>
+      {card.details.length > 0 && (
+        <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 px-4 text-sm text-slate-700 dark:divide-gray-800 dark:border-gray-700 dark:text-gray-200">
+          {card.details.map((line, i) => <li key={i} className="break-words py-2">{line}</li>)}
+        </ul>
+      )}
       {queue.advice && !card.mine && <div className="mt-3 space-y-3"><ApprovalAdvice kind={queue.advice} id={card.id} />{queue.advice === "leave" && <LeaveCover id={card.id} />}{queue.advice === "credit" && <CreditHoldAdvice id={card.id} />}</div>}
       {problem && <div className="mt-3"><Notice tone="red">{problem}</Notice></div>}
       {card.mine ? (

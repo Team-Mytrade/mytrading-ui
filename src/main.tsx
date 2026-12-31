@@ -18,6 +18,7 @@ import { AUTH_BOOTSTRAP_COMPLETE_EVENT, isAuthBootstrapComplete } from "./utils/
 import { applyRememberedBrand } from "./company/brand";
 import { startPwa } from "./pwa/pwa";
 import { addClosingSlash } from "./utils/appPath";
+import { dropOldChats } from "./pages/Ask/askHistory";
 
 // The company's colour from the last visit, before the first paint
 applyRememberedBrand();
@@ -26,6 +27,9 @@ addClosingSlash();
 
 // The installable app: offline files, the install offer, new versions
 startPwa();
+
+// Ask MyTrade chats older than a week leave this browser, whoever they belonged to
+dropOldChats();
 
 // The browser's calendar / clock icon is hidden app-wide (index.css), and Chrome only opens the picker from
 // that icon, so clicking a date or time field did nothing. Open the picker on any click on such a field.
