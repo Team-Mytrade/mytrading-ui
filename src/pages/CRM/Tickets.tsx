@@ -24,6 +24,7 @@ import { TicketStart, sourceLabel, ticketStartOf } from "./ticketStart";
 import { CoverageBadge, TicketWarranty } from "./warranty";
 import SlaRisk from "../../smartchecks/SlaRisk";
 import TicketTriage, { TicketAdvice } from "../../smartchecks/TicketTriage";
+import TicketAnswerDraft from "../../smartchecks/TicketAnswerDraft";
 import TicketFields, { FormReader } from "../../smartchecks/TicketFields";
 import WarrantyClaim from "../../smartchecks/WarrantyClaim";
 import PartsForecast, { TicketParts } from "../../smartchecks/PartsForecast";
@@ -257,6 +258,8 @@ function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEd
   const [move, setMove] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // While AI writes the answer, nothing is sent
+  const [writing, setWriting] = useState(false);
   const done = DONE.has(ticket.status);
   // Resolving needs what was done; reopening a finished ticket needs why
   const needsNote = move === "RESOLVED" || (done && move !== null && !DONE.has(move));
@@ -323,7 +326,7 @@ function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEd
       {ticket.serialNumber && ticket.coverage !== "AMC" && <TicketWarranty serial={ticket.serialNumber} productId={ticket.productId} customerId={ticket.customerId} />}
       {ticket.serialNumber && <WarrantyClaim ticketId={ticket.id} />}
       {hasClaim(ticket) && <ClaimDecision<Ticket> ticketId={ticket.id} claim={ticket.claim} canChange={canUpdate && ticket.status !== "CLOSED"} onChanged={onChanged} />}
-      <TicketFields<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged} />
+      <TicketFields<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} open={!done} onChanged={onChanged} />
       <TicketAdvice<Ticket> ticketId={ticket.id} version={ticket} canUpdate={canUpdate} onChanged={onChanged}
         onAnswer={canCreate && ticket.answerBy ? (text) => setAnswer((now) => (now.trim() ? `${now}\n\n${text}` : text)) : undefined} />
       <TicketArticles ticketId={ticket.id} version={ticket}
@@ -382,11 +385,12 @@ function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEd
         {canCreate && ticket.answerBy && (
           <div className="mt-3 space-y-2 rounded-lg border border-cyan-200 p-3 dark:border-cyan-900" data-answer-box>
             <div className="text-xs font-semibold text-cyan-800 dark:text-cyan-200">{t(ANSWER_BY[ticket.answerBy] ?? "Answer the customer")}</div>
-            <textarea className={AREA} rows={3} dir="auto" maxLength={10000} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={t("What the customer reads")} />
-            <DictateButton value={answer} onChange={setAnswer} maxLength={10000} disabled={busy} />
+            <textarea className={AREA} rows={3} dir="auto" maxLength={10000} value={answer} readOnly={writing} onChange={(e) => setAnswer(e.target.value)} placeholder={t("What the customer reads")} />
+            <DictateButton value={answer} onChange={setAnswer} maxLength={10000} disabled={busy || writing} />
+            <TicketAnswerDraft key={ticket.id} ticketId={ticket.id} text={answer} disabled={busy} onBusy={setWriting} onText={setAnswer} />
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] text-slate-500">{t("A comment below stays inside the company.")}</span>
-              <button type="button" disabled={busy || !answer.trim()} onClick={sendAnswer} className={PRIMARY}>{t(busy ? "Sending…" : "Send answer")}</button>
+              <button type="button" disabled={busy || writing || !answer.trim()} onClick={sendAnswer} className={PRIMARY}>{t(busy ? "Sending…" : "Send answer")}</button>
             </div>
           </div>
         )}

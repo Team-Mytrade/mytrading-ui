@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { Boq, BoqChosen, BoqView } from "../Sales/BoqSections";
 import type { BoqSheet } from "../../sales/boqFile";
+import { pageRow } from "../../sales/boqPages";
 
 // A tender's BOQ read by the rules of Quote from a request, and our products suggested for it (smart check
 // edition.boq-reading, docs/BOQ-READING-DESIGN.md slice 2). Nothing is saved until the person saves the BOQ.
@@ -10,15 +11,22 @@ const QUIET = { quiet: true } as object;
 
 export const BOQ_STATE = `${API}/boq-reading`;
 export interface BoqState { on: boolean; mostRows: number; mostLines: number }
+/** Whether a PDF or photo can be read with AI now; message: why not */
+export const BOQ_AI = `${BOQ_STATE}/ai`;
+export interface BoqAi { usedThisMonth: number; monthlyLimit: number | null; message: string | null }
+export const pagesUrl = (tenderId: number) => `${API}/${tenderId}/boq/pages`;
 
 export interface ProductChoice { id: number; name: string; matchedBy: string }
 interface Suggestion { product: ProductChoice | null; choices: ProductChoice[] }
 
-/** What a line of the table carries besides what is saved. key: which line it is while suggestions are on their way. */
+/**
+ * What a line of the table carries besides what is saved. key: which line it is while suggestions are on their way; check: the
+ * page whose own text doesn't have this quantity (a PDF read with AI), until it is changed or saved.
+ */
 export interface TenderBoqLine {
   id?: number; section?: string | null; itemCode?: string | null; description: string; unit?: string | null; quantity: number | string;
   productId?: number | null; productName?: string | null; note?: string | null;
-  key?: number; choices?: ProductChoice[]; suggested?: "NAME" | "REMEMBERED";
+  key?: number; choices?: ProductChoice[]; suggested?: "NAME" | "REMEMBERED"; check?: number;
 }
 
 export const readSheets = async (tenderId: number, sheets: BoqSheet[]) =>
@@ -42,6 +50,8 @@ export function tenderLines(boq: Boq, chosen: BoqChosen[], before: TenderBoqLine
       quantity: why && why !== "LUMP_SUM" ? "" : line.quantity,
       note: (line.ditto ?? line.heading)?.slice(0, 500) ?? null,
     };
+    const from = pageRow(boq.ai, line.row);
+    if (from?.check && !why) made.check = from.page;
     const at = had.findIndex((l) => same(l.itemCode, made.itemCode) && same(l.description, made.description) && same(l.unit, made.unit));
     if (at < 0) return made;
     const [old] = had.splice(at, 1);

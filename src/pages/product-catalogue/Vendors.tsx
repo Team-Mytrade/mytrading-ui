@@ -23,6 +23,7 @@ import NameWithArabic from "../../names/NameWithArabic";
 import { asksArabicNames, forgetArabicNames } from "../../names/arabicNames";
 import DataQuality from "../../smartchecks/DataQuality";
 import DuplicateMasters from "../../smartchecks/DuplicateMasters";
+import AddressCheck from "../../smartchecks/AddressCheck";
 import TaxNumbers from "../../smartchecks/TaxNumbers";
 import { FALLBACK_FORM_OPTIONS, cleanRegistration, countryDefinition, countryFieldProblem } from "../common/customerProfile";
 import MissingNames from "../../names/MissingNames";
@@ -285,7 +286,7 @@ const vendorConfig: PurchaseResourceConfig = {
   },
 
   afterSubmit: () => forgetArabicNames(),
-  renderAboveList: () => <><DataQuality kind="vendors" /><DuplicateMasters kind="vendors" /><TaxNumbers kind="vendors" /><MissingNames kind="vendors" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
+  renderAboveList: () => <><DataQuality kind="vendors" /><DuplicateMasters kind="vendors" /><TaxNumbers kind="vendors" /><AddressCheck kind="vendors" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /><MissingNames kind="vendors" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
 
   // The drawer is titled with the vendor and labels its fields the way the vendor's country does
   detailsTitle: (row) => String(row.name || row.vendorCode || "Vendor"),

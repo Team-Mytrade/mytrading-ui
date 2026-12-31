@@ -57,6 +57,15 @@ export const COMMON_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Write addresses in one way",
+        steps: [
+          "Switch on Address clean-up under Company → Smart checks (a company administrator does this).",
+          "Click Show in the Addresses to tidy up line above the list. Suggested changes shows for each address what would change and why.",
+          "Tick the right ones and click Change ticked addresses. Tick every sure one leaves out those marked check this one: read these before you tick them.",
+          "Under To look at, click a customer to open its form, correct the address and save.",
+        ],
+      },
+      {
         title: "Correct tax numbers that look wrong",
         steps: [
           "Switch on Tax number check under Company → Smart checks (a company administrator does this).",
@@ -173,6 +182,15 @@ export const COMMON_TOPICS: HelpTopic[] = [
           "Open the one to keep, fill in what it lacks and save.",
           "Finish the other one's open orders, bills and payments, then set it Inactive.",
           "If they are two different records, click Not the same: the pair isn't shown again.",
+        ],
+      },
+      {
+        title: "Write addresses in one way",
+        steps: [
+          "Switch on Address clean-up under Company → Smart checks (a company administrator does this).",
+          "Click Show in the Addresses to tidy up line above the list. Suggested changes shows for each address what would change and why.",
+          "Tick the right ones and click Change ticked addresses. Tick every sure one leaves out those marked check this one: read these before you tick them.",
+          "Under To look at, click a vendor to show only that one in the list, then edit it, correct the address and save.",
         ],
       },
       {

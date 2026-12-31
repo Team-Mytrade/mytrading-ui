@@ -28,6 +28,7 @@ import { COMMUNICATION_TYPE_OPTIONS, apiError, toDateTimeInput, toLocalDateTime,
 import { usePermissions } from "../../access/usePermissions";
 import DataQuality from "../../smartchecks/DataQuality";
 import DuplicateMasters from "../../smartchecks/DuplicateMasters";
+import AddressCheck from "../../smartchecks/AddressCheck";
 import TaxNumbers from "../../smartchecks/TaxNumbers";
 import MissingNames from "../../names/MissingNames";
 import { BULK_MAX, SegmentBulkBar } from "../CRM/crmBulk";
@@ -548,6 +549,7 @@ const Customers: React.FC = () => {
         <DataQuality kind="customers" />
         <DuplicateMasters kind="customers" />
         <TaxNumbers kind="customers" />
+        <AddressCheck kind="customers" onSaved={() => void fetchCustomers()} />
         <MissingNames kind="customers" onSaved={() => void fetchCustomers()} />
         <div className="my-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatsCard
