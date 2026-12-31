@@ -314,10 +314,12 @@ export default function HelpCenterPage() {
                   type="button"
                   disabled={assistant.busy || !query.trim()}
                   onClick={() => void assistant.ask(query)}
+                  aria-label={ha("Ask AI")}
+                  title={ha("Ask AI")}
                   className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {ha("Ask AI")}
+                  <span className="hidden sm:inline">{ha("Ask AI")}</span>
                 </button>
               )}
             </div>

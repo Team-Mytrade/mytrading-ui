@@ -1696,6 +1696,17 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Whoever marks the filing (finance approvers for tax, HR approvers for payroll) gets a reminder in the bell 7 and 2 days before the due day, on the day and once it is late. It opens the filing and goes away once it is marked filed.",
         ],
       },
+      {
+        title: "Keep a notice from the tax authority",
+        who: "Finance approver",
+        steps: [
+          "Under Notices from the tax authority, click Read a notice. Upload the notice (PDF or photo) or paste the letter or email, and click Read with AI. Or fill it in by hand.",
+          "Check every field against the notice: who sent it, its number and date, the tax and period, the day to reply by, the amounts and what it asks for. When it gives days instead of a date, the reply day is counted from the notice's date.",
+          "Read the checks: whether it is addressed to the company's tax number, how many days are left, whether the amounts add up, and whether the company's filings for that period are marked filed. Each thing it asks for links to the page that has it (Sales Register, Purchase Register, Cash & Bank Book…).",
+          "Click Save the notice. If you change a field, click Check again first. A notice already kept, or one whose reply day is before its date, can't be saved.",
+          "Once replied, open it and Mark replied with the day and the reference. When it is settled, Close it with what came of it and what was paid. The authority gave more time? Change the reply day.",
+        ],
+      },
     ],
     fields: [
       { name: "Due", meaning: "The last day to file (and pay) as the rules were understood in December 2026; check them with your tax adviser." },
@@ -1715,6 +1726,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "Salaries through WPS is marked filed by itself once the WPS agent has accepted every payroll run sent to it from Gulf Pay Files. What a person marked is never changed. In Qatar, mark it yourself once the bank has paid.",
       "Corporate Tax and the TDS / TCS returns are marked filed on their own pages; they show as filed here.",
       "The day it was filed can't be in the future, or before its period starts.",
+      "A tax notice read with AI is only sent to Anthropic to be read, and the file isn't kept. Only companies that turned AI on can read notices, within their plan's AI allowance. Finance approvers get a reminder in the bell 7 and 2 days before its reply day, on the day and once it is late, until it is marked replied.",
     ],
     related: [
       { route: "/vatReturn", label: "VAT Return", why: "The VAT boxes and their documents." },

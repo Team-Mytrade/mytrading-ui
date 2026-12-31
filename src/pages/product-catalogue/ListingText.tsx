@@ -10,6 +10,7 @@ import { t } from "../../i18n/i18n";
 import type { PurchaseRecord } from "../Purchase/resource/types";
 import { bulletLines, bulletProblems, bytes, letters, Limits, titleProblems } from "./listingChecks";
 import { lw } from "./listingWords";
+import { smallerPhoto } from "./smallerPhoto";
 
 const URL_TEXT = "/v1/api/common/products/listing-text";
 const MOST_NOTES = 1500;
@@ -33,22 +34,6 @@ interface Draft { title: string; bullets: string; description: string; search: s
 
 const draftOf = (w: Written): Draft => ({ title: w.title, bullets: (w.bullets ?? []).join("\n"), description: w.description ?? "", search: w.search ?? "", check: w.check ?? [] });
 const clean = (value: unknown) => String(value ?? "").trim();
-
-/** Smaller, as JPEG on white: quicker to send, and whatever the camera made of it becomes a kind the AI reads. */
-const smaller = async (photo: Blob): Promise<Blob> => {
-  const picture = await createImageBitmap(photo);
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(picture.width * scale));
-  canvas.height = Math.max(1, Math.round(picture.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("no canvas");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  picture.close();
-  return new Promise((done, failed) => canvas.toBlob((b) => (b ? done(b) : failed(new Error("no picture"))), "image/jpeg", 0.85));
-};
 
 interface FieldProps { label: string; value: string; onChange: (value: string) => void; rows: number; arabic: boolean; count: string; over: boolean; problems?: string[] }
 function Field({ label, value, onChange, rows, arabic, count, over, problems = [] }: FieldProps) {
@@ -133,10 +118,10 @@ export default function ListingText({ product, load, asksArabic, onClose }: { pr
   }, []);
 
   const picture = async (): Promise<Blob | null> => {
-    if (photo) return smaller(photo);
+    if (photo) return smallerPhoto(photo, LONGEST_SIDE);
     if (!hasPhoto || !ownPhoto) return null;
     const { data } = await axios.get<Blob>(`/v1/api/common/products/${product.id}/downloadImage`, { responseType: "blob", ...QUIET });
-    return smaller(data);
+    return smallerPhoto(data, LONGEST_SIDE);
   };
 
   const write = async () => {

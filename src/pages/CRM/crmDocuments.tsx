@@ -6,7 +6,9 @@ import { formatDate, todayIso } from "../../company/format";
 import { ToasterService } from "../../Services/ToasterService";
 import DynamicPopup from "../../components/common/Popup";
 import { usePermissions } from "../../access/usePermissions";
+import { useCheck } from "../../smartchecks/SmartCheckPanels";
 import { apiError, fieldErrorOf } from "./crmShared";
+import { AskDocumentButton, DocumentQuestion, canBeAsked, type QuestionStatus } from "./DocumentQuestion";
 
 // Documents kept with leads, deals and customers (backlog 8.4.3 / F2): a trade licence, VAT certificate, contract…
 // with its number, dates and (optionally) the file. Documents with an expiry date remind their people before it.
@@ -117,6 +119,7 @@ export function CrmDocuments({ ownerType, ownerId, variant = "plain" }: { ownerT
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<CrmDocument | null>(null);
+  const [asking, setAsking] = useState<number | null>(null);
   const fileFor = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
@@ -132,6 +135,11 @@ export function CrmDocuments({ ownerType, ownerId, variant = "plain" }: { ownerT
     setDraft(null);
     load();
   }, [load]);
+
+  // Questions about a document (smart check assistant.document-questions): only looked up when there is one to ask about
+  const askable = canCreate && Array.isArray(docs) && docs.some(canBeAsked);
+  const questions = useCheck<QuestionStatus>(askable ? `${CRM_DOCUMENTS_API}/questions/status` : null);
+  const mayAsk = (doc: CrmDocument) => askable && !!questions?.on && canBeAsked(doc);
 
   const save = async () => {
     if (!draft) return;
@@ -232,8 +240,9 @@ export function CrmDocuments({ ownerType, ownerId, variant = "plain" }: { ownerT
             </div>
             <ExpiryChip expiryDate={doc.expiryDate} />
           </div>
-          {(canUpdate || canDelete) && (
+          {(canUpdate || canDelete || mayAsk(doc)) && (
             <div className="mt-2 flex flex-wrap gap-3 text-xs">
+              {mayAsk(doc) && <AskDocumentButton open={asking === doc.id} onClick={() => setAsking(asking === doc.id ? null : doc.id)} />}
               {canUpdate && (
                 <button type="button" className="inline-flex items-center gap-1 text-slate-600 hover:text-cyan-700 dark:text-gray-300"
                   onClick={() => setDraft({ id: doc.id, documentType: doc.documentType, title: doc.title ?? "", documentNumber: doc.documentNumber ?? "",
@@ -257,6 +266,7 @@ export function CrmDocuments({ ownerType, ownerId, variant = "plain" }: { ownerT
               )}
             </div>
           )}
+          {mayAsk(doc) && asking === doc.id && <DocumentQuestion key={`${doc.id}-${doc.fileName}-${doc.sizeBytes}`} doc={doc} message={questions?.message ?? null} />}
         </li>
       ))}
     </ul>

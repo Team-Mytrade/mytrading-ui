@@ -8,7 +8,7 @@ import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../Payrol
 import { apiError } from "../invoiceShared";
 import { t } from "../../../i18n/i18n";
 import { CT_API, QUIET, percentText, periodText } from "./corporateTaxShared";
-import { INPUT, LABEL, NOTE, TD, TH } from "./corporateTaxUi";
+import { CELL, INPUT, LABEL, NOTE, PLAIN, TD, TH } from "./corporateTaxUi";
 import { GroupAuditorCard, GroupBooksCards, TopUpCard } from "./CorporateTaxGroupBooks";
 import { GroupAdjustment, GroupAdjustments, GroupChoicesCard, GroupReturnInfo, GroupReturnStatus } from "./CorporateTaxGroupReturn";
 import { askConfirm } from "../../../Services/dialogs";
@@ -277,7 +277,7 @@ const PeriodFigures: React.FC<{ view: GroupPeriod; canEdit: boolean; onView: (v:
                 <tr key={m.tenantId}>
                   <td className={TD}>{m.name}{m.parent && <span className="block text-[11px] text-slate-400">{t("Parent company")}</span>}</td>
                   {[m.accountingIncome, m.adjustments, m.groupAdjustments, m.attributable, m.broughtLossUsed, m.broughtLossLeft, m.aloneTaxable].map((v, i) => (
-                    <td key={i} className={`${TD} text-end tabular-nums ${Number(v) < 0 ? "text-rose-600" : ""}`}><Money value={v} /></td>
+                    <td key={i} className={`${CELL} text-end tabular-nums ${Number(v) < 0 ? "text-rose-600" : PLAIN}`}><Money value={v} /></td>
                   ))}
                   <td className={`${TD} text-end font-semibold tabular-nums`}><Money value={m.alone} />{m.aloneRelief && <span className="block text-[11px] font-normal text-slate-400">{t("Small Business Relief")}</span>}</td>
                 </tr>

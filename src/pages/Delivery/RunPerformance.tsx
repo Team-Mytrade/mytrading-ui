@@ -20,7 +20,9 @@ interface Performance {
 }
 
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const isoDaysAgo = (days: number) => {
   const d = new Date();
   d.setDate(d.getDate() - days);
@@ -95,7 +97,7 @@ export default function RunPerformance({ onOpen }: { onOpen: (runDate: string, r
                       {l.status === "STARTED" && <span className="ms-2 text-xs text-cyan-700 dark:text-cyan-300">{t("On the road")}</span>}
                     </td>
                     <td className={`${TD} text-end`}>{l.delivered} / {l.stops}</td>
-                    <td className={`${TD} text-end ${l.judged > 0 && l.onTime < l.judged ? "text-amber-700 dark:text-amber-300" : ""}`}>
+                    <td className={`${CELL} text-end ${l.judged > 0 && l.onTime < l.judged ? "text-amber-700 dark:text-amber-300" : PLAIN}`}>
                       {l.judged > 0 ? `${l.onTime} / ${l.judged}` : "—"}
                     </td>
                     <td className={`${TD} text-end`}>

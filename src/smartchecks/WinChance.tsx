@@ -10,7 +10,9 @@ interface Lane { id: number | null; name: string; closed: number; won: number; s
 interface View { on: boolean; allowed: boolean; from: string | null; closedDeals: number; currency: string | null; pipelines: Lane[] }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 align-top text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 align-top text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 
 export default function WinChance() {
   const view = useCheck<View>("/v1/api/crm/pipelines/win-chance");
@@ -45,7 +47,7 @@ export default function WinChance() {
                     <tr key={s.id ?? s.name} data-stage={s.name}>
                       <td className={TD}><bdi>{s.name}</bdi></td>
                       <td className={`${TD} text-end`}>{s.fixed}%</td>
-                      <td className={`${TD} text-end ${far ? "font-semibold text-amber-700 dark:text-amber-300" : "font-medium"}`}>
+                      <td className={`${CELL} text-end ${far ? "font-semibold text-amber-700 dark:text-amber-300" : `font-medium ${PLAIN}`}`}>
                         {s.learned != null ? `${s.learned}%` : <span className="font-normal text-slate-500" title={st("Fewer than 10 closed deals reached this stage")}>{st("too few deals")}</span>}
                       </td>
                       <td className={`${TD} text-end`}>{s.closed}</td>

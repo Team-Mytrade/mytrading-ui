@@ -13,7 +13,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 // Days after its day an unpaid instalment breaks the plan (PaymentReminderService.PROMISE_GRACE_DAYS)
 const GRACE_DAYS = 3;
 
@@ -237,7 +239,7 @@ export const PlansCard: React.FC<{ plans: Plan[]; canWork: boolean; canSetUp: bo
                 <td className={`${TD} whitespace-nowrap`}>
                   {p.next ? <>{formatDate(p.next.dueDate)} · <bdi dir="ltr">{formatMoney(Number(p.next.amount) - Number(p.next.paid), p.currency || undefined)}</bdi></> : "—"}
                 </td>
-                <td className={`${TD} ${STATUS_TONE[p.status]}`}>
+                <td className={`${CELL} ${STATUS_TONE[p.status]}`}>
                   {tc(STATUS[p.status])}
                   {p.endReason && <span className="block text-xs">{p.endReason}</span>}
                   <span className="block text-xs text-slate-500 dark:text-gray-400">

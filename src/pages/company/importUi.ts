@@ -3,11 +3,13 @@
 import { CARD, TOOL_INPUT } from "../Payroll/hrmsUi";
 
 /** A small dropdown beside the tool inputs: the forms plugin's padding is taken off so the text fits the 28px box. */
-export const TOOL_SELECT = `${TOOL_INPUT} py-0 pr-7 leading-[26px]`;
+export const TOOL_SELECT = `${TOOL_INPUT} py-0 !pr-8 leading-[26px]`;
 
 /** Table header and body cells. */
 export const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-export const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+export const CELL = "px-3 py-2 align-top text-sm";
+export const PLAIN = "text-slate-700 dark:text-gray-200";
+export const TD = `${CELL} ${PLAIN}`;
 export const THEAD = "bg-slate-50 dark:bg-[#222222]";
 export const TBODY = "divide-y divide-slate-100 dark:divide-gray-800";
 /** A table inside a card, with its own border (scrolls when long). */

@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  CHART_GRID, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
+  CHART_GRID, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_CELL_PLAIN, TABLE_HEAD,
   countOf, formatDate, formatMoney, formatNumber, getList, monthsBack, parseDate, sum, titleCase,
   useDashboardSources,
 } from "./dashboardKit";
@@ -206,7 +206,7 @@ export default function InvoiceDashboard() {
                 <tr key={`${o.invoiceNumber}-${i}`} onClick={() => navigate("/accountsReceivable")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
                   <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{o.invoiceNumber || "—"}</td>
                   <td className={TABLE_CELL}>{o.customerName || "—"}</td>
-                  <td className={`${TABLE_CELL} text-red-600`}>{formatDate(o.dueDate)}</td>
+                  <td className={`${TABLE_CELL_BOX} text-red-600`}>{formatDate(o.dueDate)}</td>
                   <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{formatMoney(num(o.balanceAmount), currency)}</td>
                 </tr>
               ))}
@@ -255,7 +255,7 @@ export default function InvoiceDashboard() {
                   <tr key={p.id} onClick={() => navigate("/accountsPayable")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
                     <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{p.purchaseInvoice?.invoiceNumber || `AP #${p.id}`}</td>
                     <td className={TABLE_CELL}>{p.vendor?.name || "—"}</td>
-                    <td className={`${TABLE_CELL} ${late ? "text-red-600" : ""}`}>{formatDate(p.dueDate)}</td>
+                    <td className={`${TABLE_CELL_BOX} ${late ? "text-red-600" : TABLE_CELL_PLAIN}`}>{formatDate(p.dueDate)}</td>
                     <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{formatMoney(owed(p), currency)}</td>
                   </tr>
                 );

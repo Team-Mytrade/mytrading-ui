@@ -7,6 +7,7 @@ import { t } from "../../i18n/i18n";
 import { matchScan, type ScanProduct, useBarcodeScanner } from "../../scan/scan";
 import { CameraScanButton } from "../../scan/CameraScan";
 import RejectReason from "./RejectReason";
+import PhotoCount from "./receive/PhotoCount";
 import "../../styles/GoodsReceiptEditor.css";
 
 /** A vendor's shipping notice from the vendor portal (PUR-1 step 3). */
@@ -609,6 +610,15 @@ export default function GoodsReceiptEditor({
     const accepted = item.acceptedQuantity === "" || num(item.acceptedQuantity) === num(item.receivedQuantity) ? received : num(item.acceptedQuantity);
     updateItem(index, { receivedQuantity: received, acceptedQuantity: accepted, rejectedQuantity: Math.max(0, received - accepted) });
   };
+  // Smart check inventory.photo-receiving: what was counted on a photo is added to what is entered, like scans
+  const addCounted = (counted: Map<number, number>) =>
+    onChange("items", items.map((item) => {
+      const more = counted.get(Number(item.purchaseOrderLineItemId));
+      if (!more) return item;
+      const received = num(item.receivedQuantity) + more;
+      const accepted = item.acceptedQuantity === "" || num(item.acceptedQuantity) === num(item.receivedQuantity) ? received : num(item.acceptedQuantity);
+      return { ...item, receivedQuantity: received, acceptedQuantity: accepted, rejectedQuantity: Math.max(0, received - accepted) };
+    }));
   // A scan while the cursor is in a quantity box must not type the barcode into it: the lines go back as they were
   useBarcodeScanner(receiveScan, items.length > 0, () => {
     const saved = form.items;
@@ -796,6 +806,15 @@ export default function GoodsReceiptEditor({
                 }
               }} />
             <CameraScanButton onScan={receiveScan} />
+          </div>
+        )}
+        {!isEditing && !loadingItems && items.length > 0 && Number(form.purchaseOrderId) > 0 && (
+          <div className="mb-3">
+            <PhotoCount orderId={Number(form.purchaseOrderId)} onAdd={addCounted} lines={items.map((item) => ({
+              id: Number(item.purchaseOrderLineItemId), name: item.productName || item.productCode || "", code: item.productCode ?? "",
+              unit: orderLines.find((l) => l.key === String(item.purchaseOrderLineItemId))?.unitOfMeasure ?? "", factor: Number(item.unitFactor) || 1,
+              left: Math.max(0, num(item.pendingQuantity) - num(item.receivedQuantity)),
+            }))} />
           </div>
         )}
         {!loadingItems && !items.length && (

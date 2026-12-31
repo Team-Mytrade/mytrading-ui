@@ -163,7 +163,7 @@ const ForgetPassword = () => {
               disabled={isOtpSent}
             />
             {errors.email && (
-              <small className={`text-red-500 ${errors.email.includes('OTP may have been sent') ? 'text-orange-500' : 'text-red-500'}`}>
+              <small className={`${errors.email.includes('OTP may have been sent') ? 'text-orange-500' : 'text-red-500'}`}>
                 {errors.email}
               </small>
             )}

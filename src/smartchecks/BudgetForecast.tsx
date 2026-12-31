@@ -15,7 +15,9 @@ interface Forecast { budgetId: number; name: string; costCentreCode: string | nu
 interface View { on: boolean; asOf: string | null; budgets: Forecast[] }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 align-top text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 align-top text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const NUM = `${TD} text-end tabular-nums`;
 const TONE: Record<Status, string> = {
   OVER: "text-rose-700 dark:text-rose-400", NO_PLAN: "text-amber-700 dark:text-amber-300", UNDER: "text-emerald-700 dark:text-emerald-400", ON_PLAN: "",
@@ -69,7 +71,7 @@ export default function BudgetForecast() {
                           <td className={NUM}>{money(l.actualToDate)}</td>
                           <td className={NUM}>{money(l.rest)}</td>
                           <td className={`${NUM} font-semibold`}>{money(l.yearEnd)}</td>
-                          <td className={`${NUM} ${TONE[l.status]}`}>{l.variance >= 0 ? "+" : ""}{money(l.variance)}<div className={NOTE}>{status(l.status)}</div></td>
+                          <td className={`${CELL} text-end tabular-nums ${TONE[l.status] || PLAIN}`}>{l.variance >= 0 ? "+" : ""}{money(l.variance)}<div className={NOTE}>{status(l.status)}</div></td>
                           <td className={TD}>{method(l)}</td>
                         </tr>
                       ))}

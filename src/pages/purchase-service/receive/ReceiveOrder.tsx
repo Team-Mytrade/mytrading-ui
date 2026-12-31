@@ -9,6 +9,7 @@ import { CameraScanButton } from "../../../scan/CameraScan";
 import { matchScan, useBarcodeScanner } from "../../../scan/scan";
 import { t } from "../../../i18n/i18n";
 import RejectReason from "../RejectReason";
+import PhotoCount from "./PhotoCount";
 import { buildLines, emptyEntry, emptyReceive, leftOf, LineEntry, piecesOf, quantityWarning, ReceiveDraft, receiveDraftKey, tracking } from "./receiveRules";
 
 const LAST_WAREHOUSE = "receive.warehouse";
@@ -68,6 +69,16 @@ export default function ReceiveOrder({ order, products, warehouses, owner, queue
   }, [draft]);
   useBarcodeScanner(scan, !busy, snapshot);
 
+  // Smart check inventory.photo-receiving: what was counted on a photo is added to what is entered, like scans
+  const addCounted = (counted: Map<number, number>) => setDraft((d) => {
+    const lines = { ...d.lines };
+    counted.forEach((quantity, id) => {
+      const entry = lines[id] ?? emptyEntry();
+      lines[id] = { ...entry, received: String((Number(entry.received) || 0) + quantity) };
+    });
+    return { ...d, lines };
+  });
+
   const save = async () => {
     if (busy) return;
     if (!draft.warehouseId) return setProblem(t("Choose the warehouse the goods came into."));
@@ -111,6 +122,12 @@ export default function ReceiveOrder({ order, products, warehouses, owner, queue
         </form>
       </div>
 
+      {shown.length > 0 && (
+        <PhotoCount orderId={order.id} onAdd={addCounted} lines={order.lines.map((l) => ({
+          id: l.id, name: l.productName || l.productCode || `#${l.productId}`, code: l.productCode ?? "", unit: l.unitOfMeasure ?? "", factor: Number(l.unitFactor) || 1,
+          left: Math.max(0, leftOf(order, l, queued) - (Number(draft.lines[l.id]?.received) || 0)),
+        }))} />
+      )}
       {shown.length === 0 && <Notice tone="slate">{t("Everything on this order is received, or waits to be sent.")}</Notice>}
       {shown.map(({ line, left }) => {
         const entry = entryOf(line);

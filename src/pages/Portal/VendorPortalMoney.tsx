@@ -16,7 +16,9 @@ const FINANCE = "/v1/api/invoice/vendor-portal";
 const INPUT =
   "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const EMPTY = "px-3 py-8 text-center text-sm text-slate-400";
 
 // This step's Arabic (kept here: the shared dictionaries are edited by other work at the same time)
@@ -135,7 +137,7 @@ export function VendorDeliveries() {
                   <td className={TD}>{l.productName ?? "—"}{l.remarks && <div className="text-xs text-slate-500">{l.remarks}</div>}</td>
                   <td className={`${TD} text-end`}>{formatNumber(l.receivedQuantity)} {l.unitOfMeasure ?? ""}</td>
                   <td className={`${TD} text-end`}>{formatNumber(l.acceptedQuantity)}</td>
-                  <td className={`${TD} text-end ${l.rejectedQuantity > 0 ? "font-semibold text-rose-600" : ""}`}>{formatNumber(l.rejectedQuantity)}</td>
+                  <td className={`${CELL} text-end ${l.rejectedQuantity > 0 ? "font-semibold text-rose-600" : PLAIN}`}>{formatNumber(l.rejectedQuantity)}</td>
                 </tr>
               )))}
           </tbody>
@@ -222,7 +224,7 @@ export function VendorBills() {
                     <td className={`${TD} whitespace-nowrap text-end`}>{money(b.paid)}</td>
                     <td className={`${TD} whitespace-nowrap text-end`}>{Number(b.debitNotes) ? money(b.debitNotes) : "—"}</td>
                     <td className={`${TD} whitespace-nowrap text-end font-semibold`}>{money(b.balance)}</td>
-                    <td className={`${TD} ${BILL_TONE[b.status] ?? ""}`}>{mv(BILL_STATUS[b.status] ?? b.status)}</td>
+                    <td className={`${CELL} ${BILL_TONE[b.status] || PLAIN}`}>{mv(BILL_STATUS[b.status] ?? b.status)}</td>
                   </tr>
                 );
               })}

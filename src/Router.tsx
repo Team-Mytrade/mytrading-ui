@@ -804,7 +804,7 @@ export default function AppRouter() {
           <Route path="/crm-visit-map" element={<VisitMapPage />} />
           <Route path="/crm-customer-health" element={<CustomerHealthPage />} />
           <Route path="/my-earnings" element={<MyEarningsPage />} />
-          <Route path="/knowledgeBase" element={<Unfinished path="/knowledgeBase" page={<KnowledgeBase />} />} />
+          <Route path="/knowledgeBase" element={<KnowledgeBase />} />
           <Route path="/sLAManagement" element={<Unfinished path="/sLAManagement" page={<SLAManagement />} />} />
           <Route path="/SupportReports" element={<Unfinished path="/SupportReports" page={<SupportReports />} />} />
 

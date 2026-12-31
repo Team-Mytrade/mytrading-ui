@@ -479,7 +479,7 @@ export default function DocumentTemplatesPage() {
                         <button type="button" className={TOOL_BUTTON} disabled={working} onClick={copy} title={t("Make a copy")} aria-label={t("Make a copy")}>
                           <Copy className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" className={`${TOOL_BUTTON} text-red-600`} disabled={working} onClick={() => setConfirm({ kind: "delete" })} title={t("Delete")} aria-label={t("Delete")}>
+                        <button type="button" className={`${TOOL_BUTTON} !text-red-600 dark:!text-red-400`} disabled={working} onClick={() => setConfirm({ kind: "delete" })} title={t("Delete")} aria-label={t("Delete")}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </>

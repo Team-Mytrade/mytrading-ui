@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import * as XLSX from "xlsx";
 import { FileSearch } from "lucide-react";
@@ -8,11 +8,13 @@ import { apiError } from "../pages/Invoice/invoiceShared";
 import { DateOrder, findHeaderRow, parseStatementAmount, parseStatementDate, readStatementFile } from "../pages/Invoice/bankShared";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pages/Payroll/hrmsUi";
 import { formatDate, formatMoney } from "../company/format";
+import StatementLines, { isScan, READING_API, ReadingStatus, readScan, Scan, scanLines, SCANS } from "./StatementLines";
 import { st } from "./smartCheckWords";
 
 /**
  * Vendor statement match (smart check, on the Vendor Ledger): the vendor's own statement, read from its Excel or CSV file
- * here in the browser, against our books. The file isn't kept; nothing is posted or changed.
+ * here in the browser, or from a PDF or photo by AI (StatementLines), against our books. The file isn't kept; nothing is
+ * posted or changed.
  */
 
 const API = "/v1/api/invoice/accounts-payable/statement-match";
@@ -103,6 +105,10 @@ export default function VendorStatementMatch({ vendorId, vendorName, canCompare,
   const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View | null>(null);
+  const [reading, setReading] = useState<ReadingStatus | null>(null);
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const opened = useRef(0); // an answer for the dialog before this one is dropped
 
   useEffect(() => {
     if (!canCompare) return undefined;
@@ -114,14 +120,47 @@ export default function VendorStatementMatch({ vendorId, vendorName, canCompare,
   const read = useMemo(() => (file && columns ? readLines(file.rows, header, columns, order) : null), [file, header, columns, order]);
   if (!offered || !vendorId) return null;
 
-  const start = () => { setFile(null); setColumns(null); setBalance(null); setCurrency(""); setView(null); setOpen(true); };
+  const start = () => {
+    setFile(null); setColumns(null); setScan(null); setBalance(null); setCurrency(""); setView(null); setScanning(false); setOpen(true);
+    opened.current += 1;
+    // Without an answer only Excel and CSV are offered
+    axios.get<ReadingStatus>(READING_API).then((r) => setReading(r.data ?? null)).catch(() => setReading(null));
+  };
+  const readWithAi = async (chosen: File, before: Scan | null) => {
+    const during = opened.current;
+    setScanning(true);
+    setView(null);
+    try {
+      const next = await readScan(chosen, vendorId, before);
+      if (during !== opened.current) return;
+      setFile(null);
+      setColumns(null);
+      setBalance(null);
+      setScan(next);
+    } catch (err) {
+      if (during === opened.current) ToasterService.error(apiError(err, st("The statement couldn't be read")));
+    } finally {
+      if (during === opened.current) setScanning(false);
+    }
+  };
+  const addPages = (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.target.files?.[0];
+    event.target.value = "";
+    if (chosen) readWithAi(chosen, scan);
+  };
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0];
     event.target.value = "";
     if (!chosen) return;
+    if (isScan(chosen)) {
+      if (reading?.available) readWithAi(chosen, null);
+      else ToasterService.error(st("A PDF or photo can't be read right now. Use an Excel or CSV file."));
+      return;
+    }
     try {
       const rows = await readStatementFile(chosen);
       const at = findHeaderRow(rows);
+      setScan(null);
       setFile({ name: chosen.name, rows });
       setHeader(at);
       setColumns(guess(rows[at] ?? []));
@@ -132,12 +171,14 @@ export default function VendorStatementMatch({ vendorId, vendorName, canCompare,
     }
   };
   const change = (next: Partial<Columns>) => { setColumns((c) => (c ? { ...c, ...next } : c)); setBalance(null); setView(null); };
-  const theirs = balance ?? (read?.balance != null ? String(read.balance) : "");
+  const printed = scan ? scan.closing : read?.balance;
+  const theirs = balance ?? (printed != null ? String(printed) : "");
+  const lines = scan ? scanLines(scan) : read?.lines ?? [];
   const compare = async (inCurrency = currency) => {
-    if (!read) return;
+    if (lines.length === 0) return;
     setBusy(true);
     try {
-      const { data } = await axios.post<View>(API, { vendorId: Number(vendorId), currency: inCurrency || null, balance: parseStatementAmount(theirs), lines: read.lines }, QUIET);
+      const { data } = await axios.post<View>(API, { vendorId: Number(vendorId), currency: inCurrency || scan?.currency || null, balance: parseStatementAmount(theirs), lines }, QUIET);
       if (!data?.on) { setOpen(false); setOffered(false); return; } // switched off meanwhile
       setView(data);
       setCurrency(data.currency ?? "");
@@ -186,11 +227,39 @@ export default function VendorStatementMatch({ vendorId, vendorName, canCompare,
           <div className="space-y-4 px-4 py-4 text-xs text-slate-700 sm:px-5 dark:text-gray-300" data-smart-check="statement-match">
             <div className="flex flex-wrap items-center gap-3">
               <label className={`${SECONDARY_BUTTON} cursor-pointer`}>
-                {st(file ? "Choose another file" : "Choose the statement (Excel or CSV)")}
-                <input type="file" accept=".csv,.txt,.xls,.xlsx" className="sr-only" onChange={choose} />
+                {st(file || scan ? "Choose another file" : reading?.available ? "Choose the statement (Excel, CSV, PDF or photo)" : "Choose the statement (Excel or CSV)")}
+                <input type="file" accept={`.csv,.txt,.xls,.xlsx${reading?.available ? `,${SCANS}` : ""}`} className="sr-only" disabled={scanning} onChange={choose} />
               </label>
-              <span className="text-slate-500">{file ? file.name : st("It is read here and not kept. Nothing is posted or changed.")}</span>
+              {scan && (
+                <label className={`${SECONDARY_BUTTON} cursor-pointer`}>
+                  {st("Add more pages")}
+                  <input type="file" accept={SCANS} className="sr-only" disabled={scanning} onChange={addPages} />
+                </label>
+              )}
+              <span className="text-slate-500">
+                {scan ? scan.names.join(", ") : file ? file.name : st(reading?.available
+                  ? "Excel and CSV files are read here. A PDF or photo is sent to Anthropic to be read, one AI use each. The file isn't kept, and nothing is posted or changed."
+                  : "It is read here and not kept. Nothing is posted or changed.")}
+              </span>
             </div>
+            {!scan && !file && reading && !reading.available && reading.configured && reading.message && (
+              <p className="text-slate-500">{st("A PDF or photo can be read with AI, but not now:")} {st(reading.message)}</p>
+            )}
+            {scanning && <p role="status" className="text-cyan-800 dark:text-cyan-300">{st("Reading the statement. A long one takes a minute or two.")}</p>}
+
+            {scan && (
+              <>
+                <StatementLines scan={scan} onChange={(next) => { setScan(next); setView(null); }} />
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="w-52 space-y-1">
+                    <span className="block text-slate-500">{st("Their closing balance (optional)")}</span>
+                    <input className={SELECT} name="their-balance" inputMode="decimal" value={theirs} onChange={(e) => { setBalance(e.target.value); setView(null); }} />
+                  </label>
+                  <button type="button" className={PRIMARY_BUTTON} disabled={busy || scanning || lines.length === 0} onClick={() => compare()}>{st("Compare")}</button>
+                  {scan.lines.length > lines.length && <span className="text-amber-800 dark:text-amber-300">{st("Lines without a date or an amount aren't compared: {n}.", { n: scan.lines.length - lines.length })}</span>}
+                </div>
+              </>
+            )}
 
             {file && columns && read && (
               <>
@@ -218,7 +287,7 @@ export default function VendorStatementMatch({ vendorId, vendorName, canCompare,
                   </label>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" className={PRIMARY_BUTTON} disabled={busy || read.lines.length === 0} onClick={() => compare()}>{st("Compare")}</button>
+                  <button type="button" className={PRIMARY_BUTTON} disabled={busy || scanning || read.lines.length === 0} onClick={() => compare()}>{st("Compare")}</button>
                   <span className="text-slate-500">
                     {st("Lines read: {n}.", { n: read.lines.length })} {read.leftOut > 0 && st("Left out (no date or amount, or a total): {n}.", { n: read.leftOut })}
                   </span>
@@ -242,6 +311,9 @@ export default function VendorStatementMatch({ vendorId, vendorName, canCompare,
                     ? st("The differences below explain the whole difference between the balances.")
                     : st("The differences below leave {amount} unexplained: it was there before the first line of this statement.", { amount: money(view.unexplained) }))}
                 </p>
+                {scan?.currency && view.currency && scan.currency !== view.currency && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">{st("The statement is in {theirs}, but these documents here are in {ours}.", { theirs: scan.currency, ours: view.currency })}</p>
+                )}
                 {view.currencies.length > 1 && (
                   <label className="flex items-center gap-2">
                     <span>{st("This vendor's documents are in several currencies, so the balances aren't compared. Compared in:")}</span>

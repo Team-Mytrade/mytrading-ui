@@ -501,8 +501,19 @@ export const ATTENDANCE_TOPICS: HelpTopic[] = [
     tasks: [
       { title: "Assign a shift", steps: ["Click Assign Shift: the Employee, the shift (Select Shift) and Effective From. Save."] },
       { title: "Change it", steps: ["Click Edit Assignment on the employee; Refresh Roster reloads the list."] },
+      {
+        title: "Plan a shift's week",
+        steps: [
+          "With the Week roster smart check on, open Week roster (people who approve attendance see it). Pick the Shift and the First day (the coming Sunday to start with).",
+          "Each day shows how many are Needed and who is ticked to work. Change a day's number or tick and untick people; Leave marks approved leave, and a dot marks leave still waiting for approval.",
+          "Click Save the roster. Use the suggestion puts the suggested picks back after a roster was saved.",
+        ],
+      },
     ],
-    rules: ["An employee without a shift can still punch, but isn't marked late."],
+    rules: [
+      "An employee without a shift can still punch, but isn't marked late.",
+      "Week roster: the number needed is the three-quarter mark of how many of the shift's people worked on that weekday in the last 8 weeks (holidays and weekly days off left out); with fewer than 3 such days everyone available is put on. Nobody gets more than 6 days, and days go first to whoever has the fewest. Saving keeps the roster only: punches and pay still follow the shift assignment.",
+    ],
     related: [{ route: "/att_shift", label: "Shift Master" }],
   },
   {

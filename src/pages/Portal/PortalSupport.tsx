@@ -16,7 +16,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 
 interface PortalEvent { id: number; kind: string; newStatus: string | null; text: string | null; byName: string | null; fromCustomer: boolean; channel: string | null; at: string | null }
 interface PortalTicket {
@@ -240,7 +242,7 @@ export default function PortalSupport({ invoices }: { invoices: string[] }) {
             <tr><td colSpan={4} className="px-3 py-8 text-center text-sm text-slate-400">{t("No requests yet.")}</td></tr>
           ) : list.map((x) => (
             <tr key={x.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5" onClick={() => void show(x)}>
-              <td className={`${TD} font-medium text-cyan-700 dark:text-cyan-300`}>{x.ticketNumber}</td>
+              <td className={`${CELL} font-medium text-cyan-700 dark:text-cyan-300`}>{x.ticketNumber}</td>
               <td className={TD} dir="auto">{x.subject}</td>
               <td className={`${TD} whitespace-nowrap`}>{formatDate(x.createdDate)}</td>
               <td className={TD}><Status status={x.status} /></td>

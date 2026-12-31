@@ -16,7 +16,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const STATUS: Record<string, { label: string; tone: string }> = {
   OPEN: { label: "To pick", tone: "bg-amber-50 text-amber-700" },
   PICKED: { label: "Picked", tone: "bg-cyan-50 text-cyan-700" },
@@ -182,7 +184,7 @@ export default function PickPack() {
                     : lists.length === 0 ? <tr><td colSpan={4} className="px-3 py-6 text-center text-sm text-slate-400">{t("No pick lists yet.")}</td></tr>
                     : lists.map((l) => (
                       <tr key={l.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-[#222222]" onClick={() => open(l)}>
-                        <td className={`${TD} font-medium text-cyan-700`}>{l.pickNumber}</td>
+                        <td className={`${CELL} font-medium text-cyan-700`}>{l.pickNumber}</td>
                         <td className={TD}>{l.dispatchNumber}</td>
                         <td className={TD}>{l.customerName}</td>
                         <td className={TD}><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS[l.status]?.tone}`}>{t(STATUS[l.status]?.label ?? l.status)}</span></td>

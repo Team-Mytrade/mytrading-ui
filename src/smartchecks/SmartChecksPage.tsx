@@ -28,6 +28,8 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "Marks customers who write that they are unhappy, or that they may leave, in WhatsApp, email and tickets of the last 30 days, with their own words. Dealt with or Not a complaint takes the mark away for everyone. Works by fixed rules in English, Arabic and common Hindi words, without AI; it can be wrong. Whoever looks after them gets an alert, once a conversation in 7 days. With Better next steps and Meeting brief on, it comes first there too. The health score doesn't change, and nothing goes to the customer." },
   { id: "portal.product-search", name: "Search in plain words", where: "Quotations, Sales Orders without a quotation, Rep Mode and the customer portal, when a product is searched for",
     about: "Finds products by words in any order, in English or Arabic, also with a typing mistake: \"red cable 10 mm\" finds Cable 10mm Red. They are listed under Also close, below the usual matches, and are never picked by themselves. A wrong size is never shown; an amount no product has, such as 100 m, is left out and named, and staff can fill it in with one tap. Words your team chose a product for in Quote from a request find it too. Works by fixed rules, no AI." },
+  { id: "portal.assistant", name: "Questions in the customer portal", where: "Customer portal, under Ask",
+    about: "Customers and dealers ask about their own orders, invoices, payments, statement and rebates in their own words, and AI (Claude, by Anthropic) answers from their account alone. It changes nothing and never sees another customer. An answer with a number that isn't in their account is held back, and they are sent to the lists or to Support. At most 20 questions a day for each contact, and all customers together use at most half of your plan's AI uses for the month. Each question is in the Audit Log. Needs AI features on." },
   { id: "sales.margin-guard", name: "Margin guard", where: "Sales Orders, when an order is confirmed",
     about: "Shows the lines of a sales order that fall below your margin floor (set in Pricing rules), and the price that keeps it." },
   { id: "sales.order-check", name: "Unusual order check", where: "Sales Orders, when an order is confirmed",
@@ -38,6 +40,8 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "On-time delivery, rejected and returned goods and the price trend of each vendor asked for a quote, with a grade." },
   { id: "purchase.price-variance", name: "Price variance alert", where: "Purchase Orders, in the details; Purchase Invoices, when a bill is opened",
     about: "Flags purchase order prices above what the item usually costs, and vendors' bills above what they usually bill." },
+  { id: "purchase.negotiation-brief", name: "Negotiation brief", where: "RFQ page, above the vendor scorecards",
+    about: "Before an RFQ round, shows what each item cost before (last, lowest and typical price of the last 12 months, rising or falling), how big this order is against the usual one, and a target and walk-away price, with the quotes already in put against them. From your own purchase orders; no market index; it changes nothing." },
   { id: "purchase.spend-analysis", name: "Spend analysis", where: "Purchase Orders, the Spend analysis button",
     about: "The last 90 days of purchase orders: orders that look split to stay under an approval limit, the same item bought from several vendors at prices far apart, buying above an approved rate contract, and the largest vendors." },
   { id: "inventory.count-picks", name: "Stock count picks", where: "Stock Count, once a warehouse is chosen",
@@ -54,6 +58,8 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "Points out running tickets that will probably miss their time to resolve: tickets like them usually took longer, the person working on them has too many due first, or nobody has them. Names a colleague who has room." },
   { id: "service.ticket-fields", name: "Ticket details from the message", where: "Service Tickets, on a ticket and on New ticket",
     about: "Reads the serial number, product and problem from the customer's email, WhatsApp or portal message and offers them for fields still empty. Serial numbers are held against your sales and stock. A person fills them in." },
+  { id: "service.knowledge-articles", name: "Articles from solved tickets", where: "Knowledge base, at the top",
+    about: "Points out problems solved three times or more in the last 12 months that no knowledge base article covers. Write the article yourself, or let AI draft it from those tickets when you ask. A person reads, saves and publishes it; customers never see it." },
   { id: "service.ticket-triage", name: "Ticket sorting and earlier answers", where: "Service Tickets, above the list and on each ticket",
     about: "Reads what the customer wrote and suggests the ticket's type and a higher priority: danger, stopped work, a hurry, or the same trouble again. On a ticket, shows solved ones like it and what was answered. A person decides and sends." },
   { id: "service.amc-renewal", name: "Contract renewal risk", where: "Maintenance Contracts, above the list",
@@ -132,6 +138,8 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "Lists the confirmed orders still to go out in the order to take them: past their promised date first, then by date, reserved stock and regular customers." },
   { id: "sales.scheme-advice", name: "Scheme advice", where: "Price lists, Trade schemes tab, under Rebates earned",
     about: "Finds the customers whose pace ends short of their next period rebate target, and suggests the running trade scheme that gives them a reason to order more, with what it would cost. For people who may approve sales. It changes nothing." },
+  { id: "edition.promo-plan", name: "Promotion planning", where: "Price lists, Trade schemes tab, on the scheme form",
+    about: "While a trade scheme is being written, shows what it is likely to do per product and sales channel: units a day in the last 8 weeks, the lift learnt from what past schemes really did (same product, then category, then kind; the channel's own first), the extra units and value, what it would give away, and other schemes on the same products at the same time. It saves nothing." },
   { id: "pos.promo-effect", name: "Scheme effect", where: "Price lists, Trade schemes tab, under What the schemes gave",
     about: "For each trade scheme that ran in the last 180 days, measures the real lift in paid units against the days before, less sales bought early and what other products of the same category lost, and sets it against what the scheme gave away. It changes nothing." },
   { id: "pos.staffing", name: "Tills per hour", where: "Till Report, above the totals",
@@ -142,6 +150,8 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "When a customer is chosen at the till, lists what they usually buy and are due for again, with their usual quantity and what is left in the van. One click adds it to the sale." },
   { id: "field.van-load", name: "Suggested van load", where: "Van Sales, the load sheet form",
     about: "Works out what a van will probably sell on the day from the shops due for a visit, what they usually take and its other sales, less what is already in the van. One click puts it on the load sheet." },
+  { id: "inventory.photo-receiving", name: "Receiving from a photo", where: "Receive Goods on the phone, and a new Goods Receipt",
+    about: "Take a photo of the goods that came. AI counts the cartons, bags or pieces it can see, reads their labels and puts them to the lines of the purchase order. It says when more may be hidden, when something looks damaged and when it isn't on the order. You correct the numbers and add them to the receipt; nothing is saved by itself and the photo isn't kept. Each photo is one AI use." },
   { id: "inventory.slotting", name: "Better places for what is picked often", where: "Bins & Putaway, Bins",
     about: "Suggests bins sooner on the pick walk for what is picked often, and names products picked together that lie far apart." },
   { id: "audit.samples", name: "Samples to check first", where: "Audit Pack",
@@ -171,7 +181,7 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
   { id: "ap.coding", name: "Coding suggestions", where: "Purchase Invoices and Expenses & Revenue, on a new entry",
     about: "While a new bill or expense is typed in, offers the cost centre, tax rate, category or account the same thing had before. One click takes it over." },
   { id: "ap.statement-match", name: "Vendor statement match", where: "Vendor Ledger, as a button once a vendor is chosen",
-    about: "Reads a vendor's statement from its Excel or CSV file and lists every difference with your books: missing bills, other amounts, payments they don't have." },
+    about: "Reads a vendor's statement and lists every difference with your books: missing bills, other amounts, payments they don't have. Excel and CSV files follow fixed rules only; a PDF or photo is read by AI first, when AI features are on." },
   { id: "ar.pay-date", name: "Expected payment date", where: "Accounts Receivable, as a column; Cash-flow Forecast",
     about: "Works out when each open customer invoice will probably be paid, from the customer's own payments and promises. The cash-flow forecast then uses these dates too." },
   { id: "ar.call-list", name: "Collector call list", where: "Collections, as a list above the table",
@@ -204,12 +214,16 @@ const CHECKS: { id: string; name: string; about: string; where: string }[] = [
     about: "Warns when approving leave would leave the team, department, work location or job with too few people, and offers other dates of the same length when enough stay." },
   { id: "hr.team-attrition", name: "Team leaving risk", where: "Overtime & Absence report, at the top",
     about: "Shows the departments of 5 people or more where the risk of people leaving is rising, never named people: resignations of the last 6 months against the company's rate, overtime and sick or unpaid days now against the 9 months before, and pay rises against the company's typical rise. From the approved payroll months and exit requests; it changes nothing." },
+  { id: "attendance.roster", name: "Week roster", where: "Shift Schedule, above the assignments (people who approve attendance)",
+    about: "Suggests a shift's roster for a week: how many people each day needs from how many worked on that weekday in the last 8 weeks, leaving out approved leave, holidays and weekly days off, at most 6 days each and spread fairly. You change who works or how many are needed and save it; punches and pay still follow the shift assignment." },
   { id: "platform.role-review", name: "Role review", where: "Roles & Permissions, above the roles (administrators only)",
     about: "Lists logins nobody uses, modules people may change but don't work in, and rights that are safer with two people, such as entering a payment and approving it. It takes no right away." },
   { id: "assistant.approval-helper", name: "Approval helper", where: "Approvals, and where credit holds, quotation prices, purchase orders and leave are decided",
     about: "Beside each thing you decide, suggests approving it, looking closer or holding it, with the reasons: how the customer pays, the margin, usual prices and sizes, stock, what a bill still owes, leave left and who else is away." },
   { id: "assistant.attention", name: "What needs me today", where: "Home, inside Needs your attention",
     about: "One ranked list for each person of what waits for them: approvals, late orders, customers and bills to settle, a cash shortage ahead, products out of stock, late shipments and their own tasks. Each has its reason and a button for the next step. People see only what their role lets them act on." },
+  { id: "assistant.document-questions", name: "Ask a document", where: "Documents on a lead, deal or customer",
+    about: "Ask a question about a contract, tender or other document kept with a lead, deal or customer. AI answers from that file alone and quotes the sentences with their page; MyTrade looks each one up in the file and says when it isn't there. ID papers are never sent." },
 ];
 
 const INPUT =
@@ -255,7 +269,7 @@ export default function SmartChecksPage() {
         <div className={`${CARD} flex items-start gap-3 p-4`}>
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-cyan-600" aria-hidden="true" />
           <p className="text-sm text-slate-600 dark:text-gray-300">
-            {st("Checks that point at what is worth a second look before you confirm, award, issue, close or approve. They follow fixed rules, send nothing to an AI, and only warn: none stops, changes or posts anything.")}
+            {st("Checks that point at what is worth a second look before you confirm, award, issue, close or approve. They follow fixed rules, send nothing to an AI unless the check says so, and only warn: none stops, changes or posts anything.")}
           </p>
         </div>
         {saved && (

@@ -1,7 +1,7 @@
 // trade.document-reading: an inbound shipment's papers (bill of lading, waybill, commercial invoice, packing list,
 // certificate of origin) read with AI and put next to the booking form. Reading and checking save nothing; the person
 // ticks what to take, it goes into the form, and the form is saved as always (purchase-service ShippingDocumentReader).
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { ArrowUpTrayIcon, ExclamationTriangleIcon, InformationCircleIcon, NoSymbolIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PaginatedPopup from "../../components/common/unpopup";
@@ -41,8 +41,8 @@ const AR: Record<string, string> = {
   "On the form": "في النموذج",
   "On the documents": "في المستندات",
   "Bill of lading or waybill number": "رقم بوليصة الشحن",
-  "{n} details on the form already match.": "{n} من بيانات النموذج مطابقة أصلًا.",
-  "{n} containers on the form already match.": "{n} من حاويات النموذج مطابقة أصلًا.",
+  "Already the same on the form: {list}.": "مطابق أصلًا في النموذج: {list}.",
+  "Containers already the same on the form: {n}.": "الحاويات المطابقة أصلًا في النموذج: {n}.",
   "Containers go by sea or rail: take the mode first.": "الحاويات للنقل البحري أو بالسكك الحديدية: خذ وسيلة النقل أولًا.",
   "Choose the type": "اختر النوع",
   "on the form": "في النموذج",
@@ -57,8 +57,8 @@ const AR: Record<string, string> = {
   "The documents and the form agree; there is nothing to take.": "المستندات والنموذج متطابقان؛ لا شيء لأخذه.",
   "Take into the form": "أخذه إلى النموذج",
   "Filled in from the documents": "تمت التعبئة من المستندات",
-  "{details} details, {containers} containers and {lines} order lines. Look them over, then save the shipment.":
-    "{details} من البيانات و{containers} من الحاويات و{lines} من أسطر الأوامر. راجعها ثم احفظ الشحنة.",
+  "Details: {details}. Containers: {containers}. Order lines: {lines}. Look them over, then save the shipment.":
+    "البيانات: {details}. الحاويات: {containers}. أسطر الأوامر: {lines}. راجعها ثم احفظ الشحنة.",
   "Choose the type of container {number}, or untick it.": "اختر نوع الحاوية {number} أو ألغِ تحديدها.",
   "The document couldn't be read": "تعذّرت قراءة المستند",
   "The documents couldn't be compared": "تعذّرت مقارنة المستندات",
@@ -79,8 +79,8 @@ const QUIET = { quiet: true } as object;
 const INPUT = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-cyan-500 focus:outline-none dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const BOX = "rounded-lg border border-slate-200 px-3 py-2 dark:border-gray-700";
 const HEAD = "mb-1 text-sm font-semibold text-slate-700 dark:text-gray-200";
-const TH = "px-2 py-1.5 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 align-top text-sm text-slate-700 dark:text-gray-200";
+const TH = "px-1 py-1.5 sm:px-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
+const TD = "px-1 py-1.5 sm:px-2 align-top text-sm text-slate-700 dark:text-gray-200";
 
 interface Status { configured: boolean; enabled: boolean; usedThisMonth: number; monthlyLimit: number | null; message: string | null }
 interface Doc { documentType: string; documentNumber: string | null; documentDate: string | null; shipperName: string | null }
@@ -98,7 +98,7 @@ interface Checked {
   linesLocked: boolean; departedOn: string | null; checks: Check[];
 }
 /** A document as read, with the file it came from. */
-type Paper = Doc & { key: number; source: string };
+interface Paper { key: number; source: string; doc: Doc }
 
 /** What the person took; quantities by order line. departedOn: the day the documents say the goods left. */
 export interface Taken {
@@ -118,6 +118,9 @@ const FIELD_LABEL: Record<string, string> = {
   mode: "Mode", incoterm: "Incoterm", carrier: "Carrier", transportDocument: "Bill of lading or waybill number", vesselVoyage: "Vessel / voyage",
   portOfLoading: "Port of loading", portOfDischarge: "Port of discharge", originCountry: "Country of origin", etd: "Expected departure (ETD)", eta: "Expected arrival (ETA)",
 };
+const listComma = () => (language() === "ar" ? "، " : ", ");
+// Dates in the server's own words, the way the company writes them
+const withDates = (message: string) => message.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (date) => formatDate(date));
 const byContainer = (mode: string | null | undefined) => mode === "SEA" || mode === "RAIL";
 
 /** A check in Arabic, from its own values (the server's English for a code this page doesn't know). */
@@ -174,7 +177,7 @@ const Checks = ({ list, className = "mt-0.5" }: { list: Check[]; className?: str
         const Icon = LEVEL[c.level].icon;
         return (
           <li key={`${c.code}-${c.message}`} data-check={c.code} className={`flex gap-1.5 ${LEVEL[c.level].tone}`}>
-            <Icon className="mt-0.5 h-3.5 w-3.5 flex-none" /><span>{language() === "ar" ? arabic(c) ?? c.message : c.message}</span>
+            <Icon className="mt-0.5 h-3.5 w-3.5 flex-none" /><span>{(language() === "ar" ? arabic(c) : null) ?? withDates(c.message)}</span>
           </li>
         );
       })}
@@ -219,7 +222,7 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
       return;
     }
     try {
-      const { data } = await axios.post<Checked>(`${API}/check`, { form: { ...form, vendorId: vendor }, documents: all }, { ...QUIET, params: { shipmentId: shipmentId ?? undefined } });
+      const { data } = await axios.post<Checked>(`${API}/check`, { form: { ...form, vendorId: vendor }, documents: all.map((p) => p.doc) }, { ...QUIET, params: { shipmentId: shipmentId ?? undefined } });
       if (mine !== asked.current) return;
       setChecked(data);
       setVendorId(data.vendor?.id ?? null);
@@ -251,7 +254,7 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
       if (shipmentId) body.append("shipmentId", String(shipmentId));
       const { data } = await axios.post<Reading>(`${API}/read`, body, { ...QUIET, headers: { "Content-Type": "multipart/form-data" } });
       const next = Math.max(0, ...papers.map((p) => p.key)) + 1;
-      const all = [...papers, ...data.documents.map((d, i) => ({ ...d, key: next + i, source: data.source }))];
+      const all = [...papers, ...data.documents.map((doc, i) => ({ key: next + i, source: data.source, doc }))];
       setPapers(all);
       setUnreadable((u) => [...new Set([...u, ...data.unreadable])]);
       setStatus((s) => (s ? { ...s, usedThisMonth: data.usedThisMonth } : s));
@@ -302,7 +305,7 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
       departedOn: checked.departedOn,
     });
     ToasterService.success(qt("Filled in from the documents"),
-      qt("{details} details, {containers} containers and {lines} order lines. Look them over, then save the shipment.",
+      qt("Details: {details}. Containers: {containers}. Order lines: {lines}. Look them over, then save the shipment.",
         { details: takenFields.length, containers: takenBoxes.length, lines: takenLines.length }));
     onClose();
   };
@@ -343,18 +346,18 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
                   )}
                 </div>
                 <ul className="flex flex-wrap gap-1.5">
-                  {papers.map((p) => (
-                    <li key={p.key} data-paper={p.documentType} title={p.source}
+                  {papers.map(({ key, source, doc }) => (
+                    <li key={key} data-paper={doc.documentType} title={source}
                       className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 dark:bg-gray-800 dark:text-gray-200">
-                      <span>{typeLabel(p.documentType)}{p.documentNumber ? <> <bdi>{p.documentNumber}</bdi></> : null}{p.shipperName ? <> · <bdi>{p.shipperName}</bdi></> : null}</span>
-                      <button type="button" title={qt("Leave this document out")} aria-label={`${qt("Leave this document out")}: ${typeLabel(p.documentType)} ${p.documentNumber ?? ""}`}
-                        onClick={() => leaveOut(p.key)}><XMarkIcon className="h-3.5 w-3.5" /></button>
+                      <span>{typeLabel(doc.documentType)}{doc.documentNumber ? <> <bdi>{doc.documentNumber}</bdi></> : null}{doc.shipperName ? <> · <bdi>{doc.shipperName}</bdi></> : null}</span>
+                      <button type="button" title={qt("Leave this document out")} aria-label={`${qt("Leave this document out")}: ${typeLabel(doc.documentType)} ${doc.documentNumber ?? ""}`}
+                        onClick={() => leaveOut(key)}><XMarkIcon className="h-3.5 w-3.5" /></button>
                     </li>
                   ))}
                 </ul>
                 {unread.length > 0 && (
                   <p className="mt-1.5 flex gap-1.5 text-xs text-amber-700 dark:text-amber-300">
-                    <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 flex-none" />{qt("Couldn't be read: {list}. Check these on the document.", { list: unread.join(language() === "ar" ? "، " : ", ") })}
+                    <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 flex-none" />{qt("Couldn't be read: {list}. Check these on the document.", { list: unread.join(listComma()) })}
                   </p>
                 )}
               </div>
@@ -431,7 +434,7 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
                         </table>
                       </div>
                     )}
-                    {checked.matching.length > 0 && <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{qt("{n} details on the form already match.", { n: checked.matching.length })}</p>}
+                    {checked.matching.length > 0 && <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{qt("Already the same on the form: {list}.", { list: checked.matching.map((f) => qt(FIELD_LABEL[f] ?? f)).join(listComma()) })}</p>}
                   </section>
                 )}
 
@@ -446,7 +449,7 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
                             <input type="checkbox" checked={boxes && !!boxOn[c.containerNumber]} disabled={!boxes} aria-label={`${t("Container number")} ${c.containerNumber}`}
                               onChange={(e) => setBoxOn((s) => ({ ...s, [c.containerNumber]: e.target.checked }))} />
                             <bdi className="font-medium">{c.containerNumber}</bdi>
-                            <select className={`${INPUT} w-auto py-1`} aria-label={`${t("Type")} ${c.containerNumber}`} value={boxType[c.containerNumber] ?? ""} disabled={!boxes}
+                            <select className="w-40 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm focus:border-cyan-500 focus:outline-none disabled:opacity-60 dark:border-gray-700 dark:bg-[#222222] dark:text-white" aria-label={`${t("Type")} ${c.containerNumber}`} value={boxType[c.containerNumber] ?? ""} disabled={!boxes}
                               onChange={(e) => setBoxType((s) => ({ ...s, [c.containerNumber]: e.target.value }))}>
                               <option value="">{qt("Choose the type")}</option>
                               {CONTAINER_TYPES.map((type) => <option key={type} value={type}>{type === "LCL" ? t("LCL (shared)") : type}</option>)}
@@ -458,7 +461,7 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
                         </li>
                       ))}
                     </ul>
-                    {checked.containersMatching > 0 && <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{qt("{n} containers on the form already match.", { n: checked.containersMatching })}</p>}
+                    {checked.containersMatching > 0 && <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{qt("Containers already the same on the form: {n}.", { n: checked.containersMatching })}</p>}
                   </section>
                 )}
 
@@ -478,27 +481,29 @@ export default function ShippingDocumentReader({ isOpen, onClose, shipmentId, fo
                               <th className={`${TH} text-end`}>{checked.linesLocked ? "" : qt("To take")}</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
+                          <tbody>
                             {checked.lines.map((l) => {
                               const id = l.purchaseOrderLineItemId;
                               const label = `${l.productCode ?? ""} ${l.productName ?? ""}`.trim();
                               return (
-                                <tr key={id} data-line={id}>
+                                <Fragment key={id}>
+                                <tr data-line={id} className="border-t border-slate-100 dark:border-gray-800">
                                   <td className={TD}>{l.proposed != null && (
                                     <input type="checkbox" checked={!!lineOn[id]} aria-label={`${l.poNumber ?? ""} ${label}`} onChange={(e) => setLineOn((s) => ({ ...s, [id]: e.target.checked }))} />
                                   )}</td>
                                   <td className={TD}>
                                     <bdi className="font-medium">{label}</bdi> <span className="whitespace-nowrap text-xs text-slate-400"><bdi>{l.poNumber}</bdi></span>
-                                    <Checks list={l.checks} />
                                   </td>
-                                  <td className={`${TD} whitespace-nowrap text-end`}>{qty(l.packed)} / {qty(l.invoiced)}</td>
-                                  <td className={`${TD} whitespace-nowrap text-end`}>{formatNumber(l.open)}{l.unit ? <span className="text-xs text-slate-400"> {t(l.unit)}</span> : null}</td>
+                                  <td className={`${TD} text-end sm:whitespace-nowrap`}>{qty(l.packed)} / {qty(l.invoiced)}</td>
+                                  <td className={`${TD} text-end sm:whitespace-nowrap`}>{formatNumber(l.open)}{l.unit ? <span className="text-xs text-slate-400"> {t(l.unit)}</span> : null}</td>
                                   <td className={`${TD} whitespace-nowrap text-end`}>
                                     {l.proposed != null ? <span className="font-medium">{formatNumber(l.proposed)}</span>
                                       : l.same ? <span className="text-xs text-emerald-600 dark:text-emerald-400">{qt(checked.linesLocked ? "As shipped" : "Already on the form")}</span> : null}
                                     {l.current != null && !l.same && !checked.linesLocked && <span className="block text-xs text-slate-400">{qt("On the form")}: {formatNumber(l.current)}</span>}
                                   </td>
                                 </tr>
+                                {l.checks.length > 0 && <tr><td /><td colSpan={4} className="px-1 pb-1.5 sm:px-2"><Checks list={l.checks} className="-mt-0.5" /></td></tr>}
+                                </Fragment>
                               );
                             })}
                           </tbody>

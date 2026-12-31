@@ -7,10 +7,13 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
 import { ImportResult, ImportRun, ImportType, importApi } from "../../dataImport/importApi";
+import { FileTable, matchByName, needsMatching, readTable } from "../../dataImport/fileColumns";
 import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON } from "../Payroll/hrmsUi";
 import { AuthContext } from "../../context/AuthContext";
 import { hasPermission } from "../../access/access";
+import ColumnMatching from "./ColumnMatching";
+import { cw } from "./columnWords";
 import HrDataImport from "./HrDataImport";
 import TallyTransfer from "./TallyTransfer";
 import {
@@ -102,6 +105,10 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [busy, setBusy] = useState<"check" | "run" | null>(null);
+  // The file as the person chose it, and its columns once they are being matched (kept behind the result, with the choices made)
+  const [original, setOriginal] = useState<File | null>(null);
+  const [matching, setMatching] = useState<FileTable | null>(null);
+  const [showMatching, setShowMatching] = useState(false);
   const [showColumns, setShowColumns] = useState(false);
   const [history, setHistory] = useState<ImportRun[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -129,6 +136,8 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
     if (!next.allowed) return;
     setSelected(next.type);
     setFile(null);
+    setOriginal(null);
+    setMatching(null);
     setResult(null);
     setShowColumns(false);
     if (fileInput.current) fileInput.current.value = "";
@@ -149,12 +158,45 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
     setResult(null);
     setBusy("check");
     try {
-      setResult(await importApi.check(of, picked));
+      setResult(await importApi.check(of, picked, true));
     } catch (err) {
       ToasterService.error("The file could not be checked", errorText(err, "Please try again."));
     } finally {
       setBusy(null);
     }
+  };
+
+  /** Our template goes straight to the check; a file with other headers is matched first. */
+  const pick = async (picked: File) => {
+    if (!type) return;
+    setFile(null);
+    setResult(null);
+    setMatching(null);
+    setOriginal(picked);
+    if (fileInput.current) fileInput.current.value = "";
+    let table: FileTable | null = null;
+    try {
+      table = await readTable(picked);
+    } catch {
+      // The check says what is wrong with the file
+    }
+    if (table && needsMatching(matchByName(table.columns.map((c) => c.header), type.columns), type.columns)) {
+      setMatching(table);
+      setShowMatching(true);
+    } else await check(picked);
+  };
+
+  /** From a result: match (again), for columns that were left out or values that aren't in a list. */
+  const matchColumns = async () => {
+    if (!original) return;
+    const table = matching ?? await readTable(original).catch(() => null);
+    if (!table) {
+      ToasterService.error("The file could not be read");
+      return;
+    }
+    setResult(null);
+    setMatching(table);
+    setShowMatching(true);
   };
 
   useEffect(() => {
@@ -167,6 +209,8 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
     }
     setSelected(of.type);
     setShowColumns(false);
+    setOriginal(null);
+    setMatching(null);
     check(handed.file, of);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handed, types]);
@@ -192,6 +236,8 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
 
   const startOver = () => {
     setFile(null);
+    setOriginal(null);
+    setMatching(null);
     setResult(null);
     if (fileInput.current) fileInput.current.value = "";
   };
@@ -253,7 +299,7 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
                 <label className={`${PRIMARY_BUTTON} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
                   <Upload className="h-4 w-4" /> {t(file ? "Upload another file" : "Upload filled file")}
                   <input ref={fileInput} type="file" className="sr-only" accept=".xlsx,.xls,.csv"
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) check(f); }} />
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); }} />
                 </label>
               </div>
             </div>
@@ -308,9 +354,12 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
                       )}
                     </span>
                   </div>
-                  <button type="button" className={TOOL_BUTTON} onClick={downloadProblems}>
-                    <Download className="h-3.5 w-3.5" /> {t("Download list")}
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    {original && <button type="button" className={TOOL_BUTTON} onClick={() => void matchColumns()}>{cw("Match the columns")}</button>}
+                    <button type="button" className={TOOL_BUTTON} onClick={downloadProblems}>
+                      <Download className="h-3.5 w-3.5" /> {t("Download list")}
+                    </button>
+                  </div>
                 </div>
                 <div className={`${TABLE_BOX} max-h-[420px]`}>
                   <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">
@@ -342,7 +391,8 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
                     <CheckCircle2 className="h-4 w-4" />
                     {t("All")} {result.rows} {t(result.rows === 1 ? "row is correct" : "rows are correct")} ({result.fileName}).
                   </span>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    {original && <button type="button" className={SECONDARY_BUTTON} onClick={() => void matchColumns()} disabled={busy !== null}>{cw("Match the columns")}</button>}
                     <button type="button" className={SECONDARY_BUTTON} onClick={startOver} disabled={busy !== null}>{t("Cancel")}</button>
                     <button type="button" className={PRIMARY_BUTTON} onClick={runImport} disabled={busy !== null}>
                       {busy === "run" ? t("Importing...") : `${t("Import")} ${result.rows} ${t(result.rows === 1 ? "row" : "rows")}`}
@@ -376,6 +426,13 @@ function BusinessDataImport({ refreshKey, handed, onTaken }: { refreshKey: numbe
                 <button type="button" className={SECONDARY_BUTTON} onClick={startOver}>{t("Import another file")}</button>
               </div>
             )}
+          </div>
+        )}
+
+        {type && matching && (
+          <div className={showMatching ? "" : "hidden"}>
+            <ColumnMatching key={`${type.type}-${matching.name}`} type={type} table={matching} busy={busy !== null} onCancel={startOver}
+              onCheck={(ready) => { setShowMatching(false); void check(ready); }} />
           </div>
         )}
 

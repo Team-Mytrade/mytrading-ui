@@ -22,7 +22,9 @@ const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TH = "px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
-const TD = "px-3 py-2 align-top text-sm text-slate-700 dark:text-gray-200";
+const CELL = "px-3 py-2 align-top text-sm";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 
 interface PromiseDraft { customerId: number; amount: string; date: string; note: string }
 
@@ -285,7 +287,7 @@ const Collections: React.FC = () => {
                           <option value="AR">{tc("Arabic")}</option>
                         </select>
                       </td>
-                      <td className={`${TD} ${NEXT_TONE[r.next] ?? ""}`}>
+                      <td className={`${CELL} ${NEXT_TONE[r.next] ?? PLAIN}`}>
                         {nextText(r)}
                         {a?.status === "FAILED" && a.failure && <span className="block text-xs">{a.failure}</span>}
                         {a && (
@@ -363,7 +365,7 @@ const Collections: React.FC = () => {
                     {tc(h.channel === "TEXT" ? "By WhatsApp / SMS" : "By email")}
                     {h.instalmentNo != null && <span className="block text-xs text-slate-500 dark:text-gray-400">{tc("Payment plan")} · {tc("Instalment {n}", { n: h.instalmentNo })}</span>}
                   </td>
-                  <td className={`${TD} ${h.status === "FAILED" ? "text-rose-600 dark:text-rose-400" : ""}`}>
+                  <td className={`${CELL} ${h.status === "FAILED" ? "text-rose-600 dark:text-rose-400" : PLAIN}`}>
                     {tc(STATUS_LABEL[h.status])}
                     {h.failure && <span className="block text-xs">{h.failure}</span>}
                   </td>

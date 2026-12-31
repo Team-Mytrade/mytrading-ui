@@ -8,7 +8,7 @@ import { apiError, saveBlob } from "../invoiceShared";
 import { t } from "../../../i18n/i18n";
 import CorporateTaxBooks from "./CorporateTaxBooks";
 import { CT_API, CtBooks, QUIET, percentText, periodText } from "./corporateTaxShared";
-import { INPUT, LABEL, NOTE, TD, TH, num, shownNumber } from "./corporateTaxUi";
+import { CELL, INPUT, LABEL, NOTE, PLAIN, TD, TH, num, shownNumber } from "./corporateTaxUi";
 import type { GroupPeriod } from "./CorporateTaxGroup";
 
 /* ================= The tax group in the books (LEAD-30 step 3) ================= */
@@ -145,7 +145,7 @@ const Shares: React.FC<{ view: GroupPeriod; books: GroupBooks; canEdit: boolean;
               {books.shares.map((s) => (
                 <tr key={s.company}>
                   <td className={TD}>{s.name}{s.parent && <span className="block text-[11px] text-slate-400">{t("Parent company, which owes and pays the whole tax")}</span>}</td>
-                  {[s.share, s.posted, s.toPost].map((v, i) => <td key={i} className={`${TD} text-end tabular-nums ${Number(v) < 0 ? "text-rose-600" : ""}`}><Money value={v} /></td>)}
+                  {[s.share, s.posted, s.toPost].map((v, i) => <td key={i} className={`${CELL} text-end tabular-nums ${Number(v) < 0 ? "text-rose-600" : PLAIN}`}><Money value={v} /></td>)}
                 </tr>
               ))}
             </tbody>

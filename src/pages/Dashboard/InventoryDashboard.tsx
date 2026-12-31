@@ -7,7 +7,7 @@ import {
 import { companyCurrency } from "../../company/format";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
+  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_HEAD,
   countOf, formatDate, formatMoney, formatNumber, getList, monthKeyOf, monthsBack, parseDate, titleCase,
   useDashboardSources,
 } from "./dashboardKit";
@@ -201,7 +201,7 @@ export default function InventoryDashboard() {
                   <td className={TABLE_CELL}>{warehouseName(s.warehouse)}</td>
                   <td className={TABLE_CELL}>{formatNumber(s.availableQty)}</td>
                   <td className={TABLE_CELL}>{formatNumber(num(s.reorderLevel))}</td>
-                  <td className={`${TABLE_CELL} font-semibold text-amber-600`}>{formatNumber(s.shortfall)}</td>
+                  <td className={`${TABLE_CELL_BOX} font-semibold text-amber-600`}>{formatNumber(s.shortfall)}</td>
                 </tr>
               ))}
             </tbody>
@@ -256,7 +256,7 @@ export default function InventoryDashboard() {
                     <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{b.batchNumber || `Batch #${b.id}`}</td>
                     <td className={TABLE_CELL}>{productLabel(b.productId)}</td>
                     <td className={TABLE_CELL}>{formatDate(b.expiryDate)}</td>
-                    <td className={`${TABLE_CELL} font-semibold ${expired ? "text-red-600" : "text-amber-600"}`}>{t(expired ? "Expired" : "Expiring soon")}</td>
+                    <td className={`${TABLE_CELL_BOX} font-semibold ${expired ? "text-red-600" : "text-amber-600"}`}>{t(expired ? "Expired" : "Expiring soon")}</td>
                   </tr>
                 );
               })}

@@ -12,6 +12,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { companyDisplayName } from "../../company/companyApi";
 import { companyCurrency, formatDate, formatMoney, todayIso } from "../../company/format";
 import VendorSuggestion from "../../smartchecks/VendorSuggestion";
+import NegotiationBrief from "../../smartchecks/NegotiationBrief";
 import { currencies } from "../../company/regional";
 import { RFQ_BASE, Rfq, RfqVendor, rfqApi } from "../../purchase/rfqApi";
 import { VendorRecord } from "./purchaseOrderPdf";
@@ -587,6 +588,8 @@ export default function RfqPage() {
                 </div>
               </div>
             )}
+
+            <NegotiationBrief rfqId={shown.id} version={shown.vendors.reduce((n, v) => n + v.linesQuoted + (v.quotedTotal ?? 0), 0)} />
 
             <VendorScorecards rfqId={shown.id} vendors={shown.vendors} />
 

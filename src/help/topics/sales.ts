@@ -823,6 +823,14 @@ export const SALES_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See what a new scheme may do",
+        steps: [
+          "An administrator switches on Promotion planning under Company → Smart checks.",
+          "While writing a scheme (New scheme, or editing one), pick its products and period; Expected effect below the form fills in after a moment. Click Show.",
+          "Each product and sales channel shows the paid units a day now, the lift and what it was learnt from, the expected and extra units and the extra value; below are what it would give away, the extra value less that, and any other scheme on the same products at the same time.",
+        ],
+      },
+      {
         title: "Bring a customer up to its rebate target",
         steps: [
           "An administrator switches on Scheme advice under Company → Smart checks.",
@@ -851,6 +859,7 @@ export const SALES_TOPICS: HelpTopic[] = [
       "Trade schemes are put on quotations and sales orders entered by hand when they are saved: free goods as their own lines at no price (marked Free: scheme …), a slab discount on each covered line that has no discount typed. Saving again works them out again; a discount you type takes the line off the scheme. Several slab schemes on one line: the best one applies. Free goods aren't judged against the margin floor.",
       "At the till the same schemes apply when the sale is made: free goods are added at the end of the sale at no price, and a slab discount goes on lines the cashier didn't discount; neither needs a supervisor. What the schemes gave in a period (orders, customers, free goods, discount given) is under What the schemes gave, below the schemes.",
       "Scheme effect: for each trade scheme with products whose period touched the last 180 days. Scheme products are the slab products, or the product to buy for free goods; only its customers when it has a list; paid lines of sales orders and counter sales that are not drafts or cancelled, in base units. Before: the days just before it began, as many as it ran (28 to 90). Extra units = (during − before a day) × its days, less any dip below the before figure in the 14 days after it ended. Taken from others: the drop a day of the other products in the same categories, at their price before. Given away: the discount on its lines and its free goods at the price paid during; period rebates are settled by credit note and not counted. Value is net of tax, in the scheme's currency (else the one most of its lines are in). Season, stock or price changes at the same time are not taken out.",
+      "Promotion planning: a day now = the paid units a day in the 8 weeks before the scheme starts (or before today, when it starts later), for its customers, per sales channel. The lift is the middle of what past schemes of the last 180 days really did, as Scheme effect measures them: first that channel's schemes on the same product, then all channels'; then the same category; then the same kind. A fall counts as no lift; with no past scheme the lift isn't predicted. No end date: 30 days are assumed. A slab discount gives away between its first and its top slab's %; free goods at the rate the last 8 weeks' lines would have earned them, at the free product's price; a period rebate isn't known ahead. It saves nothing.",
       "A line in another unit (a CARTON of 24) takes the list's carton price at the cartons' quantity break; with no carton price, the base price at the break its 24 pieces reach × 24. A customer's own price is per base unit (× 24 for a carton).",
     ],
     related: [

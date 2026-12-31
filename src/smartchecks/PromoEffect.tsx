@@ -15,7 +15,9 @@ interface Effect {
 interface View { on: boolean; categoriesUnavailable: boolean; result: { today: string; schemes: Effect[] } | null }
 
 const TH = "px-2 py-1.5 text-start text-xs font-semibold text-slate-500 dark:text-gray-400";
-const TD = "px-2 py-1.5 align-top text-xs text-slate-700 dark:text-gray-200";
+const CELL = "px-2 py-1.5 align-top text-xs";
+const PLAIN = "text-slate-700 dark:text-gray-200";
+const TD = `${CELL} ${PLAIN}`;
 const NUM = `${TD} text-end tabular-nums`;
 
 export default function PromoEffect() {
@@ -74,7 +76,7 @@ export default function PromoEffect() {
                     {e.givenAway == null ? st("Credit notes") : money(e.givenAway, e)}
                     {e.freeUnits > 0 && <div className={NOTE}>{st("{units} free", { units: formatNumber(e.freeUnits, 1) })}</div>}
                   </td>
-                  <td className={`${TD} font-medium ${tone(e)}`}>
+                  <td className={`${CELL} font-medium ${tone(e)}`}>
                     {verdict(e)}
                     {e.netGain != null && e.status !== "TOO_LITTLE" && <div className={NOTE}>{st("Net gain {gain}", { gain: money(e.netGain, e) })}</div>}
                   </td>

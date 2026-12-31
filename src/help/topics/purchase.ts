@@ -97,6 +97,16 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       },
       { title: "Enter a vendor's quote", steps: ["Click Enter quote for the vendor.", "Enter the unit price and lead time for each item they quoted; leave the price empty for items they did not quote.", "Or tick Vendor declined. Click Save quote. A quote past its valid-until date shows Expired."] },
       {
+        title: "Prepare to negotiate",
+        steps: [
+          "Switch on Negotiation brief under Company → Smart checks (a company administrator does this).",
+          "Open the request and click Show beside Negotiation brief, above the vendor scorecards.",
+          "Each item shows the last, lowest and typical price paid in the last 12 months, how much was bought, a Target price and a Walk away above price. Notes say when prices rose or fell, when this order is much bigger than usual, or when only one vendor ever supplied it.",
+          "As quotes come in, the best one is put against the target. Below the table is what you bought from each invited vendor in the last 12 months.",
+          "It comes from your own purchase orders of the last 24 months, in your currency; no market index is connected. It changes nothing.",
+        ],
+      },
+      {
         title: "Award and order",
         steps: [
           "Open the request: the Comparison shows every quote, with the best marked.",
@@ -609,6 +619,14 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Check what each line receives, then click Open as goods receipt: the form opens with only the lines that came, their batches and dates. Nothing is saved until you save the receipt.",
         ],
       },
+      {
+        title: "Count from a photo",
+        steps: [
+          "Shown on a new receipt when Receiving from a photo is on (Company → Smart checks) and AI is on for your company.",
+          "Take or choose a photo of the goods and click Count the goods. AI counts what it can see and puts it to the order's lines. Each photo is one AI use, and the photo isn't kept.",
+          "Correct the products and quantities, untick what shouldn't go on, then click Add to the receipt. Nothing is saved until you save the receipt.",
+        ],
+      },
       { title: "Receive the rest later", steps: ["Click Receive Pending Goods on a receipt to make a new receipt for what is still to come."] },
       { title: "When the stock didn't post", steps: ["If Stock shows Not posted (Inventory was unreachable), click Retry posting to Inventory."] },
     ],
@@ -643,6 +661,15 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Scan what came with the camera or a scanner, or type quantities. A carton's own barcode adds a carton; on a line ordered in pieces it adds its pieces.",
           "Enter what you rejected and why, and the batch, expiry date or serial numbers the product asks for.",
           "Tap Save receipt: it's sent at once, and the goods are in stock.",
+        ],
+      },
+      {
+        title: "Count from a photo",
+        steps: [
+          "Shown with a connection, when Receiving from a photo is on (Company → Smart checks) and AI is on for your company.",
+          "Take a photo of a stack from the side with the labels and tap Count the goods. Photograph each stack once: goods on two photos are counted twice.",
+          "Check each number against the goods. AI counts only what it can see and can miscount; it says when more may stand behind, and when something looks damaged.",
+          "Choose the product where the print doesn't name it, type the quantity where the photo doesn't tell, then tap Add to the receipt. Save it as usual.",
         ],
       },
       {
