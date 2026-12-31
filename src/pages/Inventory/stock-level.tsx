@@ -28,6 +28,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatAmount, formatMoney, formatNumber } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { overLimit } from "./stockRules";
 import { inUnit, SHOW_IN, ShowIn, tu } from "../product-catalogue/productUnits";
 // ---------- Type Definitions ----------
 interface Product {
@@ -73,9 +74,7 @@ interface StockLevel {
 type StockOperation =
   | "add-stock"
   | "reserve"
-  | "release"
-  | "remove-stock"
-  | "complete-sale";
+  | "release";
 
 type StockLevelForm = {
   productId: string;
@@ -102,6 +101,10 @@ const emptyForm: StockLevelForm = {
   unitCost: "",
 };
 
+/** The most an operation can move: what is free can be reserved, what is reserved can be released. */
+const mostOf = (operation: StockOperation, stock: StockLevel): number | null =>
+  operation === "reserve" ? Number(stock.available) || 0 : operation === "release" ? Number(stock.reserved) || 0 : null;
+
 const STOCK_OPERATIONS: Record<
   StockOperation,
   { label: string; endpoint: string; successMessage: string }
@@ -120,16 +123,6 @@ const STOCK_OPERATIONS: Record<
     label: "Release",
     endpoint: "release",
     successMessage: "Reserved stock released successfully",
-  },
-  "remove-stock": {
-    label: "Remove Stock",
-    endpoint: "remove-stock",
-    successMessage: "Stock removed successfully",
-  },
-  "complete-sale": {
-    label: "Complete Sale",
-    endpoint: "complete-sale",
-    successMessage: "Sale completed successfully",
   },
 };
 
@@ -326,6 +319,11 @@ const StockLevelsManager: React.FC = () => {
     }
     if (quantity <= 0) {
       ToasterService.error("Invalid quantity", "Quantity must be greater than 0.");
+      return;
+    }
+    const tooMany = editingStock ? overLimit(quantity, mostOf(form.operationType, editingStock)) : null;
+    if (tooMany) {
+      ToasterService.error("Invalid quantity", tooMany);
       return;
     }
     const unitCost = form.unitCost.trim() === "" ? null : Number(form.unitCost);
@@ -800,10 +798,7 @@ const StockLevelsManager: React.FC = () => {
                       "Moves quantity from available into reserved (e.g. for a pending order)."}
                     {form.operationType === "release" &&
                       "Moves quantity from reserved back into available (e.g. order cancelled)."}
-                    {form.operationType === "remove-stock" &&
-                      "Removes quantity from the total stock (e.g. damage, write-off)."}
-                    {form.operationType === "complete-sale" &&
-                      "Finalizes a sale — deducts quantity from both reserved and total stock."}
+                    {" "}{t("To take stock out, use Stock Adjustments; sales take it out themselves.")}
                   </p>,
                 ]
               : [
@@ -851,7 +846,7 @@ const StockLevelsManager: React.FC = () => {
             ? `Are you sure you want to delete the stock level for "${getProductName(
                 deletingStock,
                 products
-              )}" at "${getWarehouseName(deletingStock)}"? This action cannot be undone.`
+              )}" at "${getWarehouseName(deletingStock)}"? ${t("It has {count} on hand.", { count: formatNumber(Number(deletingStock.quantity) || 0) })} This action cannot be undone.`
             : "Are you sure you want to delete this stock level?"
         }
         confirmLabel={t("Delete")}

@@ -321,14 +321,19 @@ const InventoryStockManager: React.FC = () => {
     [stocks, warehouseFilter, lowOnly]
   );
 
+  // The totals follow the warehouse filter; Low Stock only narrows the list
+  const shown = useMemo(
+    () => stocks.filter((s) => !warehouseFilter || String(s.warehouse?.id) === warehouseFilter),
+    [stocks, warehouseFilter]
+  );
   const stats = useMemo(
     () => ({
-      records: stocks.length,
-      onHand: stocks.reduce((sum, s) => sum + num(s.quantity), 0),
-      reserved: stocks.reduce((sum, s) => sum + num(s.reserved), 0),
-      lowOrOut: stocks.filter((s) => getStockStatus(s).key !== "ok").length,
+      records: shown.length,
+      onHand: shown.reduce((sum, s) => sum + num(s.quantity), 0),
+      reserved: shown.reduce((sum, s) => sum + num(s.reserved), 0),
+      lowOrOut: shown.filter((s) => getStockStatus(s).key !== "ok").length,
     }),
-    [stocks]
+    [shown]
   );
 
   const openReorder = (stock: StockRecord) => {

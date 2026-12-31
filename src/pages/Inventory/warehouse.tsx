@@ -26,6 +26,8 @@ import { usePermissions } from "../../access/usePermissions";
 import { branchLabel, useBranches } from "../../company/branchesApi";
 
 import { t } from "../../i18n/i18n";
+import { formatNumber } from "../../company/format";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 type WarehouseLocationType = string;
 type WarehouseStatus = string;
 
@@ -126,6 +128,9 @@ function getStatusColor(status: string) {
   }
 }
 
+const stockNote = (warehouse: Warehouse) =>
+  Number(warehouse.stockCount) > 0 ? t("It still holds {count} item(s).", { count: formatNumber(Number(warehouse.stockCount)) }) : "";
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -156,6 +161,7 @@ const WarehousePage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [deleteWarehouse, setDeleteWarehouse] = useState<Warehouse | null>(null);
+  const [deactivating, setDeactivating] = useState<Warehouse | null>(null);
   // The company's branches (Settings → Branches); the picker and column show once there are some
   const { branches } = useBranches();
   const activeBranches = branches.filter((b) => b.active);
@@ -421,6 +427,11 @@ const WarehousePage: React.FC = () => {
       return;
     }
 
+    if (warehouses.some((w) => (w.code ?? "").trim().toLowerCase() === trimmedCode.toLowerCase() && w.id !== editingId)) {
+      ToasterService.error("A warehouse with this code already exists");
+      return;
+    }
+
     try {
       setSubmitting(true);
       const payload = buildPayload();
@@ -613,7 +624,10 @@ const WarehousePage: React.FC = () => {
           <select
             aria-label={`Status for ${warehouse.name}`}
             value={status}
-            onChange={(e) => handleTableUpdate(warehouse.id, "status", e.target.value)}
+            onChange={(e) => {
+              if (e.target.value === "INACTIVE") setDeactivating(warehouse);
+              else void handleTableUpdate(warehouse.id, "status", e.target.value);
+            }}
             onClick={(e) => e.stopPropagation()}
             className={`w-[100px] rounded-lg border px-2.5 py-1 text-xs font-medium outline-none ${getStatusColor(
               status
@@ -844,6 +858,19 @@ const WarehousePage: React.FC = () => {
         ]}
       />
 
+      <ConfirmDialog
+        isOpen={!!deactivating}
+        variant="warning"
+        title={t("Make {name} inactive?", { name: deactivating?.name ?? "" })}
+        message={[t("It can't receive stock until it is active again."), deactivating && stockNote(deactivating)].filter(Boolean).join(" ")}
+        confirmLabel="Make inactive"
+        onConfirm={() => {
+          if (deactivating) void handleTableUpdate(deactivating.id, "status", "INACTIVE");
+          setDeactivating(null);
+        }}
+        onCancel={() => setDeactivating(null)}
+      />
+
       <DynamicPopup
         isPopupOpen={!!deleteWarehouse}
         setIsPopupOpen={(open) => {
@@ -854,7 +881,7 @@ const WarehousePage: React.FC = () => {
         innerText={t("Delete Warehouse")}
         subText={
           deleteWarehouse
-            ? `Are you sure you want to delete "${deleteWarehouse.name}"?`
+            ? [`Are you sure you want to delete "${deleteWarehouse.name}"?`, stockNote(deleteWarehouse)].filter(Boolean).join(" ")
             : "Are you sure?"
         }
         confirmLabel={t("Delete")}

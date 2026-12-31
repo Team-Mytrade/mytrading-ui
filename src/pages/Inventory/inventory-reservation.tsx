@@ -31,6 +31,8 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { quantityProblem } from "../Purchase/lineNumbers";
+import { codeName, overLimit, stockAt, stockText, type StockRow } from "./stockRules";
 /**
  * =====================================================================================
  * A reservation names its sales order by id (made on this screen) or by order number in referenceNumber (made when the
@@ -70,6 +72,7 @@ type ReservationStatus =
   | "DRAFT"
   | "RESERVED"
   | "PARTIALLY_RESERVED"
+  | "PARTIALLY_CONSUMED"
   | "RELEASED"
   | "CONSUMED"
   | "CANCELLED"
@@ -92,7 +95,7 @@ type InventoryReservation = {
   productCategory?: string;
 };
 
-type Warehouse = { id: number; code: string; name: string };
+type Warehouse = { id: number; code: string; name: string; active?: boolean };
 
 type Product = {
   id: number;
@@ -103,6 +106,7 @@ type Product = {
   code?: string;
   categoryName?: string;
   productType?: string;
+  uom?: string | null;
 };
 
 type Customer = {
@@ -133,6 +137,7 @@ const WAREHOUSE_API_URL = "/v1/api/inventory/warehouses";
 // Products live in the product catalogue (the purchase service no longer serves them)
 const PRODUCT_API_URL = "/v1/api/common/products";
 const CUSTOMER_API_URL = "/v1/api/common/customers";
+const STOCK_LEVELS_API_URL = "/v1/api/inventory/stock-levels";
 const SALES_ORDER_API_URL = "/v1/api/sales/sales-orders";
 const ENUM_API_URL = "/v1/api/inventory/enums";
 const PAGE_SIZE = 10;
@@ -193,6 +198,8 @@ const InventoryReservationManager: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
+  // null while unknown: the server then decides alone
+  const [stockLevels, setStockLevels] = useState<StockRow[] | null>(null);
   const [form, setForm] = useState<InventoryForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showFormModal, setShowFormModal] = useState(false);
@@ -209,6 +216,7 @@ const InventoryReservationManager: React.FC = () => {
     fetchEnums();
     fetchReservations();
     fetchDropdowns();
+    fetchStock();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -331,6 +339,15 @@ const InventoryReservationManager: React.FC = () => {
     }
   };
 
+  const fetchStock = async (): Promise<void> => {
+    try {
+      const { data } = await axios.get(STOCK_LEVELS_API_URL, { headers });
+      setStockLevels(Array.isArray(data) ? data : data?.content ?? data?.data ?? null);
+    } catch {
+      setStockLevels(null);
+    }
+  };
+
   const openCreate = (): void => {
     setEditingId(null);
     setForm({ ...emptyForm, status: statusOptions[0] || "RESERVED" });
@@ -364,7 +381,8 @@ const InventoryReservationManager: React.FC = () => {
   const buildCreatePayload = () => ({
     salesOrderId: toNumber(form.salesOrderId),
     warehouseId: toNumber(form.warehouseId),
-    status: form.status,
+    // The only status a new one can have; Release and Consume change it later
+    status: "RESERVED",
     reservationDate: form.reservationDate,
     items: [
       { productId: toNumber(form.productId), reservedQty: toNumber(form.reservedQty) },
@@ -402,6 +420,13 @@ const InventoryReservationManager: React.FC = () => {
       return;
     }
 
+    const uom = products.find((p) => String(p.id) === form.productId)?.uom || "PIECES";
+    const problem = quantityProblem(form.reservedQty, uom) ?? overLimit(toNumber(form.reservedQty), stockHere?.available);
+    if (problem) {
+      ToasterService.error("Invalid quantity", problem);
+      return;
+    }
+
     try {
       setSubmitting(true);
       const payload = editingId ? buildUpdatePayload() : buildCreatePayload();
@@ -417,7 +442,7 @@ const InventoryReservationManager: React.FC = () => {
       }
 
       closeForm();
-      await fetchReservations();
+      await Promise.all([fetchReservations(), fetchStock()]);
     } catch (error) {
       ToasterService.error("Failed to save reservation", getErrorMessage(error, "Please try again."));
     } finally {
@@ -433,7 +458,7 @@ const InventoryReservationManager: React.FC = () => {
       ToasterService.success("Reservation released successfully");
       setActionId(null);
       setActionType(null);
-      await fetchReservations();
+      await Promise.all([fetchReservations(), fetchStock()]);
     } catch (error) {
       ToasterService.error("Failed to release reservation", getErrorMessage(error, "Please try again."));
     } finally {
@@ -449,7 +474,7 @@ const InventoryReservationManager: React.FC = () => {
       ToasterService.success("Reservation consumed successfully");
       setActionId(null);
       setActionType(null);
-      await fetchReservations();
+      await Promise.all([fetchReservations(), fetchStock()]);
     } catch (error) {
       ToasterService.error("Failed to consume reservation", getErrorMessage(error, "Please try again."));
     } finally {
@@ -466,13 +491,15 @@ const InventoryReservationManager: React.FC = () => {
       await axios.delete(`${API_URL}/${deleteId}?cascade=true`, { headers });
       ToasterService.success("Reservation deleted successfully");
       setDeleteId(null);
-      await fetchReservations();
+      await Promise.all([fetchReservations(), fetchStock()]);
     } catch (error) {
       ToasterService.error("Failed to delete reservation", getErrorMessage(error, "Please try again."));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const stockHere = stockAt(stockLevels, form.productId, form.warehouseId);
 
   const stats = useMemo(
     () => ({
@@ -487,8 +514,9 @@ const InventoryReservationManager: React.FC = () => {
 
   const canDelete = (status: string) =>
     status === "DRAFT" || status === "RESERVED" || status === "CANCELLED" || status === "EXPIRED";
-  const canRelease = (status: string) => status === "RESERVED" || status === "PARTIALLY_RESERVED";
-  const canConsume = (status: string) => status === "RESERVED" || status === "PARTIALLY_RESERVED";
+  // Those still holding stock
+  const canRelease = (status: string) => ["RESERVED", "PARTIALLY_RESERVED", "PARTIALLY_CONSUMED"].includes(status);
+  const canConsume = canRelease;
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -497,6 +525,7 @@ const InventoryReservationManager: React.FC = () => {
       case "RESERVED":
         return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
       case "PARTIALLY_RESERVED":
+      case "PARTIALLY_CONSUMED":
         return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
       case "RELEASED":
         return "bg-green-100 text-green-700 dark:bg-emerald-900/40 dark:text-emerald-300";
@@ -518,6 +547,7 @@ const InventoryReservationManager: React.FC = () => {
       case "RESERVED":
         return <ClockIcon className="h-4 w-4" />;
       case "PARTIALLY_RESERVED":
+      case "PARTIALLY_CONSUMED":
         return <ClockIcon className="h-4 w-4" />;
       case "RELEASED":
         return <CheckCircleIcon className="h-4 w-4" />;
@@ -697,7 +727,7 @@ const InventoryReservationManager: React.FC = () => {
               )}`}
             >
               {getStatusIcon(reservation.status)}
-              {reservation.status}
+              {codeName(reservation.status)}
             </span>
           </Field>
 
@@ -865,7 +895,7 @@ const InventoryReservationManager: React.FC = () => {
           )}`}
         >
           {getStatusIcon(reservation.status)}
-          {reservation.status}
+          {codeName(reservation.status)}
         </span>
       ),
     },
@@ -1091,20 +1121,11 @@ const InventoryReservationManager: React.FC = () => {
                 name="warehouseId"
                 value={form.warehouseId}
                 onChange={handleChange}
-                options={warehouses.map((w) => ({
+                options={warehouses.filter((w) => w.active !== false).map((w) => ({
                   id: String(w.id),
                   name: w.name || w.code || `Warehouse #${w.id}`,
                 }))}
                 required
-              />,
-              <FloatingSelect
-                key="status"
-                label={t("Status")}
-                name="status"
-                value={form.status}
-                onChange={handleChange}
-                includeEmptyOption={false}
-                options={statusOptions.map((status) => ({ id: status, name: status }))}
               />,
               <FloatingInput
                 key="reservationDate"
@@ -1135,8 +1156,10 @@ const InventoryReservationManager: React.FC = () => {
                 min={1}
                 value={form.reservedQty}
                 onChange={handleChange}
+                error={overLimit(toNumber(form.reservedQty), stockHere?.available) ?? undefined}
                 required
               />,
+              stockHere && <p key="stock-here" className="text-xs text-gray-500 dark:text-slate-400">{stockText(stockHere)}</p>,
             ],
           },
         ]}

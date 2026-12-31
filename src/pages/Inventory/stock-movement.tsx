@@ -25,6 +25,8 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatNumber, formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { quantityProblem } from "../Purchase/lineNumbers";
+import { codeName, futureDate, overLimit, stockAt, stockText } from "./stockRules";
 // ======================== ENUM TYPE ========================
 interface EnumOption {
   id: string;
@@ -39,6 +41,7 @@ type Product = {
   productName?: string;
   productCode?: string;
   code?: string;
+  uom?: string | null;
 };
 
 type Warehouse = {
@@ -54,6 +57,9 @@ type Warehouse = {
 const INBOUND_TYPES = ["GRN", "PURCHASE_RECEIPT", "RETURN", "CUSTOMER_RETURN"];
 const OUTBOUND_TYPES = ["ISSUE", "SALES_ISSUE", "SUPPLIER_RETURN", "DAMAGE"];
 const TRANSFER_TYPES = ["TRANSFER", "WAREHOUSE_TRANSFER"];
+
+// These may take stock that is held for an order: a sale ships it, and goods can break wherever they are
+const TAKES_RESERVED = ["SALES_ISSUE", "DAMAGE"];
 
 const movementDirection = (type: string): "in" | "out" | "transfer" | null =>
   INBOUND_TYPES.includes(type) ? "in"
@@ -260,7 +266,7 @@ function normalizeEnumOptions(raw: any): EnumOption[] {
 function getMovementTypeLabel(type: string | undefined | null, options: EnumOption[]) {
   if (!type) return "-";
   const match = options.find((option) => option.id === type);
-  return match?.name || type;
+  return codeName(match?.name || type);
 }
 
 // ======================== MAIN COMPONENT ========================
@@ -278,6 +284,7 @@ const StockMovementsManager: React.FC = () => {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [serialNumbers, setSerialNumbers] = useState<SerialNumber[]>([]);
   const [stockLevels, setStockLevels] = useState<StockLevel[]>([]);
+  const [stockKnown, setStockKnown] = useState(false);
   const [movementTypeOptions, setMovementTypeOptions] = useState<EnumOption[]>([]);
   const [lookupsLoaded, setLookupsLoaded] = useState(false);
   const [form, setForm] = useState<MovementForm>(emptyForm);
@@ -351,6 +358,7 @@ const StockMovementsManager: React.FC = () => {
           ? stockLevelsRes.data
           : (stockLevelsRes.data as any)?.content || (stockLevelsRes.data as any)?.data || []
       );
+      setStockKnown(true);
     } catch (error) {
       ToasterService.error(
         "Failed to load lookup data",
@@ -407,6 +415,8 @@ const StockMovementsManager: React.FC = () => {
       if (name === "movementType" || name === "fromWarehouseId") {
         next.serialNumberId = "";
       }
+      // A serial number is one piece
+      if (name === "serialNumberId" && value) next.quantity = "1";
       return next;
     });
   };
@@ -476,6 +486,20 @@ const StockMovementsManager: React.FC = () => {
     }
     if (!form.productId) {
       ToasterService.error("Required field missing", "Product selection is required.");
+      return;
+    }
+
+    const product = products.find((p) => String(p.id ?? p.productId) === form.productId);
+    const problem = quantityProblem(quantity, product?.uom || "PIECES")
+      ?? (form.serialNumberId && quantity !== 1 ? t("A serial number is one piece: the quantity must be 1.") : null)
+      ?? overLimit(quantity, mostOut);
+    if (problem) {
+      ToasterService.error("Invalid quantity", problem);
+      return;
+    }
+    const dateWrong = futureDate(form.movementDate);
+    if (dateWrong) {
+      ToasterService.error("Invalid date", dateWrong);
       return;
     }
 
@@ -552,6 +576,8 @@ const StockMovementsManager: React.FC = () => {
   const direction = movementDirection(form.movementType);
   const needsFrom = direction === "out" || direction === "transfer";
   const needsTo = direction === "in" || direction === "transfer";
+  const stockHere = needsFrom && stockKnown ? stockAt(stockLevels, form.productId, form.fromWarehouseId) : null;
+  const mostOut = stockHere && (TAKES_RESERVED.includes(form.movementType) ? stockHere.onHand : stockHere.available);
 
   const productOptions = useMemo(() => {
     // Receipts can bring in any product; issues and transfers need stock to exist
@@ -992,7 +1018,8 @@ const StockMovementsManager: React.FC = () => {
                 name="movementType"
                 value={form.movementType}
                 onChange={handleChange}
-                options={movementTypeOptions.filter((option) => movementDirection(option.id) !== null)}
+                options={movementTypeOptions.filter((option) => movementDirection(option.id) !== null)
+                  .map((option) => ({ ...option, name: codeName(option.name) }))}
                 required
               />,
               <FloatingSelect
@@ -1020,6 +1047,8 @@ const StockMovementsManager: React.FC = () => {
                 min={1}
                 value={form.quantity}
                 onChange={handleChange}
+                disabled={!!form.serialNumberId}
+                error={overLimit(toNumber(form.quantity), mostOut) ?? undefined}
                 required
               />,
               needsFrom && (
@@ -1032,6 +1061,9 @@ const StockMovementsManager: React.FC = () => {
                   options={fromWarehouseOptions}
                   required
                 />
+              ),
+              stockHere && (
+                <p key="stock-here" className="text-xs text-gray-500 dark:text-slate-400">{stockText(stockHere)}</p>
               ),
               COST_CENTRE_TYPES.includes(form.movementType) && costCentres.length > 0 && (
                 <FloatingSelect

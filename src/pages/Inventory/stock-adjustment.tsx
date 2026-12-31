@@ -26,6 +26,8 @@ import { formatNumber, formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 import { tu } from "../product-catalogue/productUnits";
+import { quantityProblem } from "../Purchase/lineNumbers";
+import { codeName, futureDate, overLimit, stockAt, stockText, type StockRow } from "./stockRules";
 // ========================== ENUM OPTION TYPE ==========================
 interface EnumOption {
   id: string;
@@ -51,6 +53,7 @@ interface Warehouse {
   tenantId?: string;
   name: string;
   code?: string;
+  active?: boolean;
   locationType?: "MAIN" | "SUB" | "STORE";
   location?: string;
   stockLevels?: any[];
@@ -92,6 +95,8 @@ interface SerialNumber {
   batch?: Batch | null;
   inspections?: any[];
   status?: "AVAILABLE" | "SOLD" | "DAMAGED";
+  // The serial numbers list names it so
+  currentStatus?: string | null;
 }
 
 enum AdjustmentType {
@@ -182,22 +187,16 @@ function getBatchWarehouseId(batch?: Batch | null) {
   return Number(batch?.warehouse && typeof batch.warehouse !== "string" ? batch.warehouse.id : 0);
 }
 
-function getBatchWarehouseName(batch?: Batch | null) {
-  return batch?.warehouse && typeof batch.warehouse !== "string" ? batch.warehouse.name : "";
-}
-
 function getSerialBatchId(serial?: SerialNumber | null) {
   return Number(serial?.batch?.id ?? serial?.batchId ?? 0);
 }
+
+const serialStatus = (serial?: SerialNumber | null) => String(serial?.currentStatus ?? serial?.status ?? "").toUpperCase();
 
 function getSerialWarehouseId(serial?: SerialNumber | null) {
   return Number(
     serial?.warehouse && typeof serial.warehouse !== "string" ? serial.warehouse.id : 0
   );
-}
-
-function getSerialWarehouseName(serial?: SerialNumber | null) {
-  return serial?.warehouse && typeof serial.warehouse !== "string" ? serial.warehouse.name : "";
 }
 
 // ========================== ENUM NORMALIZATION ==========================
@@ -238,6 +237,10 @@ const StockAdjustmentManager: React.FC = () => {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [serialNumbers, setSerialNumbers] = useState<SerialNumber[]>([]);
+  // null while unknown: the server then decides alone
+  const [stockLevels, setStockLevels] = useState<StockRow[] | null>(null);
+  // Where each batch has stock: a transfer can leave one batch in two warehouses
+  const [batchStock, setBatchStock] = useState<{ batchId?: number; warehouseId?: number; quantity?: number | null }[]>([]);
   const [filteredBatches, setFilteredBatches] = useState<Batch[]>([]);
   const [filteredSerialNumbers, setFilteredSerialNumbers] = useState<SerialNumber[]>([]);
   const [form, setForm] = useState<StockAdjustmentForm>(emptyForm);
@@ -271,6 +274,7 @@ const StockAdjustmentManager: React.FC = () => {
         fetchWarehouses(),
         fetchBatches(),
         fetchSerialNumbers(),
+        fetchStock(),
       ]);
     } catch (error) {
       ToasterService.error("Failed to load data", getErrorMessage(error, "Please try again."));
@@ -346,6 +350,15 @@ const StockAdjustmentManager: React.FC = () => {
     }
   };
 
+  const fetchStock = async () => {
+    const [levels, perBatch] = await Promise.allSettled([
+      axios.get(`${API_URL}/stock-levels`, { headers }),
+      axios.get(`${API_URL}/batches/stock-details`, { headers }),
+    ]);
+    setStockLevels(levels.status === "fulfilled" ? unwrapList(levels.value.data) : null);
+    setBatchStock(perBatch.status === "fulfilled" ? unwrapList(perBatch.value.data) : []);
+  };
+
   const fetchAdjustmentTypeOptions = async () => {
     try {
       const res = await axios.get(`${API_URL}/enums?type=ADJUSTMENT_TYPE`, { headers });
@@ -385,13 +398,13 @@ const StockAdjustmentManager: React.FC = () => {
   const getReasonLabel = (reasonId?: string | null) => {
     if (!reasonId) return "-";
     const found = reasonOptions.find((opt) => opt.id === reasonId);
-    return found ? found.name : reasonId;
+    return codeName(found ? found.name : reasonId);
   };
 
   const getTypeLabel = (typeId?: string | null) => {
     if (!typeId) return "-";
     const found = adjustmentTypeOptions.find((opt) => opt.id === typeId);
-    return found ? found.name : typeId;
+    return codeName(found ? found.name : typeId);
   };
 
   const getProductDisplayName = (adjustment: StockAdjustment) => {
@@ -435,7 +448,14 @@ const StockAdjustmentManager: React.FC = () => {
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+      // A serial number is one piece
+      ...(name === "serialNumberId" && value ? { quantity: "1", unitCode: "" } : {}),
+      // An inactive warehouse is offered only for taking stock out
+      ...(name === "adjustmentType" ? { warehouseId: "", batchId: "", serialNumberId: "" } : {}),
+    }));
   };
 
   // Batch and serial number are optional: a product without batches is adjusted without one
@@ -530,6 +550,25 @@ const StockAdjustmentManager: React.FC = () => {
       ToasterService.error("Invalid quantity", "Quantity must be greater than 0.");
       return;
     }
+    const quantityWrong = quantityProblem(quantity * unitSize, formProduct?.uom || "PIECES");
+    if (quantityWrong) {
+      ToasterService.error("Invalid quantity", quantityWrong);
+      return;
+    }
+    if (form.serialNumberId && quantity * unitSize !== 1) {
+      ToasterService.error("Invalid quantity", t("A serial number is one piece: the quantity must be 1."));
+      return;
+    }
+    const tooMany = takingOut ? overLimit(quantity * unitSize, stockHere?.onHand) : null;
+    if (tooMany) {
+      ToasterService.error("Invalid quantity", tooMany);
+      return;
+    }
+    const dateWrong = futureDate(form.adjustmentDate);
+    if (dateWrong) {
+      ToasterService.error("Invalid date", dateWrong);
+      return;
+    }
     if (!form.reason) {
       ToasterService.error(
         "Required field missing",
@@ -552,6 +591,8 @@ const StockAdjustmentManager: React.FC = () => {
 
       closeForm();
       fetchAdjustments();
+      fetchStock();
+      fetchSerialNumbers();
     } catch (error) {
       ToasterService.error(
         "Failed to save stock adjustment",
@@ -610,6 +651,9 @@ const StockAdjustmentManager: React.FC = () => {
   const unitSize = Number(unitChoices.find((u) => u.unitCode === form.unitCode)?.factor ?? 1);
   const unitOptions = [...unitChoices.map((u) => ({ id: u.unitCode, name: `${u.unitCode} (${tu("{count} each", { count: Number(u.factor) })})` }))];
 
+  const takingOut = form.adjustmentType === AdjustmentType.NEGATIVE;
+  const stockHere = stockAt(stockLevels, form.productId, form.warehouseId);
+
   const productOptions = useMemo(() => {
     return products.map((product) => ({
       id: String(product.id),
@@ -620,58 +664,41 @@ const StockAdjustmentManager: React.FC = () => {
   }, [products]);
 
   const warehouseOptions = useMemo(() => {
-    return warehouses.map((warehouse) => ({
-      id: String(warehouse.id),
-      name: warehouse.code ? `${warehouse.name} (${warehouse.code})` : warehouse.name,
-    }));
-  }, [warehouses]);
+    // An inactive warehouse takes no stock in, but what is left there can be written off
+    return warehouses.filter((warehouse) => warehouse.active !== false || takingOut).map((warehouse) => {
+      const name = warehouse.code ? `${warehouse.name} (${warehouse.code})` : warehouse.name;
+      return { id: String(warehouse.id), name: warehouse.active === false ? `${name} · ${t("Inactive")}` : name };
+    });
+  }, [warehouses, takingOut]);
 
   const batchOptions = useMemo(() => {
     const selectedWarehouseId = Number(form.warehouseId || 0);
-    return filteredBatches.map((batch) => {
-      const batchWarehouseId = getBatchWarehouseId(batch);
-      const batchWarehouseName = getBatchWarehouseName(batch);
-      const mismatch =
-        selectedWarehouseId > 0 &&
-        batchWarehouseId > 0 &&
-        batchWarehouseId !== selectedWarehouseId;
+    const isHere = (batch: Batch) => !selectedWarehouseId || !getBatchWarehouseId(batch)
+      || getBatchWarehouseId(batch) === selectedWarehouseId
+      || batchStock.some((row) => row.batchId === batch.id && row.warehouseId === selectedWarehouseId && Number(row.quantity) > 0);
+    return filteredBatches.filter(isHere).map((batch) => {
 
       let label = batch.batchNumber;
       if (batch.expiryDate) {
         label += ` (Exp: ${formatDate(batch.expiryDate)})`;
       }
-      if (mismatch) {
-        label += ` — warehouse: ${
-          batchWarehouseName || `#${batchWarehouseId}`
-        } ⚠️ differs from selected warehouse`;
-      }
 
       return { id: String(batch.id), name: label };
     });
-  }, [filteredBatches, form.warehouseId]);
+  }, [filteredBatches, form.warehouseId, batchStock]);
 
   const serialOptions = useMemo(() => {
     const selectedWarehouseId = Number(form.warehouseId || 0);
-    return filteredSerialNumbers.map((serial) => {
-      const serialWarehouseId = getSerialWarehouseId(serial);
-      const serialWarehouseName = getSerialWarehouseName(serial);
-      const mismatch =
-        selectedWarehouseId > 0 &&
-        serialWarehouseId > 0 &&
-        serialWarehouseId !== selectedWarehouseId;
-
-      let label = serial.status ? `${serial.serial} (${serial.status})` : serial.serial;
-      if (mismatch) {
-        label += ` — warehouse: ${
-          serialWarehouseName || `#${serialWarehouseId}`
-        } ⚠️ differs from selected warehouse`;
-      }
-
-      return { id: String(serial.id), name: label };
-    });
+    return filteredSerialNumbers
+      .filter((serial) => serialStatus(serial) !== "SOLD")
+      .filter((serial) => !selectedWarehouseId || !getSerialWarehouseId(serial) || getSerialWarehouseId(serial) === selectedWarehouseId)
+      .map((serial) => ({
+        id: String(serial.id),
+        name: serialStatus(serial) ? `${serial.serial} (${codeName(serialStatus(serial))})` : serial.serial,
+      }));
   }, [filteredSerialNumbers, form.warehouseId]);
 
-  const typeOptions = adjustmentTypeOptions;
+  const typeOptions = adjustmentTypeOptions.map((option) => ({ ...option, name: codeName(option.name) }));
 
   // ======================== ROW DETAILS RENDERER ========================
   const renderAdjustmentDetails = (adjustment: StockAdjustment) => {
@@ -1077,8 +1104,13 @@ const StockAdjustmentManager: React.FC = () => {
                 min={1}
                 value={form.quantity}
                 onChange={handleChange}
+                disabled={!!form.serialNumberId}
+                error={takingOut ? overLimit(Number(form.quantity) * unitSize, stockHere?.onHand) ?? undefined : undefined}
                 required
               />,
+              ...(stockHere ? [
+                <p key="stock-here" className="text-xs text-gray-500 dark:text-slate-400">{stockText(stockHere)}</p>,
+              ] : []),
               ...(unitChoices.length > 0 ? [
                 <FloatingSelect
                   key="unitCode"
