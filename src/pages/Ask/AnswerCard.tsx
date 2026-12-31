@@ -7,12 +7,51 @@ import { vt } from "../../voice/dictation";
 import { canReadAloud } from "../../voice/readAloud";
 import { textLanguage } from "../../voice/speechText";
 import { CARD } from "../Payroll/hrmsUi";
-import { answerParts, answerText, type AnsweredTurn } from "./answerParts";
+import { answerParts, answerText, daysLate, figureColumns, isTotal, type AnsweredTurn, type Table } from "./answerParts";
 
 const LABEL = "text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const ICON_BUTTON = "flex-none rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-gray-800";
 
-/** Every answer in the same order: the answer, key figures, details, next step, good to know, the reports it used. */
+const Cell = ({ text }: { text: string }) => {
+  const late = daysLate(text);
+  if (late == null) return <bdi>{text || "—"}</bdi>;
+  return (
+    <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ${late > 30
+      ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"}`}>{text}</span>
+  );
+};
+
+const DetailTable = ({ table }: { table: Table }) => {
+  const figures = figureColumns(table);
+  const side = (i: number) => (figures[i] ? "text-end tabular-nums" : "text-start");
+  return (
+    <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-gray-800">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="bg-slate-50 dark:bg-white/5">
+            {table.head.map((name, i) => <th key={i} scope="col" className={`px-3 py-2 text-xs font-semibold text-slate-600 dark:text-gray-300 ${side(i)}`}><bdi>{name}</bdi></th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row, r) => {
+            const total = isTotal(row);
+            return (
+              <tr key={r} className={`border-t border-slate-100 dark:border-gray-800 ${total ? "bg-slate-50 font-semibold text-slate-900 dark:bg-white/5 dark:text-white" : ""}`}>
+                {row.map((cell, i) => (
+                  <td key={i} className={`px-3 py-2 align-top ${side(i)} ${i === 0 && !total ? "font-medium text-slate-900 dark:text-white" : ""}`}>
+                    {total && !cell ? null : <Cell text={cell} />}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+/** Every answer in the same order: the answer, key figures, details (a table where things are compared), next step, good to know, the reports it used. */
 export default function AnswerCard({ turn, reading, onRead }: { turn: AnsweredTurn; reading: boolean; onRead: () => void }) {
   const [copied, setCopied] = useState(false);
   const { answer, sources } = turn.answer;
@@ -62,17 +101,18 @@ export default function AnswerCard({ turn, reading, onRead }: { turn: AnsweredTu
           </section>
         )}
 
-        {(p.points.length > 0 || p.more.length > 0) && (
+        {(p.tables.length > 0 || p.points.length > 0 || p.more.length > 0) && (
           <section>
-            {p.points.length > 0 && <h3 className={LABEL}>{t("Details")}</h3>}
-            <ul className="mt-1.5 space-y-1.5">
+            {(p.tables.length > 0 || p.points.length > 0) && <h3 className={LABEL}>{t("Details")}</h3>}
+            {p.tables.map((table, i) => <DetailTable key={i} table={table} />)}
+            {p.points.length > 0 && <ul className={`${p.tables.length ? "mt-3" : "mt-1.5"} space-y-1.5`}>
               {p.points.map((d, i) => (
                 <li key={i} className="flex gap-2.5">
                   <span className="mt-2.5 h-1.5 w-1.5 flex-none rounded-full bg-cyan-500" aria-hidden="true" />
                   <span className="min-w-0">{d.name && <strong className="font-semibold text-slate-900 dark:text-white">{d.name}: </strong>}{d.text}</span>
                 </li>
               ))}
-            </ul>
+            </ul>}
             {p.more.map((line, i) => <p key={i} className="mt-2">{line}</p>)}
           </section>
         )}

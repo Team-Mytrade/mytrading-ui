@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, Banknote, Boxes, Download, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, Sparkles, Trash2, Users, X } from "lucide-react";
+import { AlertTriangle, Banknote, Boxes, Download, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, Sparkles, Trash2, Users, Volume2, VolumeX, X } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -111,6 +111,14 @@ function AskChats({ owner }: { owner: string | null }) {
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
+  // One line that grows with the question, up to about five
+  const boxRef = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    box.style.setProperty("height", "auto", "important");
+    box.style.setProperty("height", `${Math.min(box.scrollHeight, 128)}px`, "important");
+  }, [question]);
   const nextId = useRef(Math.max(0, ...turns.map((turn) => turn.id)) + 1);
   // LEAD-28: the answer read out, when asked for (each one, or always on this device)
   const { auto, setAuto, reading, problem: voiceProblem, read, quiet } = useReadAloud();
@@ -251,9 +259,9 @@ function AskChats({ owner }: { owner: string | null }) {
         }
       />
       <div className={PAGE_BODY}>
-        <div className={`grid items-start gap-4 ${owner ? "lg:grid-cols-[260px_minmax(0,1fr)]" : ""}`}>
+        <div className={`grid items-start gap-4 ${owner ? "lg:grid-cols-[minmax(0,1fr)_260px]" : ""}`}>
           {owner && (
-            <aside aria-label={t("Chat history")} className={`${CARD} ${showHistory ? "" : "hidden"} p-3 lg:sticky lg:top-24 lg:block`}>
+            <aside aria-label={t("Chat history")} className={`${CARD} ${showHistory ? "" : "hidden"} p-3 lg:sticky lg:top-24 lg:order-last lg:block`}>
               <div className="flex items-center justify-between gap-2 px-1">
                 <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-gray-100"><History className="h-4 w-4 text-slate-400" aria-hidden="true" /> {t("Chat history")}</h2>
                 {chats.length > 0 && <button type="button" disabled={busy} className="text-xs text-slate-500 hover:text-rose-600 disabled:opacity-50 dark:text-gray-400" onClick={() => void clearAll()}>{t("Clear history")}</button>}
@@ -372,27 +380,28 @@ function AskChats({ owner }: { owner: string | null }) {
                     )}
                   </div>
                 ))}
-                <div ref={endRef} className="scroll-mb-44" />
+                <div ref={endRef} className="scroll-mb-24" />
               </div>
             )}
 
-            <form className={`${CARD} sticky bottom-2 z-10 space-y-2 p-2.5 focus-within:border-cyan-400`} onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
-              <div className="flex items-end gap-2">
+            <form className={`${CARD} sticky bottom-2 z-10 space-y-1.5 px-2.5 py-1.5 focus-within:border-cyan-400`} onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
+              <div className="flex flex-wrap items-center gap-2">
                 <label htmlFor="ask-q" className="sr-only">{t("Your question")}</label>
-                <textarea id="ask-q" rows={2} maxLength={1000} dir="auto" value={question} disabled={!ready}
+                <textarea ref={boxRef} id="ask-q" rows={1} maxLength={1000} dir="auto" value={question} disabled={!ready}
                   placeholder={t("Ask a question about your business…")}
-                  className="min-h-[2.75rem] flex-1 resize-none rounded-lg border-0 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
+                  className="min-h-9 min-w-0 flex-1 basis-32 sm:basis-60 resize-none rounded-lg border-0 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
                   onChange={(e) => setQuestion(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(question); } }} />
-                <button type="submit" className={PRIMARY_BUTTON} disabled={!ready || busy || !question.trim()}><Send className="h-4 w-4 rtl:-scale-x-100" /> {t("Ask")}</button>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <DictateButton value={question} onChange={setQuestion} maxLength={1000} disabled={!ready} className="min-w-0 flex-1" />
-                {canReadAloud() && (
-                  <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-gray-300">
-                    <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> {vt("Read answers aloud")}
-                  </label>
-                )}
+                <DictateButton value={question} onChange={setQuestion} maxLength={1000} disabled={!ready} className="order-last max-w-md sm:order-none" />
+                <div className="ms-auto flex items-center gap-2">
+                  {canReadAloud() && (
+                    <button type="button" aria-pressed={auto} aria-label={vt("Read answers aloud")} title={vt("Read answers aloud")} onClick={() => setAuto(!auto)}
+                      className={`rounded-lg border p-2 ${auto ? "border-cyan-400 bg-cyan-50 text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-300 text-slate-500 hover:bg-slate-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"}`}>
+                      {auto ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                    </button>
+                  )}
+                  <button type="submit" className={PRIMARY_BUTTON} disabled={!ready || busy || !question.trim()}><Send className="h-4 w-4 rtl:-scale-x-100" /> {t("Ask")}</button>
+                </div>
               </div>
               {voiceProblem && <p role="alert" className="px-1 text-xs text-amber-700 dark:text-amber-400">{vt(voiceProblem)}</p>}
             </form>
