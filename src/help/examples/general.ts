@@ -289,6 +289,24 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The administrator enters the key in Shelf Screen; it shows prices and stock, and can change nothing.",
   },
+  "support-requests": {
+    story: "Priya in Gulf Electronics' sales team can't print a quotation.",
+    data: [
+      { label: "What is it about?", value: "Something doesn't work" },
+      { label: "In a few words", value: "A quotation doesn't print" },
+      { label: "Tell us more", value: "I open QT-2026-0012 and click Print. Nothing happens." },
+    ],
+    result: "MyTrade answers the same day. Priya's bell tells her, the quotation prints, and she clicks Mark as solved.",
+  },
+  "platform-support-requests": {
+    story: "Al Bina can't post invoices this morning and ticked that it can't work.",
+    data: [
+      { label: "Subject", value: "Invoices don't post" },
+      { label: "From", value: "Omar, Al Bina" },
+      { label: "Your answer", value: "Your December period was closed. Open it under Accounting periods." },
+    ],
+    result: "The request stood at the top of the list. After Answer and close, Omar is told in the bell; if he writes again, it opens again.",
+  },
   "support-access": {
     story: "Al Noor Building Materials lets Falcon's consultant in to check its first invoices.",
     data: [

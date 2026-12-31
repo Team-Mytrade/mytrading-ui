@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, BookOpen, Building2, ExternalLink, LayoutDashboard, RefreshCw, Server } from "lucide-react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, AlertTriangle, BookOpen, Building2, ExternalLink, LayoutDashboard, RefreshCw, Server, Sparkles } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -9,6 +9,7 @@ import { PlatformHealth, grafanaLink, monitoringApi, waitedFor } from "../../mon
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, STATS_ROW } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import CompanyDatabaseHealth from "./CompanyDatabaseHealth";
+import AlertExplain, { useAlertExplain } from "../../monitoring/AlertExplain";
 
 const TH = "px-3 py-2 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-xs text-slate-700 dark:text-gray-200";
@@ -50,6 +51,8 @@ export default function MonitoringPage() {
   const names = useMemo(() => new Map((data?.companies ?? []).map((c) => [c.tenantId, c.tenantName ?? c.tenantId])), [data]);
   const down = (data?.services ?? []).filter((s) => !s.up);
   const critical = (data?.alerts ?? []).filter((a) => a.severity === "critical").length;
+  const canExplain = useAlertExplain();
+  const [explaining, setExplaining] = useState<string | null>(null);
 
   const companyHealth = (tenantId: string) => (grafana ? grafanaLink(grafana, "mt-company-health", { tenant: tenantId }) : null);
 
@@ -111,7 +114,8 @@ export default function MonitoringPage() {
                   </thead>
                   <tbody>
                     {(data?.alerts ?? []).map((a, i) => (
-                      <tr key={`${a.name}-${a.tenant}-${a.service}-${i}`} className="border-b border-slate-100 last:border-0 dark:border-gray-800">
+                      <Fragment key={`${a.name}-${a.tenant}-${a.service}-${i}`}>
+                      <tr className="border-b border-slate-100 last:border-0 dark:border-gray-800">
                         <td className={TD}>
                           <span className={`me-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${severityPill(a.severity)}`}>
                             {t(a.severity === "critical" ? "Critical" : "Warning")}
@@ -127,8 +131,20 @@ export default function MonitoringPage() {
                               <BookOpen className="h-3.5 w-3.5" />{t("Runbook")}
                             </a>
                           )}
+                          {canExplain && (
+                            <button type="button" className="ms-3 inline-flex items-center gap-1 text-cyan-700 hover:underline dark:text-cyan-300" data-explain-alert={a.name}
+                              onClick={() => setExplaining(explaining === `${a.name}-${a.tenant}-${a.service}` ? null : `${a.name}-${a.tenant}-${a.service}`)}>
+                              <Sparkles className="h-3.5 w-3.5" />{t("Explain")}
+                            </button>
+                          )}
                         </td>
                       </tr>
+                      {explaining === `${a.name}-${a.tenant}-${a.service}` && (
+                        <tr className="border-b border-slate-100 dark:border-gray-800">
+                          <td colSpan={5} className="px-3 pb-3"><AlertExplain alert={a} onClose={() => setExplaining(null)} /></td>
+                        </tr>
+                      )}
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

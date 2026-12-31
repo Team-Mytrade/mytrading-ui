@@ -23,6 +23,8 @@ export interface ApprovalCard {
   mine?: boolean;
   /** Where it is decided, when the id alone doesn't say. */
   path?: string;
+  /** A stock count's list, for what may explain the difference. */
+  countList?: number;
 }
 
 export interface ApprovalQueue {
@@ -145,6 +147,17 @@ const queues = (userId: string, employeeId: number | null, rows: ReadRows): Appr
     approveLabel: "Approve and pay", approveReason: "none", rejectReason: "required", advice: "payments",
   },
   {
+    key: "claims", label: "Expense claims", module: "INVOICE", page: "/expenseClaims",
+    load: async () => (await rows("/v1/api/invoice/expense-claims")).filter((c) => c.status === "SUBMITTED").map((c) => ({
+      id: Number(c.id), title: text(c.number), who: text(c.employeeName) || text(c.employeeCode), amount: money(c.total, c.currency),
+      details: compact([text(c.purpose), c.submittedAt ? formatDate(c.submittedAt) : null, t("Approving here approves all of it. To approve less or see the receipts, open Expense Claims.")]),
+      mine: c.own === true,
+    })),
+    approve: (card, remarks) => axios.post(`/v1/api/invoice/expense-claims/${card.id}/approve`, { answer: remarks || null }, QUIET),
+    reject: (card, remarks) => axios.post(`/v1/api/invoice/expense-claims/${card.id}/refuse`, { reason: remarks }, QUIET),
+    approveLabel: "Approve in full", approveReason: "optional", rejectReason: "required", advice: "claims",
+  },
+  {
     // INV-2: counted, and further from the books than the count plan books by itself
     key: "counts", label: "Stock count differences", module: "INVENTORY", page: "/cycle-counts",
     load: async () => (await rows("/v1/api/inventory/cycle-counts/waiting")).map((c) => ({
@@ -156,16 +169,16 @@ const queues = (userId: string, employeeId: number | null, rows: ReadRows): Appr
         Array.isArray(c.missingSerials) && c.missingSerials.length > 0 && `${t("Missing serial numbers")}: ${c.missingSerials.join(", ")}`,
         Array.isArray(c.extraSerials) && c.extraSerials.length > 0 && `${t("Serial numbers not in the books here")}: ${c.extraSerials.join(", ")}`,
         `${text(c.countedByName)}, ${formatDate(c.countedAt)}`, text(c.note)]),
-      mine: c.mine === true, path: `/v1/api/inventory/cycle-counts/${text(c.listId)}/items/${text(c.itemId)}`,
+      mine: c.mine === true, countList: Number(c.listId), path: `/v1/api/inventory/cycle-counts/${text(c.listId)}/items/${text(c.itemId)}`,
     })),
     approve: (card, remarks) => axios.post(`${card.path}/approve`, { note: remarks }, QUIET),
     reject: (card, remarks) => axios.post(`${card.path}/reject`, { note: remarks }, QUIET),
     approveLabel: "Approve and change the stock", approveReason: "optional", rejectReason: "required",
   },
   { ...attendance("leave", "leave", "Leave", employeeId, rows), advice: "leave" },
-  attendance("corrections", "regularization", "Attendance corrections", employeeId, rows),
-  attendance("requests", "request", "On duty and work from home", employeeId, rows),
-  attendance("compoff", "compoff", "Comp off", employeeId, rows),
+  { ...attendance("corrections", "regularization", "Attendance corrections", employeeId, rows), advice: "corrections" },
+  { ...attendance("requests", "request", "On duty and work from home", employeeId, rows), advice: "requests" },
+  { ...attendance("compoff", "compoff", "Comp off", employeeId, rows), advice: "compoff" },
   attendance("leavecancel", "leavecancel", "Leave cancellations", employeeId, rows),
   attendance("requestcancel", "requestcancel", "On-duty / WFH cancellations", employeeId, rows),
   attendance("compoffcancel", "compoffcancel", "Comp-off cancellations", employeeId, rows),

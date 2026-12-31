@@ -503,6 +503,43 @@ export const HR_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "my-expenses",
+    route: "/myExpenses",
+    module: "HRMS",
+    title: "My Expenses",
+    summary: "Claim back what you paid for the company yourself: photograph the receipts, send the claim to finance and follow it until it is paid.",
+    who: [{ role: "Every employee", can: "Their own claims. Their login must be linked to their employee record (Users page)." }],
+    tasks: [
+      {
+        title: "Claim an expense",
+        steps: [
+          "Click New claim and say what the claim is for.",
+          "Click Add receipts: take a photo of each receipt, or choose photos and PDFs. Each file becomes an expense.",
+          "Click Fill in from the receipts to have AI read the date, amount and shop (shown when AI is set up; each file is one AI use). Then check every expense: date, kind, what it was for, amount and currency.",
+          "Click Send to finance. Save draft keeps it for later; so does Back.",
+        ],
+      },
+      {
+        title: "Claim something paid in another currency",
+        steps: ["Choose the receipt's Currency. If you know what your card was charged, enter it under Charged to you; otherwise the company's rate of that day is used."],
+      },
+      {
+        title: "Change or send a claim again",
+        steps: [
+          "While it is With finance, open it and click Take it back.",
+          "When it is Not approved, open it, read finance's reason, correct it and send it again. It keeps its number.",
+        ],
+      },
+    ],
+    rules: [
+      "Only you and finance see your claims. Finance doesn't see a draft.",
+      "When the company has an expense policy, What the company pays back shows its limits. If an expense doesn't fit, an amber note says why when you send. Correct it, or click Send anyway; finance sees the same note and decides.",
+      "Finance may approve less than you claimed; the reason shows on the claim.",
+      "You get a notification when it is approved, refused or paid.",
+    ],
+    related: [{ route: "/mySalary", label: "My Salary" }],
+  },
+  {
     id: "my-salary",
     route: "/mySalary",
     module: "HRMS",

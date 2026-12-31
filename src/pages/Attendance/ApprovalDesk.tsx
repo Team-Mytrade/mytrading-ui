@@ -11,7 +11,7 @@ import { useCurrentEmployee } from '../../access/useCurrentEmployee';
 import { apiError } from './attendanceApi';
 import { APPROVAL_CONFIG, ApprovalKind, ApprovalRow, Tab } from './approvalDeskConfig';
 import SubmitButton from '../../components/common/SubmitButton';
-import ApprovalAdvice from '../../smartchecks/ApprovalAdvice';
+import ApprovalAdvice, { type AdviceKind } from '../../smartchecks/ApprovalAdvice';
 import LeaveCover from '../../smartchecks/LeaveCover';
 import { ApprovedByLeaveRule } from './LeaveRule';
 import { ApprovedByAttendanceRule } from './AttendanceRule';
@@ -23,6 +23,9 @@ const statusClass = (status: string) =>
   : status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-transparent dark:text-gray-300 dark:border-transparent'
   : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-transparent dark:text-gray-300 dark:border-transparent';
 
+// The kinds the approval helper (a smart check) has something to say on
+const ADVICE: Partial<Record<ApprovalKind, AdviceKind>> = { leave: 'leave', regularization: 'corrections', request: 'requests', compoff: 'compoff' };
+
 interface ApprovalDeskProps {
   kind: ApprovalKind;
   /** Tells the parent the pending count changed (e.g. for a badge). */
@@ -33,6 +36,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
   const { canApprove } = usePermissions();
   const currentUser = useCurrentEmployee();
   const config = APPROVAL_CONFIG[kind];
+  const advice = ADVICE[kind];
 
   const [activeTab, setActiveTab] = useState<Tab>('pending');
   const [rows, setRows] = useState<ApprovalRow[]>([]);
@@ -268,7 +272,8 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
               )}
             </div>
 
-            {kind === 'leave' && activeTab === 'pending' && canApprove && !isOwn(selected) && <><ApprovalAdvice kind="leave" id={selected.id} /><LeaveCover id={selected.id} /></>}
+            {advice && activeTab === 'pending' && canApprove && !isOwn(selected) && <ApprovalAdvice kind={advice} id={selected.id} />}
+            {kind === 'leave' && activeTab === 'pending' && canApprove && !isOwn(selected) && <LeaveCover id={selected.id} />}
 
             {action === 'view' ? (
               <div className="flex justify-end">

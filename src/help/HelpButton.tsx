@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
-import { ArrowRight, BookOpen, CircleHelp } from "lucide-react";
+import { ArrowRight, BookOpen, CircleHelp, LifeBuoy } from "lucide-react";
+import { AuthContext } from "../context/AuthContext";
+import { su } from "../pages/company/supportRequests";
 import RecordDetailDrawer from "../components/common/RecordDetailDrawer";
 import { t } from "../i18n/i18n";
 import HelpContent from "./HelpContent";
@@ -17,6 +19,7 @@ const ICON_BUTTON_CLASS =
 
 const HelpButton = () => {
   const { pathname } = useLocation();
+  const { access } = useContext(AuthContext);
   const [open, setOpen] = useState(false);
   const topic = findHelpTopic(pathname);
   const translation = useHelpTranslation();
@@ -72,6 +75,12 @@ const HelpButton = () => {
           </span>
           <ArrowRight className="h-4 w-4 text-cyan-500 transition group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden="true" />
         </Link>
+        {!access.superAdmin && pathname !== "/support-requests" && (
+          <Link to={`/support-requests?new=1&page=${encodeURIComponent(pathname)}`} onClick={close}
+            className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-cyan-700 hover:underline dark:text-cyan-300">
+            <LifeBuoy className="h-4 w-4" aria-hidden="true" /> {su("Ask MyTrade support")}
+          </Link>
+        )}
       </RecordDetailDrawer>,
       document.body,
       )}

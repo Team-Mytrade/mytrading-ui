@@ -103,6 +103,7 @@ const USED_FOR: Record<string, string> = {
   // Sales commission (Invoice → Sales Commission)
   SALES_COMMISSION: "Sales people's commission, booked when a month's statement is approved.",
   COMMISSION_PAYABLE: "Approved commission owed to sales people, until paid from the bank or with salaries.",
+  EMPLOYEE_CLAIMS: "Approved expense claims owed to employees, until they are paid back.",
 };
 
 const SELECT =

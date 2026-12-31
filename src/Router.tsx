@@ -226,6 +226,8 @@ const CompanyGroupsPage = lazy(() => import("./pages/Platform/CompanyGroupsPage"
 const PartnersPage = lazy(() => import("./pages/Platform/PartnersPage"));
 const MyCustomersPage = lazy(() => import("./pages/company/MyCustomersPage"));
 const SupportAccessPage = lazy(() => import("./pages/company/SupportAccessPage"));
+const SupportRequestsPage = lazy(() => import("./pages/company/SupportRequestsPage"));
+const PlatformSupportPage = lazy(() => import("./pages/Platform/PlatformSupportPage"));
 const AddOnsPage = lazy(() => import("./pages/company/AddOnsPage"));
 const MyAddOnsPage = lazy(() => import("./pages/company/MyAddOnsPage"));
 const PlatformAdoptionPage = lazy(() => import("./pages/Platform/PlatformAdoptionPage"));
@@ -305,6 +307,8 @@ const TdsPage = lazy(() => import("./pages/Invoice/TdsPage"));
 const EwayBills = lazy(() => import("./pages/Invoice/EwayBills"));
 const IndiaEInvoicing = lazy(() => import("./pages/Invoice/IndiaEInvoicing"));
 const ExpenseRevenue = lazy(() => import("./pages/Invoice/ExpenseRevenue"));
+const ExpenseClaims = lazy(() => import("./pages/Invoice/ExpenseClaims"));
+const MyExpenses = lazy(() => import("./pages/Invoice/MyExpenses"));
 const AccountsReceivable = lazy(() => import("./pages/Invoice/AccountsReceivable"));
 const Collections = lazy(() => import("./pages/Invoice/Collections"));
 const VatReturn = lazy(() => import("./pages/reports/VatReturn"));
@@ -445,6 +449,8 @@ export default function AppRouter() {
           <Route path="/platform/partners" element={<PartnersPage />} />
           <Route path="/my-customers" element={<MyCustomersPage />} />
           <Route path="/support-access" element={<SupportAccessPage />} />
+          <Route path="/support-requests" element={<SupportRequestsPage />} />
+          <Route path="/platform/support-requests" element={<PlatformSupportPage />} />
           <Route path="/add-ons" element={<AddOnsPage />} />
           <Route path="/my-add-ons" element={<MyAddOnsPage />} />
           <Route path="/risk-findings" element={<RiskFindingsPage />} />
@@ -604,6 +610,8 @@ export default function AppRouter() {
           <Route path="/eway-bills" element={<EwayBills />} />
           <Route path="/india-einvoicing" element={<IndiaEInvoicing />} />
           <Route path="/expenseRevenue" element={<ExpenseRevenue />} />
+          <Route path="/expenseClaims" element={<ExpenseClaims />} />
+          <Route path="/myExpenses" element={<MyExpenses />} />
           <Route path="/accountsReceivable" element={<AccountsReceivable />} /><Route path="/collections" element={<Collections />} />
           <Route path="/taxReport" element={<Navigate to="/vatReturn" replace />} />
           <Route path="/vatReturn" element={<VatReturn />} />

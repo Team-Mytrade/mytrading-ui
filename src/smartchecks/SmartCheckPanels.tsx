@@ -1,3 +1,4 @@
+import ExpenseCodingAi from "./ExpenseCodingAi";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -268,7 +269,12 @@ export function ExpenseCoding({ type, description, isSet, use, label }: { type: 
     const timer = window.setTimeout(() => setAsked(description.trim()), 500);
     return () => window.clearTimeout(timer);
   }, [description]);
-  return <Coding url={asked.length >= 3 ? `/v1/api/invoice/expenses-revenue/coding?type=${type}&description=${encodeURIComponent(asked.slice(0, 200))}` : null} isSet={isSet} use={use} label={label} />;
+  return (
+    <>
+      <Coding url={asked.length >= 3 ? `/v1/api/invoice/expenses-revenue/coding?type=${type}&description=${encodeURIComponent(asked.slice(0, 200))}` : null} isSet={isSet} use={use} label={label} />
+      <ExpenseCodingAi type={type} description={asked} isSet={isSet} use={use} label={label} />
+    </>
+  );
 }
 
 /* ---------------- When open customer invoices will probably be paid ---------------- */

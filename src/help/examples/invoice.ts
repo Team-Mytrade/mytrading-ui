@@ -64,6 +64,16 @@ export const INVOICE_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The zero-rated sale is backed by evidence if the tax authority asks.",
   },
+  "expense-claims": {
+    story: "Omar claims a hotel night and a taxi; the hotel is above what the company pays.",
+    data: [
+      { label: "Claim", value: "EC-2026-0003 · Omar Aziz" },
+      { label: "Claimed", value: "AED 620.00" },
+      { label: "Paid back", value: "AED 540.00 (hotel up to AED 400 a night)" },
+      { label: "Paid from", value: "Emirates NBD current account" },
+    ],
+    result: "AED 540.00 is booked as travel, and Omar sees why it is less.",
+  },
   "sales-commission": {
     story: "Rahul earns 2% of what his customers paid in November.",
     data: [

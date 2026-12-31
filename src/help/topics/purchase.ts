@@ -40,6 +40,7 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Switch on Requisition from a note under Company → Smart checks (a company administrator does this).",
           "On a new or draft requisition, open Items and type, paste or dictate what is needed, such as 20 bags cement and 5 rolls red cable 10 mm for site B by Sunday. Click Read the note.",
           "You can also paste a chat message, or rows copied from Excel. Prices, times and row numbers are not taken as quantities. If it isn't clear how many are needed, the quantity stays empty for you to fill in.",
+          "A photo of a handwritten list, a PDF or a long email? Click From a photo or a long email (AI), add the photo or paste the email, and click Copy into the note. AI copies the items as written into the box, one a line, and the note is read at once; it never chooses the products. Figures not in the email are named for you to check. This needs AI features on, and each copy is one AI use.",
           "Check the lines. Clear ones are ticked. For the others choose the product, or enter the quantity or unit, and tick them. Asked for before marks products your company bought or asked for in the last 12 months; they are listed first.",
           "The date fills in Required By Date if it is empty; before Thursday means Wednesday. The place goes to Remarks.",
           "Something not in the catalogue? Put the words in Remarks, so that the approver sees them.",
@@ -311,6 +312,16 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "Open a row to see how its numbers were reached.",
           "Tick the products to order and check the vendor, quantity and unit price of each.",
           "Click Raise draft purchase orders: one per vendor and currency, waiting for approval as usual.",
+        ],
+      },
+      {
+        title: "Have several drafts prepared from one request",
+        steps: [
+          "Under Do it for me, write what you want bought, for example: Order the urgent items from Gulf Steel, and ask Delta and Noor for quotes on the rest.",
+          "Click Prepare. Only your words go to the AI; the vendors, quantities and prices are looked up in your own data.",
+          "Read the notes in each step: a vendor or product that was not clear, or items left out, is said there. Write it more exactly and prepare again if needed.",
+          "Untick what you do not want, correct quantities and prices, and set a date if you need one.",
+          "Click Create in each step you want. Purchase orders are drafts that wait for approval; a request for quotation is not sent until you email the vendors from it.",
         ],
       },
       {

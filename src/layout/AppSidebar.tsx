@@ -396,6 +396,7 @@ export const navItems: NavItem[] = [
       { name: "Projects", path: "/projects", icon: FolderTree, section: "Accounting" },
       { name: "Budgets", path: "/budgets", icon: Target, section: "Accounting" },
       { name: "Expense / Revenue", path: "/expenseRevenue", icon: Scale, section: "Accounting" },
+      { name: "Expense Claims", path: "/expenseClaims", icon: Receipt, section: "Accounting" },
       { name: "Tax Records", path: "/taxRecords", icon: Percent, section: "Accounting" },
       { name: "TDS on payments", path: "/tds", icon: Percent, section: "Accounting", regions: ["IN"] },
       { name: "TCS on sales", path: "/tcs", icon: Percent, section: "Accounting", regions: ["IN"] },
@@ -429,6 +430,7 @@ export const navItems: NavItem[] = [
       { name: "Loans & Advances", path: "/employeeLoans", permission: "HRM:APPROVE", icon: HandCoins, section: "Payroll" },
       { name: "Payslips", path: "/employeePayslips", icon: Receipt, section: "Payroll" },
       { name: "My Salary", path: "/mySalary", icon: Wallet, section: "Payroll" },
+      { name: "My Expenses", path: "/myExpenses", icon: Receipt, section: "Payroll" },
       { name: "Tax Tracker", gulfName: "Pay Tracker", path: "/taxTracker", permission: "HRM:APPROVE", icon: Calculator, section: "Payroll" },
       { name: "Statements", path: "/payrollStatements", permission: "HRM:APPROVE", icon: FileSpreadsheet, section: "Payroll" },
       { name: "Statutory Compliances", path: "/statutoryCompliances", permission: "HRM:APPROVE", icon: ShieldCheck, section: "Payroll", regions: ["IN"], staffPayroll: "IN" },
@@ -508,6 +510,7 @@ export const navItems: NavItem[] = [
     name: "Settings",
     subItems: [
       { name: "My Profile", path: "/profile", icon: UserRound, section: "Account" },
+      { name: "MyTrade support", path: "/support-requests", icon: LifeBuoy, section: "Account" },
       { name: "Users", path: "/role_config", icon: UserPlus, section: "Users & roles" },
       { name: "Roles & Permissions", path: "/rolesPermissions", icon: ShieldCheck, section: "Users & roles" },
       { name: "Getting started", path: "/getting-started", permission: "USERS:ADMIN", icon: Rocket, section: "Company" },
@@ -542,6 +545,7 @@ export const navItems: NavItem[] = [
       { name: "Adoption", path: "/platform/adoption", icon: Gauge, section: "Platform" },
       { name: "Company Groups", path: "/platform/groups", icon: Network, section: "Platform" },
       { name: "Partners", path: "/platform/partners", icon: Network, section: "Platform" },
+      { name: "Support requests", path: "/platform/support-requests", icon: LifeBuoy, section: "Platform" },
     ],
   },
 
