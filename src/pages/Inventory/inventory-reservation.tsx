@@ -735,7 +735,12 @@ const InventoryReservationManager: React.FC = () => {
       key: "productName",
       label: "Product",
       sortable: true,
-      sortValueGetter: (reservation) => productNameOf(reservation.productId, reservation.productName),
+      // Every product of the reservation, so the search finds the ones behind "+1 more" too
+      sortValueGetter: (reservation) =>
+        [
+          productNameOf(reservation.productId, reservation.productName),
+          ...(reservation.items ?? []).slice(1).map((item) => productNameOf(item.productId)),
+        ].join(", "),
       render: (reservation) => (
         <button
           type="button"
@@ -786,6 +791,8 @@ const InventoryReservationManager: React.FC = () => {
       key: "warehouseId",
       label: "Warehouse",
       sortable: true,
+      sortValueGetter: (reservation) =>
+        warehouses.find((w) => Number(w.id) === Number(reservation.warehouseId))?.name,
       render: (reservation) => {
         const warehouse = warehouses.find(
           (w) => Number(w.id) === Number(reservation.warehouseId)

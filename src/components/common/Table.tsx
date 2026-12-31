@@ -632,15 +632,23 @@ function isDashboardHighlight(value: unknown): boolean {
 function rowMatchesSearch<T>(
   row: T,
   matches: (text: unknown) => boolean,
+  columns: ColumnDef<T>[],
   fields?: (keyof T)[],
 ): boolean {
   const keys = fields
     ? (fields as string[])
     : Object.keys(row as Record<string, unknown>);
-  return keys.some((k) => {
+  if (keys.some((k) => {
     const v = getCellValue(row, k);
     return v != null && matches(v);
-  });
+  })) return true;
+  return !fields && columns.some((column) => matchesShownText(row, column, matches));
+}
+
+/** The text a column shows for the row (a product's name) when the record itself holds only an id */
+function matchesShownText<T>(row: T, column: ColumnDef<T>, matches: (text: unknown) => boolean): boolean {
+  const shown = column.sortValueGetter?.(row);
+  return typeof shown === "string" && shown !== "" && matches(shown);
 }
 
 function applySorting<T>(
@@ -1044,12 +1052,14 @@ export function ReusableTable<T extends { id?: number | string }>({
     const matches = !externalSearch && search.trim() ? textMatcher(search, arabicNames) : null;
     const columnMatchers = new Map(columns.map((column) => [column.key, textMatcher(columnFilters[column.key] ?? "", arabicNames)]));
     return data.filter((row) => {
-      if (matches && !rowMatchesSearch(row, matches, searchFields)) return false;
+      if (matches && !rowMatchesSearch(row, matches, columns, searchFields)) return false;
       return columns.every((column) => {
         const filter = columnFilters[column.key]?.trim().toLowerCase();
         if (!filter) return true;
         const value = String(column.filterValueGetter?.(row) ?? getCellValue(row, column.key) ?? "");
-        return getFilterOptions(column).length ? value.toLowerCase() === filter : !!columnMatchers.get(column.key)?.(value);
+        if (getFilterOptions(column).length) return value.toLowerCase() === filter;
+        const matchesColumn = columnMatchers.get(column.key);
+        return !!matchesColumn && (matchesColumn(value) || (!column.filterValueGetter && matchesShownText(row, column, matchesColumn)));
       });
     });
   }, [data, search, searchFields, externalSearch, columns, columnFilters, arabicNames]);

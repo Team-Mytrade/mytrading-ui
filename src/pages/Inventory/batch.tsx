@@ -750,6 +750,10 @@ const BatchManagement: React.FC = () => {
       key: "productId",
       label: "Product",
       sortable: true,
+      sortValueGetter: (batch) => {
+        const p = products.find((p) => p.id === batch.productId || p.productId === batch.productId);
+        return p ? normalizeProductLabel(p) : "";
+      },
       render: (batch) => {
         const p = products.find(
           (p) => p.id === batch.productId || p.productId === batch.productId
@@ -825,6 +829,7 @@ const BatchManagement: React.FC = () => {
       key: "warehouse",
       label: "Warehouse",
       sortable: true,
+      sortValueGetter: (batch) => getWarehouseDisplay(batch),
       render: (batch) => {
         const name = getWarehouseDisplay(batch);
         const warehouseId =

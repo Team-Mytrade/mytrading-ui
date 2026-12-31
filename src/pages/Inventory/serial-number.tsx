@@ -563,6 +563,7 @@ const SerialNumberManager: React.FC = () => {
       key: "product",
       label: "Product Name",
       sortable: true,
+      sortValueGetter: (sn) => getProductName(sn, products),
       render: (sn) => {
         const name = getProductName(sn, products);
         return sn.productId ? (
@@ -586,6 +587,7 @@ const SerialNumberManager: React.FC = () => {
       key: "warehouse",
       label: "Warehouse",
       sortable: true,
+      sortValueGetter: (sn) => sn.warehouse?.name,
       render: (sn) =>
         sn.warehouse?.id ? (
           <button
