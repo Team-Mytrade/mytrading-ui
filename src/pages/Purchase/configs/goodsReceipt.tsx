@@ -13,6 +13,15 @@ const grnSync = (row: PurchaseRecord) => String(row.inventorySyncStatus || "").t
 /** Accepted, but the goods did not reach Inventory (it was down): Retry posts them. */
 const grnNotInStock = (row: PurchaseRecord) => grnStatus(row) === "ACCEPTED" && grnSync(row) !== "SYNCED";
 
+const itemsTotal = (row: PurchaseRecord, field: string): number =>
+  (Array.isArray(row.items) ? row.items : []).reduce((sum: number, item: PurchaseRecord) => sum + toNumberOrZero(item[field]), 0);
+
+/** The service calls every posted receipt ACCEPTED, also one with rejected goods. */
+const shownStatus = (row: PurchaseRecord) => {
+  if (grnStatus(row) !== "ACCEPTED" || itemsTotal(row, "rejectedQuantity") === 0) return row.status;
+  return itemsTotal(row, "acceptedQuantity") > 0 ? "PARTLY_ACCEPTED" : "REJECTED";
+};
+
 const grnStockText = (row: PurchaseRecord) => {
   if (grnStatus(row) === "CANCELLED") return "--";
   if (grnSync(row) === "SYNCED") return "In stock";
@@ -45,11 +54,7 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
   defaultSort: { key: "id", order: "desc" },
   getByIdEndpoint: (row) => `${PURCHASE}/grns/${row.id}`,
   statsCards: () => {
-    const rejectedQty = (row: PurchaseRecord) =>
-      (Array.isArray(row.items) ? row.items : []).reduce(
-        (total: number, item: PurchaseRecord) => total + toNumberOrZero(item.rejectedQuantity),
-        0
-      );
+    const rejectedQty = (row: PurchaseRecord) => itemsTotal(row, "rejectedQuantity");
     return [
       { key: "ALL", label: "All Receipts", match: () => true, tone: "cyan" },
       { key: "CLEAN", label: "Fully Accepted", match: (row) => rejectedQty(row) === 0, tone: "green" },
@@ -88,18 +93,13 @@ export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
     {
       key: "receivedQuantity",
       label: "Accepted / Received",
-      render: (row) => {
-        const items: PurchaseRecord[] = Array.isArray(row.items) ? row.items : [];
-        const received = items.reduce((sum, item) => sum + toNumberOrZero(item.receivedQuantity), 0);
-        const accepted = items.reduce((sum, item) => sum + toNumberOrZero(item.acceptedQuantity), 0);
-        return `${accepted} / ${received}`;
-      },
+      render: (row) => `${itemsTotal(row, "acceptedQuantity")} / ${itemsTotal(row, "receivedQuantity")}`,
     },
     {
       key: "status",
       label: "Status",
-      render: (row) => statusBadge(row.status),
-      exportValue: (row) => statusLabel(row.status),
+      render: (row) => statusBadge(shownStatus(row)),
+      exportValue: (row) => statusLabel(shownStatus(row)),
       filterOptions: [
         { label: "Accepted", value: "ACCEPTED" },
         { label: "Cancelled", value: "CANCELLED" },

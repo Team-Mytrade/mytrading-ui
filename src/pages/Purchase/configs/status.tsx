@@ -12,6 +12,7 @@ const STATUS_LABELS: Record<string, string> = {
   CLOSED: "Closed",
   RECEIVED: "Received",
   PARTIALLY_RECEIVED: "Partly Received",
+  PARTLY_ACCEPTED: "Partly Accepted",
   ISSUED: "Issued",
   ACTIVE: "Active",
   INACTIVE: "Inactive",
@@ -31,7 +32,7 @@ export const statusBadge = (value: string) => {
       ? "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300"
       : ["REJECTED", "INACTIVE"].includes(status)
         ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
-        : ["SUBMITTED", "PENDING", "PARTIALLY_RECEIVED", "SENT"].includes(status)
+        : ["SUBMITTED", "PENDING", "PARTIALLY_RECEIVED", "PARTLY_ACCEPTED", "SENT"].includes(status)
           ? "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
           : status === "DRAFT"
             ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"

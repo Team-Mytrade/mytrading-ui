@@ -54,11 +54,12 @@ const STATUS_STYLE: Record<string, string> = {
   AWARDED: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
   CANCELLED: "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
   INVITED: "bg-slate-100 text-slate-700 dark:bg-gray-800 dark:text-gray-300",
+  NOT_SENT: "bg-slate-100 text-slate-700 dark:bg-gray-800 dark:text-gray-300",
   QUOTED: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
   DECLINED: "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
 };
 const STATUS_LABEL: Record<string, string> = {
-  DRAFT: "Draft", SENT: "Waiting for quotes", AWARDED: "Awarded", CANCELLED: "Cancelled", INVITED: "Asked", QUOTED: "Quoted", DECLINED: "Declined",
+  DRAFT: "Draft", SENT: "Waiting for quotes", AWARDED: "Awarded", CANCELLED: "Cancelled", INVITED: "Asked", NOT_SENT: "Not sent", QUOTED: "Quoted", DECLINED: "Declined",
 };
 const Status = ({ value }: { value: string }) => (
   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[value] ?? ""}`}>{t(STATUS_LABEL[value] ?? value)}</span>
@@ -385,7 +386,7 @@ export default function RfqPage() {
                 <label className={LABEL} htmlFor="rfq-req">{t("From requisition (optional)")}</label>
                 <select id="rfq-req" className={INPUT} value={form.requisitionId} onChange={(e) => chooseRequisition(e.target.value)}>
                   <option value="">—</option>
-                  {requisitions.map((q) => <option key={q.id} value={String(q.id)}>{q.requisitionNumber}</option>)}
+                  {requisitions.filter((q) => q.status === "APPROVED" || String(q.id) === form.requisitionId).map((q) => <option key={q.id} value={String(q.id)}>{q.requisitionNumber}</option>)}
                 </select>
               </div>
             </div>
@@ -506,7 +507,7 @@ export default function RfqPage() {
                     {shown.vendors.map((v) => (
                       <tr key={v.id}>
                         <td className={`${TD} font-medium`}>{v.vendorName}</td>
-                        <td className={TD}><Status value={v.status} /></td>
+                        <td className={TD}><Status value={v.status === "INVITED" && !v.sentAt ? "NOT_SENT" : v.status} /></td>
                         <td className={`${TD} whitespace-nowrap`}>{v.sentAt ? `${formatDate(v.sentAt)}${v.sentTo ? ` · ${v.sentTo}` : ""}` : "—"}</td>
                         <td className={TD}>{v.quoteReference ?? (v.status === "QUOTED" && v.quoteDate ? formatDate(v.quoteDate) : "—")}</td>
                         <td className={`${TD} whitespace-nowrap`}>

@@ -15,6 +15,10 @@ Items marked "seen live" showed up in that test; confirm the others against the 
 | 8 | Requisitions | Seen live: a requisition raised for someone else shows Approve and Reject to the person who raised it, and the server then answers "You cannot approve or reject your own requisition". The response has no field saying who raised it, so the page can't hide the buttons. | Return `createdBy` (or `canApprove`) on each requisition. |
 | 9 | Purchase orders | Seen live: an order closed short shows as `RECEIVED`, the same as one received in full (1 of 2 was accepted). | Use a separate status, such as `CLOSED_SHORT`. |
 | 10 | Quotations | Seen live: a request stays "Waiting for quotes" after every vendor has quoted. | Move it to a "quoted" status. |
+| 11 | Purchase orders | Seen live: `PUT /purchase/approval-status/{id}/APPROVED` approves an order with no delivery date, payment terms or shipping address (PO-2026-00024, made from an RFQ). The page now refuses it, but a direct call still passes. | Return 400 naming the missing fields. |
+| 12 | Requisitions | Seen live: a requisition was created and submitted with `userId: 999999`, which should not be an employee (PR-2026-00021). | Check that the employee exists and is active. |
+| 13 | Goods receipts | Seen live: a receipt with 1 of 6 rejected is `ACCEPTED`. The page works out "Partly Accepted" from the quantities. | Use a separate status. |
+| 14 | Approval limits | Seen live: a second-approval limit (55,000) below the own-approval limit (75,000) was saved, so the own-approval limit never applies. The page now warns. | Refuse it, once the rule is confirmed. |
 
 ## Rules to confirm on the server
 

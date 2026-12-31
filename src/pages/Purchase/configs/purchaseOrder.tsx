@@ -3,6 +3,7 @@ import { companyCurrency, currencyChoices, formatMoney, roundMoney, todayIso } f
 import { t } from "../../../i18n/i18n";
 import ApprovalAdvice from "../../../smartchecks/ApprovalAdvice";
 import LandedEstimate from "../../../smartchecks/LandedEstimate";
+import { approveOrder } from "../../../purchase/orderApproval";
 import { PurchasePriceCheck } from "../../../smartchecks/SmartCheckPanels";
 import { APP_ROUTES, recordLink } from "../../../utils/appRoutes";
 import VendorAnswerPanel from "../../Portal/VendorAnswerPanel";
@@ -150,7 +151,8 @@ export const purchaseOrderConfig: PurchaseResourceConfig = {
       canChangeRow: isDraft,
       lockedTitle: "Already decided: the order has moved on from draft",
       onChange: async (row, status) => {
-        await axios.put(`${PURCHASE}/approval-status/${row.id}/${status}`);
+        if (status === "APPROVED") await approveOrder(row.id as number | string);
+        else await axios.put(`${PURCHASE}/approval-status/${row.id}/${status}`);
       },
     },
   ],

@@ -64,6 +64,9 @@ export default function ApprovalLimits() {
     }
   };
 
+  // Two other people must already approve from the lower amount on, so the own-approval limit never applies
+  const ownUnused = own.trim() !== "" && second.trim() !== "" && Number(second) <= Number(own);
+
   const row = (label: string, help: string, value: string, set: (v: string) => void) => (
     <div className="grid gap-2 py-3 md:grid-cols-[1fr_auto] md:items-center">
       <div>
@@ -95,6 +98,11 @@ export default function ApprovalLimits() {
             {row("Own-approval limit", "Above this, the buyer who raised an order can't approve it themselves; someone else with approval rights must.", own, setOwn)}
             {row("Second-approval limit", "Above this, two different people must approve an order (neither of them the buyer). After the first it shows \"1 of 2 approved\"; changing the order starts the approvals over.", second, setSecond)}
           </div>
+          {ownUnused && (
+            <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              {t("The own-approval limit has no effect: orders above the second-approval limit already need two other people. Make the second-approval limit the higher one.")}
+            </p>
+          )}
           {editable && (
             <div className="mt-3 flex items-center gap-3">
               <button type="button" disabled={saving} onClick={() => void save()}

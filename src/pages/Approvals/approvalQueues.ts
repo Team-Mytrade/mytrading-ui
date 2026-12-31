@@ -1,3 +1,4 @@
+import { approveOrder } from "../../purchase/orderApproval";
 import axios from "axios";
 import { AccessInfo, hasModule, hasPermission, pageDenied } from "../../access/access";
 import { approvalReasonText } from "../../components/quoting/PriceApprovalPanel";
@@ -114,7 +115,7 @@ const queues = (userId: string, employeeId: number | null, rows: ReadRows): Appr
           o.expectedDeliveryDate ? `${t("Expected")} ${formatDate(o.expectedDeliveryDate)}` : null, text(o.notes), ...linesOf(o.items)]),
         mine: !!userId && o.approvalStatus === "IN_REVIEW" && text(o.firstApprovedBy) === userId,
       })),
-    approve: (card) => axios.put(`/v1/api/purchase/approval-status/${card.id}/APPROVED`, undefined, QUIET),
+    approve: (card) => approveOrder(card.id, QUIET),
     reject: (card) => axios.put(`/v1/api/purchase/approval-status/${card.id}/REJECTED`, undefined, QUIET),
     approveReason: "none", rejectReason: "none", advice: "orders",
   },
