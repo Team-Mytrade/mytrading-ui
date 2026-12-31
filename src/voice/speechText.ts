@@ -17,10 +17,10 @@ export const textLanguage = (text: string): "ar" | "en" => {
   return arabic > latin ? "ar" : "en";
 };
 
-/** An answer without the marks nobody reads out (bullets, bold, headings, table lines). */
+/** An answer without the marks nobody reads out (bullets, bold, headings, table lines, Ask MyTrade's part marks). */
 export const speakable = (text: string): string => text
   .replace(/^[ \t:|-]*-{3,}[ \t:|-]*$/gm, "")
-  .replace(/^[ \t]*(?:[-*•]|#{1,6})[ \t]+/gm, "")
+  .replace(/^[ \t]*(?:[-*•=>!]|#{1,6})[ \t]+/gm, "")
   .replace(/\*\*|__|`/g, "")
   .replace(/[ \t]*\|[ \t]*/g, ", ")
   .replace(/^(?:, ?)+|(?:, ?)+$/gm, "")

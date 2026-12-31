@@ -8,6 +8,37 @@ const CRM_WHO = [
 // CRM: from the first contact to a customer and a quotation (menu: CRM).
 export const CRM_TOPICS: HelpTopic[] = [
   {
+    id: "crm-dashboard",
+    route: "/crm_dashboard",
+    module: "CRM",
+    title: "CRM Dashboard",
+    summary: "Your work for today in one list, late first, with your new alerts, new leads and deals about to close and the pipeline beside it. CRM opens here.",
+    who: CRM_WHO,
+    tasks: [
+      {
+        title: "Work through your day",
+        steps: [
+          "Read the cards at the top: Late, Due today, Pipeline value and Won value.",
+          "Go down My work today from the top: late things come first, then today's by the clock. The buttons above the list show only Do these first, Tasks or Visits.",
+          "Click a line to open its record. Click the circle of a task when it is done; click it again to take that back.",
+          "Look beside the list for new alerts, and use New leads and Closing soon to switch between new leads and deals closing within 7 days.",
+        ],
+      },
+      { title: "See how the pipeline stands", steps: ["Deal pipeline by stage shows how many deals are in each stage.", "New leads per month shows the leads added each month and how many became customers (Lead conversion)."] },
+    ],
+    rules: [
+      "Red means late or urgent, amber due today, green done or won. Everything else keeps your company's colour or grey.",
+      "My work today, the alerts, new leads and closing deals are only your own, also for a manager. The pipeline and the charts cover the CRM records you may see.",
+      "Do these first appears with the smart check Better next steps on.",
+      "My day shows the same work on one phone screen.",
+    ],
+    related: [
+      { route: "/crm-phone", label: "My day" },
+      { route: "/activities", label: "Tasks" },
+      { route: "/opportunities", label: "Deals" },
+    ],
+  },
+  {
     id: "leads",
     route: "/leads",
     module: "CRM",

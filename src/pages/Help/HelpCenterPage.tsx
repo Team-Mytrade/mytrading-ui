@@ -13,6 +13,8 @@ import {
   FileText,
   Home,
   Keyboard,
+  Mic,
+  MicOff,
   Package,
   Receipt,
   Route as RouteIcon,
@@ -39,6 +41,7 @@ import type { HelpFlow, HelpTopic } from "../../help/types";
 import { HelpAnswer } from "../../help/assistant/AskHelp";
 import { ha } from "../../help/assistant/assistantWords";
 import { closestHelp, MOST_QUESTION, useHelpAssistant } from "../../help/assistant/useHelpAssistant";
+import { keepSpeechLanguage, SPEECH_LANGUAGES, speechLanguage, useDictation, vt } from "../../voice/dictation";
 
 // Help Center (backlog 8.1): the user manual (end-to-end flows), every page's help by module, and search.
 // Lists only the pages the signed-in person can open.
@@ -226,6 +229,12 @@ const bareInput = (el: HTMLInputElement | null) => {
     el.style.setProperty(prop, value, "important");
 };
 
+/** What was said, as a search: browsers end a phrase with a full stop (or "?" after a word or two), which no page has. */
+const spokenSearch = (words: string) => {
+  const text = words.trim().replace(/[.,،。]+$/, "");
+  return (text.split(/\s+/).length < 3 ? text.replace(/[?؟]+$/, "") : text).trim().slice(0, MOST_QUESTION);
+};
+
 export default function HelpCenterPage() {
   const { topicId, flowId } = useParams();
   const { access } = useContext(AuthContext);
@@ -234,11 +243,18 @@ export default function HelpCenterPage() {
   const translation = useHelpTranslation();
   const assistant = useHelpAssistant();
   const looked = useDeferredValue(query);
+  const [speechLang, setSpeechLang] = useState(speechLanguage);
+  // One phrase is one search. It is only searched: asking the AI costs a use, so that stays a click
+  const { listening, interim, problem: voiceProblem, start: listen, stop: stopListening } = useDictation((words) => {
+    stopListening(false);
+    setQuery(spokenSearch(words));
+  });
 
   // A new topic or flow starts at the top
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [topicId, flowId]);
+    stopListening(false);
+  }, [topicId, flowId, stopListening]);
 
   const exact = useMemo(() => searchHelp(looked, translation), [looked, translation]);
   // No page has every word (a whole question has words no page has): the pages closest to it
@@ -294,7 +310,10 @@ export default function HelpCenterPage() {
                 ref={bareInput}
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  stopListening(false); // typing takes over from the microphone
+                  setQuery(e.target.value);
+                }}
                 onKeyDown={(e) => {
                   // A question, not a word somebody searches for: that would cost an AI use nobody asked for
                   if (e.key === "Enter" && assistant.available && /\S+\s+\S+\s+\S|[?؟]\s*$/.test(query)) void assistant.ask(query);
@@ -309,6 +328,18 @@ export default function HelpCenterPage() {
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => (listening ? stopListening() : listen(speechLang))}
+                aria-pressed={listening}
+                aria-label={listening ? vt("Stop") : vt("Search by voice")}
+                title={listening ? vt("Stop") : vt("Search by voice")}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${listening
+                  ? "animate-pulse bg-rose-600 text-white hover:bg-rose-700"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-gray-300 dark:hover:bg-white/10"}`}
+              >
+                {listening ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
+              </button>
               {assistant.available && (
                 <button
                   type="button"
@@ -322,6 +353,24 @@ export default function HelpCenterPage() {
                   <span className="hidden sm:inline">{ha("Ask AI")}</span>
                 </button>
               )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-white/85">
+              <label className="inline-flex items-center gap-1.5">
+                <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                <select
+                  value={speechLang}
+                  disabled={listening}
+                  aria-label={vt("Dictation language")}
+                  title={vt("Dictation language")}
+                  onChange={(e) => { setSpeechLang(e.target.value); keepSpeechLanguage(e.target.value); }}
+                  className="rounded-md border border-white/40 bg-white px-2 py-1 text-xs text-slate-700 disabled:opacity-60 dark:bg-[#1f1f1f] dark:text-gray-200"
+                >
+                  {SPEECH_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{vt(l.label)}</option>)}
+                </select>
+              </label>
+              <span role="status" dir="auto" className="font-semibold text-white empty:hidden">
+                {listening ? interim || vt("Listening…") : voiceProblem ? vt(voiceProblem) : null}
+              </span>
             </div>
             {assistant.available && (
               <p className="mt-2 text-xs text-white/85">{ha("Your question and the matching help pages go to the AI, never your company's data. One AI use.")}</p>

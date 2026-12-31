@@ -6,6 +6,7 @@ import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BRANCH_PARAM, BranchViewPicker } from "../../company/branchView";
 import { Inbox, type LucideIcon } from "lucide-react";
+import "../../styles/Dashboard.css";
 import { formatMoney as companyMoney, formatNumber as companyNumber, formatDate as companyDate, dateLocale } from "../../company/format";
 
 /* ================= data ================= */
@@ -222,11 +223,11 @@ export interface DashboardTile {
 }
 
 /*
- * The dashboard standard (every Command Center dashboard):
+ * The dashboard standard (every module's dashboard, on its own page and in the Command Center):
  *   1. Quick links: one slim row of chips (icon, name, count), scrolling sideways when there are many.
  *   2. Figures: compact KPI cards, four across (two on a phone).
  *   3. Panels: charts and short lists in a grid that fills the rest of the screen; a chart takes its card's height
- *      (ChartBox) and a list scrolls inside its card, so on a laptop or desktop the page never scrolls (Home.css).
+ *      (ChartBox) and a list scrolls inside its card, so on a laptop or desktop the page never scrolls (Dashboard.css).
  * Build it with DashboardLayout; the pieces below are sized for it.
  */
 export function ModuleTiles({ tiles, loading }: { tiles: DashboardTile[]; loading: boolean }) {
@@ -323,6 +324,19 @@ export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4"
 /** Where a chart goes: 240px tall on its own, its card's full height in a DashboardLayout on a large screen. */
 export function ChartBox({ children }: { children: ReactNode }) {
   return <div className="dash-chart h-[240px] w-full">{children}</div>;
+}
+
+/** A choice of what a list shows, with how many there are. */
+export function FilterChip({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active}
+      className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${active
+        ? "border-cyan-700 bg-cyan-700 text-white"
+        : "border-slate-200 bg-white text-slate-600 hover:border-cyan-300 hover:text-slate-900 dark:border-[#3a3a3a] dark:bg-[#2e2e2e] dark:text-gray-200 dark:hover:border-cyan-500/60"}`}>
+      {label}
+      <span className={`min-w-[1.25rem] rounded-full px-1.5 text-center text-[11px] font-bold tabular-nums ${active ? "bg-white/25" : "bg-slate-100 dark:bg-[#3a3a3a]"}`}>{count}</span>
+    </button>
+  );
 }
 
 /** Placeholder inside a chart or list while loading, or when there is nothing to show. */

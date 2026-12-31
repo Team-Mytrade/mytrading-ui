@@ -2,6 +2,15 @@ import type { HelpExample } from "../types";
 
 // Examples for CRM (topics/crm.ts). Sample data: Gulf Electronics Trading LLC (tools/demo-data).
 export const CRM_EXAMPLES: Record<string, HelpExample> = {
+  "crm-dashboard": {
+    story: "Maria opens CRM at her desk at 9:00.",
+    data: [
+      { label: "Late", value: "Call Anna Haddad about 42U racks" },
+      { label: "Due today", value: "10:30 Al Noor Electronics · 15:00 Hive Coworking Spaces" },
+      { label: "Deal closing", value: "Hive: 40 desks · AED 38,000" },
+    ],
+    result: "She calls Anna first, ticks the task done, and Late goes down to 0.",
+  },
   leads: {
     story: "A buyer from a new coworking chain calls asking about 40 laptops; Maria D'Souza records the lead.",
     data: [

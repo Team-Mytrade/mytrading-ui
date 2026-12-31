@@ -177,8 +177,8 @@ const ProcurementDashboard: React.FC = () => {
 
   return (
     <>
-      <PageMeta title={t("Procurement Dashboard")} description="Procurement and purchasing overview" />
-      <PageBreadcrumb pageTitle="Procurement Dashboard" />
+      <PageMeta title={t("Purchase Dashboard")} description="Procurement and purchasing overview" />
+      <PageBreadcrumb pageTitle="Purchase Dashboard" />
 
       <DashboardLayout
         failed={failed}

@@ -226,6 +226,9 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/requisition-line-items", "PURCHASE"],
   ["/purchase-reports", "PURCHASE"],
   ["/purchase_dashboard", "PURCHASE"],
+  ["/inventory_dashboard", "INVENTORY"],
+  ["/invoice_dashboard", "INVOICE"],
+  ["/settings_dashboard", "USERS"],
   ["/purchase-inventory", "PURCHASE"],
   ["/terms-and-conditions", "PURCHASE"],
   ["/term-condition", "PURCHASE"],
@@ -500,6 +503,10 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   // Everyone's pay lines by month (company YTD statement)
   ["/payrollStatements", "HRM:APPROVE"],
   ["/payroll_dashboard", "HRM:APPROVE"],
+  // As in the Command Center (dashboardRegistry): any one of these modules
+  ["/common_dashboard", "CRM:VIEW|INVOICE:VIEW"],
+  ["/reports_dashboard", "SALES:VIEW|INVENTORY:VIEW|PURCHASE:VIEW|INVOICE:VIEW|CRM:VIEW"],
+  ["/settings_dashboard", "USERS:ADMIN"],
   ["/payrollSummary", "HRM:APPROVE"],
   ["/departmentSummary", "HRM:APPROVE"],
   ["/gratuityProvision", "HRM:APPROVE"],
