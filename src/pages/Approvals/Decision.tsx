@@ -5,6 +5,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
+import CountExplain from "../../smartchecks/CountExplain";
 import CreditHoldAdvice from "../../smartchecks/CreditHoldAdvice";
 import LeaveCover from "../../smartchecks/LeaveCover";
 import type { ApprovalCard, ApprovalQueue } from "./approvalQueues";
@@ -51,6 +52,7 @@ export default function Decision({ queue, card, onClose, onDone }: { queue: Appr
         {card.details.map((line, i) => <li key={i}>{line}</li>)}
       </ul>
       {queue.advice && !card.mine && <div className="mt-3 space-y-3"><ApprovalAdvice kind={queue.advice} id={card.id} />{queue.advice === "leave" && <LeaveCover id={card.id} />}{queue.advice === "credit" && <CreditHoldAdvice id={card.id} />}</div>}
+      {card.countList != null && !card.mine && <div className="mt-3"><CountExplain listId={card.countList} itemId={card.id} version="approvals" /></div>}
       {problem && <div className="mt-3"><Notice tone="red">{problem}</Notice></div>}
       {card.mine ? (
         <div className="mt-4"><Notice tone="amber">{t("This one is yours, so someone else must decide it.")}</Notice></div>

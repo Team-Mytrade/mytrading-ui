@@ -8,6 +8,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { apiError, apiFieldErrors } from "../../utils/apiError";
 import { formatDate, formatMonth, todayIso } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
 import { CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON } from "./hrmsUi";
 import {
   ENTRY_LABEL, EmployeeLoan, LOANS_API, LOAN_REQUESTS_API, LoanEntry, LoanLimits, LoanRequest, LoanType, QUIET, STATUS_CHIP, TYPE_LABEL, entryNote, loanMoney,
@@ -162,6 +163,7 @@ export function NewLoanDialog({ request, onClose, onSaved }: { request?: LoanReq
             <b className="text-slate-900 dark:text-white">{request.employeeName || request.employeeCode}</b> · {t(TYPE_LABEL[request.type])} · {t("asked for")} <RequestTerms request={request} />
             {request.reason && <p className={NOTE}>{request.reason}</p>}
             {errors.employeeId && <span className="error-text">{t(errors.employeeId)}</span>}
+            <div className="mt-2 empty:hidden"><ApprovalAdvice kind="loans" id={request.id} /></div>
           </div>,
         ] : [
           <div key="employee">

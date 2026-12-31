@@ -83,7 +83,9 @@ export const HOME_TOPICS: HelpTopic[] = [
       "What you raised yourself is marked as yours: someone else decides it. A large purchase order still needs its second person.",
       "Without a connection nothing can be decided. If an answer doesn't come back the list is read again: what's gone from it went through.",
       "Resignations and payroll are decided on their own pages, since they need more than yes or no.",
-      "With the Approval helper switched on (Company → Smart checks), a suggestion with its reasons stands beside each one except attendance corrections, on-duty, comp-off and cancellations. The decision stays yours.",
+      "With the Approval helper switched on (Company → Smart checks), a suggestion with its reasons stands beside each one except cancellations and stock counts. The decision stays yours.",
+      "A stock count difference shows what may explain it instead, when that smart check is on.",
+      "An expense claim is approved in full here. To approve less or see the receipts, open Expense Claims.",
     ],
     related: [
       { route: "/", label: "Command Center" },
@@ -1750,6 +1752,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "The cards show the batch stock at risk, what has already expired and what expires in 30 days.",
           "Sell or move stock expiring soon first; write expired stock off with a stock adjustment (reason Expired) or return it to the vendor.",
           "With the smart check Expiry actions on, What to do before it expires lists the batches that won't sell in time at each warehouse's pace, with a move, a return to the vendor, a discount or a write-off for each.",
+          "On a batch that hasn't expired, Who might buy lists up to 10 customers who bought the product in the last year. You need the right to see sales orders.",
         ],
       },
       { title: "Export or print", steps: ["Click Excel, PDF or Print."] },
@@ -1758,6 +1761,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "Only batch-tracked products with an expiry date, in your own warehouses (not vendors' consignment stock). Values are at the warehouse's average cost.",
       "Expired batches can't be dispatched or sold at the till. Dispatch takes the first-expiring batches, so the stock listed first goes out first.",
       "Expiry actions: a warehouse sells at its pace of the last 90 days, first-expiring batch first, and reserved units go out anyway. With 14 days or more left it suggests moving what won't sell to a warehouse that sells it fast enough after its own stock (a week allowed for the move); then a return when the batch's goods receipt is at most 120 days old; then a discount by days left (50% with 14 days or less, 30% up to 30, 20% up to 60, else 10%). Expired stock too old to return is written off. It suggests only.",
+      "Who might buy: first regular customers due for the product before the batch expires, then those who stopped buying it, then regular ones due later, then occasional ones; bigger buyers first in each group. Customers who are inactive, blocked or need more shelf life than is left (Minimum shelf life on the customer) are left out, and someone limited to some branches sees only those branches' orders. It sends nothing to customers.",
     ],
     related: [
       { route: "/batch", label: "Batches" },
@@ -2267,6 +2271,17 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "Steps are ticked off from what the system shows; some can be confirmed or skipped by hand. Click Check again after doing one.",
         ],
       },
+      {
+        title: "Find out which other settings matter for you",
+        steps: [
+          "Under What should we set up?, write in a few words what the company does and tick what applies, then click Suggest settings.",
+          "AI lists the settings to look at before you start and those that can wait, each with the reason, and an industry edition when one fits.",
+          "Click Open and set it on its own page. Come back to Getting started for the next one: the list stays while the browser tab is open.",
+        ],
+      },
+    ],
+    rules: [
+      "The suggestions change nothing by themselves, and AI can be wrong. Only pages your plan and rights open are suggested. Each click on Suggest settings is one AI use of the month.",
     ],
     statuses: [
       { name: "Done", meaning: "Set up." },
@@ -2793,6 +2808,70 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
     related: [{ route: "/support-access", label: "Support access" }, { route: "/company-settings", label: "Company Settings" }],
   },
   {
+    id: "support-requests",
+    route: "/support-requests",
+    module: "Settings",
+    title: "MyTrade support",
+    summary: "Ask the people who run MyTrade when something doesn't work or you can't find how, and read their answers.",
+    who: [
+      { role: "Everyone at the company", can: "Send requests and follow their own." },
+      { role: "Tenant Administrator", can: "Read and write on everyone's requests in the company (needs the Users admin right)." },
+    ],
+    tasks: [
+      {
+        title: "Ask for help",
+        steps: [
+          "Click New request. Or press F1 on the page you need help with and click Ask MyTrade support: the request then names that page.",
+          "Choose what it is about, say it in a few words, then what you did, what you expected and what happened. Give document numbers.",
+          "Tick We can't work until this is solved only when that is so: those are answered first. Click Send.",
+        ],
+      },
+      { title: "Read the answer", steps: ["The bell tells you when MyTrade answered. Click it, or open the request from the list.", "Write again if it didn't help, or click Mark as solved."] },
+    ],
+    statuses: [
+      { name: "With MyTrade", meaning: "MyTrade has to answer." },
+      { name: "MyTrade answered", meaning: "It's your turn: write again or mark it as solved." },
+      { name: "Solved", meaning: "Closed by you or by MyTrade. Writing on it opens it again." },
+    ],
+    rules: [
+      "Never write passwords or card numbers. MyTrade doesn't ask for them.",
+      "Files can't be attached. Give the document's number instead.",
+      "You can send 10 requests in 24 hours.",
+    ],
+    related: [{ route: "/help", label: "Help" }],
+  },
+  {
+    id: "platform-support-requests",
+    route: "/platform/support-requests",
+    module: "Settings",
+    title: "Support requests",
+    summary: "What people at the companies asked MyTrade, answered here.",
+    who: SUPER_ADMIN,
+    tasks: [
+      {
+        title: "Answer a request",
+        steps: [
+          "Open one from the top: those who can't work come first, then whoever has waited longest.",
+          "Write Your answer and click Answer, or Answer and close when nothing is left to do. The person is told in the bell.",
+        ],
+      },
+      {
+        title: "Sort a request",
+        steps: [
+          "Open it. Under Sort this request choose the kind, urgency, module and the help page that fits, or click Sort with AI to have them proposed with a summary and what to ask the company.",
+          "Check the proposal, correct it and click Save the sort. The urgency and module then show in the list.",
+        ],
+      },
+    ],
+    statuses: [
+      { name: "To answer", meaning: "The company wrote last." },
+      { name: "Waiting for them", meaning: "You answered; it's the company's turn." },
+      { name: "Solved", meaning: "Closed by either side. It comes back to the top list when the company writes again." },
+    ],
+    rules: ["Sort with AI shows only when AI is set up on the server. For a problem it can also name the section of RUNBOOKS.md to open.", "The sort is on none of the company's pages, but the full export of its data has it.", "AI answers no request and saves nothing. The company's and person's names aren't sent, and email addresses, long numbers and passwords in the text are hidden.", "The company sees MyTrade as the writer, not your name.", "The list shows at most 200 requests of each status.", "An email about each new message goes out only when the server has an address for it (support.notify-email)."],
+    related: [{ route: "/platform/tenants", label: "Tenants & Modules" }],
+  },
+  {
     id: "support-access",
     route: "/support-access",
     module: "Settings",
@@ -3028,7 +3107,7 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Stock classes: on ABC Analysis, always over the last 52 weeks. A, B and C are the report's own classes; X, Y and Z say how far sales in each 4 weeks lie from their average: up to 50% X, up to 100% Y, more Z. What sold is counted as in the demand forecast, less customer returns. An item with fewer than 12 weeks in stock records gets no letter yet. An item that sells only in its season comes out as Z, though the demand forecast may foresee it well. It changes no reorder setting.",
       "Role review: on Roles & Permissions, for administrators only. From up to 90 days of the audit log it lists logins with no sign-in and no recorded work, and modules in which someone may create, edit, delete or approve but no recorded work was seen. Rights to view and export, Attendance, and logins or logs younger than 30 days are never judged. It also lists people who hold two rights that are safer apart, whether or not they used them; a role's page limits aren't taken into account. Company administrators are only counted. It takes no right away.",
       "Leave cover: where a leave request is decided, it warns on working days when, with this leave, half or more of the team (the same manager), the department or the work location would be away, or everyone with the same job in the department. The leave alone never sets it off: somebody else must be away too. Only approved leave counts; a half day counts as away; working elsewhere doesn't. Colleagues are named for the team only. It offers the nearest dates before and after, up to four weeks away, but not for sick leave or leave that has begun.",
-      "Approval helper: on Approvals, and where a credit hold, quotation prices, a purchase order or leave is decided, a suggestion to approve, look closer or hold, with its reasons. One serious point (a sale below cost, a bill already paid, a badly paying customer on credit hold, too little leave) means hold; one open point means look. The margin shows only to people who may see cost, and who else is away only to whoever decides the leave.",
+      "Approval helper: on Approvals, and where a credit hold, quotation prices, a purchase order, an attendance request, a loan request or a vendor's change of details is decided, a suggestion to approve, look closer or hold, with its reasons. One serious point (a sale below cost, a bill already paid, a badly paying customer on credit hold, too little leave, a loan the salary can't carry, a receipt already on another claim, a vendor changing bank and contact details together) means hold; new bank details are never simply suggested for approval; one open point means look. The margin shows only to people who may see cost, and who else is away only to whoever decides the leave.",
       "The checks only warn: none stops, changes or posts anything in your books. They follow fixed rules and send nothing to an AI.",
       "Each person sees a result only where they may open the record it is about. Changes on this page are in the audit log.",
     ],
@@ -3608,10 +3687,19 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
           "In Companies with something stuck, open Company health to see that company in Grafana.",
         ],
       },
+      {
+        title: "Have AI explain an alert",
+        steps: [
+          "In Alerts firing now, click Explain beside the alert (shown when AI is set up on the server).",
+          "Read what it means, what it affects and what to look at first.",
+          "Follow the steps: each shows the runbook line it comes from. A step marked Not found in the runbook wasn't found in the alert's section: check it before doing it.",
+        ],
+      },
       { title: "Open a dashboard", steps: ["Click a dashboard under Dashboards, or Open Grafana at the top. Grafana opens in a new tab with its own sign-in."] },
     ],
     rules: [
       "The page refreshes every minute; Refresh reads it again now.",
+      "Explain sends the alert and its section of RUNBOOKS.md to the AI, never which company it is about. It runs nothing and isn't counted against any company's AI uses. The runbook copy it reads ships with common-service: deploy it again after changing docs/RUNBOOKS.md.",
       "Figures come from Prometheus on the server. When it can't be reached, a message says so; the companies' work is not affected.",
       "Dashboards open only when user-service knows Grafana's address (GRAFANA_URL); each company row in Tenants & Modules then has a Company health link too.",
       "Company administrators never see Grafana: they have Settings → System health, with their own company's figures only.",

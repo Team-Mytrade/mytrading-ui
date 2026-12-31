@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatMoney } from "../company/format";
 import { FoldBox, NOTE } from "./FoldBox";
+import ExpiryBuyers from "./ExpiryBuyers";
 import { useCheck } from "./SmartCheckPanels";
 import { st } from "./smartCheckWords";
 
@@ -74,6 +75,7 @@ export default function ExpiryActions({ days, warehouseId }: { days: number; war
                 </td>
                 <td className={TD}>
                   <ul className="space-y-0.5">{i.actions.map((a, n) => <li key={n} data-action={a.kind}><Say a={a} from={i.warehouse ?? ""} /></li>)}</ul>
+                  {i.daysLeft > 0 && <ExpiryBuyers productId={i.productId} daysLeft={i.daysLeft} />}
                 </td>
               </tr>
             ))}

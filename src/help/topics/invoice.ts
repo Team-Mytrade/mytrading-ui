@@ -2101,6 +2101,51 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "expense-claims",
+    route: "/expenseClaims",
+    module: "Invoice",
+    title: "Expense Claims",
+    summary: "What employees paid for the company themselves: approve it, all or in part, then record the payment. Employees send their claims from My Expenses.",
+    who: FINANCE_WHO,
+    tasks: [
+      {
+        title: "Approve or refuse a claim",
+        steps: [
+          "Click a claim under To decide. Click Open the receipt on each expense, and read the amber notes: no receipt, more than 90 days old, or claimed or recorded before.",
+          "Choose the Expense account of each line. The account last used for that kind of expense is filled in; without one it goes to Purchases and expenses.",
+          "To pay back less, lower Pay back and say why. Click Approve. To turn it down, click Refuse and give the reason; the employee sees it and can send it again.",
+        ],
+      },
+      {
+        title: "Write the expense policy",
+        steps: [
+          "Click Expense policy above the list. Changing it needs the right to approve.",
+          "For each kind of expense, enter Most per expense and Most per day. Leave a field empty for no limit.",
+          "Enter above which amount a receipt is needed, within how many days expenses must be sent, and the Days off. Add a note for employees if you like, then click Save policy.",
+        ],
+      },
+      {
+        title: "Record the payment",
+        steps: ["Pay the employee from your bank or cash box first; MyTrade doesn't send money.", "Click the claim under To pay, enter Paid on, Paid by, Paid from and the Reference, then click Record payment."],
+      },
+      {
+        title: "Correct a mistake",
+        steps: ["Open the claim and click Undo the payment, then Undo the approval. Each reverses its booking."],
+      },
+    ],
+    rules: [
+      "Nobody approves or pays their own claim.",
+      "The expense policy only adds notes to an expense, for the employee and for you; nothing is refused or cut by itself. The limit for a day counts everything of that kind the employee spent that day, on other claims too. The notes go once the claim is approved.",
+      "Approving books the expense accounts against Expense claims payable (2545), on the day of approval or the first open day. Paying clears it from the bank or cash account.",
+      "VAT or GST on the receipts isn't claimed back this way. When the receipt is a tax invoice in the company's name, enter it as a vendor bill.",
+      "Claims aren't paid with salaries: they aren't pay and aren't taxed.",
+    ],
+    related: [
+      { route: "/myExpenses", label: "My Expenses" },
+      { route: "/expenseRevenue", label: "Expense / Revenue" },
+    ],
+  },
+  {
     id: "expense-revenue",
     route: "/expenseRevenue",
     module: "Invoice",
@@ -2117,6 +2162,13 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "Have AI suggest the category and account",
+        steps: [
+          "Type the Description. When your earlier entries say how it is booked, As booked before offers it.",
+          "For something never booked before, click Suggest the category and account with AI (shown when Coding suggestions is on in Smart checks and AI is set up).",
+          "Click the category or account to put it in the form, then check it before saving. Likely, Possible or A guess tells how sure AI is.",
+        ],
+      },      {
         title: "Record a pile of receipts with AI",
         steps: [
           "Lay the receipts side by side and photograph them, or scan them to a PDF. Click Read receipts, drop the files (up to 6), then click Read the receipts. Each file is one AI use.",
@@ -2136,6 +2188,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "A receipt in another currency is recorded in your company's currency at your own exchange rate for that day; type the amount your card was charged if it differs.",
       "An expense can't claim back VAT or GST. To claim the tax on a receipt, enter it as a vendor bill instead.",
       "Receipt photos aren't kept: keep the paper.",
+      "Suggest with AI sends only the description and the names of your open accounts of that kind, never the amount, party or company. It can only pick one of those accounts, uses one of your company's AI uses, and saves nothing.",
       "Once the company has branches, choose the Branch the item belongs to; left empty, a new item goes to your default branch.",
     ],
     related: [{ route: "/journalEntries", label: "Journal Entries" }],

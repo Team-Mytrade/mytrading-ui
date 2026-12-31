@@ -8,6 +8,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { hasPermission, pageDenied } from "../../access/access";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "./crmShared";
+import { NextStepAi } from "./NextStepAi";
 import { toneT, wroteText } from "./toneText";
 import { useMyUsername } from "./crmOwnership";
 
@@ -214,7 +215,7 @@ export function NextActionBar({ kind, id, leadId, customerId, name, inForm = fal
     else navigate(path);
   };
 
-  const addCall = async (step: Suggestion) => {
+  const addCall = async (step: Suggestion, why?: string) => {
     const params = customerId ? { customerId } : leadId ? { leadId } : null;
     if (!params) return;
     const { title, reason } = nextActionText(step);
@@ -222,7 +223,7 @@ export function NextActionBar({ kind, id, leadId, customerId, name, inForm = fal
     try {
       await axios.post(`/v1/api/crm/activities`, {
         title: name ? `${title}: ${name}` : title,
-        description: reason,
+        description: why ?? reason,
         activityType: "CALL",
         priority: step.priority,
         scheduledTime: tomorrowAt10(),
@@ -261,9 +262,9 @@ export function NextActionBar({ kind, id, leadId, customerId, name, inForm = fal
     return go(`/communication-history?${kind === "leads" ? "leadId" : "customerId"}=${id}`);
   };
 
-  const act = (step: Suggestion) => {
+  const act = (step: Suggestion, why?: string) => {
     switch (step.action) {
-      case "CALL": return addCall(step);
+      case "CALL": return addCall(step, why);
       case "DEAL": {
         const q = new URLSearchParams({ dealName: name ? t("Reorder: {name}", { name }) : t("New deal") });
         if (kind === "leads") q.set("newLeadId", String(id));
@@ -353,6 +354,10 @@ export function NextActionBar({ kind, id, leadId, customerId, name, inForm = fal
             })}
           </ul>
         </div>
+      )}
+      {s.also && s.code !== "CLOSED" && (
+        <NextStepAi key={`${kind}-${id}-${s.code}-${reload}`} kind={kind} id={id} ruleCode={s.code} busy={busy}
+          title={(step) => nextActionText(step).title} button={(step) => (can(step) ? label(step) : null)} act={(step, why) => void act(step, why)} />
       )}
       {!!s.aside?.length && (
         <ul className="mt-2 space-y-1 border-t border-cyan-200 pt-2 text-xs text-slate-500 dark:border-cyan-900 dark:text-gray-400">

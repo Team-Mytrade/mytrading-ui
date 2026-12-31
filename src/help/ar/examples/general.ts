@@ -152,6 +152,16 @@ export const AR_GENERAL_EXAMPLES: Record<string, ExampleText> = {
     labels: ["الإضافة", "المسموح به"],
     result: "يُدخل المسؤول المفتاح في Shelf Screen فتعرض الأسعار والمخزون ولا يمكنها تغيير شيء.",
   },
+  "support-requests": {
+    story: "لا تستطيع Priya في فريق مبيعات Gulf Electronics طباعة عرض سعر.",
+    labels: ["ما موضوعه؟", "باختصار", "أخبرنا بالمزيد"],
+    result: "يردّ MyTrade في اليوم نفسه. ينبّه الجرس Priya، ويُطبع العرض، فتنقر «تحديد كمحلول».",
+  },
+  "platform-support-requests": {
+    story: "لا تستطيع Al Bina ترحيل الفواتير هذا الصباح، وحددت أن عملها متوقف.",
+    labels: ["الموضوع", "من", "ردّك"],
+    result: "كان الطلب في أعلى القائمة. بعد «ردّ وأغلق» ينبّه الجرس Omar، وإن كتب من جديد يُفتح الطلب مرة أخرى.",
+  },
   "support-access": {
     story: "تسمح Al Noor Building Materials لمستشارة Falcon بالدخول لمراجعة أول فواتيرها.",
     labels: ["الشخص", "الصلاحيات", "المدة"],

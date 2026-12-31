@@ -11,6 +11,8 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUT
 import { t } from "../../i18n/i18n";
 import { et, INDUSTRY_NAMES } from "../../company/editions/editions";
 import { useIndustry } from "../../company/editions/useIndustry";
+import { useCompany } from "../../company/companyApi";
+import SetupAssistant from "./SetupAssistant";
 
 const BADGE: Record<StepResult["status"], { text: string; className: string }> = {
   done: { text: "Done", className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" },
@@ -35,6 +37,7 @@ export default function GettingStartedPage() {
   const navigate = useNavigate();
   const guide = useSetupGuide();
   const industry = useIndustry();
+  const { company } = useCompany();
   const [busy, setBusy] = useState<string | null>(null);
 
   const run = async (key: string, work: () => Promise<unknown>, message?: string) => {
@@ -166,6 +169,8 @@ export default function GettingStartedPage() {
           </section>
 
           <ol className="space-y-3">{SETUP_STEPS.map(stepCard)}</ol>
+
+          {setup && <SetupAssistant key={setup.tenantId} tenantId={setup.tenantId} country={company?.country ?? null} edition={industry?.industry ?? null} />}
 
           {/* Industry edition (LEAD-16): optional, any time */}
           <section className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-4`}>

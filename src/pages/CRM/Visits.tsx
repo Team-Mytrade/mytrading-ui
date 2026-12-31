@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { CameraIcon, ChevronLeftIcon, ChevronRightIcon, MapPinIcon, PlusIcon } from "@heroicons/react/24/outline";
@@ -13,6 +13,10 @@ import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
 import CallNotesPanel, { NotesParty, visitNotesLabel } from "./CallNotesPanel";
 import { tv } from "./fieldVisits/visitShared";
+import ShelfCheck, { SHELF_STATUS, ShelfStatus, shelfText } from "./fieldVisits/ShelfCheck";
+import { useCheck } from "../../smartchecks/SmartCheckPanels";
+import { AuthContext } from "../../context/AuthContext";
+import { hasPermission } from "../../access/access";
 import { askText } from "../../Services/dialogs";
 import { BriefButton } from "./BriefButton";
 import NoteNextSteps from "./NoteNextSteps";
@@ -100,6 +104,10 @@ export default function Visits() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   // crm.call-notes: the visit's outcome read into follow-up tasks and deal changes (the visit itself is the record)
   const [notesFor, setNotesFor] = useState<{ party: NotesParty; notes: string } | null>(null);
+  // field.shelf-photo: the visit's photo read for facings, gaps and price tags
+  const [shelfOf, setShelfOf] = useState<View | null>(null);
+  const { access } = useContext(AuthContext);
+  const shelf = useCheck<ShelfStatus>(hasPermission(access, "CRM:CREATE") ? SHELF_STATUS : null);
   const { users } = useUserDirectory();
 
   const load = useCallback(async () => {
@@ -351,6 +359,9 @@ export default function Visits() {
                 {v.photoName && (
                   <button type="button" className="text-sm font-semibold text-cyan-700" onClick={() => void showPhoto(view)}>{t("See the photo")}</button>
                 )}
+                {v.photoName && shelf?.on && (
+                  <button type="button" className="text-sm font-semibold text-cyan-700 dark:text-cyan-300" onClick={() => setShelfOf(view)} data-shelf-check>{shelfText("Check the shelf")}</button>
+                )}
                 {view.status === "MISSED" && view.mine && (
                   <button type="button" className={PHONE_PLAIN} onClick={() => setPlanning({ partyType: v.partyType, partyId: String(v.partyId), plannedDate: todayIso(), purpose: v.purpose || "" })}>
                     {t("Plan it again")}
@@ -456,6 +467,11 @@ export default function Visits() {
         <Sheet title={t("Visit photo")} onClose={() => { URL.revokeObjectURL(photoUrl); setPhotoUrl(null); }}>
           <img src={photoUrl} alt={t("Visit photo")} className="max-h-[70vh] w-full rounded-xl object-contain" />
         </Sheet>
+      )}
+
+      {shelfOf && (
+        <ShelfCheck visitId={shelfOf.visit.id} message={shelf?.message ?? null} onClose={() => setShelfOf(null)}
+          onUse={shelfOf.mine && shelfOf.status === "CHECKED_IN" ? (text) => { setClosing({ view: shelfOf, outcome: text }); setShelfOf(null); } : undefined} />
       )}
 
       <CallNotesPanel isOpen={notesFor != null} onClose={() => setNotesFor(null)} party={notesFor?.party} log={false} initialNotes={notesFor?.notes ?? ""} />

@@ -278,6 +278,8 @@ const ROUTE_MODULES: [string, AppModule | "PLATFORM"][] = [
   ["/eway-bills", "INVOICE"],
   ["/india-einvoicing", "INVOICE"],
   ["/expenseRevenue", "INVOICE"],
+  ["/expenseClaims", "INVOICE"],
+  ["/myExpenses", "INVOICE"],
   ["/accountsReceivable", "INVOICE"],
   ["/collections", "INVOICE"],
   ["/taxReport", "INVOICE"],
@@ -360,6 +362,8 @@ const SELF_SERVICE_ROUTES: [string, AppModule][] = [
   ["/employee-self-dashboard", "HRM"],
   // My Salary: the employee's own CTC, pay, payslips and tax
   ["/mySalary", "HRM"],
+  // My Expenses (FIN-6): the employee's own expense claims, kept by invoicing
+  ["/myExpenses", "INVOICE"],
 ];
 
 export const isSelfServicePath = (pathname: string): AppModule | null =>

@@ -11,6 +11,7 @@ import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { fieldLabel, REQUEST_STATUS, wv } from "./VendorPortalWork";
 import { language } from "../../i18n/i18n";
+import ApprovalAdvice from "../../smartchecks/ApprovalAdvice";
 
 const API = "/v1/api/purchase/vendor-change-requests";
 const INPUT =
@@ -129,6 +130,7 @@ export default function VendorChangeRequestsPanel() {
                     )}
                     {deciding?.id === r.id && (
                       <div className="space-y-2">
+                        <ApprovalAdvice kind="vendorChanges" id={r.id} />
                         {deciding.mode === "reject" && <input className={INPUT} placeholder={sv("Reason for the vendor")} value={deciding.reason} onChange={(e) => setDeciding({ ...deciding, reason: e.target.value })} />}
                         {deciding.mode === "approve" && r.bankChange && (
                           <label className="flex items-start gap-2 text-xs text-amber-800">

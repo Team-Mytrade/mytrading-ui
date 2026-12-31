@@ -7,6 +7,7 @@ import { formatDate, formatNumber, todayIso } from "../company/format";
 import { language, t } from "../i18n/i18n";
 import { cellInput, NumberCell, type LineItem } from "../pages/Purchase/LineItemsEditor";
 import { wholeQuantityProblem } from "../pages/Purchase/lineNumbers";
+import NoteFromAi from "./NoteFromAi";
 import { useCheck } from "./SmartCheckPanels";
 import { amountFor } from "./plainSearch";
 import { st } from "./smartCheckWords";
@@ -97,11 +98,12 @@ export default function RequisitionNote({ products, items, date, notes, onAdd }:
   });
   const choose = (line: Line, productId: string) => change(line.key, { productId, changing: false, ...amountOf(line.item, byId.get(productId)) }, true);
 
-  const read = async () => {
+  /** copiedPlace: where a copied photo or email says it is for, when the rules find no place in the note. */
+  const read = async (note: string = text, copiedPlace: string | null = null) => {
     setBusy(true);
     setProblem("");
     try {
-      const { data } = await axios.post<Reading>(URL, { text }, QUIET);
+      const { data } = await axios.post<Reading>(URL, { text: note }, QUIET);
       const made: Line[] = [];
       data.items.forEach((read, key) => {
         // Only products this form has
@@ -120,7 +122,7 @@ export default function RequisitionNote({ products, items, date, notes, onAdd }:
         else left.push(d.text);
       });
       setDays([...found].filter((d) => d !== date).map((value) => ({ value, ticked: found.size === 1 && !date })));
-      const where = data.places.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", ");
+      const where = data.places.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", ") || (copiedPlace ?? "");
       setPlace(where && !has(notes, where) ? { value: where, ticked: true } : null);
       setNotUsed(left);
       setCut(data.cut);
@@ -178,8 +180,12 @@ export default function RequisitionNote({ products, items, date, notes, onAdd }:
         placeholder={st("For example: 20 bags cement and 5 rolls red cable 10 mm for site B by Sunday")}
         className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222]" />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <DictateButton value={text} onChange={setText} maxLength={MOST_TEXT} disabled={busy} />
-        <button type="button" onClick={read} disabled={busy || !text.trim() || !products.length}
+        <div className="flex flex-wrap items-center gap-3">
+          <DictateButton value={text} onChange={setText} maxLength={MOST_TEXT} disabled={busy} />
+          {/* The copied note goes into the box and is read at once, as if typed */}
+          <NoteFromAi disabled={busy || !products.length} onNote={(note, place) => { setText(note); read(note, place); }} />
+        </div>
+        <button type="button" onClick={() => read()} disabled={busy || !text.trim() || !products.length}
           className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-700 disabled:opacity-50">
           {busy ? st("Reading the note…") : lines ? st("Read again") : st("Read the note")}
         </button>

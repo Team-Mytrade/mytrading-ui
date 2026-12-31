@@ -115,6 +115,15 @@ export const HR_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "He sees that 6 of his 16 days would be lost, and books them in December.",
   },
+  "my-expenses": {
+    story: "Mariam took a taxi to the port and bought a cable there with her own card.",
+    data: [
+      { label: "Taxi", value: "AED 120.00, receipt photographed" },
+      { label: "Cable", value: "USD 25.00, charged AED 91.80" },
+      { label: "Claim", value: "EC-2026-0004 · AED 211.80" },
+    ],
+    result: "Finance approves it, and she is told when it is paid.",
+  },
   "my-salary": {
     story: "Joseph looks at his November pay.",
     data: [
