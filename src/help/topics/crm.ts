@@ -853,7 +853,9 @@ export const CRM_TOPICS: HelpTopic[] = [
       "When CRM Settings has service levels, the Service level column shows the clock that matters now: the first answer until someone answers, then resolving (On track, At risk once 80% of the time is used, Paused while waiting on the customer, Missed, Met). The ticket shows both clocks. The person working on it is alerted when time runs short; the CRM admins too when it runs out.",
       "With Service level risk on (Company → Smart checks), a box above the list names running tickets that will probably miss their time to resolve: at least half of the past tickets like it that took this long missed the time; the tickets due before it take its person longer than it has left; or half its time is used and nobody has it. For the last two it may name a colleague who has resolved that kind of ticket and has room: Give it to them, or Open the ticket first.",
       "With Ticket sorting and earlier answers on (Company → Smart checks), the box Tickets to sort above the list names open tickets whose type or priority may not fit what the customer wrote. Change to sets what is suggested; Fine as it is hides it on this device. On a ticket you also see up to three solved tickets like it: Put it in the answer copies the earlier answer to the answer box, where you read and change it before you send it.",
+      "When your company has AI on, Write the answer with AI sits under the answer box (one AI use each time). It writes from the ticket's conversation (not your comments), its product and warranty, the solved tickets like it with the other customers' names and numbers taken out, and your published help articles about it; what you typed in the box is taken as the point to make. It writes in the language of the customer's last message, as an email or a short WhatsApp or portal answer. It then warns when the answer promises what you didn't ask for (a refund, a replacement, something free, a discount, compensation, a visit on a set day, or warranty cover the ticket doesn't show) and lists numbers that aren't in the ticket. Nothing is sent until you choose Send answer; Put my text back brings back what you had typed.",
       "With Ticket details from the message on (Company → Smart checks), an open ticket shows Found in the message: the serial number, product and problem the customer wrote, for fields that are empty or a subject that says little. Fill in saves that one. On New ticket, write or paste the message under What the customer reported and choose Find the details in this text; choose the customer first, as serial numbers are checked against what they bought.",
+      "When your company has AI on, Read with AI sits beside those (one AI use each time). It reads the customer's message for a product described in their own words, the serial numbers they gave, the problem, and the type and urgency. Each part is checked before it is shown: a serial only when it is written in the message, and checked against your invoices and stock; a product only from your catalogue, the ones this customer bought first (when more than three fit, it says so and you choose); a type or a higher priority only with the customer's own words, which it shows. Nothing is saved until you choose Fill in.",
       "With the Warranty claim check on (Company → Smart checks), a complaint, repair or return with a serial number is held against the sale, the warranty dates on the day it was opened, and earlier claims; what doesn't fit is listed on the ticket.",
       "A ticket with a serial number shows its warranty: In warranty, Out of warranty or Warranty not known. The serial's own warranty dates in inventory win; otherwise it runs from the date of the invoice that sold the serial, for the months in CRM Settings → Warranty terms. When the ticket names no product or invoice, they are filled in from that sale. Opening the ticket checks again; it also warns when the serial was sold to another customer.",
       "Every change, move and comment is kept in the history with who did it and when.",
@@ -1164,12 +1166,22 @@ export const CRM_TOPICS: HelpTopic[] = [
       {
         title: "Import the BOQ with BOQ reading on",
         steps: [
-          "An administrator switches on BOQ reading under Smart checks. It uses no AI.",
-          "Click Import from Excel or CSV. Every sheet is read, and totals, repeated headers and hidden rows are kept apart and shown under Not used.",
+          "An administrator switches on BOQ reading under Smart checks. For Excel it uses no AI.",
+          "Click Import from Excel, PDF or photo and choose the Excel or CSV file. For a PDF or a photo, see the next task. Every sheet is read, and totals, repeated headers and hidden rows are kept apart and shown under Not used.",
           "Tick the sections you want. Lump sums are ticked and go in as 1 LS. Rate only items can be added, and need a quantity before you save.",
           "If the columns were taken wrongly, click Columns, say which is which and click Read again. Then click Put in the BOQ.",
           "Our products are filled in where they are sure, marked Suggested or Chosen before. For the others, click one under Did they mean, or choose from the list. To choose and Without a product show only those lines.",
           "Click Save the BOQ. Your choices are remembered for the next BOQ with the same words. For a BOQ already there, click Suggest products.",
+        ],
+      },
+      {
+        title: "Import the BOQ from a PDF or a photo",
+        steps: [
+          "BOQ reading must be on under Smart checks, and AI on in Company Settings. Click Import from Excel, PDF or photo and choose the file.",
+          "If the list is only on some pages of a PDF, write them, such as 5-18. Claude copies up to 3 pages at a time, and each time is one AI use: 12 pages are 4 uses. At most 40 pages are read in one go.",
+          "Click Read the list. You can Stop: what was read stays, and Read the rest goes on from there. The same happens when a page fails or the month's AI uses run out.",
+          "Choose the sections and click Put in the BOQ, as with an Excel file. The new lines replace those in the BOQ, so read all the pages you need first.",
+          "Quantities that don't appear in the text of their PDF page are marked on their line: Quantity to check shows only those. Correct the quantity, or click It's right. A scanned page or a photo has no text to look in, so compare every quantity with it. Then click Save the BOQ.",
         ],
       },
       {

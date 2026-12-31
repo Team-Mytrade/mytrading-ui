@@ -522,6 +522,16 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
         ],
       },
       { title: "See one customer's addresses", steps: ["Use Filter by customer."] },
+      {
+        title: "Write addresses in one way",
+        steps: [
+          "Switch on Address clean-up under Company → Smart checks (a company administrator does this).",
+          "Click Show in the Addresses to tidy up line above the list. Suggested changes shows for each address what would change and why.",
+          "Tick the right ones and click Change ticked addresses. Tick every sure one leaves out those marked check this one: read these before you tick them.",
+          "Under To look at, click a customer to open the address, correct it and save.",
+          "Without a map pin counts the addresses that routes and arrival times leave out: set the pin on the stop in Delivery Runs.",
+        ],
+      },
     ],
     fields: [
       { name: "Address Type", meaning: "Shipping, delivery, billing, office, home or other." },

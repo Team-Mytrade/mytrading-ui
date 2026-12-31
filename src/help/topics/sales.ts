@@ -171,13 +171,23 @@ export const SALES_TOPICS: HelpTopic[] = [
       {
         title: "Read a contractor's bill of quantities (BOQ)",
         steps: [
-          "An administrator switches on BOQ reading under Smart checks. It uses no AI.",
-          "Choose the Excel or CSV file, or copy the rows in Excel and paste them into The customer's words. Click Read the list.",
+          "An administrator switches on BOQ reading under Smart checks. For Excel it uses no AI.",
+          "Choose the Excel or CSV file, or copy the rows in Excel and paste them into The customer's words. Click Read the list. For a PDF or a photo, see the next task.",
           "Tick the sections for this quotation, at most 200 lines. Not used shows the totals, lump sums and rate only rows; a lump sum or rate only row can be added.",
           "If the columns were taken wrongly, click Columns, say which is which and click Read again.",
           "Click Show the lines and check them as any request. To choose and Unit to answer show only the lines that need you. Includes work marks lines that ask for laying or installing too: your price is for the goods only.",
           "The same product in several sections stays on separate lines; Add up the same products makes one line of them, and Separate them again undoes it.",
           "Open as quotation. Each line keeps the client's section and item number: the printed quotation shows the sections as headings with their totals, and the item numbers in a column. The × beside them on a line takes them off. For the next sections, come back to this page and click Continue with the file's name; it is kept only until you close or reload the page.",
+        ],
+      },
+      {
+        title: "Read a BOQ from a PDF or a photo",
+        steps: [
+          "BOQ reading must be on under Smart checks, and AI on in Company Settings. Choose the file, and under What is in the file? choose A bill of quantities (BOQ), with its sections.",
+          "If the list is only on some pages of a PDF, write them, such as 5-18. Claude copies up to 3 pages at a time, and each time is one AI use: 12 pages are 4 uses. At most 40 pages are read in one go.",
+          "Click Read the list. You see how many pages are read, and can Stop: what was read stays, and Read the rest goes on from there. The same happens when a page fails or the month's AI uses run out.",
+          "Quantities that don't appear in the text of their PDF page are listed, and marked again on their line: check them. A scanned page or a photo has no text to look in, so compare every quantity with it.",
+          "Choose the sections and go on as with an Excel file. If the PDF has several quantity columns and no total, no quantity is taken: ask for the Excel file.",
         ],
       },
       {
@@ -277,6 +287,7 @@ export const SALES_TOPICS: HelpTopic[] = [
         title: "Read without AI",
         steps: [
           "Typed or pasted words can be read without AI: click Read without AI. Each line such as \"10 bags opc 53 cement\" or \"tiles 60x60 x 3\" is split into a quantity, a unit and the product's name, which is looked up in your catalogue. Lines that aren't items (greetings, delivery notes) are left out.",
+          "Rows copied from Excel can be pasted too. A price such as @ 250 each is never taken as the quantity, and the page says that the customer named one. If a line has two numbers and it isn't clear which one is how many, the quantity stays empty for you to fill in.",
           "It uses no AI use. When AI is off for the company or this month's uses are used up, Read the request reads typed words this way by itself and says so.",
           "A PDF or photo always needs AI. Check each line: rules find less than the AI does.",
         ],

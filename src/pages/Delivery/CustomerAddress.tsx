@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { useDeliveryLookups } from "./deliveryShared";
 import { usePermissions } from "../../access/usePermissions";
+import { errorText } from "../../access/accessApi";
+import AddressCheck from "../../smartchecks/AddressCheck";
 
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
@@ -181,6 +183,8 @@ const CustomerAddress: React.FC<CustomerAddressProps> = ({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState<CustomerAddress | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+  // Counts the changes made here, so the address check asks again
+  const [edits, setEdits] = useState(0);
 
   // ================= API FUNCTIONS =================
 
@@ -496,6 +500,7 @@ const CustomerAddress: React.FC<CustomerAddressProps> = ({
       setShowFormModal(false);
       setEditingId(null);
       await fetchAddresses(scopeId);
+      setEdits((n) => n + 1);
     } catch (err) {
       // Error already handled
     } finally {
@@ -506,6 +511,15 @@ const CustomerAddress: React.FC<CustomerAddressProps> = ({
   const handleConfirmDelete = async () => {
     if (selectedAddress) {
       await deleteAddress(selectedAddress.id);
+      setEdits((n) => n + 1);
+    }
+  };
+
+  const openAddress = async (id: number) => {
+    try {
+      handleEditAddress(addresses.find((a) => a.id === id) ?? (await axios.get<CustomerAddress>(API.getById(id))).data);
+    } catch (err) {
+      toast.error(errorText(err, "Failed to fetch addresses!"));
     }
   };
 
@@ -717,6 +731,8 @@ const stats = getStats();
       />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
+
+        {!customerId && <AddressCheck kind="deliveries" refresh={edits} onSaved={() => void fetchAddresses(scopeId)} onOpen={(id) => void openAddress(id)} />}
 
         {/* STATS */}
         <div className="grid grid-cols-3 lg:grid-cols-5 gap-4">

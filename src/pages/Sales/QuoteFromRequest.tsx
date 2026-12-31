@@ -21,7 +21,8 @@ import { useCheck } from "../../smartchecks/SmartCheckPanels";
 import { BoqFileError, isSheetFile, pastedBoq, readBoqFile, type BoqColumns, type BoqSheet } from "../../sales/boqFile";
 import { BOQ_AR } from "../../sales/boqWords";
 import { rowText, type BoqDraft } from "../../sales/boqLines";
-import BoqSections, { type Boq, type BoqChosen, type BoqView } from "./BoqSections";
+import { isPdf, looksLikeBoq, pageRow, pagesWanted, readPages, sheetOf, type PagesRead } from "../../sales/boqPages";
+import BoqSections, { BoqProgress, type Boq, type BoqChosen, type BoqView } from "./BoqSections";
 import RequestToQuote, { requestToQuoteLabel } from "./RequestToQuote";
 import { ORDER_FROM_REQUEST_PATH, QuoteRequestStart, putOrderFromRequestDraft, putQuoteRequestDraft } from "../../sales/quoteRequestDraft";
 
@@ -123,6 +124,7 @@ const AR: Record<string, string> = {
     "يمكن أيضًا قراءة الكلمات المكتوبة بدون ذكاء اصطناعي: تُستخرج الكمية والوحدة واسم المنتج من كل سطر بقواعد ثابتة. يحتاج ملف PDF أو الصورة إلى الذكاء الاصطناعي.",
   "Read without AI: check each line.": "قُرئ بدون ذكاء اصطناعي: راجع كل سطر.",
   "The request was read without AI: check the lines.": "قُرئ الطلب بدون ذكاء اصطناعي: راجع الأسطر.",
+  "The customer named a price. It isn't used: the lines have your own prices.": "ذكر العميل سعرًا ولم يُستخدم: الأسطر بأسعارك أنت.",
   "AI reading isn't set up here, so the request was read without AI: check the lines.": "قراءة الذكاء الاصطناعي غير مُعدّة هنا، لذا قُرئ الطلب بدونه: راجع الأسطر.",
   "Make a sales order": "إنشاء أمر بيع",
   "the order is linked to the conversation": "يُربط الطلب بالمحادثة",
@@ -315,6 +317,15 @@ export default function QuoteFromRequest() {
   const [atHand, setAtHand] = useState<Boq | null>(boqAtHand);
   /** The lines being checked, as in the bill of quantities, and the sections they are */
   const [boqLines, setBoqLines] = useState<{ lines: BoqChosen[]; keys: string[] } | null>(null);
+  // A PDF or photo can hold a bill of quantities too: then its table is copied with AI, some pages at a time
+  const [asList, setAsList] = useState(false);
+  const [pagesText, setPagesText] = useState("");
+  const [pagesNow, setPagesNow] = useState<{ done: number; all: number } | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const stop = useRef(false);
+  useEffect(() => { setAsList(looksLikeBoq(file)); setPagesText(""); }, [file]);
+  // Leaving the page uses no more of the company's AI readings
+  useEffect(() => { stop.current = false; return () => { stop.current = true; }; }, []);
   const [filter, setFilter] = useState<"ALL" | "CHOOSE" | "UNIT">("ALL");
   const [apart, setApart] = useState<Row[] | null>(null);
   const rowsNow = useRef<Row[]>([]);
@@ -392,10 +403,12 @@ export default function QuoteFromRequest() {
 
   const table = useMemo(() => (boqState?.on && !file ? pastedBoq(text, qt("Pasted rows")) : null), [boqState?.on, file, text]);
   const isBoq = !!boqState?.on && (isSheetFile(file) || !!table);
+  const canBeList = !!boqState?.on && !!file && !isSheetFile(file);
+  const isPages = canBeList && asList;
 
-  const readSheets = async (name: string, sheets: BoqSheet[], hidden: string[]) => {
+  const readSheets = async (name: string, sheets: BoqSheet[], hidden: string[], ai: PagesRead | null = null, done: string[] = []) => {
     const { data } = await axios.post<BoqView>(`${API}/boq`, { sheets }, QUIET);
-    setBoq({ name, sheets, hidden, view: data, done: [] });
+    setBoq({ name, sheets, hidden, view: data, done, ai });
     setBoqVersion((v) => v + 1);
   };
   const boqProblem = (err: unknown) =>
@@ -415,11 +428,36 @@ export default function QuoteFromRequest() {
       setBusy(false);
     }
   };
+  /** A PDF or photo; before: the pages read already, to go on with the others */
+  const readBoqPages = async (before?: PagesRead) => {
+    const from = before?.file ?? file;
+    if (!from) return;
+    setBusy(true);
+    setStopping(false);
+    stop.current = false;
+    try {
+      const wanted = before || !isPdf(from) ? null : pagesWanted(pagesText);
+      setPagesNow({ done: 0, all: 0 });
+      const got = await readPages(from, wanted, boqState?.mostRows ?? 2000, () => stop.current, (done, all, used) => {
+        setPagesNow({ done, all });
+        setStatus((s) => (s ? { ...s, usedThisMonth: Math.max(s.usedThisMonth, used) } : s));
+      }, before);
+      // Sections opened before stay marked when the new pages come after them; the last one may have grown
+      const lastSection = `0-${(boq?.view.sections.length ?? 0) - 1}-`;
+      const after = !!before && Math.min(...got.read.filter((n) => !before.read.includes(n)), Infinity) > Math.max(...before.read);
+      await readSheets(from.name, [sheetOf(got)], [], got, after ? boq?.done.filter((k) => !k.startsWith(lastSection)) ?? [] : []);
+    } catch (err) {
+      boqProblem(err);
+    } finally {
+      setPagesNow(null);
+      setBusy(false);
+    }
+  };
   const boqColumns = async (sheet: number, columns: BoqColumns) => {
     if (!boq) return;
     setBusy(true);
     try {
-      await readSheets(boq.name, boq.sheets.map((s, i) => (i === sheet ? { ...s, columns } : s)), boq.hidden);
+      await readSheets(boq.name, boq.sheets.map((s, i) => (i === sheet ? { ...s, columns } : s)), boq.hidden, boq.ai);
     } catch (err) {
       boqProblem(err);
     } finally {
@@ -861,8 +899,10 @@ export default function QuoteFromRequest() {
           </div>
         )}
 
+        {!reading && pagesNow && <BoqProgress now={pagesNow} stopping={stopping} say={qt} onStop={() => { stop.current = true; setStopping(true); }} />}
         {!reading && boq && (
-          <BoqSections key={boqVersion} boq={boq} most={boqState?.mostLines ?? 200} busy={busy} say={qt} onColumns={boqColumns} onLines={boqShow} onClose={clear} />
+          <BoqSections key={boqVersion} boq={boq} most={boqState?.mostLines ?? 200} busy={busy} say={qt} onColumns={boqColumns} onLines={boqShow} onClose={clear}
+            onRest={boq.ai && canCreate ? () => readBoqPages(boq.ai!) : undefined} />
         )}
 
         {!reading && !boq && (
@@ -902,6 +942,18 @@ export default function QuoteFromRequest() {
               </button>
             )}
 
+            {canBeList && (
+              <fieldset data-file-kind disabled={busy} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700 dark:text-gray-200">
+                <legend className="mb-1 text-xs font-semibold text-slate-600 dark:text-gray-300">{qt("What is in the file?")}</legend>
+                <label className="flex cursor-pointer items-center gap-1.5"><input type="radio" name="file-kind" checked={!asList} onChange={() => setAsList(false)} />{qt("A request or an order")}</label>
+                <label className="flex cursor-pointer items-center gap-1.5"><input type="radio" name="file-kind" checked={asList} onChange={() => setAsList(true)} />{qt("A bill of quantities (BOQ), with its sections")}</label>
+                {isPages && isPdf(file) && (
+                  <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-gray-300">{qt("Pages (empty: all)")}
+                    <input dir="ltr" className={`${INPUT} ${NORMAL} !w-28 !py-1 text-xs`} value={pagesText} maxLength={60} placeholder={qt("such as 5-18")} onChange={(e) => setPagesText(e.target.value)} /></label>
+                )}
+              </fieldset>
+            )}
+
             <div className="max-w-md">
               <SearchableSelect label={qt("Customer (if you know it)")} value={customerId} options={customerOptions}
                 emptyOptionLabel={qt("Find it from the request")} onChange={setCustomerId} />
@@ -914,7 +966,15 @@ export default function QuoteFromRequest() {
                 </button>
               </div>
             )}
-            {!isBoq && <div className="flex items-center justify-between gap-2">
+            {isPages && (
+              <div className="flex flex-wrap items-center justify-between gap-2" data-boq-pages-start>
+                <p className="min-w-48 flex-1 text-xs text-slate-500">{qt("Claude copies the table out of the file, up to 3 pages at a time; each time is one AI use. The same rules as for Excel then sort it into sections. The file is sent to Anthropic and isn't kept in MyTrade.")}</p>
+                <button type="button" className={PRIMARY_BUTTON} disabled={busy || fetchingFile || !canCreate || !ready} onClick={() => readBoqPages()}>
+                  <Sparkles className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} /> {busy ? qt("Reading…") : qt("Read the list")}
+                </button>
+              </div>
+            )}
+            {!isBoq && !isPages && <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-slate-400">{qt("The words and file are sent to Anthropic to be read and aren't kept in MyTrade. Dictation is turned into words by your browser.")}</p>
               <button type="button" className={SECONDARY_BUTTON} disabled={busy || fetchingFile || !canCreate || !!file || !text.trim()} onClick={() => read(true)}
                 title={qt("Typed words can also be read without AI: each line's quantity, unit and product name are picked out by rules. A PDF or photo needs AI.")}>
@@ -931,7 +991,8 @@ export default function QuoteFromRequest() {
           <section className={`${CARD} space-y-3 p-4`}>
             <h2 className={CARD_TITLE}>{qt("What was asked")}</h2>
             {reading.model === PLAIN && (
-              <div data-plain className="flex items-center gap-1.5 text-xs text-slate-500"><Type className="h-3.5 w-3.5" />{qt("Read without AI: check each line.")}</div>
+              <div data-plain className="flex items-center gap-1.5 text-xs text-slate-500">{boq?.ai ? <Sparkles className="h-3.5 w-3.5" /> : <Type className="h-3.5 w-3.5" />}
+                {qt(boq?.ai ? "Read with AI: compare each line with the file." : "Read without AI: check each line.")}</div>
             )}
             {reading.repeatedFrom && (
               <div className="flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-200">
@@ -1016,6 +1077,7 @@ export default function QuoteFromRequest() {
                     const product = productRow(r);
                     if (filter === "CHOOSE" && (out || !toChoose(r)) || filter === "UNIT" && r.fit?.state !== "ASK" && !unanswered(r)) return null;
                     const theirs = boqLineOf(r);
+                    const doubtful = !!theirs && !out && !!pageRow(boq?.ai, theirs.row)?.check;
                     const fit = product && !r.pending ? r.fit : null;
                     const asks = fit?.state === "ASK" && (!r.typed || !(Number(r.quantity) > 0));
                     const askedText = fit ? `${formatNumber(fit.askedQuantity)} ${fit.asked}` : "";
@@ -1046,6 +1108,7 @@ export default function QuoteFromRequest() {
                             <div data-worked className="mt-0.5 text-[11px] text-slate-600 dark:text-gray-300"><bdi>{askedText} = {formatNumber(exact)} {r.unitCode}</bdi>
                               {exact !== Number(r.quantity) && <span> · {qt("rounded up")}: <bdi>{formatNumber(Number(r.quantity))}</bdi></span>}</div>
                           )}
+                          {doubtful && <div data-doubtful className="mt-0.5 flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3 flex-none" />{qt("Page {n}", { n: pageRow(boq?.ai, theirs.row)!.page })}: {qt("This quantity isn't in the text of its page: check it.")}</div>}
                           {r.warning && !out && !(asks && !r.answer) && <div className="mt-0.5 flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />{qt(r.warning)}</div>}
                         </td>
                         <td className={TD}>

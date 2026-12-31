@@ -23,7 +23,7 @@ const AR: Record<string, string> = {
   "Invoices": "الفواتير",
   "Payments": "المدفوعات",
   "Credit notes": "إشعارات الدائن",
-  "Statement": "كشف الحساب",
+  "Statement": "الكشف",
   "My orders": "طلباتي",
   // What the server says (PortalAssistantService, AiUsageService)
   "The assistant isn't available right now. Please use Support, or contact us.": "المساعد غير متاح الآن. يرجى استخدام الدعم أو التواصل معنا.",

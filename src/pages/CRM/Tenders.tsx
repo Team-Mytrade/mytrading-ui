@@ -21,10 +21,11 @@ import { askConfirm, askText } from "../../Services/dialogs";
 import TenderGoNoGo from "../../smartchecks/TenderGoNoGo";
 import { useCheck } from "../../smartchecks/SmartCheckPanels";
 import TenderReading, { readingText } from "./TenderReading";
-import { BoqFileError, readBoqFile, type BoqColumns, type BoqSheet } from "../../sales/boqFile";
+import { BoqFileError, isSheetFile, readBoqFile, type BoqColumns, type BoqSheet } from "../../sales/boqFile";
+import { PAGES_ACCEPT, isPdf, pagesWanted, readPages, sheetOf, type PagesRead } from "../../sales/boqPages";
 import { boqText } from "../../sales/boqWords";
-import BoqSections, { type Boq, type BoqChosen } from "../Sales/BoqSections";
-import { BOQ_STATE, type BoqState, type TenderBoqLine, newKey, readSheets, rememberProducts, suggestProducts, tenderLines } from "./tenderBoq";
+import BoqSections, { BoqProgress, type Boq, type BoqChosen } from "../Sales/BoqSections";
+import { BOQ_AI, BOQ_STATE, type BoqAi, type BoqState, type TenderBoqLine, newKey, pagesUrl, readSheets, rememberProducts, suggestProducts, tenderLines } from "./tenderBoq";
 
 // CRM → Tenders (backlog 8.7.3 step 1): the tender register. Each tender has its client, deadline and deal (in a
 // Tenders pipeline when the company has one), its bill of quantities (BOQ) imported from Excel, a submission checklist
@@ -280,7 +281,6 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { setLines(detail.lines); setDirty(false); }, [detail]);
-  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   const change = (next: Line[]) => { setLines(next); setDirty(true); };
   const setLine = (i: number, p: Partial<Line>) => change(lines.map((l, j) => (j === i ? { ...l, ...p } : l)));
 
@@ -292,16 +292,49 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
   const [boq, setBoq] = useState<Boq | null>(null);
   const [version, setVersion] = useState(0);
   const [looking, setLooking] = useState<{ done: number; all: number } | null>(null);
-  const [only, setOnly] = useState<"ALL" | "CHOOSE" | "NONE" | "QUANTITY">("ALL");
+  const [only, setOnly] = useState<"ALL" | "CHOOSE" | "NONE" | "QUANTITY" | "CHECK">("ALL");
   const [shown, setShown] = useState(PAGE);
+  // The line whose quantity is being typed stays in the list, though the first digit already takes it out of the filter
+  const [typing, setTyping] = useState<number | null>(null);
+  // A PDF or photo: its table is copied with AI first, some pages at a time
+  const [scan, setScan] = useState<File | null>(null);
+  const [pagesText, setPagesText] = useState("");
+  const [pagesNow, setPagesNow] = useState<{ done: number; all: number } | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const stop = useRef(false);
+  const ai = useCheck<BoqAi>(smart && scan ? BOQ_AI : null);
+  // What was read with AI is asked about before it is left, as unsaved lines are
+  const unsaved = dirty || !!pagesNow || !!boq?.ai;
+  useEffect(() => { onDirty(unsaved); return () => onDirty(false); }, [unsaved, onDirty]);
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const readFailed = (err: unknown) => ToasterService.error(boqText("The list couldn't be read"),
     err instanceof BoqFileError ? boqText(err.message) : boqText(apiError(err, "Please try again.")));
-  const open = async (name: string, sheets: BoqSheet[], hidden: string[]) => {
+  const open = async (name: string, sheets: BoqSheet[], hidden: string[], read: PagesRead | null = null) => {
     const view = await readSheets(tenderId, sheets);
-    setBoq({ name, sheets, hidden, view, done: [] });
+    setBoq({ name, sheets, hidden, view, done: [], ai: read });
     setVersion((v) => v + 1);
+  };
+  /** before: the pages read already, to go on with the others */
+  const readScan = async (before?: PagesRead) => {
+    const from = before?.file ?? scan;
+    if (!from) return;
+    setBusy(true);
+    setStopping(false);
+    stop.current = false;
+    try {
+      const wanted = before || !isPdf(from) ? null : pagesWanted(pagesText);
+      setPagesNow({ done: 0, all: 0 });
+      const got = await readPages(from, wanted, reading?.mostRows ?? 2000, () => stop.current || !here.current, (done, all) => setPagesNow({ done, all }), before, pagesUrl(tenderId));
+      if (!here.current) return;
+      await open(from.name, [sheetOf(got)], [], got);
+      setScan(null);
+    } catch (err) {
+      if (here.current) readFailed(err);
+    } finally {
+      setPagesNow(null);
+      setBusy(false);
+    }
   };
   const readFile = async (f: File) => {
     setBusy(true);
@@ -318,7 +351,7 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
     if (!boq) return;
     setBusy(true);
     try {
-      await open(boq.name, boq.sheets.map((s, i) => (i === sheet ? { ...s, columns } : s)), boq.hidden);
+      await open(boq.name, boq.sheets.map((s, i) => (i === sheet ? { ...s, columns } : s)), boq.hidden, boq.ai);
     } catch (err) {
       readFailed(err);
     } finally {
@@ -373,12 +406,17 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
   };
   const toChoose = (l: Line) => !l.productId && !!l.choices?.length;
   const noQuantity = (l: Line) => !(Number(l.quantity) > 0);
-  const passes = (l: Line) => only === "ALL" || (only === "CHOOSE" ? toChoose(l) : only === "NONE" ? !l.productId : noQuantity(l));
-  const listed = lines.map((l, i) => ({ l, i })).filter(({ l }) => !smart || passes(l));
+  // With the last quantity checked, all lines are back
+  const filter = only === "CHECK" && typing == null && !lines.some((l) => l.check) ? "ALL" : only;
+  const passes = (l: Line) => filter === "ALL" || (filter === "CHOOSE" ? toChoose(l) : filter === "NONE" ? !l.productId : filter === "CHECK" ? !!l.check : noQuantity(l));
+  const listed = lines.map((l, i) => ({ l, i })).filter(({ l, i }) => !smart || passes(l) || i === typing);
   const visible = smart ? listed.slice(0, shown) : listed;
 
   const pick = async (f: File) => {
-    if (smart) { readFile(f); return; }
+    if (smart) {
+      if (isSheetFile(f)) { setScan(null); readFile(f); } else { setScan(f); setPagesText(""); }
+      return;
+    }
     try {
       const book = XLSX.read(await f.arrayBuffer(), { type: "array" });
       const rows = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[book.SheetNames[0]], { header: 1, raw: true, defval: "" });
@@ -394,7 +432,7 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
   const save = async () => {
     try {
       setBusy(true);
-      const body = lines.map((l) => ({ ...l, key: undefined, choices: undefined, suggested: undefined, quantity: Number(l.quantity), productName: products.find((p) => p.id === l.productId)?.productName ?? null }));
+      const body = lines.map((l) => ({ ...l, key: undefined, choices: undefined, suggested: undefined, check: undefined, quantity: Number(l.quantity), productName: products.find((p) => p.id === l.productId)?.productName ?? null }));
       const res = await axios.put<Detail>(`${API}/${detail.tender.id}/lines`, body, QUIET);
       ToasterService.success(t("BOQ saved"));
       if (smart) rememberProducts(tenderId, lines, detail.lines, most);
@@ -406,33 +444,59 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
       setBusy(false);
     }
   };
+  const progress = pagesNow && <BoqProgress now={pagesNow} stopping={stopping} say={boqText} onStop={() => { stop.current = true; setStopping(true); }} />;
   if (boq) {
-    return <BoqSections key={version} tender boq={boq} most={reading?.mostRows ?? 2000} busy={busy} say={boqText} onColumns={readAgain} onLines={take} onClose={() => setBoq(null)} />;
+    return (
+      <div className="space-y-3">
+        {progress}
+        <BoqSections key={version} tender boq={boq} most={reading?.mostRows ?? 2000} busy={busy} say={boqText} onColumns={readAgain} onLines={take} onClose={() => setBoq(null)}
+          onRest={boq.ai ? () => readScan(boq.ai!) : undefined} />
+      </div>
+    );
   }
   return (
     <div className="space-y-3">
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2">
-          <input ref={file} type="file" accept={smart ? ".xlsx,.xlsm,.xls,.csv" : ".xlsx,.xls,.csv"} className="hidden" data-tender-boq-file
+          <input ref={file} type="file" accept={smart ? `.xlsx,.xlsm,.xls,.csv,${PAGES_ACCEPT}` : ".xlsx,.xls,.csv"} className="hidden" data-tender-boq-file
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) pick(f); }} />
-          <button type="button" className={SMALL} disabled={busy || !!looking} onClick={() => file.current?.click()}>{busy && smart ? boqText("Reading…") : t("Import from Excel or CSV")}</button>
+          <button type="button" className={SMALL} disabled={busy || !!looking} onClick={() => file.current?.click()}>{busy && smart ? boqText("Reading…") : smart ? boqText("Import from Excel, PDF or photo") : t("Import from Excel or CSV")}</button>
           <button type="button" className={SMALL} onClick={() => { setOnly("ALL"); setShown(Math.max(shown, lines.length + 1)); change([...lines, { description: "", quantity: "", unit: "" }]); }} data-tender-add-line>{t("Add a line")}</button>
           {smart && lines.some((l) => !l.productId) && (
             <button type="button" className={SMALL} disabled={busy || !!looking} onClick={suggestAll} data-tender-suggest>
               {looking ? boqText("Looking for your products: {done} of {all}", looking) : boqText("Suggest products")}
             </button>
           )}
-          <span className="text-xs text-slate-500">{smart ? boqText("Every sheet is read, Excel or CSV. You choose the sections, then check the lines.")
+          <span className="text-xs text-slate-500">{smart ? boqText("Excel and CSV are read without AI, every sheet. A PDF or photo is read with AI. You choose the sections, then check the lines.")
             : t("The file needs a header row with a description and a quantity column; rows without a quantity become section titles.")}</span>
         </div>
       )}
+      {canEdit && scan && (progress ?? (
+        <div data-tender-boq-scan className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-gray-700">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700 dark:text-gray-200">
+            <bdi className="min-w-0 break-all font-semibold">{scan.name}</bdi>
+            {isPdf(scan) && (
+              <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-gray-300">{boqText("Pages (empty: all)")}
+                <input dir="ltr" className={`${CELL} !w-28`} value={pagesText} maxLength={60} placeholder={boqText("such as 5-18")} onChange={(e) => setPagesText(e.target.value)} />
+              </label>
+            )}
+          </div>
+          {ai?.message ? <p className="text-xs text-amber-700 dark:text-amber-300" data-tender-boq-no-ai>{boqText(ai.message)}</p>
+            : <p className="text-xs text-slate-500">{boqText("Claude copies the table out of the file, up to 3 pages at a time; each time is one AI use. The same rules as for Excel then sort it into sections. The file is sent to Anthropic and isn't kept in MyTrade.")}
+              {ai && <span className="mt-1 block">{ai.monthlyLimit != null ? boqText("{used} of {limit} AI uses this month.", { used: ai.usedThisMonth, limit: ai.monthlyLimit }) : boqText("{used} AI uses this month.", { used: ai.usedThisMonth })}</span>}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className={BUTTON} disabled={busy} onClick={() => setScan(null)}>{t("Cancel")}</button>
+            <button type="button" className={PRIMARY} disabled={busy || !!ai?.message} onClick={() => readScan()}>{busy ? boqText("Reading…") : boqText("Read the list")}</button>
+          </div>
+        </div>
+      ))}
       {smart && lines.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-gray-300" data-tender-boq-filter>
           <span>{boqText("Show only")}:</span>
           {([["ALL", "All ({n})", lines.length], ["CHOOSE", "To choose ({n})", lines.filter(toChoose).length], ["NONE", "Without a product ({n})", lines.filter((l) => !l.productId).length],
-            ["QUANTITY", "Without a quantity ({n})", lines.filter(noQuantity).length]] as const).filter(([key, , n]) => key === "ALL" || key === only || n > 0).map(([key, label, n]) => (
-            <button key={key} type="button" aria-pressed={only === key} onClick={() => { setOnly(key); setShown(PAGE); }}
-              className={`rounded-full border px-2.5 py-0.5 ${only === key ? "border-cyan-600 bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 dark:border-gray-700"}`}>
+            ["QUANTITY", "Without a quantity ({n})", lines.filter(noQuantity).length], ["CHECK", "Quantity to check ({n})", lines.filter((l) => l.check).length]] as const).filter(([key, , n]) => key === "ALL" || key === filter || n > 0).map(([key, label, n]) => (
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setOnly(key); setShown(PAGE); }}
+              className={`rounded-full border px-2.5 py-0.5 ${filter === key ? "border-cyan-600 bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 dark:border-gray-700"}`}>
               {boqText(label, { n })}
             </button>
           ))}
@@ -456,9 +520,11 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
                     <td className="pe-1"><input aria-label={t("Section")} className={CELL} maxLength={100} value={l.section ?? ""} onChange={(e) => setLine(i, { section: e.target.value })} /></td>
                     <td className="pe-1"><input aria-label={t("Item")} className={CELL} maxLength={50} value={l.itemCode ?? ""} onChange={(e) => setLine(i, { itemCode: e.target.value })} /></td>
                     <td className="pe-1"><input aria-label={t("Description")} className={CELL} maxLength={1000} value={l.description} title={smart ? l.description : undefined} onChange={(e) => setLine(i, { description: e.target.value })} />
-                      {smart && l.note && <div dir="auto" className="line-clamp-2 px-1 text-xs text-slate-500" data-tender-line-note>{l.note}</div>}</td>
+                      {smart && l.note && <div dir="auto" className="line-clamp-2 px-1 text-xs text-slate-500" data-tender-line-note>{l.note}</div>}
+                      {l.check && <div className="px-1 text-xs text-amber-700 dark:text-amber-300" data-tender-check>{boqText("Page {n}", { n: l.check })}: {boqText("This quantity isn't in the text of its page: check it.")}{" "}
+                        <button type="button" className="underline decoration-dotted" onClick={() => setLine(i, { check: undefined })}>{boqText("It's right")}</button></div>}</td>
                     <td className="pe-1"><input aria-label={t("Unit")} className={CELL} maxLength={20} value={l.unit ?? ""} onChange={(e) => setLine(i, { unit: e.target.value })} /></td>
-                    <td className="pe-1"><input aria-label={t("Quantity")} type="number" min={0} step="0.001" className={smart && noQuantity(l) ? CELL.replace("border-gray-200", "border-amber-400") : CELL} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></td>
+                    <td className="pe-1"><input aria-label={t("Quantity")} type="number" min={0} step="0.001" className={(smart && noQuantity(l)) || l.check ? CELL.replace("border-gray-200", "border-amber-400") : CELL} value={l.quantity} onFocus={() => setTyping(i)} onBlur={() => setTyping(null)} onChange={(e) => setLine(i, { quantity: e.target.value, check: undefined })} /></td>
                     <td className="pe-1">
                       <select aria-label={t("Our product")} className={`${CELL} !py-0 !leading-7`} value={l.productId ? String(l.productId) : ""} onChange={(e) => setLine(i, { productId: e.target.value ? Number(e.target.value) : null, suggested: undefined })}>
                         <option value="">—</option>
