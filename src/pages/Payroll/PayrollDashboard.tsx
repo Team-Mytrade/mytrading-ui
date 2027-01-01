@@ -25,12 +25,13 @@ import {
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
-  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
+  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL,
   countOf, formatDate, formatMoney, formatNumber, getList, isoDate, listOf, parseDate, titleCase, useDashboardSources,
 } from "../Dashboard/dashboardKit";
 
 import { cardPath } from "../Dashboard/cardViews";
 import { t } from "../../i18n/i18n";
+import { ListPanel } from "../Dashboard/ListPanel";
 import CurrencyChoice from "./CurrencyChoice";
 import { currenciesOf, moneyPerCurrency, runPay, totalPerCurrency, type CurrencyAmount } from "./payCurrency";
 // Live HRMS and payroll overview built from the payroll service.
@@ -180,7 +181,7 @@ const PayrollHrmsDashboard: React.FC = () => {
   }, [payroll, active, currency, several]);
   const departmentChartIsMoney = Boolean(payroll?.byDepartment?.length);
 
-  const recentRuns = [...batches].sort((a, b) => monthOf(b).localeCompare(monthOf(a)) || String(b.startDate ?? "").localeCompare(String(a.startDate ?? ""))).slice(0, 4);
+  const recentRuns = [...batches].sort((a, b) => monthOf(b).localeCompare(monthOf(a)) || String(b.startDate ?? "").localeCompare(String(a.startDate ?? "")));
 
   const attention = [
     { title: "Salary not set", count: active.filter((e) => !e.salary).length, icon: CreditCard, tone: "text-blue-600 bg-blue-50", route: "/employeeSalary" },
@@ -286,40 +287,20 @@ const PayrollHrmsDashboard: React.FC = () => {
             )}
           </Panel>
 
-          <Panel title={t("Recent Payroll Runs")} subtitle={t("Latest batches from the payroll engine")} bodyClass="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-              <thead className="bg-gray-50 dark:bg-gray-800/60">
-                <tr>
-                  <th className={TABLE_HEAD}>{t("Month")}</th>
-                  <th className={TABLE_HEAD}>{t("Processed")}</th>
-                  <th className={TABLE_HEAD}>{t("Total")}</th>
-                  <th className={TABLE_HEAD}>{t("Employees")}</th>
-                  <th className={TABLE_HEAD}>{t("Status")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {recentRuns.length === 0 && (
-                  <tr><td colSpan={5} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "No payroll runs yet.")}</td></tr>
-                )}
-                {recentRuns.map((run) => (
-                  <tr key={run.batchReference ?? monthOf(run)} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{monthLabel(monthOf(run), true)}</td>
-                    <td className={TABLE_CELL}>{formatDate(run.completedDate || run.startDate)}</td>
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>
-                      {run.status !== "COMPLETED" && !Number(run.totalSalaryAmount) ? "—" : moneyPerCurrency(payOf(run), { compact: true })}
-                    </td>
-                    <td className={TABLE_CELL}>{formatNumber(Number(run.employeeCount) || 0)}</td>
-                    <td className={TABLE_CELL}>
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${run.status === "COMPLETED" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>
-                        {run.status === "COMPLETED" ? <CheckCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                        {titleCase(run.status)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Panel>
+          <ListPanel title={t("Recent Payroll Runs")} subtitle={t("Latest batches from the payroll engine")}
+            rows={recentRuns} rowKey={(run) => run.batchReference ?? monthOf(run)} empty={t(loading ? "Loading…" : "No payroll runs yet.")}
+            columns={[
+              { label: "Month", cell: (run) => monthLabel(monthOf(run), true), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+              { label: "Processed", cell: (run) => formatDate(run.completedDate || run.startDate) },
+              { label: "Total", cell: (run) => (run.status !== "COMPLETED" && !Number(run.totalSalaryAmount) ? "—" : moneyPerCurrency(payOf(run), { compact: true })), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+              { label: "Employees", cell: (run) => formatNumber(Number(run.employeeCount) || 0) },
+              { label: "Status", text: (run) => titleCase(run.status), cell: (run) => (
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${run.status === "COMPLETED" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>
+                  {run.status === "COMPLETED" ? <CheckCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                  {titleCase(run.status)}
+                </span>
+              ) },
+            ]} />
 
           <Panel title={t("Needs Attention")} subtitle={t("From the employee records")} icon={AlertCircle} iconClass="text-amber-500">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

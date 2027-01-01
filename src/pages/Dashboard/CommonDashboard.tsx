@@ -7,10 +7,11 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import {
-  CHART_GRID, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_CELL_PLAIN, TABLE_HEAD,
+  CHART_GRID, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_CELL_PLAIN,
   countOf, formatMoney, formatNumber, getList, mostCommon, sourcesForModules, titleCase, useDashboardSources,
 } from "./dashboardKit";
 import { companyCurrency } from "../../company/format";
+import { ListPanel } from "./ListPanel";
 import { type CardReceivable, cardPath, customerGaps, customerOwes, isActiveCustomer, isCustomerOnHold, isOverLimit, owedByCustomer } from "./cardViews";
 
 import { t } from "../../i18n/i18n";
@@ -93,8 +94,9 @@ export default function CommonDashboard() {
     return [...map.entries()].map(([type, count]) => ({ type: titleCase(type), count })).sort((a, b) => b.count - a.count).slice(0, 6);
   }, [customers]);
 
+  const usedOf = (c: Customer) => (num(c.creditLimit) ? Math.round((balanceOf(c) / num(c.creditLimit)) * 100) : null);
   const topBalances = [...customers].filter((c) => balanceOf(c) > 0)
-    .sort((a, b) => companyBalanceOf(b) - companyBalanceOf(a)).slice(0, 6);
+    .sort((a, b) => companyBalanceOf(b) - companyBalanceOf(a));
 
   const countOrNull = (key: "taxTypes" | "taxDetails" | "products" | "productVendors" | "categories" | "segments") =>
     (typeof data[key] === "number" ? (data[key] as number) : null);
@@ -160,61 +162,25 @@ export default function CommonDashboard() {
         </Panel>
 
 
-        {figures && <Panel title={t("Highest Balances")} subtitle={t("Customers with the most outstanding")} bodyClass="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-            <thead className="bg-gray-50 dark:bg-gray-800/60">
-              <tr>
-                <th className={TABLE_HEAD}>{t("Customer")}</th>
-                <th className={TABLE_HEAD}>{t("Outstanding")}</th>
-                <th className={TABLE_HEAD}>{t("Credit limit")}</th>
-                <th className={TABLE_HEAD}>{t("Used")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {topBalances.length === 0 && (
-                <tr><td colSpan={4} className={`${TABLE_CELL} text-center`}>{loading ? "Loading…" : noCustomers === NO_CUSTOMER_ACCESS ? noCustomers : "No outstanding balances."}</td></tr>
-              )}
-              {topBalances.map((c) => {
-                const limit = c.creditLimit == null ? null : num(c.creditLimit);
-                const used = limit ? Math.round((balanceOf(c) / limit) * 100) : null;
-                return (
-                  <tr key={c.id} onClick={() => navigate("/customer-management")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{c.customerName || `Customer #${c.id}`}</td>
-                    <td className={TABLE_CELL}>{formatMoney(balanceOf(c), c.currencyCode || currency)}</td>
-                    <td className={TABLE_CELL}>{limit == null ? "No limit" : formatMoney(limit, c.currencyCode || currency)}</td>
-                    <td className={`${TABLE_CELL_BOX} font-semibold ${used != null && used > 100 ? "text-red-600" : used != null && used >= 80 ? "text-amber-600" : TABLE_CELL_PLAIN}`}>
-                      {used == null ? "—" : `${used}%`}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Panel>}
+        {figures && <ListPanel title={t("Highest Balances")} subtitle={t("Customers with the most outstanding")}
+          rows={topBalances} rowKey={(c) => c.id} onOpen={() => navigate("/customer-management")}
+          empty={loading ? t("Loading…") : noCustomers === NO_CUSTOMER_ACCESS ? noCustomers : t("No outstanding balances.")}
+          columns={[
+            { label: "Customer", cell: (c) => c.customerName || `Customer #${c.id}`, className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+            { label: "Outstanding", cell: (c) => formatMoney(balanceOf(c), c.currencyCode || currency) },
+            { label: "Credit limit", cell: (c) => (c.creditLimit == null ? t("No limit") : formatMoney(num(c.creditLimit), c.currencyCode || currency)) },
+            { label: "Used", cell: (c) => (usedOf(c) == null ? "—" : `${usedOf(c)}%`),
+              className: (c) => `${TABLE_CELL_BOX} font-semibold ${(usedOf(c) ?? 0) > 100 ? "text-red-600" : (usedOf(c) ?? 0) >= 80 ? "text-amber-600" : TABLE_CELL_PLAIN}` },
+          ]} />}
 
-        <Panel title={t("Records to Complete")} subtitle={t("Customers missing details needed on invoices")} bodyClass="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-            <thead className="bg-gray-50 dark:bg-gray-800/60">
-              <tr>
-                <th className={TABLE_HEAD}>{t("Customer")}</th>
-                <th className={TABLE_HEAD}>{t("Status")}</th>
-                <th className={TABLE_HEAD}>{t("Missing")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {incomplete.length === 0 && (
-                <tr><td colSpan={3} className={`${TABLE_CELL} text-center`}>{loading ? "Loading…" : noCustomers === NO_CUSTOMER_ACCESS ? noCustomers : "Every customer record is complete."}</td></tr>
-              )}
-              {incomplete.slice(0, 6).map((c) => (
-                <tr key={c.id} onClick={() => navigate("/customer-management")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                  <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{c.customerName || `Customer #${c.id}`}</td>
-                  <td className={TABLE_CELL}>{titleCase(c.status || "ACTIVE")}</td>
-                  <td className={`${TABLE_CELL_BOX} text-amber-700`}>{c.gaps.join(", ")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
+        <ListPanel title={t("Records to Complete")} subtitle={t("Customers missing details needed on invoices")}
+          rows={incomplete} rowKey={(c) => c.id} onOpen={() => navigate("/customer-management")}
+          empty={loading ? t("Loading…") : noCustomers === NO_CUSTOMER_ACCESS ? noCustomers : t("Every customer record is complete.")}
+          columns={[
+            { label: "Customer", cell: (c) => c.customerName || `Customer #${c.id}`, className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+            { label: "Status", cell: (c) => titleCase(c.status || "ACTIVE") },
+            { label: "Missing", cell: (c) => c.gaps.join(", "), className: `${TABLE_CELL_BOX} text-amber-700` },
+          ]} />
     </DashboardLayout>
   );
 }

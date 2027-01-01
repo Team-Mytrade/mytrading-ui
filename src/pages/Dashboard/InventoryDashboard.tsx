@@ -5,10 +5,11 @@ import {
   SlidersHorizontal, Warehouse,
 } from "lucide-react";
 import { companyCurrency } from "../../company/format";
+import { ListPanel } from "./ListPanel";
 import { availableOf, cardPath, isLowStock, isOutOfStock } from "./cardViews";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_HEAD,
+  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX,
   countOf, formatDate, formatMoney, formatNumber, getList, monthKeyOf, monthsBack, parseDate, titleCase,
   useDashboardSources,
 } from "./dashboardKit";
@@ -111,9 +112,10 @@ export default function InventoryDashboard() {
     .filter((b) => { const d = parseDate(b.expiryDate); return d && d <= in30; })
     .sort((a, b) => String(a.expiryDate).localeCompare(String(b.expiryDate)));
 
+  const isExpired = (b: Batch) => (parseDate(b.expiryDate) ?? today) < today;
+
   const recentMovements = useMemo(() => [...movements]
-    .sort((a, b) => String(b.movementDate ?? "").localeCompare(String(a.movementDate ?? "")) || b.id - a.id)
-    .slice(0, 6), [movements]);
+    .sort((a, b) => String(b.movementDate ?? "").localeCompare(String(a.movementDate ?? "")) || b.id - a.id), [movements]);
 
   const countOrNull = (key: "adjustments" | "reservations" | "inspections") => (typeof data[key] === "number" ? (data[key] as number) : null);
   const tiles = [
@@ -180,89 +182,36 @@ export default function InventoryDashboard() {
           )}
         </Panel>
 
-        <Panel title={t("Reorder Needed")} subtitle={t("Low stock, largest shortfall first")} bodyClass="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-            <thead className="bg-gray-50 dark:bg-gray-800/60">
-              <tr>
-                <th className={TABLE_HEAD}>{t("Product")}</th>
-                <th className={TABLE_HEAD}>{t("Warehouse")}</th>
-                <th className={TABLE_HEAD}>{t("Available")}</th>
-                <th className={TABLE_HEAD}>{t("Reorder at")}</th>
-                <th className={TABLE_HEAD}>{t("Shortfall")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {lowStock.length === 0 && (
-                <tr><td colSpan={5} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "Nothing is below its reorder level.")}</td></tr>
-              )}
-              {lowStock.slice(0, 6).map((s) => (
-                <tr key={s.id} onClick={() => navigate("/stock-level")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                  <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{productLabel(s.productId)}</td>
-                  <td className={TABLE_CELL}>{warehouseName(s.warehouse)}</td>
-                  <td className={TABLE_CELL}>{formatNumber(s.availableQty)}</td>
-                  <td className={TABLE_CELL}>{formatNumber(num(s.reorderLevel))}</td>
-                  <td className={`${TABLE_CELL_BOX} font-semibold text-amber-600`}>{formatNumber(s.shortfall)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
+        <ListPanel title={t("Reorder Needed")} subtitle={t("Low stock, largest shortfall first")}
+          rows={lowStock} rowKey={(s) => s.id} onOpen={() => navigate("/stock-level")} empty={t(loading ? "Loading…" : "Nothing is below its reorder level.")}
+          columns={[
+            { label: "Product", cell: (s) => productLabel(s.productId), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+            { label: "Warehouse", cell: (s) => warehouseName(s.warehouse) },
+            { label: "Available", cell: (s) => formatNumber(s.availableQty) },
+            { label: "Reorder at", cell: (s) => formatNumber(num(s.reorderLevel)) },
+            { label: "Shortfall", cell: (s) => formatNumber(s.shortfall), className: `${TABLE_CELL_BOX} font-semibold text-amber-600` },
+          ]} />
 
-        <Panel title={t("Recent Stock Movements")} subtitle={t("Latest receipts, issues and transfers")} bodyClass="overflow-x-auto"
-          className={expiring.length > 0 ? "lg:col-span-2" : ""}>
-          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-            <thead className="bg-gray-50 dark:bg-gray-800/60">
-              <tr>
-                <th className={TABLE_HEAD}>{t("Date")}</th>
-                <th className={TABLE_HEAD}>{t("Type")}</th>
-                <th className={TABLE_HEAD}>{t("Product")}</th>
-                <th className={TABLE_HEAD}>{t("Quantity")}</th>
-                <th className={TABLE_HEAD}>{t("Reference")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {recentMovements.length === 0 && (
-                <tr><td colSpan={5} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "No stock movements yet.")}</td></tr>
-              )}
-              {recentMovements.map((m) => (
-                <tr key={m.id} onClick={() => navigate("/stock-movement")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                  <td className={TABLE_CELL}>{formatDate(m.movementDate)}</td>
-                  <td className={TABLE_CELL}>{movementLabel(m.movementType)}</td>
-                  <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{m.product?.productName || productLabel(m.productId ?? m.product?.id)}</td>
-                  <td className={TABLE_CELL}>{formatNumber(num(m.quantity))}</td>
-                  <td className={`${TABLE_CELL} font-mono`}>{m.reference || "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
+        <ListPanel title={t("Recent Stock Movements")} subtitle={t("Latest receipts, issues and transfers")} className={expiring.length > 0 ? "lg:col-span-2" : ""}
+          rows={recentMovements} rowKey={(m) => m.id} onOpen={() => navigate("/stock-movement")} empty={t(loading ? "Loading…" : "No stock movements yet.")}
+          columns={[
+            { label: "Date", cell: (m) => formatDate(m.movementDate) },
+            { label: "Type", cell: (m) => movementLabel(m.movementType) },
+            { label: "Product", cell: (m) => m.product?.productName || productLabel(m.productId ?? m.product?.id), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+            { label: "Quantity", cell: (m) => formatNumber(num(m.quantity)) },
+            { label: "Reference", cell: (m) => m.reference || "—", className: `${TABLE_CELL} font-mono` },
+          ]} />
 
       {expiring.length > 0 && (
-        <Panel title={t("Batches Expiring")} subtitle={t("Expired or expiring within 30 days")} icon={AlertTriangle} iconClass="text-red-500" bodyClass="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-            <thead className="bg-gray-50 dark:bg-gray-800/60">
-              <tr>
-                <th className={TABLE_HEAD}>{t("Batch")}</th>
-                <th className={TABLE_HEAD}>{t("Product")}</th>
-                <th className={TABLE_HEAD}>{t("Expiry")}</th>
-                <th className={TABLE_HEAD}>{t("Status")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {expiring.slice(0, 6).map((b) => {
-                const expired = (parseDate(b.expiryDate) ?? today) < today;
-                return (
-                  <tr key={b.id} onClick={() => navigate("/batch")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{b.batchNumber || `Batch #${b.id}`}</td>
-                    <td className={TABLE_CELL}>{productLabel(b.productId)}</td>
-                    <td className={TABLE_CELL}>{formatDate(b.expiryDate)}</td>
-                    <td className={`${TABLE_CELL_BOX} font-semibold ${expired ? "text-red-600" : "text-amber-600"}`}>{t(expired ? "Expired" : "Expiring soon")}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Panel>
+        <ListPanel title={t("Batches Expiring")} subtitle={t("Expired or expiring within 30 days")} icon={AlertTriangle}
+          rows={expiring} rowKey={(b) => b.id} onOpen={() => navigate("/batch")} empty={null}
+          columns={[
+            { label: "Batch", cell: (b) => b.batchNumber || `Batch #${b.id}`, className: `${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white` },
+            { label: "Product", cell: (b) => productLabel(b.productId) },
+            { label: "Expiry", cell: (b) => formatDate(b.expiryDate) },
+            { label: "Status", cell: (b) => t(isExpired(b) ? "Expired" : "Expiring soon"),
+              className: (b) => `${TABLE_CELL_BOX} font-semibold ${isExpired(b) ? "text-red-600" : "text-amber-600"}` },
+          ]} />
       )}
     </DashboardLayout>
   );

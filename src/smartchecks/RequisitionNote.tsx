@@ -181,7 +181,9 @@ export default function RequisitionNote({ products, items, date, notes, onAdd }:
         className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222]" />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <DictateButton value={text} onChange={setText} maxLength={MOST_TEXT} disabled={busy} />
+          <DictateButton value={text} onChange={setText} maxLength={MOST_TEXT} disabled={busy} canReset={!!text || !!lines}
+            resetQuestion={lines ? st("Clear the note and what was read from it? Lines already on the requisition stay.") : undefined}
+            onReset={() => { close(); setText(""); }} />
           {/* The copied note goes into the box and is read at once, as if typed */}
           <NoteFromAi disabled={busy || !products.length} onNote={(note, place) => { setText(note); read(note, place); }} />
         </div>

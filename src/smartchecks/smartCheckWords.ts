@@ -1788,6 +1788,7 @@ const AR: Record<string, string> = {
   "Purchase Requisitions, on a new or draft requisition, above the items": "طلبات الشراء، في طلب جديد أو مسودة، فوق البنود",
   "Reads what is needed, typed, pasted or said, such as \"20 bags cement and 5 rolls red cable 10 mm by Sunday\", and proposes the lines, the date and the place. Clear lines are ticked; for the others it asks which product, unit or quantity. Nothing is saved or submitted by it, and the note isn't kept. Works by fixed rules in English and Arabic, no AI.": "يقرأ المطلوب مكتوبًا أو ملصقًا أو منطوقًا، مثل «20 كيس اسمنت و 5 لفات كابل أحمر 10 مم قبل الأحد»، ويقترح البنود والتاريخ والمكان. تُحدَّد البنود الواضحة، ويسأل في غيرها عن المنتج أو الوحدة أو الكمية. لا يحفظ شيئًا ولا يرسله، ولا تُحفظ الملاحظة. يعمل بقواعد ثابتة بالعربية والإنجليزية، دون ذكاء اصطناعي.",
   "Write or say what you need": "اكتب ما تحتاجه أو قله",
+  "Clear the note and what was read from it? Lines already on the requisition stay.": "هل تريد مسح الملاحظة وما قُرئ منها؟ تبقى البنود الموجودة في طلب الشراء.",
   "For example: 20 bags cement and 5 rolls red cable 10 mm for site B by Sunday": "مثال: 20 كيس اسمنت و 5 لفات كابل أحمر 10 مم للموقع 3 قبل الأحد",
   "Read the note": "اقرأ الملاحظة",
   "Read again": "اقرأ من جديد",

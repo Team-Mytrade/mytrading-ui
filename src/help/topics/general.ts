@@ -100,13 +100,13 @@ export const HOME_TOPICS: HelpTopic[] = [
     route: "/ask",
     module: "Home",
     title: "Ask MyTrade",
-    summary: "Ask about sales, money owed, profit, cash or stock in your own words. Claude (Anthropic's AI) answers from the reports you can open, with a link to each; nothing is changed.",
+    summary: "Ask about sales, money owed, profit, cash, stock or headcount in your own words. Claude (Anthropic's AI) answers from the reports you can open, with a link to each; nothing is changed.",
     who: [{ role: "Everyone", can: "Ask about the reports they can open; a report they can't open isn't used." }],
     tasks: [
       {
         title: "Ask a question",
         steps: [
-          "Type your question and click Ask, or open a module (Finance, Sales and stock, Customers and follow-up, Purchasing and suppliers, Delivery, Risk and compliance) and click one of its questions. Click the open module again to close it. You see only the modules and questions your reports allow.",
+          "Type your question and click Ask, or open a module (Finance, Sales and stock, Customers and follow-up, Purchasing and suppliers, Delivery, Employees and departments, Risk and compliance) and click one of its questions. Click the open module again to close it. You see only the modules and questions your reports allow.",
           "Read the answer. Every answer has the same order: the answer itself, Key figures, Details, Next step, Good to know and the Reports used; a part with nothing to say is left out. Customers, products, weeks or causes side by side come as a table.",
           "Open the reports it links to, or ask a follow-up question below it. New chat starts over.",
         ],
@@ -143,6 +143,7 @@ export const HOME_TOPICS: HelpTopic[] = [
       "Ask why the profit went up or down and it explains from the Profit Bridge, with the same causes and figures, and links to it for those dates. Without dates, last month is compared with the month before; costs booked once a month count by day unless whole months are compared. It explains figures, not why people acted.",
       "With CRM access you can ask about sales work too: deals by stage or closing soon, deals won and lost and why, leads by source, overdue or today's tasks, customers buying less or due to reorder, and what is happening with one customer, deal or lead by name. Only the leads, deals and customers you can see in the CRM are used; phone numbers and email addresses are not sent.",
       "With Delivery access you can ask about fuel and CO2: which vehicle uses more than its usual, or the CO2 by vehicle, driver, route, customer or month. The CO2 is an estimate, and the answer says what it leaves out.",
+      "With HR view access you can ask how many departments there are and which ones. HR approvers can also ask how many employees work in each, how many joined or left in a period of up to three years, and the staff turnover. These are numbers only: employees' names, salaries, attendance and leave are not sent to Anthropic for these questions. For who joined or left, open the Headcount report.",
       "Answers can be wrong: check the figures in the report.",
       "Chats are kept only in the browser you asked in, for 7 days after the last question, also after you sign out. Only you are shown them when you sign in there, but on a shared computer clear them when you finish. Nothing is kept during a support visit.",
       "Export leaves out answers from reports you have no export right for.",
