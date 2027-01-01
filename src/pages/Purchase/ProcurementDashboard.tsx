@@ -17,11 +17,12 @@ import {
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
-  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
+  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL,
   countOf, formatDate, formatMoney, formatNumber, getList, monthKeyOf, monthsBack, sum,
   useDashboardSources,
 } from "../Dashboard/dashboardKit";
 import { companyCurrency } from "../../company/format";
+import { ListPanel } from "../Dashboard/ListPanel";
 import { type OrderRates, loadOrderRates, orderAmount, orderRate } from "../Dashboard/orderRates";
 import {
   cardPath, isActiveRecord, isDraft, isOpenPurchase, isOpenRequisition, isPurchase, isPurchaseWaiting, isRequisitionWaiting,
@@ -133,7 +134,7 @@ const ProcurementDashboard: React.FC = () => {
       entry.value += orderAmount(o, item.totalPrice, orderRates);
       byProduct.set(key, entry);
     }));
-    return [...byProduct.values()].sort((a, b) => b.value - a.value || b.qty - a.qty).slice(0, 5);
+    return [...byProduct.values()].sort((a, b) => b.value - a.value || b.qty - a.qty);
   }, [liveOrders, orderRates]);
 
   const approvals = useMemo(() => [
@@ -152,7 +153,7 @@ const ProcurementDashboard: React.FC = () => {
       details: g.poNumber ? `PO ${g.poNumber}` : "—", amount: null as number | null, currency: undefined as string | undefined,
       date: g.receiptDate, route: "/purchase-service/goods-receipt-notes",
     })),
-  ].sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? ""))).slice(0, 6),
+  ].sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? ""))),
   [awaitingRequisitions, ordersAwaitingApproval, draftReceipts]);
 
   const countOrNull = (key: "products" | "terms" | "deliveries") => (typeof data[key] === "number" ? (data[key] as number) : null);
@@ -248,61 +249,25 @@ const ProcurementDashboard: React.FC = () => {
             </div>
           </Panel>
 
-          <Panel title={t("Top Products Ordered")} subtitle={unrated ? t("{count} order(s) without an exchange rate left out", { count: formatNumber(unrated) }) : t("By order value")} bodyClass="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-              <thead className="bg-gray-50 dark:bg-gray-800/60">
-                <tr>
-                  <th className={TABLE_HEAD}>{t("Product")}</th>
-                  <th className={TABLE_HEAD}>{t("SKU")}</th>
-                  <th className={TABLE_HEAD}>{t("Orders")}</th>
-                  <th className={TABLE_HEAD}>{t("Quantity")}</th>
-                  <th className={TABLE_HEAD}>{t("Value")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {topProducts.length === 0 && (
-                  <tr><td colSpan={5} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "No order lines yet.")}</td></tr>
-                )}
-                {topProducts.map((p) => (
-                  <tr key={p.name + p.sku} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{p.name}</td>
-                    <td className={`${TABLE_CELL} font-mono`}>{p.sku}</td>
-                    <td className={TABLE_CELL}>{p.orders.size}</td>
-                    <td className={TABLE_CELL}>{formatNumber(p.qty)}</td>
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{formatMoney(p.value, currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Panel>
+          <ListPanel title={t("Top Products Ordered")} subtitle={unrated ? t("{count} order(s) without an exchange rate left out", { count: formatNumber(unrated) }) : t("By order value")}
+            rows={topProducts} rowKey={(p) => p.name + p.sku} empty={t(loading ? "Loading…" : "No order lines yet.")}
+            columns={[
+              { label: "Product", cell: (p) => p.name, className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+              { label: "SKU", cell: (p) => p.sku, className: `${TABLE_CELL} font-mono` },
+              { label: "Orders", cell: (p) => p.orders.size },
+              { label: "Quantity", cell: (p) => formatNumber(p.qty) },
+              { label: "Value", cell: (p) => formatMoney(p.value, currency), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+            ]} />
 
-          <Panel title={t("Pending Approvals")} subtitle={t("Requisitions and orders awaiting approval, receipts in draft")} bodyClass="overflow-x-auto" className="lg:col-span-2">
-            <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-              <thead className="bg-gray-50 dark:bg-gray-800/60">
-                <tr>
-                  <th className={TABLE_HEAD}>{t("Type")}</th>
-                  <th className={TABLE_HEAD}>{t("Reference")}</th>
-                  <th className={TABLE_HEAD}>{t("Details")}</th>
-                  <th className={TABLE_HEAD}>{t("Amount")}</th>
-                  <th className={TABLE_HEAD}>{t("Date")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {approvals.length === 0 && (
-                  <tr><td colSpan={5} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "Nothing is waiting for approval.")}</td></tr>
-                )}
-                {approvals.map((a) => (
-                  <tr key={a.key} onClick={() => navigate(a.route)} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className={TABLE_CELL}>{a.type}</td>
-                    <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{a.reference}</td>
-                    <td className={TABLE_CELL}>{a.details}</td>
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{a.amount === null ? "—" : formatMoney(a.amount, a.currency || currency)}</td>
-                    <td className={TABLE_CELL}>{formatDate(a.date)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Panel>
+          <ListPanel title={t("Pending Approvals")} subtitle={t("Requisitions and orders awaiting approval, receipts in draft")} className="lg:col-span-2"
+            rows={approvals} rowKey={(a) => a.key} onOpen={(a) => navigate(a.route)} empty={t(loading ? "Loading…" : "Nothing is waiting for approval.")}
+            columns={[
+              { label: "Type", cell: (a) => t(a.type) },
+              { label: "Reference", cell: (a) => a.reference, className: `${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white` },
+              { label: "Details", cell: (a) => a.details },
+              { label: "Amount", cell: (a) => (a.amount === null ? "—" : formatMoney(a.amount, a.currency || currency)), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+              { label: "Date", cell: (a) => formatDate(a.date) },
+            ]} />
       </DashboardLayout>
     </>
   );

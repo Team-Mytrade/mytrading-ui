@@ -25,12 +25,13 @@ import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath, hasPermission } from "../../access/access";
 import {
-  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
+  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL,
   formatDate, formatNumber, getList, isoDate, titleCase, useDashboardSources, type DashboardTile,
 } from "../Dashboard/dashboardKit";
 
 import { cardPath } from "../Dashboard/cardViews";
 import { t } from "../../i18n/i18n";
+import { ListPanel } from "../Dashboard/ListPanel";
 // Live attendance overview built from the attendance service. Day figures are tenant-wide.
 
 interface DayStats {
@@ -152,8 +153,7 @@ const AttendanceDashboard: React.FC = () => {
   const tiles = allTiles.filter((t) => canAccessPath(access, t.route) && (!t.permission || hasPermission(access, t.permission)));
 
   const pendingTable = [...pendingLeaves]
-    .sort((a, b) => String(a.fromDate ?? "").localeCompare(String(b.fromDate ?? "")))
-    .slice(0, 6);
+    .sort((a, b) => String(a.fromDate ?? "").localeCompare(String(b.fromDate ?? "")));
 
   return (
     <>
@@ -228,33 +228,16 @@ const AttendanceDashboard: React.FC = () => {
             </div>
           </Panel>
 
-            <Panel title={t("Pending Leave Requests")} subtitle={t("Waiting for a decision, earliest first")} bodyClass="overflow-x-auto" className="lg:col-span-3">
-              <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-                <thead className="bg-gray-50 dark:bg-gray-800/60">
-                  <tr>
-                    <th className={TABLE_HEAD}>{t("Employee")}</th>
-                    <th className={TABLE_HEAD}>{t("Type")}</th>
-                    <th className={TABLE_HEAD}>{t("Days")}</th>
-                    <th className={TABLE_HEAD}>{t("From")}</th>
-                    <th className={TABLE_HEAD}>{t("Submitted")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {pendingTable.length === 0 && (
-                    <tr><td colSpan={5} className={`${TABLE_CELL} text-center`}>{loading ? "Loading…" : data.pendingLeaves ? "No leave requests are waiting." : "Not available."}</td></tr>
-                  )}
-                  {pendingTable.map((l) => (
-                    <tr key={l.id} onClick={() => navigate("/att_attendanceApproval")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                      <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{l.employeeName || l.employeeCode || "—"}</td>
-                      <td className={TABLE_CELL}>{titleCase(l.leaveType)}</td>
-                      <td className={TABLE_CELL}>{l.halfDay ? "0.5" : formatNumber(Number(l.totalDays) || 0)}</td>
-                      <td className={TABLE_CELL}>{formatDate(l.fromDate)}</td>
-                      <td className={TABLE_CELL}>{formatDate(l.submittedDate)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Panel>
+            <ListPanel title={t("Pending Leave Requests")} subtitle={t("Waiting for a decision, earliest first")} className="lg:col-span-3"
+              rows={pendingTable} rowKey={(l) => l.id} onOpen={() => navigate("/att_attendanceApproval")}
+              empty={t(loading ? "Loading…" : data.pendingLeaves ? "No leave requests are waiting." : "Not available.")}
+              columns={[
+                { label: "Employee", cell: (l) => l.employeeName || l.employeeCode || "—", className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+                { label: "Type", cell: (l) => titleCase(l.leaveType) },
+                { label: "Days", cell: (l) => (l.halfDay ? "0.5" : formatNumber(Number(l.totalDays) || 0)) },
+                { label: "From", cell: (l) => formatDate(l.fromDate) },
+                { label: "Submitted", cell: (l) => formatDate(l.submittedDate) },
+              ]} />
 
       </DashboardLayout>
     </>

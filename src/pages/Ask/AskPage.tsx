@@ -1,13 +1,13 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, Banknote, Boxes, ChevronDown, Download, ExternalLink, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, ShieldAlert, ShoppingCart, Sparkles, Trash2, Truck, Users, Volume2, VolumeX, X } from "lucide-react";
+import { AlertTriangle, Banknote, Boxes, Building2, ChevronDown, Download, ExternalLink, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, ShieldAlert, ShoppingCart, Sparkles, Trash2, Truck, Users, Volume2, VolumeX, X } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { apiError } from "../../utils/apiError";
 import { AuthContext } from "../../context/AuthContext";
-import { type AccessInfo, type AppModule, getSelectedTenant, hasPermission, moduleForPath, pageDenied } from "../../access/access";
+import { type AccessInfo, type AppModule, canAccessPath, getSelectedTenant, hasPermission, moduleForPath, pageDenied } from "../../access/access";
 import { formatDate, formatTime } from "../../company/format";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { newReference } from "../../offline/sendOnce";
@@ -61,6 +61,11 @@ const ROSE: Look = {
   panel: "border-rose-100 bg-rose-50/50 dark:border-rose-900/60 dark:bg-rose-950/20",
   card: "border-rose-200 bg-rose-50 enabled:hover:border-rose-400 enabled:hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:enabled:hover:bg-rose-900/40",
 };
+const INDIGO: Look = {
+  on: "border-indigo-300 bg-indigo-50 text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-100", icon: "text-indigo-600 dark:text-indigo-400",
+  panel: "border-indigo-100 bg-indigo-50/50 dark:border-indigo-900/60 dark:bg-indigo-950/20",
+  card: "border-indigo-200 bg-indigo-50 enabled:hover:border-indigo-400 enabled:hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:enabled:hover:bg-indigo-900/40",
+};
 const TEAL: Look = {
   on: "border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-100", icon: "text-teal-600 dark:text-teal-400",
   panel: "border-teal-100 bg-teal-50/50 dark:border-teal-900/60 dark:bg-teal-950/20",
@@ -108,6 +113,14 @@ const EXAMPLES: { title: string; icon: React.ElementType; look: Look; questions:
       { text: "How much fuel did our vehicles use last month?", tool: "vehicle_fuel" },
     ],
   },
+  // Figures only: no employee is named and no salary is read
+  {
+    title: "Employees and departments", icon: Building2, look: INDIGO, questions: [
+      { text: "How many departments do we have?", tool: "departments" },
+      { text: "How many employees are in each department?", tool: "headcount" },
+      { text: "How many people joined and left this year?", tool: "headcount" },
+    ],
+  },
   {
     title: "Risk and compliance", icon: ShieldAlert, look: ROSE, questions: [
       { text: "Is anything unusual in our recent transactions?", tool: "risk_findings" },
@@ -117,7 +130,7 @@ const EXAMPLES: { title: string; icon: React.ElementType; look: Look; questions:
 ];
 
 // Report pages stand outside the modules' own pages; each belongs to the module whose right opens it (access.ts)
-const REPORT_PAGES: Partial<Record<string, AppModule>> = { "/reports/profit-bridge": "INVOICE", "/reports/price-volume-mix": "INVOICE", "/reports/fuel-co2": "DELIVERY" };
+const REPORT_PAGES: Partial<Record<string, AppModule>> = { "/reports/profit-bridge": "INVOICE", "/reports/price-volume-mix": "INVOICE", "/reports/fuel-co2": "DELIVERY", "/reports/headcount": "HRM" };
 
 /** An answer holds figures of the reports it used: it leaves as a file only with the export right on each of them. */
 const mayExport = (access: AccessInfo, turn: AnsweredTurn): boolean => usedReports(turn.answer.sources).every((s) => {
@@ -288,9 +301,9 @@ function AskChats({ owner }: { owner: string | null }) {
   // The reports this person may have looked at, each name once, linked to its page
   const reports = useMemo(() => {
     const byName = new Map<string, string>();
-    (status?.reports ?? []).filter((r) => !r.refused).forEach((r) => { if (!byName.has(t(r.title))) byName.set(t(r.title), r.link); });
+    (status?.reports ?? []).filter((r) => !r.refused && canAccessPath(access, r.link.split("?")[0])).forEach((r) => { if (!byName.has(t(r.title))) byName.set(t(r.title), r.link); });
     return [...byName].map(([name, link]) => ({ name, link }));
-  }, [status]);
+  }, [status, access]);
   // Only the questions a report this person may open can answer; every one while the list isn't known yet
   const groups = useMemo(() => {
     if (!status?.reports?.length) return EXAMPLES;
@@ -488,7 +501,7 @@ function AskChats({ owner }: { owner: string | null }) {
                   className="min-h-9 min-w-0 flex-1 basis-32 sm:basis-60 resize-none rounded-lg border-0 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
                   onChange={(e) => setQuestion(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(question); } }} />
-                <DictateButton value={question} onChange={setQuestion} maxLength={1000} disabled={!ready} className="order-last max-w-md sm:order-none" />
+                <DictateButton onReset={null} value={question} onChange={setQuestion} maxLength={1000} disabled={!ready} className="order-last max-w-md sm:order-none" />
                 <div className="ms-auto flex items-center gap-2">
                   {canReadAloud() && (
                     <button type="button" aria-pressed={auto} aria-label={vt("Read answers aloud")} title={vt("Read answers aloud")} onClick={() => setAuto(!auto)}

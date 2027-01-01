@@ -8,6 +8,8 @@ import { ToasterService } from "../../../Services/ToasterService";
 import { errorText } from "../../../access/accessApi";
 import { CARD, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../../Payroll/hrmsUi";
 import { BarList } from "../center/reportKit";
+import { TABLE_CELL } from "../../Dashboard/dashboardKit";
+import { ListBox } from "../../Dashboard/ListPanel";
 import { emptyDesign } from "./engine";
 import { sourceOf } from "./sources";
 import { CUSTOM_REPORTS_API, SavedDashboard, SavedReport, Tile, cellText, loadDesigns, tb, useCanRead } from "./builderShared";
@@ -51,16 +53,10 @@ function TileView({ report, show }: { report: SavedReport | undefined; show: Til
     } else {
       const columns = result.columns.slice(0, 4);
       body = result.rows.length === 0 ? <p className="text-sm text-slate-500">{tb("Nothing matches.")}</p> : (
-        <table className="w-full text-sm">
-          <thead><tr>{columns.map((c) => <th key={c.key} className={`pb-1 text-xs font-semibold text-slate-500 ${c.kind === "money" || c.kind === "number" ? "text-end" : "text-start"}`}>{tb(c.label)}</th>)}</tr></thead>
-          <tbody>
-            {result.rows.slice(0, TOP).map((r, i) => (
-              <tr key={i} className="border-t border-slate-100 dark:border-gray-800">
-                {columns.map((c) => <td key={c.key} dir="auto" className={`py-1 text-slate-700 dark:text-gray-200 ${c.kind === "money" || c.kind === "number" ? "text-end tabular-nums" : ""}`}>{cellText(c, r)}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ListBox title={report.name} rows={result.rows} rowKey={(_row, i) => i} columns={columns.map((c) => ({
+          label: tb(c.label), cell: (r: (typeof result.rows)[number]) => <bdi>{cellText(c, r)}</bdi>, text: (r: (typeof result.rows)[number]) => cellText(c, r),
+          ...(c.kind === "money" || c.kind === "number" ? { headClass: "!text-end", className: `${TABLE_CELL} text-end tabular-nums` } : {}),
+        }))} />
       );
     }
   }

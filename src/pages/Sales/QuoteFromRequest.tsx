@@ -7,6 +7,7 @@ import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import SearchableSelect from "../../components/inputfeild/SearchableSelect";
 import { ToasterService } from "../../Services/ToasterService";
+import { askConfirm } from "../../Services/dialogs";
 import { apiError } from "../../utils/apiError";
 import { usePermissions } from "../../access/usePermissions";
 import { hasPermission, pageDenied } from "../../access/access";
@@ -66,7 +67,8 @@ const AR: Record<string, string> = {
   "Catalogue price": "سعر الكتالوج",
   "Price list {name}": "قائمة أسعار {name}",
   "Open as quotation": "فتح كعرض سعر",
-  "Start again": "البدء من جديد",
+  "Clear the request, its file and the customer?": "هل تريد مسح الطلب وملفه والعميل؟",
+  "Clear the request and everything read from it? Nothing was saved, and reading it again with AI uses AI again.": "هل تريد مسح الطلب وكل ما قُرئ منه؟ لم يُحفظ شيء، وقراءته مجددًا بالذكاء الاصطناعي تستهلك استخدامًا آخر.",
   "{n} lines go to the quotation.": "{n} أسطر تُنقل إلى عرض السعر.",
   "Not found in the catalogue": "غير موجود في الكتالوج",
   "Quantity not given": "لم تُذكر الكمية",
@@ -520,6 +522,19 @@ export default function QuoteFromRequest() {
     setAtHand(null);
   };
 
+  // Before reading: a list left open earlier can still be continued
+  const clearRequest = () => {
+    setText("");
+    setFile(null);
+    setCustomerId("");
+    setStarted(null);
+    setAsList(false);
+    setPagesText("");
+  };
+  const resetAll = async () => {
+    if (await askConfirm(qt("Clear the request and everything read from it? Nothing was saved, and reading it again with AI uses AI again."), "Reset")) clear();
+  };
+
   /* ---------------- Checking the lines ---------------- */
 
   const productRow = isProduct;
@@ -921,7 +936,8 @@ export default function QuoteFromRequest() {
               <textarea className={`${INPUT} ${NORMAL} mt-1 min-h-[9rem]`} dir="auto" value={text} maxLength={boqState?.on ? 400000 : 20000} disabled={!canCreate}
                 placeholder={qt("Paste the email or message here, or dictate it")} onChange={(e) => setText(e.target.value)} />
             </label>
-            <DictateButton value={text} onChange={setText} maxLength={20000} separator={"\n"} disabled={!canCreate || busy} />
+            <DictateButton value={text} onChange={setText} maxLength={20000} separator={"\n"} disabled={!canCreate || busy || fetchingFile}
+              canReset={!!text || !!file || !!customerId} resetQuestion={qt("Clear the request, its file and the customer?")} onReset={clearRequest} />
 
             <div className="text-xs font-semibold text-slate-600 dark:text-gray-300">{qt(boqState?.on ? "Or its Excel, PDF or photo" : "Or its PDF or photo")}</div>
             <label
@@ -1178,7 +1194,7 @@ export default function QuoteFromRequest() {
                   : orderFirst ? qt("{n} lines go to the sales order.", { n: included.length }) : qt("{n} lines go to the quotation.", { n: included.length })}
               </span>
               {boqLines && <button type="button" className={SECONDARY_BUTTON} onClick={toSections}>{qt("Back to the sections")}</button>}
-              <button type="button" className={SECONDARY_BUTTON} onClick={clear}>{qt("Start again")}</button>
+              <button type="button" className={SECONDARY_BUTTON} disabled={making || opening} onClick={() => void resetAll()} data-reset>{t("Reset")}</button>
               <button type="button" className={(isOrder && order) || orderFirst ? SECONDARY_BUTTON : PRIMARY_BUTTON} disabled={!canCreate || included.length === 0} onClick={openQuotation}>{qt("Open as quotation")}</button>
               {!(isOrder && order) && canOrder && !madeCheck && (
                 <button type="button" data-make-order className={orderFirst ? PRIMARY_BUTTON : SECONDARY_BUTTON} disabled={making || included.length === 0} onClick={checkOrder}>

@@ -10,7 +10,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Common at a glance on one screen: active customers, customers on hold, over their credit limit or with incomplete records, and the highest balances.",
     who: [{ role: "Anyone with CRM or Invoice access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["What customers owe shows only to people who may see customer figures."],
@@ -24,7 +24,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Purchase at a glance on one screen: open requisitions and orders, active suppliers, receipts in draft, the purchase trend and what waits for approval.",
     who: [{ role: "Anyone with Purchase access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Orders in a currency without an exchange rate are left out of the totals."],
@@ -38,7 +38,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Inventory at a glance on one screen: stock value, units on hand, low and out of stock products, stock in and out, and batches about to expire.",
     who: [{ role: "Anyone with Inventory access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Low stock means at or below the product's reorder level."],
@@ -52,7 +52,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Delivery at a glance on one screen: total and pending deliveries, active vehicles and routes, deliveries per week and the latest delivery orders.",
     who: [{ role: "Anyone with Delivery access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Pending means not yet delivered, cancelled or failed.", "Vehicles Active leaves out vehicles in maintenance or out of use."],
@@ -66,7 +66,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Invoice at a glance on one screen: what was billed and collected, what customers owe and what you owe, overdue invoices, collections and vendor bills due.",
     who: [{ role: "Anyone with Invoice access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Amounts are in the company's currency, each document at its own rate."],
@@ -80,7 +80,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "HRMS at a glance on one screen: active employees, monthly payroll and average salary, the payroll trend, recent runs and employee records that need attention.",
     who: [{ role: "HR and managers (HRMS approve)", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["It shows company pay, so other employees do not see it."],
@@ -94,7 +94,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Attendance at a glance on one screen: who is present, absent, late or on leave today, the last 7 days, leave requests and what waits for a decision.",
     who: [{ role: "Managers and HR (Attendance approve)", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Other employees open My Attendance instead."],
@@ -108,7 +108,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Reports at a glance on one screen: sales, purchases, stock value, receivables and tax collected, month by month.",
     who: [{ role: "Anyone with Sales, Purchase, Inventory, Invoice or CRM access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["A figure from a module you cannot open shows as —."],
@@ -122,7 +122,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     summary: "Settings at a glance on one screen: active users and invites not accepted, roles, the adoption score, stuck items and alerts, and the latest changes.",
     who: [{ role: "Tenant Administrators", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
-      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
+      { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list shows its first rows, with View all and the number of records at the top of its card.", "Click View all to open the whole list in a larger window. Type in Search to find a record there; click a row to open its page, where it has one."] },
       { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["The figures are the same as on Users, Roles & Permissions, Adoption, System health and Audit Log."],

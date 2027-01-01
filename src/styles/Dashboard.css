@@ -12,6 +12,7 @@
   .dash-layout > .dash-body { flex:1 1 0; min-height:290px; grid-auto-rows:minmax(0,1fr); }
   .dash-body > section { min-height:0; display:flex; flex-direction:column; }
   .dash-body > section > .dash-panel-body { flex:1 1 0; min-height:0; overflow:auto; }
+  .dash-body > section > .dash-panel-body.dash-list { max-height:none; }
   .dash-layout .dash-chart, .dash-layout .dash-empty { height:100% !important; min-height:0; }
 }
 /* A low laptop window: slimmer card headings and figures leave the charts and lists more room */
@@ -20,6 +21,17 @@
   .app-page .dash-body > section > div:first-child, .dash-body > section > div:first-child { padding-block:6px; }
   .dash-body > section > .dash-panel-body:not(:has(> table)) { padding-block:6px; }
   .dash-layout > .grid:not(.dash-body) > :is(div, a):not(:has(> .crm-figure)), .dash-layout .crm-figure { padding-block:6px; }
+}
+/* A list card on its own height (phones, low windows): about six rows; View all opens the rest */
+.dash-list { max-height:300px; overflow:auto; }
+/* The app hides every scroll bar (index.css), in the dashboard cards too; the View all pop-up of a list shows its own */
+.dash-scroll { --bar:#9fb8c4; --bar-track:#eef5f8; scrollbar-width:auto; scrollbar-color:auto; }
+.dark .dash-scroll { --bar:#6b6b6b; --bar-track:#323232; }
+.dash-scroll::-webkit-scrollbar { display:block; width:10px; height:10px; }
+.dash-scroll::-webkit-scrollbar-track, .dash-scroll::-webkit-scrollbar-corner { background:var(--bar-track); }
+.dash-scroll::-webkit-scrollbar-thumb { background:var(--bar); border:2px solid var(--bar-track); border-radius:999px; }
+@supports not selector(::-webkit-scrollbar) {
+  .dash-scroll { scrollbar-width:thin; scrollbar-color:var(--bar) var(--bar-track); }
 }
 /* A figure's card that opens its list or a panel of the page (FigureCard) */
 [data-figure-arrow] { display:none; }

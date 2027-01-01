@@ -6,11 +6,12 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  CHART_GRID, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_CELL_PLAIN, TABLE_HEAD,
+  CHART_GRID, CHART_AXIS, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_CELL_PLAIN,
   countOf, formatDate, formatMoney, formatNumber, getList, monthsBack, parseDate, sum, titleCase,
   useDashboardSources,
 } from "./dashboardKit";
 import { companyCurrency } from "../../company/format";
+import { ListPanel } from "./ListPanel";
 import { AuthContext } from "../../context/AuthContext";
 import { cardPath, receivablesPath, statusPath, withBranch } from "./cardViews";
 
@@ -102,9 +103,9 @@ export default function InvoiceDashboard() {
   const agingRows = (aging?.buckets ?? []).map((b) => ({ ...b, label: b.bucket === "CURRENT" ? "Not due" : `${b.bucket} days` }));
 
   const overdue = [...(finance?.overdueInvoices ?? [])]
-    .sort((a, b) => num(b.balanceAmount) - num(a.balanceAmount)).slice(0, 6);
+    .sort((a, b) => num(b.balanceAmount) - num(a.balanceAmount));
   const payablesDue = [...openPayables]
-    .sort((a, b) => String(a.dueDate ?? "9999").localeCompare(String(b.dueDate ?? "9999"))).slice(0, 6);
+    .sort((a, b) => String(a.dueDate ?? "9999").localeCompare(String(b.dueDate ?? "9999")));
 
   const countOrNull = (key: "purchaseInvoices" | "vendorPayments") => (typeof data[key] === "number" ? (data[key] as number) : null);
   const tiles = [
@@ -191,31 +192,14 @@ export default function InvoiceDashboard() {
           )}
         </Panel>
 
-        <Panel title={t("Overdue Invoices")} subtitle={t("Largest balances first")} bodyClass="p-0">
-          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-            <thead className="bg-gray-50 dark:bg-gray-800/60">
-              <tr>
-                <th className={TABLE_HEAD}>{t("Invoice")}</th>
-                <th className={TABLE_HEAD}>{t("Customer")}</th>
-                <th className={TABLE_HEAD}>{t("Due")}</th>
-                <th className={TABLE_HEAD}>{t("Balance")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {overdue.length === 0 && (
-                <tr><td colSpan={4} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "No overdue invoices.")}</td></tr>
-              )}
-              {overdue.map((o, i) => (
-                <tr key={`${o.invoiceNumber}-${i}`} onClick={() => navigate("/accountsReceivable")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                  <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{o.invoiceNumber || "—"}</td>
-                  <td className={TABLE_CELL}>{o.customerName || "—"}</td>
-                  <td className={`${TABLE_CELL_BOX} text-red-600`}>{formatDate(o.dueDate)}</td>
-                  <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{formatMoney(num(o.balanceAmount), currency)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
+        <ListPanel title={t("Overdue Invoices")} subtitle={t("Largest balances first")}
+          rows={overdue} rowKey={(o, i) => `${o.invoiceNumber}-${i}`} onOpen={() => navigate("/accountsReceivable")} empty={t(loading ? "Loading…" : "No overdue invoices.")}
+          columns={[
+            { label: "Invoice", cell: (o) => o.invoiceNumber || "—", className: `${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white` },
+            { label: "Customer", cell: (o) => o.customerName || "—" },
+            { label: "Due", cell: (o) => formatDate(o.dueDate), className: `${TABLE_CELL_BOX} text-red-600` },
+            { label: "Balance", cell: (o) => formatMoney(num(o.balanceAmount), currency), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+          ]} />
 
         <Panel title={tc("Collections")} subtitle={tc("Late money, promises and payment plans")} icon={HandCoins} iconClass="text-amber-500">
           {!collections ? (
@@ -238,34 +222,14 @@ export default function InvoiceDashboard() {
           )}
         </Panel>
 
-        <Panel title={t("Payables Due")} subtitle={t("Unpaid vendor bills, earliest due first")} bodyClass="p-0">
-          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-            <thead className="bg-gray-50 dark:bg-gray-800/60">
-              <tr>
-                <th className={TABLE_HEAD}>{t("Bill")}</th>
-                <th className={TABLE_HEAD}>{t("Vendor")}</th>
-                <th className={TABLE_HEAD}>{t("Due")}</th>
-                <th className={TABLE_HEAD}>{t("Balance")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {payablesDue.length === 0 && (
-                <tr><td colSpan={4} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "No unpaid vendor bills.")}</td></tr>
-              )}
-              {payablesDue.map((p) => {
-                const late = (parseDate(p.dueDate) ?? today) < today;
-                return (
-                  <tr key={p.id} onClick={() => navigate("/accountsPayable")} className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className={`${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white`}>{p.purchaseInvoice?.invoiceNumber || `AP #${p.id}`}</td>
-                    <td className={TABLE_CELL}>{p.vendor?.name || "—"}</td>
-                    <td className={`${TABLE_CELL_BOX} ${late ? "text-red-600" : TABLE_CELL_PLAIN}`}>{formatDate(p.dueDate)}</td>
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{formatMoney(owed(p), currency)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Panel>
+        <ListPanel title={t("Payables Due")} subtitle={t("Unpaid vendor bills, earliest due first")}
+          rows={payablesDue} rowKey={(p) => p.id} onOpen={() => navigate("/accountsPayable")} empty={t(loading ? "Loading…" : "No unpaid vendor bills.")}
+          columns={[
+            { label: "Bill", cell: (p) => p.purchaseInvoice?.invoiceNumber || `AP #${p.id}`, className: `${TABLE_CELL} font-mono font-medium text-gray-900 dark:text-white` },
+            { label: "Vendor", cell: (p) => p.vendor?.name || "—" },
+            { label: "Due", cell: (p) => formatDate(p.dueDate), className: (p) => `${TABLE_CELL_BOX} ${(parseDate(p.dueDate) ?? today) < today ? "text-red-600" : TABLE_CELL_PLAIN}` },
+            { label: "Balance", cell: (p) => formatMoney(owed(p), currency), className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+          ]} />
     </DashboardLayout>
   );
 }

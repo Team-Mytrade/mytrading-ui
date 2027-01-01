@@ -11,6 +11,7 @@ import { readStored, writeStored } from "../offline/sendOnce";
 // This feature's own Arabic
 const VOICE_AR: Record<string, string> = {
   "Dictate": "إملاء",
+  "Clear what is written here?": "هل تريد مسح المكتوب هنا؟",
   "Stop": "إيقاف",
   "Listening…": "أستمع…",
   "Dictation language": "لغة الإملاء",

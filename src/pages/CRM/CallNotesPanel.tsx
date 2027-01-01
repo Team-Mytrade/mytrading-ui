@@ -3,14 +3,16 @@
 // that is saved, through the same rules as the Interactions, Tasks and Deals screens (crm-service CallNotesReader).
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { ExclamationTriangleIcon, InformationCircleIcon, NoSymbolIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon, InformationCircleIcon, NoSymbolIcon, PlusIcon, SparklesIcon, TrashIcon } from "@heroicons/react/24/outline";
 import PaginatedPopup from "../../components/common/unpopup";
 import { ToasterService } from "../../Services/ToasterService";
+import { askConfirm } from "../../Services/dialogs";
 import { apiError } from "../../utils/apiError";
 import { formatDate, formatNumber } from "../../company/format";
 import { language, t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
 import { useUserDirectory } from "../../access/useUserDirectory";
+import { useMyUsername } from "./crmOwnership";
 import {
   ACTIVITY_TYPE_OPTIONS, COMMUNICATION_TYPE_OPTIONS, DEAL_STAGE_LABELS, DEAL_STAGE_OPTIONS, PRIORITY_OPTIONS, nowDateTimeInput, toDateTimeInput, withZoneOffset,
 } from "./crmShared";
@@ -36,7 +38,12 @@ const AR: Record<string, string> = {
   "About": "بخصوص",
   "Log the interaction": "تسجيل التواصل",
   "How": "الطريقة",
-  "When": "متى",
+  "When it happened": "متى حدث",
+  "Planned for": "موعدها",
+  "Add a follow-up": "إضافة متابعة",
+  "None found in your notes. Add one for a next meeting or call.": "لم يُعثر على متابعة في ملاحظاتك. أضف واحدة لاجتماع أو مكالمة قادمة.",
+  "Meet {name}": "اجتماع مع {name}",
+  "Remove {title}": "إزالة {title}",
   "Subject": "الموضوع",
   "Contact": "جهة الاتصال",
   "No contact": "بلا جهة اتصال",
@@ -61,7 +68,17 @@ const AR: Record<string, string> = {
   "Probability %": "الاحتمال %",
   "Why it was lost": "سبب الخسارة",
   "Note on the loss (optional)": "ملاحظة عن الخسارة (اختياري)",
-  "Start again": "البدء من جديد",
+  "Back to my notes": "العودة إلى ملاحظاتي",
+  "Go back to your notes? What was read from them and your changes here are dropped; the notes stay.": "هل تريد العودة إلى ملاحظاتك؟ يُلغى ما قُرئ منها وتغييراتك هنا، وتبقى الملاحظات.",
+  "Clear your notes and start over?": "هل تريد مسح ملاحظاتك والبدء من جديد؟",
+  "Clear the notes and everything read from them? Nothing was saved, and reading again uses one AI use.": "هل تريد مسح الملاحظات وكل ما قُرئ منها؟ لم يُحفظ شيء، والقراءة مجددًا تستهلك استخدامًا واحدًا للذكاء الاصطناعي.",
+  "Save interaction": "حفظ التواصل",
+  "Save interaction and 1 task": "حفظ التواصل ومهمة واحدة",
+  "Save interaction and {n} tasks": "حفظ التواصل و{n} مهام",
+  "Save 1 task": "حفظ مهمة واحدة",
+  "Save {n} tasks": "حفظ {n} مهام",
+  "Enter when it happened: now or earlier.": "أدخل متى حدث: الآن أو قبل ذلك.",
+  "A follow-up you add needs a time still to come.": "المتابعة التي تضيفها تحتاج وقتًا لم يحن بعد.",
   "Save what is ticked": "حفظ ما تم اختياره",
   "Saving…": "جارٍ الحفظ…",
   "Tick at least one thing to save.": "اختر شيئًا واحدًا على الأقل للحفظ.",
@@ -119,7 +136,9 @@ interface Checked {
 interface Reading { noted: unknown; checked: Checked; usedThisMonth: number; monthlyLimit: number | null }
 interface Applied { interactionId: number | null; taskIds: number[]; dealId: number | null; dealName: string | null }
 
-interface TaskRow { on: boolean; title: string; type: string; when: string; priority: string; assignedTo: string }
+interface TaskRow { on: boolean; title: string; type: string; when: string; priority: string; assignedTo: string; /** Added by hand, after the ones read from the notes. */ mine?: boolean }
+// The server saves no more at a time (CallNotesReader)
+const MAX_TASKS = 10;
 interface DealRow {
   stageOn: boolean; stage: string; lostReason: string; lostNote: string; amountOn: boolean; amount: string;
   closeOn: boolean; close: string; probabilityOn: boolean; probability: string;
@@ -202,6 +221,7 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
   onSaved?: (applied: Applied) => void;
 }) {
   const { users } = useUserDirectory();
+  const me = useMyUsername();
   const [status, setStatus] = useState<Status | null>(null);
   const [kind, setKind] = useState<"CUSTOMER" | "LEAD">(party?.kind ?? "CUSTOMER");
   const [partyId, setPartyId] = useState(party ? String(party.id) : "");
@@ -297,6 +317,21 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
     setTasks([]);
     setDeal(null);
   };
+  // As the window opened
+  const resetAll = () => {
+    reset();
+    setNotes(initialNotes);
+    if (!party) {
+      setKind("CUSTOMER");
+      setPartyId("");
+    }
+  };
+  const askReset = async () => {
+    if (await askConfirm(qt("Clear the notes and everything read from them? Nothing was saved, and reading again uses one AI use."), "Reset")) resetAll();
+  };
+  const backToNotes = async () => {
+    if (await askConfirm(qt("Go back to your notes? What was read from them and your changes here are dropped; the notes stay."))) reset();
+  };
   const close = () => {
     reset();
     setNotes("");
@@ -310,9 +345,11 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
       promisedAmount: promiseOn ? Number(promisedAmount) : null, promisedDate: promiseOn ? promisedDate : null,
     } : null;
     if (interaction && !interaction.subject) return ToasterService.error(qt("Give the interaction a subject."));
+    if (interaction && (!when || when.slice(0, 16) > nowDateTimeInput())) return ToasterService.error(qt("Enter when it happened: now or earlier."));
     if (promiseOn && (!(Number(promisedAmount) > 0) || !promisedDate)) return ToasterService.error(qt("Enter the amount and the day of the promise."));
     const ticked = checked.canPlanTasks ? tasks.filter((r) => r.on) : [];
     if (ticked.some((r) => !r.title.trim() || !r.when)) return ToasterService.error(qt("Give every ticked task a title and a time."));
+    if (ticked.some((r) => r.mine && r.when.slice(0, 16) < nowDateTimeInput())) return ToasterService.error(qt("A follow-up you add needs a time still to come."));
     const p = checked.deal;
     let dealChange = null;
     if (deal && p?.dealId && checked.canUpdateDeals) {
@@ -369,8 +406,20 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
   const money = (v: number | null | undefined, currency?: string | null) => (v == null ? "—" : `${currency ? `${currency} ` : ""}${formatNumber(v)}`);
   const p = checked?.deal ?? null;
   const setTask = (index: number, change: Partial<TaskRow>) => setTasks((list) => list.map((r, i) => (i === index ? { ...r, ...change } : r)));
+  const addTask = () => setTasks((list) => [...list, {
+    on: true, mine: true, title: qt("Meet {name}", { name: partyName }).slice(0, 200), type: "MEETING", when: "", priority: "MEDIUM", assignedTo: me,
+  }]);
+  const removeTask = (index: number) => setTasks((list) => list.filter((_, i) => i !== index));
   const setDealField = (change: Partial<DealRow>) => setDeal((d) => (d ? { ...d, ...change } : d));
   const closingStage = deal?.stageOn && (deal.stage === "WON" || deal.stage === "LOST");
+
+  const logging = log && logOn && !!checked?.interaction;
+  const planned = checked?.canPlanTasks ? tasks.filter((r) => r.on).length : 0;
+  const dealTicked = !!deal && (deal.stageOn || deal.amountOn || deal.closeOn || deal.probabilityOn);
+  const saveLabel = dealTicked || (!logging && planned === 0) ? qt("Save what is ticked")
+    : planned === 0 ? qt("Save interaction")
+      : logging ? (planned === 1 ? qt("Save interaction and 1 task") : qt("Save interaction and {n} tasks", { n: planned }))
+        : planned === 1 ? qt("Save 1 task") : qt("Save {n} tasks", { n: planned });
 
   return (
     <PaginatedPopup
@@ -423,7 +472,8 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
                     placeholder={qt("e.g. Called Ahmed at 3pm, wants the revised price for 2.5 mm cable by Thursday, will pay 5,000 next week. Ravi to send samples.")}
                     onChange={(e) => setNotes(e.target.value)} />
                 </label>
-                <DictateButton value={notes} maxLength={8000} disabled={busy} onChange={setNotes} />
+                <DictateButton value={notes} maxLength={8000} disabled={busy} onChange={setNotes} canReset={notes !== initialNotes || (!party && !!partyId)}
+                  resetQuestion={qt("Clear your notes and start over?")} onReset={resetAll} />
                 <p className="text-xs text-slate-400">{qt("The notes are sent to Anthropic to be read; only what you save is kept in MyTrade.")}</p>
               </>
             )}
@@ -444,7 +494,7 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
                           {COMMUNICATION_TYPE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{t(o.name)}</option>)}
                         </select>
                       </label>
-                      <label className={LABEL}>{qt("When")}
+                      <label className={LABEL}>{qt("When it happened")}
                         <input type="datetime-local" className={`${INPUT} mt-1`} value={when} max={nowDateTimeInput()} disabled={!logOn} onChange={(e) => setWhen(e.target.value)} />
                       </label>
                       <label className={`${LABEL} sm:col-span-2`}>{qt("Subject")}
@@ -491,15 +541,31 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
                   </section>
                 )}
 
-                {tasks.length > 0 && (
+                {(tasks.length > 0 || (checked.canPlanTasks && !blocked)) && (
                   <section className="rounded-lg border border-slate-200 px-3 py-2.5" data-tasks>
-                    <div className="mb-1 text-sm font-semibold">{qt("Follow-up tasks")}</div>
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">{qt("Follow-up tasks")}</span>
+                      {checked.canPlanTasks && !blocked && tasks.length < MAX_TASKS && (
+                        <button type="button" onClick={addTask} data-add-task
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-gray-700 dark:text-gray-200">
+                          <PlusIcon className="h-4 w-4" />{qt("Add a follow-up")}
+                        </button>
+                      )}
+                    </div>
+                    {tasks.length === 0 && <p className="text-xs text-slate-500">{qt("None found in your notes. Add one for a next meeting or call.")}</p>}
                     <div className="divide-y divide-slate-100">
                       {tasks.map((r, i) => (
                         <div key={i} className="py-2" data-task={i}>
                           <div className="grid items-end gap-2 sm:grid-cols-[auto_2fr_1fr_1.4fr_1fr_1.4fr]">
-                            <input type="checkbox" className="mb-2" checked={r.on} disabled={!checked.canPlanTasks || blocked}
-                              aria-label={`${qt("Task")} ${r.title}`} onChange={(e) => setTask(i, { on: e.target.checked })} />
+                            {r.mine ? (
+                              <button type="button" onClick={() => removeTask(i)} aria-label={qt("Remove {title}", { title: r.title })} title={qt("Remove {title}", { title: r.title })} data-remove-task
+                                className="mb-1.5 justify-self-start text-slate-400 hover:text-rose-600">
+                                <TrashIcon className="h-4 w-4" />
+                              </button>
+                            ) : (
+                              <input type="checkbox" className="mb-2" checked={r.on} disabled={!checked.canPlanTasks || blocked}
+                                aria-label={`${qt("Task")} ${r.title}`} onChange={(e) => setTask(i, { on: e.target.checked })} />
+                            )}
                             <label className={LABEL}>{qt("Task")}
                               <input className={`${INPUT} mt-1`} dir="auto" maxLength={200} value={r.title} disabled={!r.on} onChange={(e) => setTask(i, { title: e.target.value })} />
                             </label>
@@ -508,7 +574,7 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
                                 {ACTIVITY_TYPE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{t(o.name)}</option>)}
                               </select>
                             </label>
-                            <label className={LABEL}>{qt("When")}
+                            <label className={LABEL}>{qt("Planned for")}
                               <input type="datetime-local" className={`${INPUT} mt-1`} value={r.when} min={nowDateTimeInput()} disabled={!r.on} onChange={(e) => setTask(i, { when: e.target.value })} />
                             </label>
                             <label className={LABEL}>{qt("Priority")}
@@ -523,7 +589,7 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
                               </select>
                             </label>
                           </div>
-                          {checkList(checked.tasks[i]?.checks)}
+                          {!r.mine && checkList(checked.tasks[i]?.checks)}
                         </div>
                       ))}
                     </div>
@@ -599,11 +665,12 @@ export default function CallNotesPanel({ isOpen, onClose, party, log = true, ini
           <div className="flex justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
             {reading ? (
               <>
-                <button type="button" onClick={reset} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{qt("Start again")}</button>
+                <button type="button" onClick={() => void askReset()} disabled={saving} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50" data-reset>{t("Reset")}</button>
+                <button type="button" onClick={() => void backToNotes()} disabled={saving} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50" data-back>{qt("Back to my notes")}</button>
                 {checked?.canApply && !blocked && (
                   <button type="button" onClick={() => void save()} disabled={saving} data-save
                     className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-700 disabled:opacity-50">
-                    {saving ? qt("Saving…") : qt("Save what is ticked")}
+                    {saving ? qt("Saving…") : saveLabel}
                   </button>
                 )}
               </>

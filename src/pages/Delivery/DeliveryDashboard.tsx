@@ -18,12 +18,13 @@ import {
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
-  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD,
+  CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL,
   countOf, formatDate, formatNumber, getList, isoDate, parseDate, titleCase, useDashboardSources, weekStart, weeksBack,
 } from "../Dashboard/dashboardKit";
 
 import { cardPath, isActiveRecord, isVehicleInUse } from "../Dashboard/cardViews";
 import { t } from "../../i18n/i18n";
+import { ListPanel } from "../Dashboard/ListPanel";
 // Live delivery overview built from the delivery service.
 
 interface DeliveryOrder {
@@ -128,15 +129,14 @@ const DeliveryDashboard: React.FC = () => {
       if (String(s.scheduledDate ?? "") >= today) entry.upcoming += 1;
       byRoute.set(s.routeName, entry);
     });
-    return [...byRoute.values()].sort((a, b) => b.trips - a.trips).slice(0, 5).map((r) => ({
+    return [...byRoute.values()].sort((a, b) => b.trips - a.trips).map((r) => ({
       ...r,
       distance: routes?.find((x) => x.name === r.route)?.distanceKm,
     }));
   }, [schedules, routes, today]);
 
   const recent = [...orders]
-    .sort((a, b) => String(b.deliveryDate ?? "").localeCompare(String(a.deliveryDate ?? "")))
-    .slice(0, 5);
+    .sort((a, b) => String(b.deliveryDate ?? "").localeCompare(String(a.deliveryDate ?? "")));
 
   const count = (key: "transporters" | "addresses" | "notes") => (typeof data[key] === "number" ? (data[key] as number) : null);
   const tiles = [
@@ -209,54 +209,25 @@ const DeliveryDashboard: React.FC = () => {
             )}
           </Panel>
 
-          <Panel title={t("Top Routes")} subtitle={t("By scheduled trips")} bodyClass="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
-              <thead className="bg-gray-50 dark:bg-gray-800/60">
-                <tr>
-                  <th className={TABLE_HEAD}>{t("Route")}</th>
-                  <th className={TABLE_HEAD}>{t("Trips")}</th>
-                  <th className={TABLE_HEAD}>{t("Upcoming")}</th>
-                  <th className={TABLE_HEAD}>{t("Distance")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {topRoutes.length === 0 && (
-                  <tr><td colSpan={4} className={`${TABLE_CELL} text-center`}>{t(loading ? "Loading…" : "No route schedules yet.")}</td></tr>
-                )}
-                {topRoutes.map((r) => (
-                  <tr key={r.route} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className={`${TABLE_CELL} font-medium text-gray-900 dark:text-white`}>{r.route}</td>
-                    <td className={TABLE_CELL}>{r.trips}</td>
-                    <td className={TABLE_CELL}>{r.upcoming}</td>
-                    <td className={TABLE_CELL}>{r.distance ? `${formatNumber(r.distance)} km` : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Panel>
+          <ListPanel title={t("Top Routes")} subtitle={t("By scheduled trips")}
+            rows={topRoutes} rowKey={(r) => r.route} empty={t(loading ? "Loading…" : "No route schedules yet.")}
+            columns={[
+              { label: "Route", cell: (r) => r.route, className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+              { label: "Trips", cell: (r) => r.trips },
+              { label: "Upcoming", cell: (r) => r.upcoming },
+              { label: "Distance", cell: (r) => (r.distance ? `${formatNumber(r.distance)} km` : "—") },
+            ]} />
 
-          <Panel title={t("Recent Deliveries")} subtitle={t("Latest delivery orders")} icon={PackageCheck} iconClass="text-cyan-500" bodyClass="divide-y divide-gray-100 dark:divide-gray-800">
-            {recent.length === 0 && (
-              <p className="px-5 py-6 text-center text-sm text-gray-500">{t(loading ? "Loading…" : "No delivery orders yet.")}</p>
-            )}
-            {recent.map((o) => {
-              const status = statusOf(o);
-              return (
-                <button key={o.id} type="button" onClick={() => navigate("/deliveryOrder")}
-                  className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
-                      {o.deliveryOrderNumber || `DO #${o.id}`} <span className="font-normal text-gray-500">· {o.customerName || "—"}</span>
-                    </p>
-                    <p className="text-xs text-gray-500">{formatDate(o.deliveryDate)}</p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[status] ?? "bg-gray-100 text-gray-700"}`}>
-                    {titleCase(status)}
-                  </span>
-                </button>
-              );
-            })}
-          </Panel>
+          <ListPanel title={t("Recent Deliveries")} subtitle={t("Latest delivery orders")} icon={PackageCheck}
+            rows={recent} rowKey={(o) => o.id} onOpen={() => navigate("/deliveryOrder")} empty={t(loading ? "Loading…" : "No delivery orders yet.")}
+            columns={[
+              { label: "Delivery Order", cell: (o) => o.deliveryOrderNumber || `DO #${o.id}`, className: `${TABLE_CELL} font-medium text-gray-900 dark:text-white` },
+              { label: "Customer", cell: (o) => o.customerName || "—" },
+              { label: "Date", cell: (o) => formatDate(o.deliveryDate) },
+              { label: "Status", text: (o) => titleCase(statusOf(o)), cell: (o) => (
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[statusOf(o)] ?? "bg-gray-100 text-gray-700"}`}>{titleCase(statusOf(o))}</span>
+              ) },
+            ]} />
       </DashboardLayout>
     </>
   );

@@ -200,7 +200,7 @@ export default function VoiceCommandBox({ onClose }: { onClose: () => void }) {
           onChange={(e) => { setText(e.target.value); setDraft(null); }}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void read(); } }}
           className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
-        <DictateButton autoStart className="mt-2" value={text} maxLength={MAX} disabled={busy} onListening={setListening}
+        <DictateButton autoStart onReset={null} className="mt-2" value={text} maxLength={MAX} disabled={busy} onListening={setListening}
           onChange={(said) => { setText(said); setDraft(null); }} />
 
         {!draft && (

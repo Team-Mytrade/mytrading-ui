@@ -172,7 +172,7 @@ export default function KnowledgeBase() {
             <div>
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <label className={LABEL} htmlFor="article-title">{t("Title")}</label>
-                <DictateButton value={form.title} maxLength={200} onChange={(text) => setForm((f) => (f ? { ...f, title: text } : f))} className="mb-1" />
+                <DictateButton onReset={null} value={form.title} maxLength={200} onChange={(text) => setForm((f) => (f ? { ...f, title: text } : f))} className="mb-1" />
               </div>
               <input id="article-title" dir="auto" className={INPUT} maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={tr("The problem, as a customer would say it")} />
             </div>

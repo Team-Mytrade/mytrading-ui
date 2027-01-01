@@ -1,7 +1,7 @@
 // Shared pieces of the module dashboards (Procurement, Delivery, HRMS, Attendance). Every figure on
 import { t } from "../../i18n/i18n";
 // those dashboards comes from the module's own API; nothing here holds sample data.
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ComponentPropsWithRef, type ReactNode } from "react";
 import axios from "axios";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRANCH_PARAM, BranchViewPicker } from "../../company/branchView";
@@ -330,7 +330,7 @@ export function KpiCard({ label, value, hint, icon: Icon, tone, loading, to }: {
 }
 
 // iconClass is accepted for older callers but ignored: panel icons all use the theme accent
-export function Panel({ id, title, subtitle, icon: Icon, children, bodyClass = "p-4", className = "", action }: {
+export function Panel({ id, title, subtitle, icon: Icon, children, bodyClass = "p-4", className = "", action, bodyProps }: {
   /** For a card that shows this panel (KpiCard to="#id"). */
   id?: string;
   title: string;
@@ -343,6 +343,8 @@ export function Panel({ id, title, subtitle, icon: Icon, children, bodyClass = "
   className?: string;
   /** At the end of the heading, e.g. a small choice for the chart below. */
   action?: ReactNode;
+  /** For a body that is watched or reached with the keyboard (ListPanel). */
+  bodyProps?: ComponentPropsWithRef<"div">;
 }) {
   return (
     <section id={id} className={`overflow-hidden ${DASH_CARD} ${className}`}>
@@ -358,7 +360,7 @@ export function Panel({ id, title, subtitle, icon: Icon, children, bodyClass = "
         </div>
         {action && <div className="ml-auto flex-none">{action}</div>}
       </div>
-      <div className={`dash-panel-body ${bodyClass}`}>{children}</div>
+      <div className={`dash-panel-body ${bodyClass}`} {...bodyProps}>{children}</div>
     </section>
   );
 }

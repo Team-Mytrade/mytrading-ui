@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, Copy, FileText, Info, Lightbulb, Lock, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { canAccessPath } from "../../access/access";
 import { formatDateTime } from "../../company/format";
+import { AuthContext } from "../../context/AuthContext";
 import { t } from "../../i18n/i18n";
 import { vt } from "../../voice/dictation";
 import { canReadAloud } from "../../voice/readAloud";
@@ -53,6 +55,7 @@ const DetailTable = ({ table }: { table: Table }) => {
 
 /** Every answer in the same order: the answer, key figures, details (a table where things are compared), next step, good to know, the reports it used. */
 export default function AnswerCard({ turn, reading, onRead }: { turn: AnsweredTurn; reading: boolean; onRead: () => void }) {
+  const { access } = useContext(AuthContext);
   const [copied, setCopied] = useState(false);
   const { answer, sources } = turn.answer;
   const p = answerParts(answer);
@@ -144,6 +147,11 @@ export default function AnswerCard({ turn, reading, onRead }: { turn: AnsweredTu
           {sources.map((s) => s.refused ? (
             <span key={`${s.tool} ${s.link}`} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-500 dark:bg-gray-800 dark:text-gray-400" title={t("You don't have access to this report")}>
               <Lock className="h-3 w-3" /> {t(s.title)}
+            </span>
+          ) : !canAccessPath(access, s.link.split("?")[0]) ? (
+            // They may have its figures but not its page (the departments, for who only views HR)
+            <span key={`${s.tool} ${s.link}`} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 dark:border-gray-700 dark:bg-white/5 dark:text-gray-300">
+              <FileText className="h-3 w-3" aria-hidden="true" /> {t(s.title)}
             </span>
           ) : (
             <Link key={`${s.tool} ${s.link}`} to={s.link} className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-white px-2.5 py-1 text-xs font-medium text-cyan-800 hover:bg-cyan-50 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-200">
