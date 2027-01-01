@@ -13,6 +13,7 @@ import { language, t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { Article, ARTICLES_API as API, CATEGORY, helpTr as tr } from "./helpArticles";
+import LoadProblem from "../../components/common/LoadProblem";
 
 /**
  * CRM → Knowledge base: what the company knows about problems it has solved before, for its own staff. Published articles show
@@ -149,12 +150,12 @@ export default function KnowledgeBase() {
   return (
     <>
       <PageMeta title={t("Knowledge base")} description="Problems the company has solved before, and what solves them" />
-      <PageBreadcrumb pageTitle="Knowledge base" />
+      <PageBreadcrumb pageTitle="Knowledge base"
+        actions={canCreate ? <AddButton label={tr("New article")} onClick={() => start(EMPTY)} /> : undefined} />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <label className="sr-only" htmlFor="article-search">{tr("Search the articles")}</label>
           <input id="article-search" type="search" dir="auto" className={`${INPUT} max-w-md flex-1`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search the articles")} />
-          {canCreate && <AddButton className="ms-auto" label={tr("New article")} onClick={() => start(EMPTY)} />}
         </div>
 
         {form && (
@@ -245,7 +246,7 @@ export default function KnowledgeBase() {
 
         <section className={CARD}>
           <h2 className={`${CARD_TITLE} border-b border-slate-100 px-4 py-3 dark:border-gray-800`}>{tr("Articles")}</h2>
-          {failed ? <p className="p-4 text-sm text-rose-700 dark:text-rose-300" role="alert">{failed} <button type="button" className={LINK} onClick={() => load()}>{t("Try again")}</button></p>
+          {failed ? <LoadProblem message={failed} onRetry={load} />
             : !articles ? <p className="p-4 text-sm text-slate-400">{t("Loading...")}</p>
               : shown.length === 0 ? <p className="p-4 text-sm text-slate-500 dark:text-gray-400">{tr(articles.length ? "No article has all these words." : "No articles yet. Write down what solves a problem you see often, and it shows on the next ticket like it.")}</p> : (
                 <ul className="divide-y divide-slate-100 dark:divide-gray-800">

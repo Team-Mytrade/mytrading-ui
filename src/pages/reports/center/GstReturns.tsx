@@ -397,7 +397,7 @@ const GstReturns: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {([["gstr1", "GSTR-1"], ["gstr3b", "GSTR-3B"], ["gstr2b", "GSTR-2B"]] as const).map(([key, text]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
+              className={`filter-button h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
               {text}
             </button>
           ))}
@@ -459,7 +459,7 @@ const GstReturns: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {(["", ...STATUSES] as const).map((s) => (
                   <button key={s || "all"} type="button" aria-pressed={shown === s} onClick={() => setShown(s)}
-                    className={`h-8 rounded-lg border px-3 text-xs font-medium ${shown === s ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                    className={`filter-button h-8 rounded-lg border px-3 text-xs font-medium ${shown === s ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
                     {s ? label(s) : tg("All")}
                   </button>
                 ))}

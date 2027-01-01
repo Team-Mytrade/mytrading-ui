@@ -1,8 +1,13 @@
+import { RowAction } from "../../components/common/RowAction";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { useSearchParams } from "react-router-dom";
+<<<<<<< Updated upstream
 import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+=======
+import { ArrowPathIcon, TrashIcon } from "@heroicons/react/24/outline";
+>>>>>>> Stashed changes
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import Dragger from "../../components/common/Dragger";
@@ -107,12 +112,14 @@ export default function VanSales() {
     return asked === "collections" || asked === "settle" ? asked : "loads";
   });
   const [collectVan, setCollectVan] = useState(() => params.get("van") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [collectionsLoading, setCollectionsLoading] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [collectDraft, setCollectDraft] = useState<CollectDraft | null>(null);
   const [owed, setOwed] = useState<OpenInvoice[] | null>(null);
   const [vans, setVans] = useState<Van[]>([]);
+  const [loadsError, setLoadsError] = useState<unknown>(null);
   const [loads, setLoads] = useState<Load[]>([]);
   const [loading, setLoading] = useState(true);
   const [tills, setTills] = useState<Till[]>([]);
@@ -126,11 +133,13 @@ export default function VanSales() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
+    setLoadsError(null);
     try {
       const [v, l] = await Promise.all([axios.get<Van[]>(API), axios.get<Load[]>(`${API}/loads`)]);
       setVans(asArray<Van>(v.data));
       setLoads(asArray<Load>(l.data));
     } catch (err) {
+      setLoadsError(err);
       ToasterService.error(t(apiError(err, "Van sales could not be loaded")));
     } finally {
       setLoading(false);
@@ -146,11 +155,13 @@ export default function VanSales() {
   }, [load]);
 
   const loadCollections = useCallback(async (vanId: string) => {
+    setListError(null);
     if (!vanId) { setCollections([]); return; }
     setCollectionsLoading(true);
     try {
       setCollections(asArray<Collection>((await axios.get(COLLECTIONS_API, { params: { vanId } })).data));
     } catch (err) {
+      setListError(err);
       ToasterService.error(t(apiError(err, "The collections could not be loaded")));
     } finally {
       setCollectionsLoading(false);
@@ -329,7 +340,7 @@ export default function VanSales() {
       ) : (
         <span className="flex flex-wrap items-center gap-2" data-collection-status="PENDING">
           <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700" title={r.error ? t(r.error) : undefined}>{t("Not in finance yet")}</span>
-          {canCreate && <button type="button" className="text-xs font-medium text-cyan-700 underline" disabled={busy} onClick={(e) => { e.stopPropagation(); sendAgain(r); }}>{t("Send again")}</button>}
+          {canCreate && <RowAction icon={ArrowPathIcon} tone="next" label={t("Send again")} disabled={busy} onClick={() => sendAgain(r)} />}
         </span>
       ),
     },
@@ -342,20 +353,23 @@ export default function VanSales() {
   return (
     <>
       <PageMeta title={t("Van Sales")} description="Vans, load sheets and route selling" />
-      <PageBreadcrumb pageTitle="Van Sales" />
+      <PageBreadcrumb pageTitle="Van Sales" actions={
+        tab === "loads" && canCreate && activeVans.length > 0 ? (
+          <AddButton label={t("New load sheet")} onClick={() => setLoadDraft({ vanId: activeVans.length === 1 ? String(activeVans[0].id) : "", loadDate: today, note: "", lines: [{ productId: "", quantity: "" }] })} />
+        ) : tab === "vans" && isAdmin ? (
+          <AddButton label={t("New van")} onClick={() => setVanDraft({ code: "", name: "", tillId: "", homeWarehouseId: "", salesPersonId: "", vehicleNumber: "", active: true })} />
+        ) : undefined
+      } />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="sales-tabs flex flex-wrap gap-1">
             {(["loads", "vans", "collections", "settle"] as const).map((k) => (
               <button key={k} type="button" onClick={() => setTab(k)} data-van-tab={k}
-                className={`h-8 rounded-lg px-3 text-xs font-medium ${tab === k ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
+                className={`filter-button h-8 rounded-lg px-3 text-xs font-medium ${tab === k ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
                 {t(k === "loads" ? "Load sheets" : k === "vans" ? "Vans" : k === "collections" ? "Collections" : "End of day")}
               </button>
             ))}
           </div>
-          {tab === "loads" && canCreate && activeVans.length > 0 && (
-            <AddButton short label={t("New load sheet")} onClick={() => setLoadDraft({ vanId: activeVans.length === 1 ? String(activeVans[0].id) : "", loadDate: today, note: "", lines: [{ productId: "", quantity: "" }] })} />
-          )}
           {tab === "collections" && (
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label={t("Van")} className={`${INPUT} w-56`} value={collectVan} onChange={(e) => setCollectVan(e.target.value)} data-collect-van>
@@ -363,12 +377,9 @@ export default function VanSales() {
                 {activeVans.map((v) => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}
               </select>
               {canCreate && collectVan && (
-                <AddButton label={t("Collect a payment")} onClick={() => setCollectDraft({ customerId: "", amount: "", method: "CASH", invoiceId: "", chequeNumber: "", chequeDate: "", chequeBank: "", note: "" })} />
+                <AddButton short={false} label={t("Collect a payment")} onClick={() => setCollectDraft({ customerId: "", amount: "", method: "CASH", invoiceId: "", chequeNumber: "", chequeDate: "", chequeBank: "", note: "" })} />
               )}
             </div>
-          )}
-          {tab === "vans" && isAdmin && (
-            <AddButton short label={t("New van")} onClick={() => setVanDraft({ code: "", name: "", tillId: "", homeWarehouseId: "", salesPersonId: "", vehicleNumber: "", active: true })} />
           )}
         </div>
         {tab === "loads" && !loading && vans.length === 0 && (
@@ -381,16 +392,16 @@ export default function VanSales() {
         ) : tab === "collections" ? (
           <>
             <p className="text-xs text-slate-500 dark:text-gray-400">{t("Money taken from customers on the road, against their open invoices. Cash counts in the van's shift; finance makes the receipt.")}</p>
-            <ReusableTable data={collections} columns={collectionColumns} pageSize={10} defaultSortKey="collectionNumber" defaultSortOrder="desc" loading={collectionsLoading}
+            <ReusableTable data={collections} loadError={listError} onRetry={() => loadCollections(collectVan)} columns={collectionColumns} pageSize={10} defaultSortKey="collectionNumber" defaultSortOrder="desc" loading={collectionsLoading}
               searchFields={["collectionNumber", "customerName", "receiptNumber"]}
               emptyState={<div className="py-12 text-center text-sm text-slate-500">{t(collectVan ? "No collections yet." : "Choose the van")}</div>} />
           </>
         ) : tab === "loads" ? (
-          <ReusableTable data={loads} columns={loadColumns} pageSize={10} defaultSortKey="loadNumber" defaultSortOrder="desc" loading={loading}
+          <ReusableTable data={loads} loadError={loadsError} onRetry={load} columns={loadColumns} pageSize={10} defaultSortKey="loadNumber" defaultSortOrder="desc" loading={loading}
             searchFields={["loadNumber", "vanCode", "vanName"]} onRowClick={(r) => openLoadSheet(r.id)}
             emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No load sheets yet.")}</div>} />
         ) : (
-          <ReusableTable data={vans} columns={vanColumns} pageSize={10} defaultSortKey="code" defaultSortOrder="asc" loading={loading}
+          <ReusableTable data={vans} loadError={loadsError} onRetry={load} columns={vanColumns} pageSize={10} defaultSortKey="code" defaultSortOrder="asc" loading={loading}
             searchFields={["code", "name", "salesPersonName", "vehicleNumber"]} onRowClick={(r) => showVan(r)}
             emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No vans yet.")}</div>} />
         )}

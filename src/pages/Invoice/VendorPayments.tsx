@@ -1,6 +1,7 @@
+import { RowAction } from "../../components/common/RowAction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { BoltIcon, PencilSquareIcon, TrashIcon, UserGroupIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, XCircleIcon, DocumentCheckIcon, BoltIcon, PencilSquareIcon, TrashIcon, UserGroupIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -122,6 +123,7 @@ const emptyForm = () => ({
 
 const VendorPayments: React.FC = () => {
   const { canCreate, canUpdate, canDelete, canApprove } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [payments, setPayments] = useState<VendorPayment[]>([]);
   // Short path P6: the weekly payment run
   const [runOpen, setRunOpen] = useState(false);
@@ -148,6 +150,7 @@ const VendorPayments: React.FC = () => {
   const [deletingAdvance, setDeletingAdvance] = useState<VendorAdvance | null>(null);
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const [paymentRes, vendorRes, payableRes, advanceRes] = await Promise.all([
@@ -162,6 +165,7 @@ const VendorPayments: React.FC = () => {
       setPayables(Array.isArray(payableRes.data) ? payableRes.data : []);
       setAdvances(Array.isArray(advanceRes.data) ? advanceRes.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load vendor payments"));
     } finally {
       setLoading(false);
@@ -543,14 +547,8 @@ const VendorPayments: React.FC = () => {
         <div className="flex justify-end gap-0.5">
           {canApprove && row.approvalStatus === "PENDING" && (
             <>
-              <button type="button" onClick={() => void approve(row)} disabled={busy}
-                className="rounded-lg px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50" title={t("Approve payment")}>
-                {t("Approve")}
-              </button>
-              <button type="button" onClick={() => { setRejectReason(""); setRejecting(row); }} disabled={busy}
-                className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50" title={t("Reject payment")}>
-                {t("Reject")}
-              </button>
+              <RowAction icon={CheckCircleIcon} tone="good" label={t("Approve payment")} disabled={busy} onClick={() => void approve(row)} />
+              <RowAction icon={XCircleIcon} tone="bad" label={t("Reject payment")} disabled={busy} onClick={() => { setRejectReason(""); setRejecting(row); }} />
             </>
           )}
           {canUpdate && !locked(row) && !awaiting(row) && (
@@ -621,8 +619,7 @@ const VendorPayments: React.FC = () => {
       render: (row) => (
         <div className="flex justify-end gap-0.5">
           {canCreate && Number(row.remainingAmount) > 0 && (
-            <button type="button" onClick={() => openApply(row)} className="rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50"
-              title={t("Use on a bill")}>{t("Use on a bill")}</button>
+            <RowAction icon={DocumentCheckIcon} tone="next" label={t("Use on a bill")} onClick={() => openApply(row)} />
           )}
           {canDelete && Number(row.appliedAmount) === 0 && row.paymentMethod !== "FINANCE_PARTNER" && (
             <button type="button" onClick={() => setDeletingAdvance(row)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title={t("Delete advance")}>
@@ -643,7 +640,7 @@ const VendorPayments: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-700 hover:bg-cyan-50">
             <BoltIcon className="h-4 w-4" /> {paymentRunLabel()}
           </button>
-          {canCreate && <AddButton onClick={openCreate} label={t("Pay vendor")} />}
+          {canCreate && <AddButton short={false} onClick={openCreate} label={t("Pay vendor")} />}
         </div>
       } />
 
@@ -664,7 +661,7 @@ const VendorPayments: React.FC = () => {
               key={option.id}
               type="button"
               onClick={() => setMethodFilter(option.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${methodFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${methodFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {option.name}
             </button>
@@ -673,6 +670,8 @@ const VendorPayments: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={PAGE_SIZE}
           loading={loading}
@@ -691,6 +690,8 @@ const VendorPayments: React.FC = () => {
           </p>
           <ReusableTable
             data={advances}
+            loadError={listError}
+            onRetry={fetchAll}
             columns={advanceColumns}
             pageSize={PAGE_SIZE}
             loading={loading}

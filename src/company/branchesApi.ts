@@ -49,6 +49,8 @@ export const branchesApi = {
 
 // One list for the whole page: every picker on it shares the same request
 let cache: Promise<Branch[]> | null = null;
+// What the last read failed with: the pickers stay empty, the Branches page says so
+let failedWith: unknown = null;
 
 export const clearBranchCache = () => {
   cache = null;
@@ -58,14 +60,20 @@ export const clearBranchCache = () => {
 export const useBranches = () => {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   const load = useCallback(async (fresh = false) => {
-    if (fresh || !cache) cache = branchesApi.list().catch(() => {
-      cache = null;
-      return [];
-    });
+    if (fresh || !cache) {
+      failedWith = null;
+      cache = branchesApi.list().catch((err) => {
+        cache = null;
+        failedWith = err;
+        return [];
+      });
+    }
     const list = await cache;
     setBranches(list);
+    setError(failedWith);
     setLoaded(true);
   }, []);
 
@@ -73,7 +81,7 @@ export const useBranches = () => {
     load();
   }, [load]);
 
-  return { branches, loaded, reload: () => load(true) };
+  return { branches, loaded, error, reload: () => load(true) };
 };
 
 /**

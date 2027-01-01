@@ -6,7 +6,6 @@ import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
 import ToolbarSelect from "../../components/common/ToolbarSelect";
-import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { todayIso } from "../../utils/localDate";
 import { CARD, CARD_TITLE, PAGE_BODY, TOOL_BUTTON } from "./hrmsUi";
@@ -17,6 +16,7 @@ import { companyCurrency } from "../../company/format";
 import CurrenciesNote from "./CurrenciesNote";
 import DepartmentDonut from "./DepartmentDonut";
 import { currenciesOf, payCurrency } from "./payCurrency";
+import LoadProblem from "../../components/common/LoadProblem";
 
 interface Amounts {
   gross: number;
@@ -166,6 +166,8 @@ const DepartmentSalaryPage: React.FC = () => {
   const [groupBy, setGroupBy] = useState<GroupBy>("DEPARTMENT");
   const [currency, setCurrency] = useState("");
   const [report, setReport] = useState<Report | null>(null);
+  const [again, setAgain] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Set<string>>(new Set());
 
@@ -192,10 +194,10 @@ const DepartmentSalaryPage: React.FC = () => {
       })
       .catch((error) => {
         setReport(null);
-        ToasterService.error(apiError(error, "Department salaries could not be loaded"));
+        setLoadError(apiError(error, "Department salaries could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [month, period, department, location, groupBy, rangeFrom, rangeTo, customFrom, customTo]);
+  }, [month, period, department, location, groupBy, rangeFrom, rangeTo, customFrom, customTo, again]);
 
   // One currency at a time, the company's own first
   const currencies = currenciesOf((report?.byCurrency ?? []).map((c) => c.currency));
@@ -456,7 +458,7 @@ const DepartmentSalaryPage: React.FC = () => {
         {loading && !report ? (
           <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>
         ) : !report || !shown ? (
-          <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Department salaries could not be loaded.")}</div>
+          <LoadProblem message={loadError ?? "Department salaries could not be loaded."} onRetry={() => setAgain((n) => n + 1)} size="page" card />
         ) : (
           <>
             <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">

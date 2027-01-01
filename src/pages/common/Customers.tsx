@@ -112,6 +112,7 @@ const Customers: React.FC = () => {
   const isCustomerScoped = customerIdsParam !== null;
   const assignedCustomerIds = new Set((customerIdsParam || "").split(",").map(Number).filter(Number.isFinite));
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("ALL");
@@ -140,6 +141,7 @@ const Customers: React.FC = () => {
 
   // Fetch customers
   const fetchCustomers = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<Customer[]>(API_URL);
@@ -150,6 +152,7 @@ const Customers: React.FC = () => {
       setCustomers(scopedCustomers);
       setFilteredCustomers(scopedCustomers);
     } catch (err) {
+      setListError(err);
       console.error("Error fetching customers", err);
       ToasterService.error("Failed to load customers");
     } finally {
@@ -338,6 +341,7 @@ const Customers: React.FC = () => {
   const tableColumns: ColumnDef<Customer>[] = [
     {
       key: "customerName",
+      minWidth: 190,
       label: "Company",
       sortable: true,
       headerClassName: "w-[20%] text-left",
@@ -365,6 +369,7 @@ const Customers: React.FC = () => {
     },
     {
       key: "email",
+      minWidth: 170,
       label: "Email",
       sortable: true,
       headerClassName: "w-[17%] text-left",
@@ -381,6 +386,7 @@ const Customers: React.FC = () => {
     },
     {
       key: "phone",
+      minWidth: 140,
       label: "Phone",
       sortable: true,
       headerClassName: "w-[12%] text-left",
@@ -397,6 +403,7 @@ const Customers: React.FC = () => {
     },
     {
       key: "paymentMode",
+      minWidth: 150,
       label: "Classification",
       sortable: true,
       headerClassName: "w-[11%] text-left",
@@ -417,6 +424,7 @@ const Customers: React.FC = () => {
     },
     {
       key: "status",
+      minWidth: 138,
       label: "Status",
       sortable: true,
       headerClassName: "w-[13%] text-left",
@@ -459,6 +467,7 @@ const Customers: React.FC = () => {
     },
     {
       key: "addresses",
+      minWidth: 128,
       label: "Addresses",
       sortable: false,
       headerClassName: "w-[9%] text-left",
@@ -587,6 +596,8 @@ const Customers: React.FC = () => {
         {/* Table */}
         <ReusableTable
           data={filteredCustomers}
+          loadError={listError}
+          onRetry={fetchCustomers}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="customerName"

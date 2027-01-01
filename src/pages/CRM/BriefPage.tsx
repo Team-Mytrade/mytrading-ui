@@ -14,6 +14,7 @@ import { phoneDigits } from "../Sales/rep/repApi";
 import { Brief, BriefKind, BriefMoney, days, orderLeft, pointText, quantity } from "./briefText";
 import { COMMUNICATION_TYPE_OPTIONS, CONTACT_ROLE_OPTIONS, CUSTOMER_TYPE_OPTIONS, DEAL_STAGE_LABELS, LEAD_STATUS_LABELS, apiError } from "./crmShared";
 import { HealthPill } from "./healthShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // The meeting brief (smart check crm.meeting-brief): one page before a call or visit to a customer, lead or deal, and what
 // to talk about. Read when it is opened, with the reader's own rights; it changes nothing.
@@ -163,9 +164,7 @@ export default function BriefPage() {
         </div>
 
         {error && (
-          <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-            {t(error)} <button type="button" onClick={() => setTurn((x) => x + 1)} className="font-semibold underline">{t("Try again")}</button>
-          </div>
+          <LoadProblem message={error} onRetry={() => setTurn((x) => x + 1)} size="page" card />
         )}
         {!b && !error && <p role="status" className="py-10 text-center text-sm text-slate-500">{t("Loading...")}</p>}
 

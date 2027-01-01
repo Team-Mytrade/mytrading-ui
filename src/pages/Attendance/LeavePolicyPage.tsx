@@ -120,6 +120,7 @@ const LeavePolicyPage: React.FC = () => {
   // Changing the attendance set-up is for Attendance administrators; everyone else reads it
   const { canCreate, canDelete, canUpdate } = useAttendanceSetupRights();
   const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmDialog();
+  const [listError, setListError] = useState<unknown>(null);
   const [policies, setPolicies] = useState<LeavePolicyModel[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -172,6 +173,7 @@ const LeavePolicyPage: React.FC = () => {
 
   // ── Load Policies & Employees ─────────────────────────────────────────
   const fetchPolicies = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await getApi();
@@ -227,6 +229,7 @@ const LeavePolicyPage: React.FC = () => {
         setPolicies([]);
       }
     } catch (err) {
+      setListError(err);
       setPolicies([]);
       ToasterService.error(apiError(err, "Could not load leave policies."));
     } finally {
@@ -585,6 +588,8 @@ const LeavePolicyPage: React.FC = () => {
           </div>
           <ReusableTable
             data={policies}
+            loadError={listError}
+            onRetry={fetchPolicies}
             columns={columns}
             loading={loading}
             pageSize={10}

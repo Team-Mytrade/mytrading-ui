@@ -16,6 +16,7 @@ import { Row, SOURCES, Source, sourceOf } from "./sources";
 import { CUSTOM_REPORTS_API, SavedReport, cellText, loadDesigns, tb, useCanRead } from "./builderShared";
 import AskForReport from "./AskForReport";
 import { askConfirm } from "../../../Services/dialogs";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 const INPUT = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -342,7 +343,7 @@ const ReportBuilder: React.FC = () => {
             <div>
               <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{tb("Reports")}</h2>
               {saved === null ? <p className="text-sm text-slate-400">{tb("Loading…")}</p>
-                : saved === "failed" ? <p className="text-sm text-slate-500">{tb("The saved reports could not be loaded.")}</p>
+                : saved === "failed" ? <LoadProblem message={tb("The saved reports could not be loaded.")} onRetry={reload} size="small" />
                   : list.length === 0 ? <p className="text-sm text-slate-500">{tb("Nothing saved yet.")}</p> : (
                     <ul className="space-y-0.5">
                       {list.map((r) => (

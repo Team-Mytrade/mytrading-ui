@@ -162,6 +162,7 @@ const Invoices: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { canCreate, canUpdate, canDelete, canApprove, canExport } = usePermissions();
 
+  const [listError, setListError] = useState<unknown>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -194,6 +195,7 @@ const Invoices: React.FC = () => {
   const [uaeDocs, setUaeDocs] = useState<UaeEInvoice[]>([]);
 
   const fetchInvoices = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Invoice[]>(API_URL);
@@ -201,6 +203,7 @@ const Invoices: React.FC = () => {
       setInvoices(list);
       setSelected((current) => (current ? list.find((invoice) => invoice.id === current.id) ?? null : null));
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load invoices"));
       setInvoices([]);
     } finally {
@@ -1041,7 +1044,7 @@ const Invoices: React.FC = () => {
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === status ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === status ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {status === "ALL" ? t("All") : labelOf(status)}
             </button>
@@ -1050,6 +1053,8 @@ const Invoices: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchInvoices}
           columns={columns}
           pageSize={PAGE_SIZE}
           searchable

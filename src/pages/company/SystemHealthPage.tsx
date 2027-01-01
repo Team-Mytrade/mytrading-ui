@@ -10,6 +10,7 @@ import { formatDateTime } from "../../company/format";
 import { CompanyHealth, monitoringApi, waitedFor } from "../../monitoring/monitoringApi";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, STATS_ROW } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const REFRESH_MS = 60_000;
 
@@ -89,6 +90,8 @@ export default function SystemHealthPage() {
       />
 
       <div className={PAGE_BODY}>
+        {error && !data ? <LoadProblem message={error} onRetry={load} size="page" card /> : (
+        <>
         {(error || (data && !data.available)) && (
           <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -173,6 +176,8 @@ export default function SystemHealthPage() {
         </div>
 
         {data && <p className="mt-3 text-[11px] text-slate-400">{t("Checked")} {formatDateTime(data.checkedAt)} · {t("refreshes every minute")}</p>}
+        </>
+        )}
       </div>
     </>
   );

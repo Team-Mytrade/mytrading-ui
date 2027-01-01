@@ -23,6 +23,7 @@ import { apiError, dateLabel, money, todayInput } from "../Invoice/invoiceShared
 import { DialogFooter } from "../Invoice/invoiceUi";
 
 import { t } from "../../i18n/i18n";
+import VendorReturnThemes from "../../smartchecks/VendorReturnThemes";
 import RejectedReturns, { RejectedMarks, rejectedRuleLabel, rejectedWords as td } from "./RejectedReturns";
 
 const API = "/v1/api/purchase";
@@ -142,6 +143,7 @@ type Confirm = { kind: "post" | "replace" | "cancel"; row: PurchaseReturn } | nu
  */
 const PurchaseReturns: React.FC = () => {
   const { canCreate, canUpdate, canDelete, canApprove } = usePermissions("PURCHASE");
+  const [listError, setListError] = useState<unknown>(null);
   const [rows, setRows] = useState<PurchaseReturn[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("OPEN");
@@ -165,11 +167,13 @@ const PurchaseReturns: React.FC = () => {
   const [form, setForm] = useState({ reason: "DAMAGED", resolution: "DEBIT_NOTE", returnDate: todayInput(), notes: "" });
 
   const fetchRows = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<PurchaseReturn[]>(`${API}/returns`);
       setRows(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load purchase returns"));
     } finally {
       setLoading(false);
@@ -481,10 +485,12 @@ const PurchaseReturns: React.FC = () => {
           <StatsCard label={t("Debit notes not recorded")} value={stats.failed} gradient="from-red-50 to-rose-50" borderColor="border-red-100" labelColor="text-red-600" />
         </div>
 
+        <VendorReturnThemes />
+
         <div className="flex flex-wrap gap-2">
           {[["OPEN", "Open"], ["DRAFT", "Drafts"], ["RETURNED", "Sent back"], ["REPLACED", "Replaced"], ["CANCELLED", "Cancelled"], ["ALL", "All"]].map(([value, label]) => (
             <button key={value} type="button" onClick={() => setStatusFilter(value)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
               {t(label)}
             </button>
           ))}
@@ -492,6 +498,8 @@ const PurchaseReturns: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchRows}
           columns={columns}
           pageSize={PAGE_SIZE}
           loading={loading}

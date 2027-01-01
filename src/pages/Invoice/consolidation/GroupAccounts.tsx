@@ -16,15 +16,17 @@ const PILL: Record<AccountView["how"], string> = {
 
 /** Where the companies' accounts go on the parent's chart of accounts. */
 const GroupAccounts: React.FC<{ editable: boolean }> = ({ editable }) => {
+  const [listError, setListError] = useState<unknown>(null);
   const [data, setData] = useState<Accounts | null>(null);
   const [company, setCompany] = useState("");
   const [onlyOwn, setOnlyOwn] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
 
-  const load = useCallback(() => axios.get<Accounts>(`${GROUP_API}/accounts`).then((r) => setData(r.data)).catch((err) => {
+  const load = useCallback(() => { setListError(null); return axios.get<Accounts>(`${GROUP_API}/accounts`).then((r) => setData(r.data)).catch((err) => {
+    setListError(err);
     setData((before) => before ?? { accounts: [], lines: [] });
     ToasterService.error(tx("The accounts could not be loaded"), groupError(err, ""));
-  }), []);
+  }); }, []);
 
   useEffect(() => {
     load();
@@ -91,7 +93,7 @@ const GroupAccounts: React.FC<{ editable: boolean }> = ({ editable }) => {
           {tx("Only those on a line of their own")}
         </label>
       </div>
-      <ReusableTable data={rows} columns={columns} pageSize={25} loading={data === null} searchable searchFields={["code", "name", "companyName"]}
+      <ReusableTable data={rows} loadError={listError} onRetry={load} columns={columns} pageSize={25} loading={data === null} searchable searchFields={["code", "name", "companyName"]}
         searchPlaceholder={t("Search")} emptyState={<p className="py-8 text-center text-sm text-slate-500">{tx("No accounts")}</p>} />
     </div>
   );

@@ -40,11 +40,13 @@ const ReceiptsPayments: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [accountId, setAccountId] = useState(params.get("bankAccountId") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
-  const accounts = useBankAccounts();
+  const { accounts } = useBankAccounts();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Report>(`${BOOKS_API}/receipts-payments`, {
@@ -53,6 +55,7 @@ const ReceiptsPayments: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the receipts and payments"));
     } finally {
@@ -171,6 +174,8 @@ const ReceiptsPayments: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={50}
           loading={loading}

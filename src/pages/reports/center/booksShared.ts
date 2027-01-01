@@ -1,5 +1,5 @@
 // Finance books (backlog 8.2.1.5): what each ledger source is called, and the cash boxes and bank accounts to pick from.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { BANK_API, BankAccount } from "../../Invoice/bankShared";
 import { t } from "../../../i18n/i18n";
@@ -46,14 +46,17 @@ export const sourceLabel = (module?: string | null) => (module ? t(SOURCE_LABELS
 
 export const SOURCE_FILTER = Object.entries(SOURCE_LABELS).map(([value, label]) => ({ value, label }));
 
-/** The company's cash boxes and bank accounts (Bank & Cash); empty when they can't be read. */
+/** The company's cash boxes and bank accounts (Bank & Cash); empty, with the error, when they can't be read. */
 export const useBankAccounts = () => {
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
-  useEffect(() => {
-    axios
+  const [error, setError] = useState<unknown>(null);
+  const reload = useCallback(() => {
+    setError(null);
+    return axios
       .get<BankAccount[]>(BANK_API, { skipSessionExpiredHandling: true } as object)
       .then((r) => setAccounts(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setAccounts([]));
+      .catch((err) => { setAccounts([]); setError(err); });
   }, []);
-  return accounts;
+  useEffect(() => { void reload(); }, [reload]);
+  return { accounts, error, reload };
 };

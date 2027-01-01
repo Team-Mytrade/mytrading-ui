@@ -42,10 +42,12 @@ const LeaveBalances: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [year, setYear] = useState(params.get("year") ?? "");
   const [leaveType, setLeaveType] = useState(params.get("leaveType") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Report>("/v1/api/attendance/reports/leave-balances", {
@@ -54,6 +56,7 @@ const LeaveBalances: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the leave balances"));
     } finally {
@@ -190,6 +193,8 @@ const LeaveBalances: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

@@ -121,6 +121,7 @@ const PayrollPage: React.FC = () => {
   // Months a Super Admin closed can't be rolled back (the server refuses it too)
   const payrollMonths = usePayrollMonths(canApprove);
     const [searchParams] = useSearchParams();
+    const [listError, setListError] = useState<unknown>(null);
     const [salaries, setSalaries] = useState<EmployeeSalary[]>([]);
     const [search, setSearch] = useState(() => {
         const empCode = searchParams.get("employeeCode");
@@ -180,6 +181,7 @@ const PayrollPage: React.FC = () => {
     }, [filterMonth]);
 
     const fetchAll = async () => {
+        setListError(null);
         if (!filterMonth) return;
         setLoading(true);
         try {
@@ -276,6 +278,7 @@ const PayrollPage: React.FC = () => {
 
             setSalaries(merged);
         } catch (err) {
+            setListError(err);
             ToasterService.error(apiError(err, "Failed to load salary records"));
             setSalaries([]);
         } finally {
@@ -698,6 +701,8 @@ const PayrollPage: React.FC = () => {
                 <div ref={printRef}>
                     <ReusableTable
                         data={filtered}
+                        loadError={listError}
+                        onRetry={fetchAll}
                         columns={columns}
                         loading={loading}
                         searchable={false}

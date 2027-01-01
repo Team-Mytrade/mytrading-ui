@@ -1,7 +1,11 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
+<<<<<<< Updated upstream
 import { AlertTriangle, Banknote, Boxes, Download, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, Sparkles, Trash2, Users, Volume2, VolumeX, X } from "lucide-react";
+=======
+import { AlertTriangle, Banknote, Boxes, ChevronDown, Download, ExternalLink, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, ShieldAlert, ShoppingCart, Sparkles, Trash2, Truck, Users, Volume2, VolumeX, X } from "lucide-react";
+>>>>>>> Stashed changes
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -33,6 +37,7 @@ interface Answer extends SavedAnswer { model: string; usedThisMonth: number; mon
 interface Turn { id: number; at: string; question: string; answer?: SavedAnswer; error?: string }
 const isAnswered = (turn: Turn): turn is AnsweredTurn => !!turn.answer;
 
+<<<<<<< Updated upstream
 const EXAMPLES: { title: string; icon: React.ElementType; questions: string[] }[] = [
   {
     title: "Finance", icon: Banknote, questions: [
@@ -49,6 +54,87 @@ const EXAMPLES: { title: string; icon: React.ElementType; questions: string[] }[
       "Which deals should close in the next two weeks?",
       "Which customers are buying less or have stopped buying?",
       "What are my overdue tasks?",
+=======
+/** A module's own light colour: on: its tab when open; icon; panel: behind its questions; card: each question. */
+interface Look { on: string; icon: string; panel: string; card: string }
+const GREEN: Look = {
+  on: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-100", icon: "text-emerald-600 dark:text-emerald-400",
+  panel: "border-emerald-100 bg-emerald-50/50 dark:border-emerald-900/60 dark:bg-emerald-950/20",
+  card: "border-emerald-200 bg-emerald-50 enabled:hover:border-emerald-400 enabled:hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:enabled:hover:bg-emerald-900/40",
+};
+const BLUE: Look = {
+  on: "border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-100", icon: "text-sky-600 dark:text-sky-400",
+  panel: "border-sky-100 bg-sky-50/50 dark:border-sky-900/60 dark:bg-sky-950/20",
+  card: "border-sky-200 bg-sky-50 enabled:hover:border-sky-400 enabled:hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/40 dark:enabled:hover:bg-sky-900/40",
+};
+const VIOLET: Look = {
+  on: "border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-100", icon: "text-violet-600 dark:text-violet-400",
+  panel: "border-violet-100 bg-violet-50/50 dark:border-violet-900/60 dark:bg-violet-950/20",
+  card: "border-violet-200 bg-violet-50 enabled:hover:border-violet-400 enabled:hover:bg-violet-100 dark:border-violet-900 dark:bg-violet-950/40 dark:enabled:hover:bg-violet-900/40",
+};
+
+const AMBER: Look = {
+  on: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100", icon: "text-amber-600 dark:text-amber-400",
+  panel: "border-amber-100 bg-amber-50/50 dark:border-amber-900/60 dark:bg-amber-950/20",
+  card: "border-amber-200 bg-amber-50 enabled:hover:border-amber-400 enabled:hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40 dark:enabled:hover:bg-amber-900/40",
+};
+const ROSE: Look = {
+  on: "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100", icon: "text-rose-600 dark:text-rose-400",
+  panel: "border-rose-100 bg-rose-50/50 dark:border-rose-900/60 dark:bg-rose-950/20",
+  card: "border-rose-200 bg-rose-50 enabled:hover:border-rose-400 enabled:hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:enabled:hover:bg-rose-900/40",
+};
+const TEAL: Look = {
+  on: "border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-100", icon: "text-teal-600 dark:text-teal-400",
+  panel: "border-teal-100 bg-teal-50/50 dark:border-teal-900/60 dark:bg-teal-950/20",
+  card: "border-teal-200 bg-teal-50 enabled:hover:border-teal-400 enabled:hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/40 dark:enabled:hover:bg-teal-900/40",
+};
+
+/** Each question names the report (the server's tool) that answers it: a person sees only those their reports allow. */
+interface Example { text: string; tool: string }
+const EXAMPLES: { title: string; icon: React.ElementType; look: Look; questions: Example[] }[] = [
+  {
+    title: "Finance", icon: Banknote, look: GREEN, questions: [
+      { text: "Which customers owe us the most, and how much of it is overdue?", tool: "receivables_aging" },
+      { text: "What was our profit last month?", tool: "profit_and_loss" },
+      { text: "Why did our profit change last month?", tool: "profit_change" },
+      { text: "Will our cash drop below zero in the next 8 weeks?", tool: "cash_flow_forecast" },
+    ],
+  },
+  {
+    title: "Sales and stock", icon: Boxes, look: BLUE, questions: [
+      { text: "How are sales doing this month?", tool: "sales_summary" },
+      { text: "What should we reorder this week?", tool: "reorder_suggestions" },
+      { text: "Which items will run out in the next two weeks?", tool: "stock_out" },
+      { text: "What is our stock worth today?", tool: "stock_valuation" },
+    ],
+  },
+  // 8.6.6 step 3: sales questions, answered from the CRM records the asker may see
+  {
+    title: "Customers and follow-up", icon: Users, look: VIOLET, questions: [
+      { text: "Which deals should close in the next two weeks?", tool: "crm_deals" },
+      { text: "Which customers are buying less or have stopped buying?", tool: "crm_customer_health" },
+      { text: "What are my overdue tasks?", tool: "crm_tasks" },
+      { text: "Which new leads came in this week?", tool: "crm_leads" },
+    ],
+  },
+  {
+    title: "Purchasing and suppliers", icon: ShoppingCart, look: AMBER, questions: [
+      { text: "How much do we owe our suppliers, and how much of it is overdue?", tool: "payables_aging" },
+      { text: "What did we buy this month, and from which suppliers?", tool: "purchase_summary" },
+    ],
+  },
+  {
+    title: "Delivery", icon: Truck, look: TEAL, questions: [
+      { text: "Which deliveries are running late today?", tool: "delivery_eta" },
+      { text: "How well did our deliveries go this month?", tool: "delivery_performance" },
+      { text: "How much fuel did our vehicles use last month?", tool: "vehicle_fuel" },
+    ],
+  },
+  {
+    title: "Risk and compliance", icon: ShieldAlert, look: ROSE, questions: [
+      { text: "Is anything unusual in our recent transactions?", tool: "risk_findings" },
+      { text: "Are there new tax or compliance rules we should know about?", tool: "compliance_updates" },
+>>>>>>> Stashed changes
     ],
   },
 ];
@@ -109,6 +195,11 @@ function AskChats({ owner }: { owner: string | null }) {
     if (typeof handed === "string" && handed) setQuestion(handed.slice(0, 1000));
   }
   const [busy, setBusy] = useState(false);
+<<<<<<< Updated upstream
+=======
+  // The module whose example questions are open; none when it is clicked again
+  const [openModule, setOpenModule] = useState<string | null>(EXAMPLES[0].title);
+>>>>>>> Stashed changes
   const endRef = useRef<HTMLDivElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
   // One line that grows with the question, up to about five
@@ -220,7 +311,20 @@ function AskChats({ owner }: { owner: string | null }) {
     }
   };
 
-  const reports = [...new Set((status?.reports ?? []).filter((r) => !r.refused).map((r) => t(r.title)))];
+  // The reports this person may have looked at, each name once, linked to its page
+  const reports = useMemo(() => {
+    const byName = new Map<string, string>();
+    (status?.reports ?? []).filter((r) => !r.refused).forEach((r) => { if (!byName.has(t(r.title))) byName.set(t(r.title), r.link); });
+    return [...byName].map(([name, link]) => ({ name, link }));
+  }, [status]);
+  // Only the questions a report this person may open can answer; every one while the list isn't known yet
+  const groups = useMemo(() => {
+    if (!status?.reports?.length) return EXAMPLES;
+    const open = new Set(status.reports.filter((r) => !r.refused).map((r) => r.tool));
+    return EXAMPLES.map((g) => ({ ...g, questions: g.questions.filter((q) => open.has(q.tool)) })).filter((g) => g.questions.length > 0);
+  }, [status]);
+  const shownModule = groups.find((m) => m.title === openModule);
+  const waitingForSetup = status && !ready ? t("Available once AI questions are set up") : undefined;
   const exportItem = "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800";
 
   return (
@@ -327,6 +431,7 @@ function AskChats({ owner }: { owner: string | null }) {
                     {t("Ask about sales, money owed, profit, cash or stock. Answers come only from the reports you can open, with a link to each; nothing is changed.")}
                   </p>
                 </div>
+<<<<<<< Updated upstream
                 <div className="mt-6 grid gap-4 xl:grid-cols-3">
                   {EXAMPLES.map(({ title, icon: Icon, questions }) => (
                     <section key={title}>
@@ -341,12 +446,46 @@ function AskChats({ owner }: { owner: string | null }) {
                       </div>
                     </section>
                   ))}
+=======
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {groups.map(({ title, icon: Icon, look }) => {
+                    const on = title === openModule;
+                    return (
+                      <button key={title} type="button" aria-expanded={on} aria-controls="ask-examples" onClick={() => setOpenModule(on ? null : title)}
+                        className={`flex max-w-full flex-auto items-center gap-2 rounded-xl sm:whitespace-nowrap border px-3 py-2.5 text-start text-sm font-semibold transition ${on ? look.on
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-gray-300 dark:hover:bg-white/5"}`}>
+                        <Icon className={`h-4 w-4 flex-none ${look.icon}`} aria-hidden="true" />
+                        <span className="min-w-0 flex-1">{t(title)}</span>
+                        <ChevronDown className={`h-4 w-4 flex-none opacity-60 transition-transform ${on ? "rotate-180" : ""}`} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+                <div id="ask-examples">
+                  {shownModule && (
+                    <div className={`mt-2 grid gap-2 rounded-xl border p-3 sm:grid-cols-2 ${shownModule.look.panel}`}>
+                      {shownModule.questions.map(({ text }) => (
+                        <button key={text} type="button" disabled={!ready || busy} title={waitingForSetup} onClick={() => void ask(t(text))}
+                          className={`block w-full rounded-lg border px-3 py-2.5 text-start text-sm text-slate-700 transition disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200 ${shownModule.look.card}`}>
+                          {t(text)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+>>>>>>> Stashed changes
                 </div>
                 {reports.length > 0 && (
                   <details className="mt-6 border-t border-slate-100 pt-3 dark:border-gray-800">
                     <summary className="cursor-pointer text-sm font-medium text-slate-600 dark:text-gray-300">{t("Reports it can look at for you")} ({reports.length})</summary>
-                    <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                      {reports.map((name) => <li key={name} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600 dark:bg-white/10 dark:text-gray-300">{name}</li>)}
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-gray-400">{t("Click a report to open it yourself.")}</p>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {reports.map(({ name, link }) => (
+                        <li key={name}>
+                          <Link to={link} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 transition hover:border-cyan-400 hover:bg-cyan-50 hover:text-cyan-800 dark:border-gray-700 dark:bg-white/5 dark:text-gray-200 dark:hover:border-cyan-700 dark:hover:bg-cyan-950/40 dark:hover:text-cyan-200">
+                            {name} <ExternalLink className="h-3 w-3 opacity-50 rtl:-scale-x-100" aria-hidden="true" />
+                          </Link>
+                        </li>
+                      ))}
                     </ul>
                   </details>
                 )}

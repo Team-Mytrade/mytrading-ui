@@ -239,7 +239,7 @@ const ReturnCard: React.FC<{ year: string }> = ({ year }) => {
         <div className="flex gap-1.5" role="tablist">
           {[1, 2, 3, 4].map((q) => (
             <button key={q} type="button" role="tab" aria-selected={quarter === q} onClick={() => setQuarter(q)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${quarter === q ? "bg-cyan-600 text-white" : "border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-gray-700 dark:text-gray-300"}`}>
+              className={`filter-button rounded-full px-3 py-1 text-xs font-medium ${quarter === q ? "bg-cyan-600 text-white" : "border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-gray-700 dark:text-gray-300"}`}>
               Q{q}
             </button>
           ))}
@@ -286,7 +286,9 @@ const TdsRegister: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [year, setYear] = useState(() => params.get("year") || financialYearOf());
   const [month, setMonth] = useState(params.get("month") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [summary, setSummary] = useState<Year | null>(null);
+  const [registerError, setRegisterError] = useState<unknown>(null);
   const [register, setRegister] = useState<MonthRegister | null>(null);
   const [loading, setLoading] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -294,11 +296,13 @@ const TdsRegister: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   const loadYear = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Year>(`${API}/year`, { params: { year } });
       setSummary(res.data && Array.isArray(res.data.months) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setSummary(null);
       ToasterService.error(apiError(err, "Failed to load the TDS register"));
     } finally {
@@ -307,6 +311,7 @@ const TdsRegister: React.FC = () => {
   }, [year]);
 
   const loadMonth = useCallback(async () => {
+    setRegisterError(null);
     if (!month) {
       setRegister(null);
       return;
@@ -315,6 +320,7 @@ const TdsRegister: React.FC = () => {
       const res = await axios.get<MonthRegister>(`${API}/month`, { params: { month } });
       setRegister(res.data && Array.isArray(res.data.lines) ? res.data : null);
     } catch (err) {
+      setRegisterError(err);
       setRegister(null);
       ToasterService.error(apiError(err, "Failed to load the month's TDS"));
     }
@@ -484,6 +490,8 @@ const TdsRegister: React.FC = () => {
 
         <ReusableTable
           data={monthRows}
+          loadError={listError}
+          onRetry={loadYear}
           columns={monthColumns}
           pageSize={12}
           loading={loading}
@@ -556,6 +564,8 @@ const TdsRegister: React.FC = () => {
 
             <ReusableTable
               data={lineRows}
+              loadError={registerError}
+              onRetry={loadMonth}
               columns={lineColumns}
               pageSize={25}
               searchable

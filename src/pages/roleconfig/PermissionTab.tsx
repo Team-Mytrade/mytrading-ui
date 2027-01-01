@@ -33,6 +33,7 @@ const PermissionTab: React.FC<PermissionTabProps> = ({ onViewRolePermissions }) 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ permissionCode: "", permissionName: "", domainId: 0 });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [loading, setLoading] = useState(false);
@@ -48,6 +49,7 @@ const PermissionTab: React.FC<PermissionTabProps> = ({ onViewRolePermissions }) 
   };
 
   const fetchData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await fetch(`${API_BASE}/all`, {
@@ -61,6 +63,7 @@ const PermissionTab: React.FC<PermissionTabProps> = ({ onViewRolePermissions }) 
       const permissionsList = Array.isArray(data) ? data : data?.data || data?.content || [];
       setPermissions(permissionsList);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching permissions:", error);
       ToasterService.error("Failed to load permissions");
     } finally {
@@ -315,6 +318,8 @@ const PermissionTab: React.FC<PermissionTabProps> = ({ onViewRolePermissions }) 
       {/* Table */}
       <ReusableTable<Permission>
         data={filteredData}
+        loadError={listError}
+        onRetry={fetchData}
         columns={columns}
         loading={loading}
         searchable={false}

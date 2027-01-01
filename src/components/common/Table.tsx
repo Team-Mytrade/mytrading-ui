@@ -19,10 +19,20 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import noDataImage from "../../images/no_data.png";
 import RecordDetailDrawer from "./RecordDetailDrawer";
+<<<<<<< Updated upstream
 import TableExportModal from "./TableExportModal";
 import { formatMoney as formatCompanyMoney, formatNumber, formatDate, formatDateTime } from "../../company/format";
 import "../../styles/Table.css";
 import { t } from "../../i18n/i18n";
+=======
+import { fieldsPerRow } from "./fieldsPerRow";
+import LoadProblem from "./LoadProblem";
+import TableExportModal from "./TableExportModal";
+import { formatMoney as formatCompanyMoney, formatNumber, formatDate, formatDateTime } from "../../company/format";
+import "../../styles/Table.css";
+import { isRightToLeft, t } from "../../i18n/i18n";
+import { apiError } from "../../utils/apiError";
+>>>>>>> Stashed changes
 import { textMatcher, useArabicNames } from "../../names/arabicNames";
 
 export interface ColumnDef<T> {
@@ -38,7 +48,7 @@ export interface ColumnDef<T> {
    * squeezing them (which split headers mid-word and cut values off). Defaults by the kind of column.
    */
   minWidth?: number;
-  /** Keep the actions column fixed and group more than three buttons behind a count. */
+  /** Show as many row buttons as the page has room for, at least three, and the rest behind a count. */
   compactActions?: boolean;
   /** Full value shown in the shared styled tooltip for an otherwise truncated cell. */
   tooltipContent?: (row: T, value: unknown) => React.ReactNode;
@@ -73,6 +83,11 @@ export interface TableSelection {
   /** Above the table: what can be done with the selected rows. */
   bar: React.ReactNode;
 }
+
+// The actions column: its cells' padding, a button with the gap beside it, and the widest it gets before its content wraps
+const ACTIONS_PADDING = 24;
+const ACTION_SIZE = 36;
+const ACTIONS_MAX = 360;
 
 // The checkbox column's width
 const SELECT_WIDTH = 44;
@@ -121,6 +136,10 @@ export interface ReusableTableProps<T extends { id?: number | string }> {
    */
   suspendRowDetails?: boolean;
   loading?: boolean;
+  /** What the page's load failed with. Without rows it is said in the middle of the table's place, not "no records". */
+  loadError?: unknown;
+  /** Loads the rows again, for "Try again". */
+  onRetry?: () => unknown;
   emptyState?: React.ReactNode;
   className?: string;
   align?: "left" | "center" | "right";
@@ -155,6 +174,7 @@ function ActionOverflow({ actions }: { actions: React.ReactNode[] }) {
         data-row-overflow
         {...getReferenceProps()}
         aria-label={`${label} (${actions.length})`}
+        title={label}
         className="relative rounded-lg p-1.5 text-slate-500 transition hover:bg-cyan-50 hover:text-cyan-700 aria-expanded:bg-cyan-50 aria-expanded:text-cyan-700 dark:text-slate-400 dark:hover:bg-cyan-950 dark:hover:text-cyan-300 dark:aria-expanded:bg-cyan-950 dark:aria-expanded:text-cyan-300"
       >
         <EllipsisHorizontalIcon className="h-4 w-4" />
@@ -187,12 +207,12 @@ function ActionOverflow({ actions }: { actions: React.ReactNode[] }) {
 }
 
 /** Count only rendered controls after the page has applied permissions and row status. */
-function renderRowActions(content: React.ReactNode) {
+function renderRowActions(content: React.ReactNode, room = 3) {
   const actions = React.Children.toArray(
     React.isValidElement<{ children: React.ReactNode }>(content) && content.type === React.Fragment
       ? content.props.children : content,
   ).map((action) => {
-    // The table promotes titles to custom tooltips. Preserve the icon button’s accessible name.
+    // The icon button's name for screen readers.
     if (React.isValidElement<React.ButtonHTMLAttributes<HTMLButtonElement>>(action) && action.type === "button"
       && action.props.title && !action.props["aria-label"]) {
       return React.cloneElement(action, { "aria-label": action.props.title });
@@ -201,10 +221,10 @@ function renderRowActions(content: React.ReactNode) {
   });
   return (
     <div className="flex items-center justify-end gap-1" onClick={(event) => event.stopPropagation()}>
-      {actions.length <= 3 ? actions : (
+      {actions.length <= room ? actions : (
         <>
-          {actions.slice(0, 2)}
-          <ActionOverflow actions={actions.slice(2)} />
+          {actions.slice(0, room - 1)}
+          <ActionOverflow actions={actions.slice(room - 1)} />
         </>
       )}
     </div>
@@ -719,6 +739,8 @@ export function ReusableTable<T extends { id?: number | string }>({
   selection,
   suspendRowDetails = false,
   loading = false,
+  loadError,
+  onRetry,
   emptyState,
   className = "",
   align = "left",
@@ -767,10 +789,12 @@ export function ReusableTable<T extends { id?: number | string }>({
   // The sideways-scrolling area: whether more columns sit to the left / right of what is shown
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
   const [moreColumns, setMoreColumns] = useState({ left: false, right: false });
+  const [areaWidth, setAreaWidth] = useState(0);
   useEffect(() => {
     const area = scrollAreaRef.current;
     if (!area) return;
     const update = () => {
+      setAreaWidth(area.clientWidth);
       const max = area.scrollWidth - area.clientWidth;
       const at = Math.abs(area.scrollLeft); // right-to-left pages scroll the other way
       setMoreColumns((prev) => {
@@ -794,12 +818,13 @@ export function ReusableTable<T extends { id?: number | string }>({
     const sign = area && getComputedStyle(area).direction === "rtl" ? -1 : 1;
     if (area) area.scrollBy({ left: sign * direction * Math.max(200, area.clientWidth * 0.6), behavior: "smooth" });
   };
-  const [activeTableTooltip, setActiveTableTooltip] = useState<{ content: string; left: number; top: number; alignRight: boolean } | null>(null);
   const [viewportPageSize, setViewportPageSize] = useState(pageSize);
   const [showExportModal, setShowExportModal] = useState(false);
   // The same dialog, sharing instead of downloading (toolbar Share)
   const [exportMode, setExportMode] = useState<"export" | "share">("export");
   const [hasRowActions, setHasRowActions] = useState(true);
+  // What the widest row's buttons take, measured
+  const [actionsNeed, setActionsNeed] = useState(0);
   const [isToolbarRefreshing, setIsToolbarRefreshing] = useState(false);
   const [isLargeScreen, setIsLargeScreen] = useState(
     () => window.innerWidth >= 1024,
@@ -810,55 +835,6 @@ export function ReusableTable<T extends { id?: number | string }>({
     window.addEventListener("resize", updateScreenSize);
     return () => window.removeEventListener("resize", updateScreenSize);
   }, []);
-
-  useEffect(() => {
-    const root = tableRootRef.current;
-    if (!root) return undefined;
-    const promoteNativeTitles = (scope: ParentNode) => {
-      const elements = [
-        ...(scope instanceof HTMLElement && scope.matches("[title]") ? [scope] : []),
-        ...scope.querySelectorAll<HTMLElement>("[title]"),
-      ];
-      elements.forEach((element) => {
-        const title = element.getAttribute("title");
-        if (title) {
-          // Icon buttons would lose their accessible name with the title
-          const named = element.hasAttribute("aria-label") && element.getAttribute("aria-label") !== element.dataset.tableTooltip;
-          if (!named && !element.textContent?.trim()) element.setAttribute("aria-label", title);
-          element.dataset.tableTooltip = title;
-        }
-        element.removeAttribute("title");
-      });
-    };
-    promoteNativeTitles(root);
-    const observer = new MutationObserver((records) => records.forEach((record) => {
-      if (record.type === "attributes" && record.target instanceof HTMLElement) promoteNativeTitles(record.target);
-      record.addedNodes.forEach((node) => { if (node instanceof HTMLElement) promoteNativeTitles(node); });
-    }));
-    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["title"] });
-    return () => observer.disconnect();
-  }, [columns, data]);
-
-  const showTableTooltip = (event: React.MouseEvent<HTMLDivElement> | React.FocusEvent<HTMLDivElement>) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-table-tooltip]");
-    if (!target || !tableRootRef.current?.contains(target)) return;
-    const bounds = target.getBoundingClientRect();
-    const alignRight = window.innerWidth - bounds.right < 260;
-    setActiveTableTooltip({
-      content: target.dataset.tableTooltip || "",
-      left: alignRight ? bounds.right : bounds.left,
-      top: bounds.top - 8,
-      alignRight,
-    });
-  };
-
-  const hideTableTooltip = (event: React.MouseEvent<HTMLDivElement>) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-table-tooltip]");
-    const related = event.relatedTarget instanceof HTMLElement
-      ? event.relatedTarget.closest<HTMLElement>("[data-table-tooltip]")
-      : null;
-    if (target !== related) setActiveTableTooltip(null);
-  };
 
   useEffect(() => {
     if (!isDrawerResizing) return;
@@ -994,11 +970,29 @@ export function ReusableTable<T extends { id?: number | string }>({
 
   // Pages leave out row actions the user's permissions don't allow; when no row has any left
   // (e.g. a view-only user), the Actions column is hidden. Its cells stay rendered so this re-checks.
-  useLayoutEffect(() => {
-    const cells = tableRootRef.current?.querySelectorAll("tbody td.common-data-table__sticky-actions");
-    if (!cells?.length) return;
-    setHasRowActions([...cells].some((cell) => cell.querySelector("button, a, input, select, [role='button']")));
-  });
+  // The column is as wide as the widest row's buttons, so none of them covers the column beside it.
+  const measureActions = () => {
+    const cells = [...(tableRootRef.current?.querySelectorAll<HTMLElement>("tbody td.common-data-table__sticky-actions") ?? [])];
+    if (!cells.length) return;
+    setHasRowActions(cells.some((cell) => cell.querySelector("button, a, input, select, [role='button']")));
+    const widest = Math.max(...cells.map((cell) => cell.querySelector<HTMLElement>("[data-row-actions]")?.offsetWidth ?? 0));
+    // 0: the column is hidden
+    if (widest > 0) {
+      const style = getComputedStyle(cells[0]);
+      setActionsNeed(Math.ceil(widest + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)));
+    }
+  };
+  const measureRef = useRef(measureActions);
+  measureRef.current = measureActions;
+  useLayoutEffect(() => measureRef.current());
+  // A button that comes later (it asks the server whether it is on) doesn't draw the table again
+  useEffect(() => {
+    const root = tableRootRef.current;
+    if (!root) return undefined;
+    const observer = new MutationObserver(() => measureRef.current());
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   const tableWorkspaceLeft = isLargeScreen ? 60 : 0;
 
@@ -1011,19 +1005,21 @@ export function ReusableTable<T extends { id?: number | string }>({
   };
   const visibleColumns = columns.filter((column) => visibleColumnKeys.includes(column.key));
   const isLoading = loading || isToolbarRefreshing;
-  const isActionsColumn = (column: ColumnDef<T>) => column.key === "actions";
+  // Not a report's count of actions, which sorts
+  const isActionsColumn = (column: ColumnDef<T>) => column.key === "actions" && !column.sortable;
   const hidesActions = !hasRowActions && visibleColumns.some(isActionsColumn);
   // Last column on screen gets room for the full-screen button
   const lastShownColumnKey = visibleColumns.filter((column) => !(hidesActions && isActionsColumn(column))).slice(-1)[0]?.key;
   // Below this width the table scrolls sideways instead of squeezing columns until Actions is clipped.
   // 90px a column keeps an 11-column list inside a 1366px screen (headers wrap to two lines).
   // Each column keeps room for its header and values; together they set when the table starts to scroll sideways
-  const columnMinWidth = (column: ColumnDef<T>) => column.minWidth
+  const roomyWidth = (column: ColumnDef<T>) => column.minWidth
     ?? (isActionsColumn(column) ? 132
       : /(name|employee|customer|vendor|supplier|description|remarks|reason|email|contact|address|title|subject|product|item|note)/i.test(column.key) ? 190
         : 140);
   const actionsColumn = visibleColumns.find(isActionsColumn);
   const shownColumns = visibleColumns.filter((column) => !(hidesActions && isActionsColumn(column)));
+<<<<<<< Updated upstream
   const tableMinWidth = Math.max(360, shownColumns.reduce((total, column) => total + columnMinWidth(column), selection ? SELECT_WIDTH : 0));
   const fixedWidth = !hidesActions && actionsColumn?.compactActions ? columnMinWidth(actionsColumn) : 0;
   const proportionalWidth = (width: number) => fixedWidth
@@ -1032,7 +1028,39 @@ export function ReusableTable<T extends { id?: number | string }>({
   const columnWidth = (column: ColumnDef<T>) => {
     if (isActionsColumn(column) && (hidesActions || fixedWidth)) return fixedWidth;
     return proportionalWidth(columnMinWidth(column));
+=======
+  // A list that is a little too wide for the page gets closer columns instead of a sideways scroll: each then keeps
+  // its longest heading word (on one line) and what such a column usually holds
+  const closeWidth = (column: ColumnDef<T>) => {
+    if (isActionsColumn(column)) return roomyWidth(column);
+    const longestWord = Math.max(0, ...t(column.label).split(/\s+/).map((word) => word.length));
+    const heading = longestWord * 7.5 + (column.sortable || column.sortValueGetter ? 32 : 18) + (column.key === lastShownColumnKey ? 40 : 0);
+    const content = column.minWidth ? Math.round(column.minWidth * 0.85)
+      : /^id$|^items$|image|photo/i.test(column.key) ? 60
+      : roomyWidth(column) === 190 ? 120
+        : /(number|code|reference|invoiceNo|orderNo|phone|mobile)/i.test(column.key) ? 120
+          : /(amount|value|total|price|cost|balance|credit|debit|salary|gross|net|paid|outstanding)/i.test(column.key) ? 108
+            : /(status|stage)$/i.test(column.key) ? 132 : /(date|At$|On$)/.test(column.key) ? 100 : 76;
+    return Math.max(heading, content);
+>>>>>>> Stashed changes
   };
+  const widthOf = (widths: (column: ColumnDef<T>) => number) =>
+    shownColumns.reduce((total, column) => total + (isActionsColumn(column) ? 0 : widths(column)), selection ? SELECT_WIDTH : 0);
+  const actionsWidth = hidesActions || !actionsColumn ? 0 : Math.max(roomyWidth(actionsColumn), actionsNeed, 118);
+  const roomyTotal = widthOf(roomyWidth);
+  // On a phone a list scrolls either way, and is easier to read with its usual widths
+  const isClose = areaWidth > 0 && roomyTotal + actionsWidth > areaWidth && (areaWidth >= 900 || widthOf(closeWidth) + actionsWidth <= areaWidth);
+  const columnMinWidth = isClose ? closeWidth : roomyWidth;
+  const othersMinWidth = widthOf(columnMinWidth);
+  // Headings are a little narrower than counted: a few px too many still fit
+  const columnsTotal = othersMinWidth + actionsWidth;
+  const tableMinWidth = Math.max(320, isClose && columnsTotal <= areaWidth * 1.1 ? Math.min(columnsTotal, areaWidth) : columnsTotal);
+  // compactActions: how many buttons the page has room for beside the other columns
+  const actionRoom = Math.max(3, Math.floor((areaWidth - roomyTotal - ACTIONS_PADDING + 4) / ACTION_SIZE));
+  const looseActions = areaWidth > 0 && actionsWidth > areaWidth * 0.5;
+  // Plain percentages of what the fixed actions column leaves: browsers ignore a calc() with % on a <col> and make all columns equal
+  const proportionalWidth = (width: number) => `${(width / othersMinWidth) * 100}%`;
+  const columnWidth = (column: ColumnDef<T>) => isActionsColumn(column) ? actionsWidth : proportionalWidth(columnMinWidth(column));
   const actionsHeaderClass = (column: ColumnDef<T>) =>
     isActionsColumn(column)
       ? `common-data-table__sticky-actions ${/(^|\s)!?w-/.test(column.headerClassName ?? "") ? "" : "w-[132px]"}`
@@ -1233,10 +1261,6 @@ export function ReusableTable<T extends { id?: number | string }>({
   return (
     <div
       ref={tableRootRef}
-      onMouseOver={showTableTooltip}
-      onMouseOut={hideTableTooltip}
-      onFocus={showTableTooltip}
-      onBlur={() => setActiveTableTooltip(null)}
       data-reusable-table="true"
       style={
         isTableFullscreen ? { left: `${tableWorkspaceLeft}px` } : undefined
@@ -1281,7 +1305,9 @@ export function ReusableTable<T extends { id?: number | string }>({
 
       {selection?.bar}
 
-      {showEmptyState ? (
+      {showEmptyState && loadError && data.length === 0 ? (
+        <LoadProblem message={apiError(loadError, "This list couldn't be loaded")} onRetry={onRetry} size="page" card />
+      ) : showEmptyState ? (
         <div className="flex min-h-[340px] items-start justify-center pb-0 pt-0 text-center sm:min-h-[390px] lg:min-h-[430px] xl:min-h-[460px]">
           {emptyState ? (
             <div className="table-empty-with-image flex flex-col items-center justify-center">
@@ -1298,6 +1324,8 @@ export function ReusableTable<T extends { id?: number | string }>({
           className={[
             "common-data-table relative rounded-lg border border-[var(--page-edge)] bg-[var(--page-paper)] [box-shadow:var(--page-shadow)] dark:border-gray-800 dark:bg-gray-900",
             hidesActions ? "common-data-table--no-row-actions" : "",
+            looseActions ? "common-data-table--loose-actions" : "",
+            isClose ? "common-data-table--close" : "",
             isTableFullscreen
               ? "flex min-h-0 flex-1 flex-col overflow-hidden"
               : "overflow-visible",
@@ -1340,7 +1368,7 @@ export function ReusableTable<T extends { id?: number | string }>({
           {moreColumns.right && (
             <button type="button" onClick={() => scrollColumns(1)} aria-label={t("Show more columns")} title={t("More columns")}
               className="common-data-table__more common-data-table__more--right"
-              style={{ insetInlineEnd: !hidesActions && actionsColumn ? columnMinWidth(actionsColumn) : 0 }}>
+              style={{ insetInlineEnd: looseActions ? 0 : actionsWidth }}>
               <ChevronRightIcon style={{ fontSize: 18 }} />
             </button>
           )}
@@ -1504,7 +1532,12 @@ export function ReusableTable<T extends { id?: number | string }>({
                                   className={`min-w-0 max-w-full ${align === "center" ? "flex justify-center text-center items-center" : align === "right" ? "flex justify-end text-right items-center" : ""}`}
                                   data-table-tooltip={tooltipContent}
                                 >
-                                  {isActionsColumn(col) && col.compactActions ? renderRowActions(cellContent) : cellContent}
+                                  {isActionsColumn(col) ? (
+                                    <div data-row-actions className={`w-max ${/text-(right|end)/.test(col.className ?? "") ? "ms-auto" : ""}`}
+                                      style={{ maxWidth: Math.max(ACTIONS_MAX, col.minWidth ?? 0) }}>
+                                      {col.compactActions ? renderRowActions(cellContent, actionRoom) : cellContent}
+                                    </div>
+                                  ) : cellContent}
                                 </div>
                               </td>
                             );
@@ -1601,16 +1634,6 @@ export function ReusableTable<T extends { id?: number | string }>({
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {activeTableTooltip?.content && (
-        <div
-          className={`common-data-table__tooltip-float ${activeTableTooltip.alignRight ? "common-data-table__tooltip-float--align-right" : ""}`}
-          role="tooltip"
-          style={{ left: activeTableTooltip.left, top: activeTableTooltip.top }}
-        >
-          {activeTableTooltip.content}
         </div>
       )}
 

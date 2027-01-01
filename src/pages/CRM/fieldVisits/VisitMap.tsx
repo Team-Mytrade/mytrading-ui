@@ -11,6 +11,7 @@ import { companyCurrency, formatDate, formatTime, todayIso } from "../../../comp
 import { addDays } from "../../../company/periods";
 import { isRightToLeft, useLanguage } from "../../../i18n/i18n";
 import { VISIT_REPORT_API, VisitLine, VisitPoint, VisitReportData, distanceText, minutesText, repText, statusText, tv } from "./visitShared";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 // CRM → Visit map (backlog 8.6.3 step 3): one day of field sales — how far each person has come with their visits, who is
 // at a customer now, and where they checked in, in order. The service leaves out the places this person may not see.
@@ -301,10 +302,7 @@ export default function VisitMap() {
         </div>
 
         {failed && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200" role="alert">
-            {tv("The visits could not be loaded")}{" "}
-            <button type="button" className="font-semibold underline" onClick={() => void load()}>{tv("Try again")}</button>
-          </div>
+          <LoadProblem message={tv("The visits could not be loaded")} onRetry={load} size="small" card />
         )}
 
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">

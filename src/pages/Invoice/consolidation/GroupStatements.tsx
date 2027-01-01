@@ -8,6 +8,7 @@ import { CARD, CARD_TITLE } from "../../Payroll/hrmsUi";
 import { money } from "../invoiceShared";
 import { MATCH_LABEL, Match, tb } from "./between";
 import { GROUP_API, Printed, Statements, TD, TH, groupError, hasMinority, profitLines, sheetLines, tx, warningText } from "./consolidation";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 const MANY = 8;
 
@@ -23,6 +24,7 @@ const GroupStatements: React.FC<{ view: "profit" | "sheet"; tab: string }> = ({ 
   const [data, setData] = useState<Statements | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  const [again, setAgain] = useState(0);
   useSyncedParams(setParams, { tab: tab === "profit" ? undefined : tab, from: period.from, to: period.to });
 
   useEffect(() => {
@@ -35,7 +37,7 @@ const GroupStatements: React.FC<{ view: "profit" | "sheet"; tab: string }> = ({ 
     return () => {
       current = false;
     };
-  }, [period.from, period.to]);
+  }, [period.from, period.to, again]);
 
   const lines = useMemo(() => (data ? (view === "profit" ? profitLines(data) : sheetLines(data)) : []), [data, view]);
   const companies = data?.companies.filter((c) => c.included) ?? [];
@@ -69,10 +71,9 @@ const GroupStatements: React.FC<{ view: "profit" | "sheet"; tab: string }> = ({ 
       </FilterBar>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-500/10 dark:text-rose-200">
-          {error}{" "}
-          {/ rate/.test(error) && <Link to="/exchangeRates" className="font-semibold underline">{tx("Exchange Rates")}</Link>}
-        </div>
+        <LoadProblem message={error} onRetry={() => setAgain((n) => n + 1)} size="page" card>
+          {/ rate/.test(error) && <Link to="/exchangeRates" className="text-sm font-semibold text-cyan-700 underline dark:text-cyan-400">{tx("Exchange Rates")}</Link>}
+        </LoadProblem>
       )}
       {!data && !error && <p className="py-10 text-center text-sm text-slate-400">{tx("Loading...")}</p>}
 

@@ -207,11 +207,13 @@ const TicketReport: React.FC = () => {
   const [view, setView] = useState<View>(() => VIEWS.find((v) => v.value === params.get("view"))?.value ?? "categories");
   // A group whose tickets are listed (its key), none = all of them
   const [group, setGroup] = useState(params.get("group") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<TicketReportData | null>(null);
   const [loading, setLoading] = useState(false);
   const owners = useOwnerOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<TicketReportData>(API, {
@@ -220,6 +222,7 @@ const TicketReport: React.FC = () => {
       } as object);
       setReport(res.data ?? null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the ticket report"));
     } finally {
@@ -410,7 +413,7 @@ const TicketReport: React.FC = () => {
         <div className="flex flex-wrap gap-2" role="tablist">
           {VIEWS.map((v) => (
             <button key={v.value} type="button" role="tab" aria-selected={v.value === view} onClick={() => chooseView(v.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${v.value === view ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${v.value === view ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
               {t(v.label)}
             </button>
           ))}
@@ -419,7 +422,7 @@ const TicketReport: React.FC = () => {
         <BarList title={t("Tickets opened")} rows={view === "periods" ? chart : chart.slice(0, 12)} empty={loading ? t("Loading…") : t("Nothing in this period")} />
 
         {/* A new table for each view, so each starts in its own order (weeks oldest first, groups most tickets first) */}
-        <ReusableTable key={view} data={groups} columns={groupColumns} pageSize={10} loading={loading}
+        <ReusableTable key={view} data={groups} loadError={listError} onRetry={load} columns={groupColumns} pageSize={10} loading={loading}
           defaultSortKey={view === "periods" ? "key" : "opened"} defaultSortOrder={view === "periods" ? "asc" : "desc"}
           emptyState={<p className="py-6 text-center text-sm text-gray-500">{t("Nothing in this period")}</p>} />
 
@@ -438,7 +441,7 @@ const TicketReport: React.FC = () => {
             </button>
           )}
         </div>
-        <ReusableTable data={lines} columns={ticketColumns} pageSize={25} loading={loading} defaultSortKey="openedAt" defaultSortOrder="desc"
+        <ReusableTable data={lines} loadError={listError} onRetry={load} columns={ticketColumns} pageSize={25} loading={loading} defaultSortKey="openedAt" defaultSortOrder="desc"
           emptyState={
             <div className="flex flex-col items-center justify-center py-8">
               <LifebuoyIcon className="mb-3 h-12 w-12 text-gray-400" />

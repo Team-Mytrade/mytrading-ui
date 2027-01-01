@@ -76,6 +76,7 @@ const EmployeeCompensationPage: React.FC = () => {
   const { canExport, canApprove } = usePermissions();
   const canUpdate = canApprove;
   const canDelete = canApprove;
+    const [listError, setListError] = useState<unknown>(null);
     const [compensations, setCompensations] = useState<CompensationItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [showForm, setShowForm] = useState(false);
@@ -94,6 +95,7 @@ const EmployeeCompensationPage: React.FC = () => {
 
     // Fetch compensations
     const fetchCompensations = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const res = await axios.get(`${COMPENSATION_API_URL}/getPayroleComponents`);
@@ -106,6 +108,7 @@ const EmployeeCompensationPage: React.FC = () => {
                 setCompensations([]);
             }
         } catch (err) {
+            setListError(err);
             console.error("Error loading compensations:", err);
             ToasterService.error("Failed to load compensations");
             setCompensations([]);
@@ -696,6 +699,8 @@ const EmployeeCompensationPage: React.FC = () => {
                 {!showForm && (
                     <ReusableTable
                         data={tableData}
+                        loadError={listError}
+                        onRetry={fetchCompensations}
                         columns={columns}
                         loading={loading}
                         searchable={false}

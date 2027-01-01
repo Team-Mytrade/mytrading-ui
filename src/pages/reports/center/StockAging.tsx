@@ -82,6 +82,7 @@ const name = (r: AgingRow) => r.productName ?? r.productCode ?? `${t("Product")}
 
 /** Stock on hand by how long it has been in (backlog 8.2.1.6), oldest receipts out first, at average cost. */
 const StockAging: React.FC = () => {
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Aging | null>(null);
   const [loading, setLoading] = useState(false);
   // FIN-9: inventory administrators set what keeping stock costs
@@ -90,11 +91,13 @@ const StockAging: React.FC = () => {
   const [setting, setSetting] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Aging>("/v1/api/inventory/reports/stock-aging", { skipSessionExpiredHandling: true } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the stock aging"));
     } finally {
@@ -268,6 +271,8 @@ const StockAging: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

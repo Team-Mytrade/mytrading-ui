@@ -41,14 +41,17 @@ const TenderResults: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-year"));
   const [view, setView] = useState<View>(() => VIEWS.find(([v]) => v === params.get("view"))?.[0] ?? "RIVALS");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       setReport((await axios.get<Report>("/v1/api/crm/report-center/tender-results", { params: { from: period.from || undefined, to: period.to || undefined } })).data);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(t(apiError(err, "Failed to load the tender results")));
     } finally {
@@ -145,14 +148,14 @@ const TenderResults: React.FC = () => {
         <div className="flex flex-wrap gap-2" role="tablist">
           {VIEWS.map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} data-view={v}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium ${view === v ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-gray-800 dark:text-gray-200"}`}>
+              className={`filter-button rounded-full px-3 py-1.5 text-sm font-medium ${view === v ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-gray-800 dark:text-gray-200"}`}>
               {t(label)}
             </button>
           ))}
         </div>
-        {view === "RIVALS" && <ReusableTable data={rivals} columns={rivalColumns} pageSize={25} loading={loading} searchFields={["name"]} defaultSortKey="theyWon" defaultSortOrder="desc" emptyState={empty} />}
-        {view === "REASONS" && <ReusableTable data={reasons} columns={reasonColumns} pageSize={25} loading={loading} defaultSortKey="count" defaultSortOrder="desc" emptyState={empty} />}
-        {view === "TENDERS" && <ReusableTable data={rows} columns={tenderColumns} pageSize={25} loading={loading} searchFields={["tenderNumber", "title", "clientName", "winnerName"]} defaultSortKey="decidedOn" defaultSortOrder="desc" emptyState={empty} />}
+        {view === "RIVALS" && <ReusableTable data={rivals} loadError={listError} onRetry={load} columns={rivalColumns} pageSize={25} loading={loading} searchFields={["name"]} defaultSortKey="theyWon" defaultSortOrder="desc" emptyState={empty} />}
+        {view === "REASONS" && <ReusableTable data={reasons} loadError={listError} onRetry={load} columns={reasonColumns} pageSize={25} loading={loading} defaultSortKey="count" defaultSortOrder="desc" emptyState={empty} />}
+        {view === "TENDERS" && <ReusableTable data={rows} loadError={listError} onRetry={load} columns={tenderColumns} pageSize={25} loading={loading} searchFields={["tenderNumber", "title", "clientName", "winnerName"]} defaultSortKey="decidedOn" defaultSortOrder="desc" emptyState={empty} />}
       </div>
     </>
   );

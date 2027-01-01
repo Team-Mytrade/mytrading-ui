@@ -176,9 +176,7 @@ export const useDeliveryLookups = (needed: (keyof DeliveryLookups)[]) => {
 
 /* ================= Helpers ================= */
 
-// The service's error format: {status, error, message, fieldErrors?}
-export const apiError = (err: any, fallback: string): string =>
-  err?.response?.data?.message || err?.response?.data?.error || fallback;
+export { apiError } from "../../utils/apiError";
 
 export const formatDate = (value?: string) => companyDate(value, "-");
 export const formatDateTime = (value?: string) => companyDateTime(value, "-");

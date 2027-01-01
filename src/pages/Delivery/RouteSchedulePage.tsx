@@ -45,6 +45,7 @@ const emptyForm: RouteSchedule = {
 
 const RouteSchedulePage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [routes, setRoutes]     = useState<RouteSchedule[]>([]);
   const [loading, setLoading]   = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -67,11 +68,13 @@ const RouteSchedulePage: React.FC = () => {
   }, [showForm]);
 
   const fetchRoutes = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<RouteSchedule[]>(API_URL);
       setRoutes(res.data);
-    } catch {
+    } catch (err) {
+      setListError(err);
       console.error("Error loading routes.");
       ToasterService.error("Failed to load routes");
     } finally {
@@ -252,14 +255,10 @@ const RouteSchedulePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Route Management")} description="Manage delivery routes" />
-      <PageBreadcrumb pageTitle="Route Management" />
+      <PageBreadcrumb pageTitle="Route Management" actions={<AddButton label={t("Add Route")} onClick={handleAddNew} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
 
-        {/* Header */}
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          <AddButton label={t("Add Route")} onClick={handleAddNew} />
-        </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -298,6 +297,8 @@ const RouteSchedulePage: React.FC = () => {
         <ReusableTable<RouteSchedule>
           externalSearch
           data={filteredRoutes}
+          loadError={listError}
+          onRetry={fetchRoutes}
           columns={columns}
           loading={loading}
           pageSize={10}

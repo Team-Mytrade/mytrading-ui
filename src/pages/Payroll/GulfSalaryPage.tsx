@@ -18,6 +18,7 @@ import MyLoansCard from "./MyLoansCard";
 import { GULF_PAY_API, GulfEmployeeDetail, GulfMonthLine, GulfPayPackage, GulfYearPay } from "./gulfPay";
 import { moneyPerCurrency, payCurrency } from "./payCurrency";
 import { companyCurrency } from "../../company/format";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const SHADES = ["#2a78d6", "#5e9be3", "#93bdee", "#c3dbf6", "#dbe9f9"];
 const EMPLOYER_SHADE = "#9ca3af";
@@ -129,6 +130,7 @@ const GulfSalaryPage: React.FC = () => {
   const listCurrency = params.get("currency") ?? ""; // the one the Pay Tracker was showing, to go back to
   const [detail, setDetail] = useState<GulfEmployeeDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [again, setAgain] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [previewMonth, setPreviewMonth] = useState<string | null>(null);
@@ -146,7 +148,7 @@ const GulfSalaryPage: React.FC = () => {
         setLoadError(apiError(error, own ? "Your salary details could not be loaded" : "This employee's salary details could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [employeeId, own, year]);
+  }, [employeeId, own, year, again]);
 
   const openPayslip = async (month: string) => {
     setPreviewMonth(month);
@@ -221,7 +223,7 @@ const GulfSalaryPage: React.FC = () => {
         {loading && !detail ? (
           <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>
         ) : !detail || !person ? (
-          <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{loadError ?? t("Salary details could not be loaded.")}</div>
+          <LoadProblem message={loadError ?? "Salary details could not be loaded."} onRetry={() => setAgain((n) => n + 1)} size="page" card />
         ) : (
           <>
             <div className={`${CARD} mb-4 flex items-center gap-3 p-3`}>

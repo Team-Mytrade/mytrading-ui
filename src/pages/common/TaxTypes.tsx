@@ -53,6 +53,7 @@ const TaxTypes: React.FC = () => {
   const token = localStorage.getItem("accessToken");
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [taxTypes, setTaxTypes] = useState<TaxType[]>([]);
   const [form, setForm] = useState<Partial<TaxType>>({});
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -70,11 +71,13 @@ const TaxTypes: React.FC = () => {
   }, []);
 
   const fetchTaxTypes = async () => {
+    setListError(null);
     try {
       setIsLoading(true);
       const res = await axios.get<TaxType[]>(API_URL, { headers });
       setTaxTypes(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       console.error("Error fetching tax types", err);
       ToasterService.error("Failed to load tax types");
       setTaxTypes([]);
@@ -297,12 +300,9 @@ const TaxTypes: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Tax Types")} description="Manage tax types" />
-      <PageBreadcrumb pageTitle="Tax Types" />
+      <PageBreadcrumb pageTitle="Tax Types" actions={canCreate ? <AddButton onClick={openCreate} label={t("Add Tax Type")} /> : undefined} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8">
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          {canCreate && <AddButton onClick={openCreate} label={t("Add Tax Type")} />}
-        </div>
         <div className="grid my-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatsCard
             label={t("Total Tax Types")}
@@ -338,6 +338,8 @@ const TaxTypes: React.FC = () => {
 
         <ReusableTable
           data={filteredTaxTypes}
+          loadError={listError}
+          onRetry={fetchTaxTypes}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="taxName"

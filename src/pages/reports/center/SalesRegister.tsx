@@ -69,11 +69,13 @@ const SalesRegister: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [customerId, setCustomerId] = useState(params.get("customerId") ?? "");
   const [salesPersonId, setSalesPersonId] = useState(params.get("salesPersonId") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Register | null>(null);
   const [loading, setLoading] = useState(false);
   const { customers, salesPersons } = useSalesFilterOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Register>(`${INVOICE_API}/reports/sales/register`, {
@@ -83,6 +85,7 @@ const SalesRegister: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the sales register"));
     } finally {
@@ -202,6 +205,8 @@ const SalesRegister: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

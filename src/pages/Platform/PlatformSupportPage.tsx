@@ -10,6 +10,7 @@ import { useSaving } from "../company/useSaving";
 import { SupportRequest, reason, su, supportApi } from "../company/supportRequests";
 import SupportTriage, { SortChips } from "./SupportTriage";
 import { useSorts } from "./triageParts";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const EMPTY = "px-4 py-10 text-center text-sm text-slate-500 dark:text-gray-400";
 
@@ -79,10 +80,9 @@ function List({ resolved, onResolved, onOpen }: { resolved: boolean; onResolved:
           <option value="1">{su("Solved")}</option>
         </select>
       </div>
-      {rows?.length ? <RequestTable ours rows={rows} onOpen={onOpen} extra={(r) => <SortChips sort={sorts.get(r.id)} />} /> : (
+      {failed ? <LoadProblem message={su("The requests couldn't be loaded")} onRetry={load} /> : rows?.length ? <RequestTable ours rows={rows} onOpen={onOpen} extra={(r) => <SortChips sort={sorts.get(r.id)} />} /> : (
         <div className={EMPTY}>
-          <p>{su(failed ? "The requests couldn't be loaded" : !rows ? "Loading…" : resolved ? "Nothing is solved yet" : "Nothing is waiting")}</p>
-          {failed && <button type="button" className={`${SECONDARY_BUTTON} mt-3`} onClick={load}>{su("Try again")}</button>}
+          <p>{su(!rows ? "Loading…" : resolved ? "Nothing is solved yet" : "Nothing is waiting")}</p>
         </div>
       )}
     </section>

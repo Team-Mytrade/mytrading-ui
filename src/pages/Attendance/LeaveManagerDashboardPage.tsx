@@ -78,6 +78,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
   const [employeeBalances, setEmployeeBalances] = useState<LeaveBalance[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [listError, setListError] = useState<unknown>(null);
   const loadData = useCallback(async () => {
     setLoading(true);
     const now = new Date();
@@ -104,6 +105,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
     const len = (r: PromiseSettledResult<any>) => (r.status === 'fulfilled' && Array.isArray(r.value.data) ? r.value.data.length : 0);
     setDashboard(dash.status === 'fulfilled' ? dash.value.data : null);
     setPendingQueueCounts({ leave: len(leave), regularization: len(reg), onDuty: len(onDuty), compOff: len(compOff) });
+    setListError(adj.status === 'rejected' ? adj.reason : null);
     setAdjustments(adj.status === 'fulfilled' && Array.isArray(adj.value.data)
       ? adj.value.data.map((a: any, i: number) => ({ ...a, id: `${a.employeeId}-${a.adjustedDate}-${i}` }))
       : []);
@@ -411,6 +413,8 @@ const LeaveManagerDashboardPage: React.FC = () => {
         </div>
         <ReusableTable
           data={adjustments}
+          loadError={listError}
+          onRetry={loadData}
           columns={adjustmentColumns}
           loading={loading}
           pageSize={10}

@@ -435,6 +435,7 @@ export default function Tickets() {
   const [start, setStart] = useState<TicketStart | null>(() => ticketStartOf(location.state));
   const [filter, setFilter] = useState("ACTIVE");
   const [mine, setMine] = useState(false);
+  const [listError, setListError] = useState<unknown>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -449,6 +450,7 @@ export default function Tickets() {
   const shown = useMemo(() => (unhappy && tones ? tickets.filter((x) => tones[x.id]) : tickets), [unhappy, tones, tickets]);
 
   const load = useCallback(() => {
+    setListError(null);
     setLoading(true);
     reloadSla();
     const query: Record<string, string> = {};
@@ -456,7 +458,7 @@ export default function Tickets() {
     if (mine && me) query.assignedTo = me;
     axios.get<Ticket[]>(API, { params: query })
       .then((res) => setTickets(res.data || []))
-      .catch((err) => ToasterService.error(t(apiError(err, "Tickets could not be loaded"))))
+      .catch((err) => { setListError(err); ToasterService.error(t(apiError(err, "Tickets could not be loaded"))); })
       .finally(() => setLoading(false));
   }, [filter, mine, me, reloadSla]);
   useEffect(load, [load]);
@@ -558,13 +560,14 @@ export default function Tickets() {
   return (
     <>
       <PageMeta title={t("Service tickets")} description="Complaints, repairs and questions after the sale" />
-      <PageBreadcrumb pageTitle="Service tickets" />
+      <PageBreadcrumb pageTitle="Service tickets"
+        actions={canCreate ? <AddButton label={t("New ticket")} onClick={() => setDraft(blank(me))} /> : undefined} />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1">
             {FILTERS.map((f) => (
               <button key={f} type="button" onClick={() => setFilter(f)}
-                className={`h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
+                className={`filter-button h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
                 {f === "ACTIVE" ? t("Not finished") : f === "ALL" ? t("All") : label(STATUS_LABELS, f)}
               </button>
             ))}
@@ -589,13 +592,14 @@ export default function Tickets() {
             )}
             {hasPermission(access, "CRM:ADMIN") && <button type="button" onClick={() => setRulesOpen(true)} className={BUTTON}>{ticketRulesLabel()}</button>}
             {hasPermission(access, "CRM:ADMIN") && <button type="button" onClick={() => setClaimRuleOpen(true)} className={BUTTON}>{warrantyRuleLabel()}</button>}
-            {canCreate && <AddButton label={t("New ticket")} onClick={() => setDraft(blank(me))} />}
           </div>
         </div>
         <TicketTriage version={tickets} canUpdate={canUpdate} onChanged={load} onOpen={(id) => { params.set("show", String(id)); setParams(params, { replace: true }); }} />
         {board && <SlaRisk version={board} canUpdate={canUpdate} onChanged={load} onOpen={(id) => { params.set("show", String(id)); setParams(params, { replace: true }); }} />}
         <ReusableTable
           data={shown}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={10}
           defaultSortKey="createdDate"

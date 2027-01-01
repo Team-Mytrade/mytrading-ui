@@ -5,6 +5,11 @@ import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pages/Pay
 import { ToasterService } from "../Services/ToasterService";
 import { DisputeBox, useDisputeOn } from "./DisputeSummary";
 import { st } from "./smartCheckWords";
+<<<<<<< Updated upstream
+=======
+import ShortPaymentReport from "./ShortPaymentReport";
+import ShortPaymentNoteAi, { type NoteRead, useNoteAi } from "./ShortPaymentNoteAi";
+>>>>>>> Stashed changes
 
 /**
  * Collections → invoices paid a little short (ar.short-payment-reasons), with what the reason may be. A person confirms the
@@ -49,6 +54,11 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
   const [summaryFor, setSummaryFor] = useState<number | null>(null);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
+<<<<<<< Updated upstream
+=======
+  const [saved, setSaved] = useState(0);
+  const noteAi = useNoteAi();
+>>>>>>> Stashed changes
 
   useEffect(() => {
     let current = true;
@@ -56,7 +66,9 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
     return () => { current = false; };
   }, [refresh]);
 
-  if (!view?.on || view.rows.length === 0) return null;
+  if (!view?.on) return null;
+  const report = <ShortPaymentReport refresh={refresh} saved={saved} names={REASONS} />;
+  if (view.rows.length === 0) return report;
   const rows = all ? view.rows : view.rows.slice(0, FIRST);
 
   const save = async (r: Row, tell: boolean) => {
@@ -68,6 +80,7 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
       const { data: given } = await axios.post<Given>(`${API}/${r.invoiceId}/reason`, { reason: draft.reason, note: draft.note.trim() || null, tell });
       setView((v) => v && { ...v, rows: v.rows.map((x) => (x.invoiceId === r.invoiceId ? { ...x, given } : x)) });
       setDraft(null);
+      setSaved((n) => n + 1);
       if (tell && !given.toldTo) ToasterService.error(st("Reason saved, but the sales person could not be told"), st("Try again later, or tell them yourself."));
       else ToasterService.success(given.toldTo ? st("Reason saved and {name} told", { name: given.toldTo }) : st("Reason saved"));
     } catch (err) {
@@ -79,6 +92,7 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
   };
 
   return (
+    <>
     <section className={`${CARD} p-4`} data-smart-check="short-payments" aria-label={st("Invoices paid short")}>
       <h2 className={CARD_TITLE}>{st("Invoices paid short")}</h2>
       <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
@@ -161,5 +175,7 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
         <button type="button" className={`${SECONDARY_BUTTON} mt-2`} onClick={() => setAll(true)}>{st("Show all {n}", { n: view.rows.length })}</button>
       )}
     </section>
+    {report}
+    </>
   );
 }

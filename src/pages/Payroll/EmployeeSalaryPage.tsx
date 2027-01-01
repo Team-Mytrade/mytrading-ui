@@ -108,7 +108,9 @@ const EmployeeSalaryPage: React.FC = () => {
         applyFilters();
     }, [salaries, search, searchEmployee, selectedRegime, selectedEmployeeFilter]);
 
+    const [listError, setListError] = useState<unknown>(null);
     const fetchAllSalaries = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const [salariesRes, empRes] = await Promise.all([
@@ -213,6 +215,7 @@ const EmployeeSalaryPage: React.FC = () => {
 
             setSalaries(transformedData);
         } catch (err) {
+            setListError(err);
             console.error("Error loading salaries:", err);
             ToasterService.error("Failed to load salary records");
             setSalaries([]);
@@ -270,20 +273,19 @@ const EmployeeSalaryPage: React.FC = () => {
             key: "employeeName",
             label: "Employee",
             sortable: true,
+            minWidth: 230, // the picture and a whole name
             render: (row) => (
-                <div className="flex items-center justify-center mx-auto max-w-max">
-                    <div className="h-8 w-8 rounded-full bg-cyan-100 dark:bg-[#222222] flex items-center justify-center mr-3 shrink-0">
+                <div className="flex items-center">
+                    <div className="h-8 w-8 rounded-full bg-cyan-100 dark:bg-[#222222] flex items-center justify-center me-3 shrink-0">
                         <span className="text-xs font-medium text-cyan-700 dark:text-gray-300">
                             {row.employeeName?.charAt(0) || row.employeeCode?.charAt(0) || 'E'}
                         </span>
                     </div>
-                    <div className="text-left">
-                        <div className="text-xs font-medium text-gray-900 dark:text-white" title={row.employeeName}>
-                            {(row.employeeName || '').trim().length > 15
-                                ? `${(row.employeeName || '').trim().substring(0, 15)}...`
-                                : row.employeeName}
+                    <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium text-gray-900 dark:text-white break-words">
+                            <bdi>{row.employeeName}</bdi>
                         </div>
-                        <div className="text-[10px] text-gray-500 dark:text-gray-400" title={row.employeeCode}>
+                        <div className="text-[10px] text-gray-500 dark:text-gray-400">
                             {row.employeeCode}
                         </div>
                     </div>
@@ -295,8 +297,8 @@ const EmployeeSalaryPage: React.FC = () => {
             label: "Effective From",
             sortable: true,
             render: (row) => (
-                <div className="flex items-center justify-center mx-auto">
-                    <CalendarIcon className="h-4 w-4 text-gray-400 dark:text-gray-500 mr-2" />
+                <div className="flex items-center">
+                    <CalendarIcon className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500 me-2" />
                     <span className="text-xs font-medium text-gray-900 dark:text-gray-300">{row.month || "—"}</span>
                 </div>
             )
@@ -348,10 +350,11 @@ const EmployeeSalaryPage: React.FC = () => {
                 {/* Table */}
                 <ReusableTable
                     data={filteredSalaries}
+                    loadError={listError}
+                    onRetry={fetchAllSalaries}
                     columns={columns}
                     loading={loading}
                     searchable={false}
-                    align="center"
                     pageSize={PAGE_SIZE}
                     defaultSortKey="month"
                     defaultSortOrder="desc"

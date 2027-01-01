@@ -39,6 +39,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
   const advice = ADVICE[kind];
 
   const [activeTab, setActiveTab] = useState<Tab>('pending');
+  const [listError, setListError] = useState<unknown>(null);
   const [rows, setRows] = useState<ApprovalRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<ApprovalRow | null>(null);
@@ -53,6 +54,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
   const [loadedTab, setLoadedTab] = useState<Tab | null>(null);
 
   const load = useCallback(async (tab: Tab, signal?: AbortSignal) => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get(config.list(tab), { signal });
@@ -60,6 +62,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
       setLoadedTab(tab);
     } catch (err: any) {
       if (axios.isCancel(err)) return;
+      setListError(err);
       setRows([]);
       ToasterService.error(apiError(err, 'Could not load the requests.'));
     } finally {
@@ -197,7 +200,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
       <div className="flex items-center gap-2 border-b border-gray-200/80 dark:border-[#2a2a2a] pb-2">
         {(['pending', 'approved', 'rejected'] as const).map((tab) => (
           <button key={tab} type="button" onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
+            className={`filter-button px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
               activeTab === tab
                 ? 'bg-cyan-600 text-white shadow-xs'
                 : 'bg-white dark:bg-[#191919] text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-[#222222] border border-gray-200/80 dark:border-transparent'
@@ -215,6 +218,7 @@ const ApprovalDesk: React.FC<ApprovalDeskProps> = ({ kind, onChanged }) => {
           </div>
           <ReusableTable
             data={rows}
+            loadError={listError} onRetry={() => load(activeTab)}
             columns={columns}
             loading={loading}
             pageSize={10}

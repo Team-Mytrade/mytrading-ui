@@ -11,6 +11,7 @@ import { currenciesOf, payCurrency, type CurrencyAmount } from "./payCurrency";
 import { CARD, CARD_TITLE, TOOL_BUTTON } from "./hrmsUi";
 import { money, monthLabel } from "./taxTracker";
 import { downloadStatementPdf } from "./statementPdf";
+import LoadProblem from "../../components/common/LoadProblem";
 
 type MonthStatus = "PAID" | "OLD_SYSTEM" | "AWAITING_APPROVAL" | "NOT_PAID" | "FORECAST";
 
@@ -72,6 +73,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
   const [data, setData] = useState<YtdStatementData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ EMPLOYER: true });
   // The months not paid yet, as payroll would pay them at today's salary
   const [forecast, setForecast] = useState(false);
@@ -88,7 +90,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
         setError(apiError(err, "The YTD statement could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [employeeId, fy, forecast, currency]);
+  }, [employeeId, fy, forecast, currency, again]);
 
   const download = async () => {
     try {
@@ -113,7 +115,7 @@ const YtdStatement: React.FC<{ employeeId: string; fy: string; onOpenPayslip?: (
   }, [data]);
 
   if (loading && !data) return <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>;
-  if (!data) return <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{error ?? t("The YTD statement could not be loaded.")}</div>;
+  if (!data) return <LoadProblem message={error ?? "The YTD statement could not be loaded."} onRetry={() => setAgain((n) => n + 1)} size="page" card />;
 
   // In what the salaries were paid in, which isn't always the company's currency
   const pay = (value?: number | null) => money(value, data.currency ?? undefined);

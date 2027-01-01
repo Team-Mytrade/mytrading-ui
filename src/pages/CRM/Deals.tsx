@@ -201,6 +201,7 @@ export default function Deals() {
   // The probability a stage brings: its own, else the company's for what it stands for
   const probabilityIn = (s: PipelineStage) => s.probability ?? stageProbability(s.meaning);
 
+  const [listError, setListError] = useState<unknown>(null);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   // 8.6.5: the next best action per deal
   const nextSteps = useNextActions("deals", opportunities);
@@ -317,10 +318,12 @@ export default function Deals() {
   }, [opportunities, location.search]);
 
   const fetchOpportunities = async () => {
+    setListError(null);
     try {
       const res = await axios.get(API_URL, { headers: authHeaders });
       setOpportunities(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       console.error("Error fetching opportunities", err);
     }
   };
@@ -1186,6 +1189,8 @@ export default function Deals() {
         ) : (
         <ReusableTable<Opportunity>
           data={filtered}
+          loadError={listError}
+          onRetry={fetchOpportunities}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="dealName"

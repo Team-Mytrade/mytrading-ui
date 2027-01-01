@@ -80,6 +80,7 @@ function BillingEvents() {
 
 /** Super Admin: the plans companies subscribe to — modules, user and storage limits, prices. */
 export default function PlansPage() {
+  const [listError, setListError] = useState<unknown>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Plan | "new" | null>(null);
@@ -91,10 +92,12 @@ export default function PlansPage() {
   const currencyList = useMemo(() => currencies(), []);
 
   const load = useCallback(async () => {
+    setListError(null);
     setLoading(true);
     try {
       setPlans(await plansApi.list());
     } catch (err) {
+      setListError(err);
       ToasterService.error(errorText(err, t("Could not load the plans.")));
     } finally {
       setLoading(false);
@@ -214,7 +217,7 @@ export default function PlansPage() {
         <p className="mb-3 text-xs text-slate-600 dark:text-gray-300">
           {t("A company's modules follow its plan. Give a company a plan, or agree different limits or prices for it, on Tenants & Modules.")}
         </p>
-        <ReusableTable data={plans} columns={columns} loading={loading} pageSize={10} defaultSortKey="name" enableRowDetails={false} />
+        <ReusableTable data={plans} loadError={listError} onRetry={load} columns={columns} loading={loading} pageSize={10} defaultSortKey="name" enableRowDetails={false} />
         <BillingEvents />
       </div>
 

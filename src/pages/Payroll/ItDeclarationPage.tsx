@@ -1795,16 +1795,19 @@ const ItemRow = ({
 
 const DeclarationReviewQueue = () => {
     const navigate = useNavigate();
+    const [listError, setListError] = useState<unknown>(null);
+    const [retry, setRetry] = useState(0);
     const [rows, setRows] = useState<ServerDeclaration[]>([]);
     const [loading, setLoading] = useState(true);
     const [onlyWaiting, setOnlyWaiting] = useState(true);
 
     useEffect(() => {
+        setListError(null);
         axios.get(`${IT_API}/fetchAllDeclarations`)
             .then(res => setRows(Array.isArray(res.data) ? res.data : []))
-            .catch(error => ToasterService.error(apiError(error, 'Could not load the declarations')))
+            .catch(error => { setListError(error); ToasterService.error(apiError(error, 'Could not load the declarations')); })
             .finally(() => setLoading(false));
-    }, []);
+    }, [retry]);
 
     const pendingOf = (d: ServerDeclaration) => (d.items || []).filter(i => i.status === 'PENDING').length;
     const declaredOf = (d: ServerDeclaration) => (d.items || []).reduce((sum, i) => sum + (Number(i.declaredAmount) || 0), 0);
@@ -1854,6 +1857,8 @@ const DeclarationReviewQueue = () => {
             </div>
             <ReusableTable
                 data={shown}
+                loadError={listError}
+                onRetry={() => setRetry((n) => n + 1)}
                 columns={columns}
                 loading={loading}
                 pageSize={5}

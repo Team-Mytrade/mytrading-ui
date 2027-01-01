@@ -181,6 +181,7 @@ const LeaveDashboardPage: React.FC = () => {
     pendingApprovals: []
   });
 
+  const [listError, setListError] = useState<unknown>(null);
   const [adjustments, setAdjustments] = useState<AdjustmentModel[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -376,6 +377,7 @@ const LeaveDashboardPage: React.FC = () => {
 
   // ── Fetch Dashboards & Adjustments ────────────────────────────────────
   const loadData = async (empId: any = activeEmployeeId) => {
+    setListError(null);
     setLoading(true);
     fetchPendingQueueCounts();
 
@@ -432,7 +434,7 @@ const LeaveDashboardPage: React.FC = () => {
           setAdjustments(mapped); 
           break; 
         }
-      } catch (e) {}
+      } catch (e) { setListError(e); }
     }
 
     // 4. Transactions Audit Trail: GET /leave-transactions/{employeeId} or GET /v1/api/attendance/leave-requests/employee/{employeeId}
@@ -1502,6 +1504,8 @@ const LeaveDashboardPage: React.FC = () => {
             <div className="bg-white rounded-xl shadow-2xs border border-gray-200/80 p-4">
               <ReusableTable
                 data={adjustments}
+                loadError={listError}
+                onRetry={loadData}
                 columns={adjustmentColumns}
                 loading={loading}
                 searchable={true}

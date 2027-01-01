@@ -13,6 +13,7 @@ import { sourceOf } from "./sources";
 import { CUSTOM_REPORTS_API, SavedDashboard, SavedReport, Tile, cellText, loadDesigns, tb, useCanRead } from "./builderShared";
 import { periodOfDesign, useReportResult } from "./ReportBuilder";
 import { askConfirm } from "../../../Services/dialogs";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 const INPUT = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const TOP = 10;
@@ -145,7 +146,7 @@ const CustomDashboards: React.FC = () => {
         <p className="max-w-3xl text-sm text-slate-600 dark:text-gray-300">{tb("Put your reports side by side: a figure, bars or the top rows of each.")}</p>
         <div className="flex flex-wrap items-center gap-2">
           {boards === null ? <span className="text-sm text-slate-400">{tb("Loading…")}</span>
-            : boards === "failed" ? <span className="text-sm text-slate-500">{tb("The saved reports could not be loaded.")}</span>
+            : boards === "failed" ? <LoadProblem message={tb("The saved reports could not be loaded.")} onRetry={reload} size="page" card />
               : list.map((b) => (
                 <button key={b.id} type="button" aria-current={open?.id === b.id ? "true" : undefined}
                   onClick={() => { setEditing(false); setOpen(null); setParams({ dashboard: String(b.id) }, { replace: true }); }}

@@ -15,6 +15,7 @@ import CurrenciesNote from "./CurrenciesNote";
 import { currenciesOf, payCurrency, type CurrencyAmount } from "./payCurrency";
 import CompanyPf from "./CompanyPf";
 import CompanyTax from "./CompanyTax";
+import LoadProblem from "../../components/common/LoadProblem";
 
 interface Line {
   name: string;
@@ -104,6 +105,7 @@ const PayrollStatementsPage: React.FC = () => {
   const [data, setData] = useState<CompanyStatement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ EMPLOYER: true });
   const [people, setPeople] = useState<TaxSummary["people"]>([]);
   const [cell, setCell] = useState<{ title: string; data: Cell | null } | null>(null);
@@ -125,7 +127,7 @@ const PayrollStatementsPage: React.FC = () => {
         setError(apiError(err, "The company's YTD statement could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [fy, department, location, currency]);
+  }, [fy, department, location, currency, again]);
 
   // What the statement on screen is in: the one asked for, or another when nothing was paid in it
   const paidIn = payCurrency(data?.currency);
@@ -268,7 +270,7 @@ const PayrollStatementsPage: React.FC = () => {
         ) : loading && !data ? (
           <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>
         ) : !data ? (
-          <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{error ?? t("The company's YTD statement could not be loaded.")}</div>
+          <LoadProblem message={error ?? "The company's YTD statement could not be loaded."} onRetry={() => setAgain((n) => n + 1)} size="page" card />
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">

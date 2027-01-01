@@ -15,6 +15,7 @@ import { formatMoney, formatNumber as companyFormatNumber } from "../../company/
 import { t } from "../../i18n/i18n";
 import CurrencyChoice from "./CurrencyChoice";
 import { currenciesOf, moneyPerCurrency, oneRowPerCurrency } from "./payCurrency";
+import LoadProblem from "../../components/common/LoadProblem";
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658'];
 
 // One department (or location) in one currency
@@ -81,7 +82,7 @@ const DepartmentSummaryPage: React.FC = () => {
             }
         } catch (err: any) {
             console.error("Failed to fetch department summary:", err);
-            setError("Failed to fetch department summary.");
+            setError("The department summary could not be loaded");
             setDepartmentSummary([]);
         } finally {
             setLoading(false);
@@ -147,10 +148,12 @@ const DepartmentSummaryPage: React.FC = () => {
             <div className={PAGE_BODY}>
                 {loading ? (
                     <div className={`${CARD} py-12 text-center text-sm text-gray-500 dark:text-gray-400`}>{t("Loading department summary...")}</div>
-                ) : error || departmentSummary.length === 0 ? (
+                ) : error ? (
+                    <LoadProblem message={error} onRetry={fetchDepartmentSummary} size="page" card />
+                ) : departmentSummary.length === 0 ? (
                     <div className={`${CARD} flex flex-col items-center justify-center py-14 text-center`}>
                         <ChartBarIcon className="mb-3 h-12 w-12 text-gray-400 dark:text-slate-500" />
-                        <p className="text-sm text-gray-500 dark:text-slate-400">{error || `No department summary data available for ${salaryMonth}.`}</p>
+                        <p className="text-sm text-gray-500 dark:text-slate-400">{`No department summary data available for ${salaryMonth}.`}</p>
                     </div>
                 ) : (
                     <div className="space-y-4">

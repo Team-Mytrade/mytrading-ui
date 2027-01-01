@@ -36,6 +36,7 @@ const RolePermissionTab: React.FC<RolePermissionTabProps> = ({ selectedPermissio
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ roleId: 0, permissionId: 0, validFrom: "", validTo: "", active: true });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [rolePermissions, setRolePermissions] = useState<RolePermission[]>([]);
   const [permissionOptions, setPermissionOptions] = useState<Permission[]>([]);
   const [roleOptions, setRoleOptions] = useState<any[]>([]);
@@ -52,6 +53,7 @@ const RolePermissionTab: React.FC<RolePermissionTabProps> = ({ selectedPermissio
   };
 
   const fetchRolePermissions = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await fetch(`${API_BASE}/all`, {
@@ -65,6 +67,7 @@ const RolePermissionTab: React.FC<RolePermissionTabProps> = ({ selectedPermissio
       const permissionsList = Array.isArray(data) ? data : data?.data || data?.content || [];
       setRolePermissions(permissionsList);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching role permissions:", error);
       ToasterService.error("Failed to load role permissions");
     } finally {
@@ -413,6 +416,8 @@ const RolePermissionTab: React.FC<RolePermissionTabProps> = ({ selectedPermissio
       {/* Table */}
       <ReusableTable<RolePermission>
         data={filteredData}
+        loadError={listError}
+        onRetry={fetchRolePermissions}
         columns={columns}
         loading={loading}
         searchable={false}

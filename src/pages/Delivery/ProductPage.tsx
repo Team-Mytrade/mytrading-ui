@@ -38,6 +38,7 @@ const getStatusStyle = (status: string) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const RouteSchedulePage: React.FC = () => {
+  const [listError, setListError] = useState<unknown>(null);
   const [routes, setRoutes]     = useState<RouteSchedule[]>([]);
   const [loading, setLoading]   = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -59,9 +60,10 @@ const RouteSchedulePage: React.FC = () => {
   useEffect(() => { fetchRoutes(); }, []);
 
   const fetchRoutes = async () => {
+    setListError(null);
     setLoading(true);
     try { const res = await axios.get<RouteSchedule[]>(API_URL); setRoutes(res.data); }
-    catch { console.error("Error loading routes."); }
+    catch (err) { setListError(err); console.error("Error loading routes."); }
     finally { setLoading(false); }
   };
 
@@ -175,7 +177,8 @@ const RouteSchedulePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Route / Schedule Management")} description="Manage routes and schedules" />
-      <PageBreadcrumb pageTitle="Route / Schedule Management" />
+      <PageBreadcrumb pageTitle="Route / Schedule Management"
+        actions={<AddButton label={t("Add Route")} onClick={() => { clearForm(); setShowForm(true); }} />} />
 
       <div className="max-w-6xl mx-auto p-6 space-y-6">
 
@@ -185,7 +188,6 @@ const RouteSchedulePage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">{t("Route / Schedule Management")}</h1>
             <p className="text-sm text-gray-500 mt-0.5">{t("Manage delivery routes and schedules")}</p>
           </div>
-          <AddButton label={t("Add Route")} onClick={() => { clearForm(); setShowForm(true); }} />
         </div>
 
         {/* Stats */}
@@ -254,6 +256,8 @@ const RouteSchedulePage: React.FC = () => {
         {/* Table */}
         <ReusableTable<RouteSchedule>
           data={routes}
+          loadError={listError}
+          onRetry={fetchRoutes}
           columns={columns}
           loading={loading}
           searchable

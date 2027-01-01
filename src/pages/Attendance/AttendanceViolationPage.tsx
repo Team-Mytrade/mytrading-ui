@@ -167,6 +167,7 @@ const parseDurationFromAPI = (duration: string): { value: string; unit: "M" | "H
 
 const AttendanceViolationPage: React.FC = () => {
   const { canCreate, canDelete, canUpdate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [violations, setViolations] = useState<AttendanceViolation[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(false);
@@ -197,11 +198,13 @@ const AttendanceViolationPage: React.FC = () => {
   };
 
   const loadViolations = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<AttendanceViolation[]>(BASE_URL);
       setViolations(res.data);
     } catch (err) {
+      setListError(err);
       console.error(err);
       ToasterService.error("Failed to load violations");
     } finally {
@@ -520,15 +523,10 @@ const AttendanceViolationPage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Attendance Violations")} description="Manage attendance violations" />
-      <PageBreadcrumb pageTitle="Attendance Violations" />
+      <PageBreadcrumb pageTitle="Attendance Violations"
+        actions={!showForm ? <AddButton label={t("Add Violation")} onClick={openCreateForm} /> : undefined} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
-        {!showForm && (
-          <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-            <AddButton label={t("Add Violation")} onClick={openCreateForm} />
-          </div>
-        )}
-
         {!showForm && (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <StatsCard label={t("Total Violations")} value={stats.total} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<ExclamationTriangleIcon className="h-6 w-6" />} />
@@ -717,6 +715,8 @@ const AttendanceViolationPage: React.FC = () => {
             {/* Reusable Table */}
             <ReusableTable<AttendanceViolation>
               data={filteredData}
+              loadError={listError}
+              onRetry={loadViolations}
               columns={columns}
               loading={loading}
               searchable={true}

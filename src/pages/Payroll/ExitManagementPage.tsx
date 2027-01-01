@@ -16,6 +16,7 @@ import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { AddButton } from '../../components/common/AddButton';
 import StatsCard from '../../components/common/Statscard';
 import ReusableTable, { ColumnDef } from '../../components/common/Table';
+import LoadProblem from '../../components/common/LoadProblem';
 import PaginatedPopup from '../../components/common/unpopup';
 import { FloatingInput, FloatingSelect1 as FloatingSelect, FloatingTextarea } from '../../components/inputfeild/FloatingInput';
 import { ToasterService } from '../../Services/ToasterService';
@@ -124,6 +125,7 @@ const ExitManagementPage: React.FC = () => {
     const self = useCurrentEmployee();
     const [loading, setLoading] = useState(false);
     const [notLinked, setNotLinked] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [requests, setRequests] = useState<ExitRequest[]>([]);
     const [isResigning, setIsResigning] = useState(false);
     const [withdrawing, setWithdrawing] = useState(false);
@@ -172,10 +174,14 @@ const ExitManagementPage: React.FC = () => {
         try {
             setRequests(onBehalf ? await ExitManagementService.getExitRequestByEmployeeId(acting.id) : await ExitManagementService.getMyExitRequests());
             setNotLinked(null);
+            setLoadError(null);
         } catch (error) {
             // An account without an employee record can't resign here
             if (axios.isAxiosError(error) && error.response?.status === 403) setNotLinked(apiError(error, "No employee record is linked to your account."));
-            else ToasterService.error(apiError(error, "Could not load your resignation"));
+            else {
+                setLoadError(apiError(error, "Could not load your resignation"));
+                ToasterService.error(apiError(error, "Could not load your resignation"));
+            }
         } finally {
             setLoading(false);
         }
@@ -285,7 +291,9 @@ const ExitManagementPage: React.FC = () => {
                         <Link to="/exitApprovals" className="font-semibold text-[rgb(var(--brand-700,0_111_122))] hover:underline">{t("Exit Approvals")}</Link>.
                     </p>
                 )}
-                {notLinked || !isOpen ? (
+                {loadError && !notLinked && !requests.length ? (
+                    <LoadProblem message={loadError} onRetry={fetchMyRequests} size="page" card />
+                ) : notLinked || !isOpen ? (
                     // Nothing open: the standard empty state, with the last resignation's outcome
                     <div className={`${CARD} flex flex-col items-center justify-center px-6 py-14 text-center`}>
                         <LogOut className="mb-3 h-12 w-12 text-gray-400 dark:text-slate-500" />

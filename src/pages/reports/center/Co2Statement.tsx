@@ -13,6 +13,7 @@ import { Field, FilterBar, SelectField, TotalCard, useCanExport, useSyncedParams
 import { CO2_API, Co2StatementData, co2Error, co2Text, kmText, tc, unitText } from "./fuelCo2Shared";
 import { coverage, downloadStatementExcel, downloadStatementPdf, fuelLines, keyFigures, method, percentText, shown, statementOf, statementPdf,
   yearDates } from "./co2StatementFile";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 const YEARS = 5;
 const MODULES = ["DELIVERY"];
@@ -56,6 +57,7 @@ const Co2Statement: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const asked = useRef(0);
+  const [again, setAgain] = useState(0);
   useSyncedParams(setParams, { from, customerId });
 
   useEffect(() => {
@@ -76,7 +78,7 @@ const Co2Statement: React.FC = () => {
       .finally(() => {
         if (mine === asked.current) setLoading(false);
       });
-  }, [from, customerId]);
+  }, [from, customerId, again]);
 
   // The customer asked for stays in the list in a year without deliveries to them
   const customers = useMemo(() => {
@@ -139,7 +141,7 @@ const Co2Statement: React.FC = () => {
           <SelectField label={tc("Customer")} value={customerId} options={customers} allLabel={tc("Whole company")} onChange={setCustomerId} />
         </FilterBar>
 
-        {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
+        {error && <LoadProblem message={error} onRetry={() => setAgain((n) => n + 1)} size="page" card />}
         {!s && loading && <p className="py-10 text-center text-sm text-slate-500">{tc("Loading…")}</p>}
 
         {s && (

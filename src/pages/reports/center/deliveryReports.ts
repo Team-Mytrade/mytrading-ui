@@ -81,7 +81,7 @@ export const useDeliveryReport = (period: Period) => {
     load();
   }, [load]);
 
-  return { report, costs, loading, error };
+  return { report, costs, loading, error, reload: load };
 };
 
 /** A vehicle's cost in the period: its cost centre's expenses (undefined without a cost centre or finance rights). */

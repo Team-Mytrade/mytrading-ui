@@ -1,6 +1,7 @@
+import { RowAction } from "../../components/common/RowAction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { CheckCircleIcon, PencilSquareIcon, SparklesIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { BookOpenIcon, CheckCircleIcon, PencilSquareIcon, SparklesIcon, TrashIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -93,6 +94,7 @@ const emptyForm = () => ({
 
 const ExpenseRevenue: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [accounts, setAccounts] = useState<GeneralAccount[]>([]);
   const [loading, setLoading] = useState(false);
@@ -111,6 +113,7 @@ const ExpenseRevenue: React.FC = () => {
   const setBankAccount = useCallback((bankAccountId: string) => setForm((current) => ({ ...current, bankAccountId })), []);
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const [itemRes, accountRes] = await Promise.all([
@@ -121,6 +124,7 @@ const ExpenseRevenue: React.FC = () => {
       const accountList = Array.isArray(accountRes.data) ? accountRes.data : [];
       setAccounts([...accountList].sort((a, b) => a.accountCode.localeCompare(b.accountCode)));
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load expenses and revenue"));
     } finally {
       setLoading(false);
@@ -304,9 +308,7 @@ const ExpenseRevenue: React.FC = () => {
             <CheckCircleIcon className="h-4 w-4" /> {t("Posted")}
           </span>
         ) : POSTABLE.has(row.revenueExpenseType ?? "") && canCreate ? (
-          <button type="button" onClick={() => setPosting(row)} className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-100">
-            {t("Post to the ledger")}
-          </button>
+          <RowAction icon={BookOpenIcon} tone="next" label={t("Post to the ledger")} onClick={() => setPosting(row)} />
         ) : (
           <span className="text-xs text-slate-400" title={POSTABLE.has(row.revenueExpenseType ?? "") ? undefined : t("Only expenses and income post; record this as a journal entry")}>
             {t("Not posted")}
@@ -366,7 +368,7 @@ const ExpenseRevenue: React.FC = () => {
               key={option.id}
               type="button"
               onClick={() => setTypeFilter(option.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${typeFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${typeFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {option.name}
             </button>
@@ -382,6 +384,8 @@ const ExpenseRevenue: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={PAGE_SIZE}
           loading={loading}

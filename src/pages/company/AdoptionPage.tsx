@@ -72,16 +72,19 @@ const when = (utc: string | null) => (utc ? formatDateTime(`${utc}Z`) : null);
 const AdoptionPage: React.FC = () => {
   const [weeks, setWeeks] = useState(4);
   const [tab, setTab] = useState<Tab>("people");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
+    setListError(null);
     let current = true;
     setLoading(true);
     axios.get<Report>("/v1/api/user/adoption", { params: { weeks } })
       .then((r) => current && setReport(r.data && Array.isArray(r.data.staff) ? r.data : null))
       .catch((err) => {
         if (!current) return;
+        setListError(err);
         setReport(null);
         ToasterService.error(tx("The adoption score could not be loaded"), errorText(err, "Please try again."));
       })
@@ -213,18 +216,18 @@ const AdoptionPage: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {tabs.map(([key, label, n]) => (
             <button key={key} type="button" onClick={() => setTab(key)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${tab === key ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#272727] dark:text-gray-200"}`}>
+              className={`filter-button rounded-full px-3 py-1 text-xs font-medium ${tab === key ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#272727] dark:text-gray-200"}`}>
               {label} <span className="opacity-75">{n}</span>
             </button>
           ))}
         </div>
 
         {tab === "people" && (
-          <ReusableTable data={people} columns={personColumns} pageSize={25} loading={loading} searchable
+          <ReusableTable data={people} loadError={listError} onRetry={load} columns={personColumns} pageSize={25} loading={loading} searchable
             searchFields={["name", "username"]} searchPlaceholder={t("Search")} emptyState={empty} />
         )}
-        {tab === "modules" && <ReusableTable data={modules} columns={moduleColumns} pageSize={25} loading={loading} emptyState={empty} />}
-        {tab === "weeks" && <ReusableTable data={byWeek} columns={weekColumns} pageSize={25} loading={loading} emptyState={empty} />}
+        {tab === "modules" && <ReusableTable data={modules} loadError={listError} onRetry={load} columns={moduleColumns} pageSize={25} loading={loading} emptyState={empty} />}
+        {tab === "weeks" && <ReusableTable data={byWeek} loadError={listError} onRetry={load} columns={weekColumns} pageSize={25} loading={loading} emptyState={empty} />}
       </div>
     </>
   );

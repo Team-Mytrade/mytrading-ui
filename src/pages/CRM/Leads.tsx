@@ -312,6 +312,7 @@ const Leads: React.FC = () => {
   const scopedLeadName = leadSearchParams.get("leadName") || "Selected lead";
   const isLeadScoped = leadSearchParams.has("leadId");
 
+  const [listError, setListError] = useState<unknown>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   // 8.6.5: the next best action per lead
   const nextSteps = useNextActions("leads", leads);
@@ -373,11 +374,13 @@ const Leads: React.FC = () => {
   /* ---------------- Fetch ---------------- */
 
   const fetchData = async () => {
+    setListError(null);
     try {
       const res = await axios.get(API_URL, { headers: authHeaders });
       const next = getArrayPayload<Partial<Lead>>(res.data).map(normalizeLead);
       setLeads(next);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching leads:", error);
       setLeads([]);
     }
@@ -1136,6 +1139,8 @@ const Leads: React.FC = () => {
 
           <ReusableTable<Lead>
             data={filteredLeads}
+            loadError={listError}
+            onRetry={fetchData}
             columns={tableColumns}
             pageSize={PAGE_SIZE}
             defaultSortKey="name"

@@ -125,6 +125,7 @@ const GrossMargin: React.FC = () => {
   // Viewed for one branch there is nothing to split over branches
   const manyBranches = branches.length > 1 && !viewedBranch();
   const splitWanted: SplitBy = splitBy === groupBy || (splitBy === "BRANCH" && viewedBranch()) ? "" : splitBy;
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<GrossMarginReport | null>(null);
   const [loading, setLoading] = useState(false);
   const { customers, salesPersons } = useSalesFilterOptions();
@@ -151,10 +152,12 @@ const GrossMargin: React.FC = () => {
   );
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       setReport(await fetchReport(period.from, period.to));
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the gross margin"));
     } finally {
@@ -450,7 +453,7 @@ const GrossMargin: React.FC = () => {
               role="tab"
               aria-selected={g.value === groupBy}
               onClick={() => setGroupBy(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${
                 g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -502,6 +505,8 @@ const GrossMargin: React.FC = () => {
           // Periods come in their order, everything else by its margin: the table starts its sorting again between them
           key={time ? "periods" : "rows"}
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={time ? 31 : 25}
           loading={loading}

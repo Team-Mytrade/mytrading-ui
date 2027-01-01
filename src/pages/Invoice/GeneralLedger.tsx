@@ -144,7 +144,7 @@ const GeneralLedger: React.FC = () => {
               key={value}
               type="button"
               onClick={() => setView(value)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${view === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${view === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {label}
             </button>

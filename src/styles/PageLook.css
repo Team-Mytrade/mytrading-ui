@@ -67,18 +67,20 @@ html.dark {
 .app-page .page-breadcrumb__actions :is(select, input:not([type="checkbox"], [type="radio"])) { height: 32px; min-height: 0; padding-block: 0; }
 .app-page .page-breadcrumb__actions .rounded-full:has(> button) { height: 32px; padding-block: 0; vertical-align: top; }
 .app-page .page-breadcrumb__actions button svg { color: inherit; }
-/* The usual light cyan Add button is lost on this bar: dark with white text here (dark mode keeps the light one) */
-html:not(.dark) .app-page :is(.page-breadcrumb__actions, .lg\:-mt-\[134px\]) .app-add-button {
-  background: rgb(var(--brand-700, 0 111 122));
+/* The Add button standard (2027-01-01): white, with border and text in the brand teal, wherever it stands
+   (AddButton draws it so; this also brings pages that draw an Add button of their own markup into line) */
+html:not(.dark) .app-page .app-add-button {
+  background: #fff;
+  border: 1px solid rgb(var(--brand-600, 0 151 167));
+  color: rgb(var(--brand-700, 0 111 122));
+}
+html:not(.dark) .app-page .app-add-button:hover {
+  background: rgb(var(--brand-50, 236 254 255));
   border-color: rgb(var(--brand-700, 0 111 122));
-  color: #fff;
+  color: rgb(var(--brand-800, 21 94 117));
 }
-html:not(.dark) .app-page :is(.page-breadcrumb__actions, .lg\:-mt-\[134px\]) .app-add-button:hover {
-  background: rgb(var(--brand-800, 21 94 117));
-  border-color: rgb(var(--brand-800, 21 94 117));
-}
-/* Pages with an Add button of their own markup get the light one in dark mode from here */
-.dark .app-page .page-breadcrumb__actions .app-add-button { background: rgb(var(--brand-300, 77 208 225)); border-color: rgb(var(--brand-300, 77 208 225)); color: rgb(var(--brand-950, 8 51 68)) !important; }
+.dark .app-page .app-add-button { background: #272727; border: 1px solid rgb(var(--brand-400, 38 198 218)); color: rgb(var(--brand-300, 77 208 225)) !important; }
+.dark .app-page .app-add-button:hover { background: #2e2e2e; }
 /* An Add button lifted into the bar (see index.css) lines up with the buttons other pages put there */
 @media (min-width: 1024px) {
   .app-page .lg\:-mt-\[134px\] { padding-inline-end: 12px; }
@@ -217,7 +219,7 @@ html:not(.dark) .app-page :is(.page-breadcrumb__actions, .lg\:-mt-\[134px\]) .ap
   background: var(--page-actions-line, rgb(100 150 165 / .25));
   pointer-events: none;
 }
-.app-page .common-data-table__sticky-actions button[title] { border-radius: 8px; }
+.app-page .common-data-table__sticky-actions button { border-radius: 8px; }
 .app-page .common-data-table__sticky-actions button.text-slate-400:not(:hover) { color: var(--page-muted) !important; }
 .app-page .common-data-table tbody select { max-width: 100%; min-height: 32px; border-radius: 9px; font-size: 12px; }
 

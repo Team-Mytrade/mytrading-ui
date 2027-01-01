@@ -93,6 +93,7 @@ const GoodsIssuePage: React.FC = () => {
   const lookups = useDeliveryLookups(["products"]);
   const [form, setForm] = useState<GoodsIssueForm>(emptyForm());
 
+  const [listError, setListError] = useState<unknown>(null);
   const [records, setRecords]             = useState<GoodsIssueRecord[]>([]);
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNoteOption[]>([]);
 
@@ -122,11 +123,13 @@ const GoodsIssuePage: React.FC = () => {
   }, [showForm]);
 
   const loadGoodsIssues = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<GoodsIssueRecord[]>(API_URL);
       setRecords(res.data);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load goods issues"));
     } finally {
       setLoading(false);
@@ -394,13 +397,10 @@ const GoodsIssuePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Goods Issue")} description="Record goods leaving the warehouse against delivery notes" />
-      <PageBreadcrumb pageTitle="Goods Issue" />
+      <PageBreadcrumb pageTitle="Goods Issue" actions={<AddButton label={t("Add Goods Issue")} onClick={handleAddNew} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
 
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          <AddButton label={t("Add Goods Issue")} onClick={handleAddNew} />
-        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatsCard label={t("Total Goods Issues")} value={stats.total} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" />
@@ -437,6 +437,8 @@ const GoodsIssuePage: React.FC = () => {
         <ReusableTable<GoodsIssueRecord>
           externalSearch
           data={filteredRecords}
+          loadError={listError}
+          onRetry={loadGoodsIssues}
           columns={columns}
           loading={loading}
           pageSize={10}

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
+import LoadProblem from "../../components/common/LoadProblem";
 import { FloatingInput } from "../../components/inputfeild/FloatingInput";
 import { companyCurrency, formatMoney } from "../../company/format";
 import { apiError } from "../../utils/apiError";
@@ -18,6 +19,7 @@ const ProductionReport: React.FC = () => {
   const [to, setTo] = useState(() => day(new Date()));
   const [report, setReport] = useState<ProductionReportData | null>(null);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!from || !to) return;
@@ -26,7 +28,7 @@ const ProductionReport: React.FC = () => {
       .then((res) => { if (!stale && Array.isArray(res.data?.products)) { setReport(res.data); setError(""); } })
       .catch((err) => { if (!stale) setError(apiError(err, ta("Could not load"))); });
     return () => { stale = true; };
-  }, [from, to]);
+  }, [from, to, retry]);
 
   const name = (r: { productId: number; productName?: string | null }) => <span className={`${text} font-medium`}>{r.productName ?? r.productId}</span>;
   const number = (v: number) => <span className={text}>{v}</span>;
@@ -66,7 +68,8 @@ const ProductionReport: React.FC = () => {
         <div className="w-44"><FloatingInput label={ta("To")} name="reportTo" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         {report && <p className={muted}>{ta("In production")}: <span className="font-semibold">{money(report.inProduction)}</span></p>}
       </div>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && !report && <LoadProblem message={error} onRetry={() => setRetry((n) => n + 1)} size="page" card />}
+      {error && report && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {report && (
         <>
           {heading("Made and taken apart")}

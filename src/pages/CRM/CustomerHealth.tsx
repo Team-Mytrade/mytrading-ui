@@ -21,6 +21,8 @@ const FILTERS = ["ALL", "AT_RISK", "DUE", "LAPSED", "NEW", "HEALTHY", "NO_SALES"
 
 export default function CustomerHealth() {
   const navigate = useNavigate();
+  const [listError, setListError] = useState<unknown>(null);
+  const [retry, setRetry] = useState(0);
   const [board, setBoard] = useState<HealthBoard | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ALL");
@@ -33,10 +35,11 @@ export default function CustomerHealth() {
   const onlyUnhappy = unhappy && tones != null;
 
   useEffect(() => {
+    setListError(null);
     axios.get<HealthBoard>(HEALTH_API).then((res) => setBoard(res.data))
-      .catch((err) => ToasterService.error(t(apiError(err, "Customer health could not be loaded"))))
+      .catch((err) => { setListError(err); ToasterService.error(t(apiError(err, "Customer health could not be loaded"))); })
       .finally(() => setLoading(false));
-  }, []);
+  }, [retry]);
 
   const rows = useMemo(() => (board?.customers ?? []).filter((h) => (filter === "ALL" ? onlyUnhappy || h.status !== "NO_SALES" : h.status === filter))
     .filter((h) => showsStep(h.customerId)).filter((h) => !onlyUnhappy || tones?.[h.customerId])
@@ -76,7 +79,7 @@ export default function CustomerHealth() {
             const count = f === "ALL" ? (board?.customers ?? []).filter((h) => h.status !== "NO_SALES").length : board?.counts[f] ?? 0;
             return (
               <button key={f} type="button" onClick={() => setFilter(f)} data-health-filter={f}
-                className={`h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
+                className={`filter-button h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
                 {f === "ALL" ? t("All buying") : t(HEALTH_STATUSES[f].label)} <span className="opacity-70">{count}</span>
               </button>
             );
@@ -91,6 +94,8 @@ export default function CustomerHealth() {
         </div>
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={() => setRetry((n) => n + 1)}
           columns={columns}
           pageSize={10}
           loading={loading}

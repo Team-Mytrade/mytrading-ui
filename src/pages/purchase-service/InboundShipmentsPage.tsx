@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AddButton } from "../../components/common/AddButton";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { AlertTriangle, CheckCircle2, Circle, Eye, Landmark, PackageCheck, Pencil, Plus, Ship, Sparkles, Trash2, XCircle } from "lucide-react";
@@ -200,7 +201,8 @@ export default function InboundShipmentsPage() {
   return (
     <>
       <PageMeta title={t("Inbound Shipments")} description="Goods on their way from vendors" />
-      <PageBreadcrumb pageTitle="Inbound Shipments" />
+      <PageBreadcrumb pageTitle="Inbound Shipments"
+        actions={canCreate && !form && !shown ? <AddButton permission={null} label={t("Book a shipment")} onClick={startNew} /> : undefined} />
       <div className={`${PAGE_BODY} space-y-4`}>
         {!form && !shown && (
           <div className={`${CARD} overflow-hidden`}>
@@ -216,9 +218,6 @@ export default function InboundShipmentsPage() {
                   ))}
                 </div>
               </div>
-              {canCreate && (
-                <button type="button" className={PRIMARY_BUTTON} onClick={startNew}><Plus className="h-4 w-4" /> {t("Book a shipment")}</button>
-              )}
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">

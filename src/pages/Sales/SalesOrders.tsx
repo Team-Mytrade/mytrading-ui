@@ -722,6 +722,7 @@ const SalesOrders: React.FC = () => {
     [token]
   );
 
+  const [listError, setListError] = useState<unknown>(null);
   const [orders, setOrders] = useState<SalesOrder[]>([]);
   const [form, setForm] = useState<OrderForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -934,6 +935,7 @@ const SalesOrders: React.FC = () => {
   };
 
   const fetchOrders = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<SalesOrder[]>(API_URL, { headers });
@@ -941,6 +943,7 @@ const SalesOrders: React.FC = () => {
       setOrders(data);
       if (data.length === 0) ToasterService.noData("No sales orders found");
     } catch (error) {
+      setListError(error);
       ToasterService.error(
         "Failed to load sales orders",
         getErrorMessage(error, "Please try again.")
@@ -2043,6 +2046,8 @@ const SalesOrders: React.FC = () => {
 
         <ReusableTable
           data={displayedOrders}
+          loadError={listError}
+          onRetry={fetchOrders}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

@@ -9,6 +9,7 @@ import { useLanguage } from "../../../i18n/i18n";
 import { BarList, ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { DeliveryRow, ended, tr, useDeliveryReport, vehicleCost } from "./deliveryReports";
 import { co2Text, tc, useCo2Report } from "./fuelCo2Shared";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 type GroupBy = "vehicles" | "drivers" | "routes" | "customers";
 
@@ -32,7 +33,7 @@ const DeliveryCost: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [groupBy, setGroupBy] = useState<GroupBy>(() => GROUPS.find((g) => g.value === params.get("groupBy"))?.value ?? "vehicles");
-  const { report, costs, loading, error } = useDeliveryReport(period);
+  const { report, costs, loading, error, reload } = useDeliveryReport(period);
   // Fuel and CO2 (LEAD-17 step 2), keyed as this report keys its vehicles, drivers, routes and customers; left out when it can't be read
   const { report: co2 } = useCo2Report(period);
   useSyncedParams(setParams, { from: period.from, to: period.to, groupBy });
@@ -142,13 +143,14 @@ const DeliveryCost: React.FC = () => {
         <div className="flex flex-wrap gap-2" role="tablist">
           {GROUPS.map((g) => (
             <button key={g.value} type="button" role="tab" aria-selected={g.value === groupBy} onClick={() => setGroupBy(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
               {tr(g.label)}
             </button>
           ))}
         </div>
 
-        {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error ? <LoadProblem message={error} onRetry={reload} size="page" card /> : (
+        <>
         {report && costs === null && (
           <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{tr("Costs need the Finance view right; trips and deliveries still show.")}</p>
         )}
@@ -183,6 +185,8 @@ const DeliveryCost: React.FC = () => {
             </div>
           }
         />
+        </>
+        )}
       </div>
     </>
   );

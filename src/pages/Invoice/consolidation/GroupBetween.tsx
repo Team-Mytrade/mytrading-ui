@@ -11,6 +11,7 @@ import { money } from "../invoiceShared";
 import { Amount } from "./GroupStatements";
 import { GROUP_API, GroupStatus, INPUT, TD, TH, groupError, tx } from "./consolidation";
 import { Between, DocumentView, MATCH_LABEL, Match, PROBLEM_LABEL, PartnerView, openSuggestions, tb } from "./between";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 type Members = GroupStatus["members"];
 
@@ -19,6 +20,7 @@ const Reconciliation: React.FC<{ members: Members }> = ({ members }) => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [data, setData] = useState<Between | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   useSyncedParams(setParams, { tab: "between", from: period.from, to: period.to });
 
   useEffect(() => {
@@ -31,7 +33,7 @@ const Reconciliation: React.FC<{ members: Members }> = ({ members }) => {
     return () => {
       current = false;
     };
-  }, [period.from, period.to]);
+  }, [period.from, period.to, again]);
 
   const name = (tenantId: string) => members.find((m) => m.tenantId === tenantId)?.name ?? tenantId;
   const documentTotal = (total: number | null, currency: string | null) =>
@@ -57,9 +59,9 @@ const Reconciliation: React.FC<{ members: Members }> = ({ members }) => {
       </FilterBar>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-500/10 dark:text-rose-200">
-          {error} {/ rate/.test(error) && <Link to="/exchangeRates" className="font-semibold underline">{tx("Exchange Rates")}</Link>}
-        </div>
+        <LoadProblem message={error} onRetry={() => setAgain((n) => n + 1)} size="page" card>
+          {/ rate/.test(error) && <Link to="/exchangeRates" className="text-sm font-semibold text-cyan-700 underline dark:text-cyan-400">{tx("Exchange Rates")}</Link>}
+        </LoadProblem>
       )}
       {!data && !error && <p className="py-10 text-center text-sm text-slate-400">{tx("Loading...")}</p>}
 

@@ -73,6 +73,7 @@ export default function CrmDashboardPage() {
   const [leads, setLeads] = useState(0);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [tasks, setTasks] = useState(0);
+  const [visits, setVisits] = useState(0);
   const my = useMyDay("/crm_dashboard");
   // My earnings (8.6.7): a quick link for people whose login is a sales person's; quietly left out otherwise
   const [salesPerson, setSalesPerson] = useState(false);
@@ -102,6 +103,7 @@ export default function CrmDashboardPage() {
       ["leads", countOf("/v1/api/crm/leads")],
       ["deals", axios.get("/v1/api/crm/deals").then((res) => res.data)],
       ["activities", countOf("/v1/api/crm/activities")],
+      ["visits", countOf("/v1/api/crm/visits")],
     ] as const;
     Promise.allSettled(sources.map(([, request]) => request)).then((results) => {
       const errors: string[] = [];
@@ -117,6 +119,7 @@ export default function CrmDashboardPage() {
         if (name === "leads") setLeads(Number(data));
         if (name === "deals") setDeals(listOf<Deal>(data));
         if (name === "activities") setTasks(Number(data));
+        if (name === "visits") setVisits(Number(data));
       });
       setFailed(errors);
       setLoading(false);
@@ -148,15 +151,16 @@ export default function CrmDashboardPage() {
     return entries.map(([month, count]) => ({ month, count, pct: (count / max) * 100 }));
   }, [report]);
 
+  // One colour per card, as on the other dashboards' quick links
   const tiles: DashboardTile[] = [
-    { name: "Customers", count: failed.includes("customers") ? null : customers, route: "/customer-management", icon: Users, tone: "cyan" },
-    { name: "Leads", count: failed.includes("leads") ? null : leads, route: "/leads", icon: UserPlus, tone: "cyan" },
-    { name: "Deals", count: failed.includes("deals") ? null : deals.length, route: "/opportunities", icon: Handshake, tone: "cyan" },
-    { name: "Tasks", count: failed.includes("activities") ? null : tasks, route: "/activities", icon: CalendarCheck, tone: "cyan" },
-    { name: "Visits", route: "/crm-visits", icon: MapPin, tone: "cyan" },
-    { name: "CRM Reports", route: "/crm-reports", icon: BarChart3, tone: "cyan" },
-    { name: "My day", route: "/crm-phone", icon: Smartphone, tone: "cyan" },
-    ...(salesPerson ? [{ name: "My earnings", route: "/my-earnings", icon: Wallet, tone: "cyan" } as DashboardTile] : []),
+    { name: "Customers", count: failed.includes("customers") ? null : customers, route: "/customer-management", icon: Users, tone: "blue" },
+    { name: "Leads", count: failed.includes("leads") ? null : leads, route: "/leads", icon: UserPlus, tone: "amber" },
+    { name: "Deals", count: failed.includes("deals") ? null : deals.length, route: "/opportunities", icon: Handshake, tone: "emerald" },
+    { name: "Tasks", count: failed.includes("activities") ? null : tasks, route: "/activities", icon: CalendarCheck, tone: "purple" },
+    { name: "Visits", count: failed.includes("visits") ? null : visits, route: "/crm-visits", icon: MapPin, tone: "pink" },
+    { name: "CRM Reports", route: "/crm-reports", icon: BarChart3, tone: "indigo" },
+    { name: "My day", route: "/crm-phone", icon: Smartphone, tone: "teal" },
+    ...(salesPerson ? [{ name: "My earnings", route: "/my-earnings", icon: Wallet, tone: "orange" } as DashboardTile] : []),
   ];
   const links = tiles.filter((tile) => canAccessPath(access, tile.route));
 

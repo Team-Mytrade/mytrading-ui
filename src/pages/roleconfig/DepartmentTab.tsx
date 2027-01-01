@@ -36,6 +36,7 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({ selectedDomainFilter, onC
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ departmentCode: "", name: "", description: "", domainId: 0, active: true });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [loading, setLoading] = useState(false);
@@ -51,6 +52,7 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({ selectedDomainFilter, onC
   };
 
   const fetchData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await fetch(API_BASE, {
@@ -64,6 +66,7 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({ selectedDomainFilter, onC
       const departmentsList = Array.isArray(data) ? data : data?.data || data?.content || [];
       setDepartments(departmentsList);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching departments:", error);
       ToasterService.error("Failed to load departments");
     } finally {
@@ -361,6 +364,8 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({ selectedDomainFilter, onC
       {/* Table */}
       <ReusableTable<Department>
         data={filteredData}
+        loadError={listError}
+        onRetry={fetchData}
         columns={columns}
         loading={loading}
         searchable={false}

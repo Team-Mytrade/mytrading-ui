@@ -210,6 +210,7 @@ const StockLevelsManager: React.FC = () => {
     : undefined;
   const navigate = useNavigate();
 
+  const [listError, setListError] = useState<unknown>(null);
   const [stockLevels, setStockLevels] = useState<StockLevel[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   // COM-2: the unit stock figures are also shown in (remembered on this device)
@@ -236,6 +237,7 @@ const StockLevelsManager: React.FC = () => {
   }, []);
 
   const fetchStockLevels = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<StockLevel[]>(`${API_URL}/stock-levels`, { headers });
@@ -245,6 +247,7 @@ const StockLevelsManager: React.FC = () => {
       setStockLevels(data);
       if (data.length === 0) ToasterService.noData("No stock levels found");
     } catch (error) {
+      setListError(error);
       ToasterService.error(
         "Failed to load stock levels",
         getErrorMessage(error, "Please try again.")
@@ -701,6 +704,8 @@ const StockLevelsManager: React.FC = () => {
         )}
         <ReusableTable
           data={stockLevels}
+          loadError={listError}
+          onRetry={fetchStockLevels}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

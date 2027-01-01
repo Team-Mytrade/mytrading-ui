@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { OUTSIDE_SERVICE_LABELS } from "./outsideServiceLabels";
 import { t } from "../../i18n/i18n";
+import LoadProblem from "../../components/common/LoadProblem";
 
 interface Place { main: boolean; country: string | null }
 interface DataPlaces {
@@ -111,7 +112,8 @@ export default function DataLocationPage() {
       />
 
       <div className={PAGE_BODY}>
-        {error && (
+        {error && !data && <LoadProblem message={error} onRetry={load} size="page" card />}
+        {error && data && (
           <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error}</span>
           </div>

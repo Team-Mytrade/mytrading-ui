@@ -69,6 +69,7 @@ const totalOf = (template: Template) => template.lines.reduce((sum, line) => sum
 const RecurringJournals: React.FC<{ accounts: GeneralAccount[]; centres: CostCentre[]; onPosted: () => void }> = ({ accounts, centres, onPosted }) => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
   const { branches } = useMyBranches();
+  const [listError, setListError] = useState<unknown>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Template | null>(null);
@@ -78,11 +79,13 @@ const RecurringJournals: React.FC<{ accounts: GeneralAccount[]; centres: CostCen
   const [deleting, setDeleting] = useState<Template | null>(null);
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const { data } = await axios.get<Template[]>(API);
       setTemplates(Array.isArray(data) ? data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Could not load the recurring journals"));
     } finally {
       setLoading(false);
@@ -326,6 +329,8 @@ const RecurringJournals: React.FC<{ accounts: GeneralAccount[]; centres: CostCen
 
       <ReusableTable
         data={templates}
+        loadError={listError}
+        onRetry={fetchAll}
         columns={columns}
         pageSize={10}
         searchable

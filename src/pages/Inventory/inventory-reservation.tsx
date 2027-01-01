@@ -188,6 +188,7 @@ const InventoryReservationManager: React.FC = () => {
     : undefined;
   const navigate = useNavigate();
 
+  const [listError, setListError] = useState<unknown>(null);
   const [reservations, setReservations] = useState<InventoryReservation[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -303,6 +304,7 @@ const InventoryReservationManager: React.FC = () => {
   };
 
   const fetchReservations = async (): Promise<void> => {
+    setListError(null);
     try {
       setLoading(true);
       const response = await axios.get<InventoryReservation[]>(API_URL, { headers });
@@ -324,6 +326,7 @@ const InventoryReservationManager: React.FC = () => {
 
       setReservations(enrichedData);
     } catch (error) {
+      setListError(error);
       setReservations([]);
       ToasterService.error("Failed to load reservations", getErrorMessage(error, "Please try again."));
     } finally {
@@ -1034,6 +1037,8 @@ const InventoryReservationManager: React.FC = () => {
 
         <ReusableTable
           data={reservations}
+          loadError={listError}
+          onRetry={fetchReservations}
           columns={columns}
           loading={loading || enumLoading}
           pageSize={PAGE_SIZE}

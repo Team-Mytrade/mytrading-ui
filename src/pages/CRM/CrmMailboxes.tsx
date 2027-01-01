@@ -7,6 +7,7 @@ import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { useUserDirectory } from "../../access/useUserDirectory";
 import { crmDateTime } from "./crmShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // CRM Settings → Email messages (backlog 8.5.5): the company's mailboxes MyTrade reads (sales@, info@…). A mail from
 // someone nobody knows becomes a lead; from a contact, customer or lead it goes with them as an interaction.
@@ -186,7 +187,7 @@ export default function CrmMailboxes() {
           </button>
         )}
       </div>
-      {boxes === "failed" && <p className="mt-3 text-xs text-slate-500">{t("The mailboxes could not be loaded.")}</p>}
+      {boxes === "failed" && <LoadProblem message="The mailboxes could not be loaded." onRetry={load} size="small" />}
       {Array.isArray(boxes) && list.length === 0 && !editing && <p className="mt-3 text-xs text-slate-500" data-no-mailboxes>{t("No mailbox is read yet.")}</p>}
       <div className="mt-3 space-y-2">
         {list.map((box) => (

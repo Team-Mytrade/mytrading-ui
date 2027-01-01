@@ -65,7 +65,7 @@ const formOf = (b: Branch): Form => ({
 export default function BranchesPage() {
   const { access } = useContext(AuthContext);
   const { company } = useCompany();
-  const { branches, loaded, reload } = useBranches();
+  const { branches, loaded, error, reload } = useBranches();
   const canEdit = hasPermission(access, "USERS:ADMIN") && (!access.superAdmin || !!getSelectedTenant());
   const [editing, setEditing] = useState<Branch | "new" | null>(null);
   const [form, setForm] = useState<Form>(emptyForm(""));
@@ -205,7 +205,7 @@ export default function BranchesPage() {
           <StatsCard label={t("Switched off")} value={stats.inactive} gradient="from-slate-50 to-gray-50" borderColor="border-slate-100" labelColor="text-slate-500" icon={<Building2 />} loading={!loaded} />
         </div>
 
-        {loaded && branches.length === 0 && (
+        {loaded && !error && branches.length === 0 && (
           <div className={`${CARD} mb-4 p-4 text-sm text-slate-600 dark:text-gray-300`}>
             {t("No branches yet. Add the head office first, then each branch with its own address. Then give each warehouse its branch (Inventory → Warehouses) and each user the branches they work in (Settings → Users).")}
           </div>
@@ -231,7 +231,7 @@ export default function BranchesPage() {
           </div>
         )}
 
-        <ReusableTable data={branches} columns={columns} loading={!loaded} pageSize={10} defaultSortKey="active"
+        <ReusableTable data={branches} loadError={error} onRetry={reload} columns={columns} loading={!loaded} pageSize={10} defaultSortKey="active"
           searchable searchPlaceholder={t("Search code, name or city")} enableRowDetails={false} />
       </div>
 

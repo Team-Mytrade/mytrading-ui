@@ -214,6 +214,7 @@ const SerialNumberManager: React.FC = () => {
     : undefined;
 
   const navigate = useNavigate();
+  const [listError, setListError] = useState<unknown>(null);
   const [serialNumbers, setSerialNumbers] = useState<SerialNumber[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<WarehouseRef[]>([]);
@@ -242,6 +243,7 @@ const SerialNumberManager: React.FC = () => {
   }, []);
 
   const fetchSerialNumbers = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<SerialNumber[]>(`${API_URL}/serial-numbers`, { headers });
@@ -249,6 +251,7 @@ const SerialNumberManager: React.FC = () => {
       setSerialNumbers(data);
       if (data.length === 0) ToasterService.noData("No serial numbers found");
     } catch (error) {
+      setListError(error);
       ToasterService.error(
         "Failed to load serial numbers",
         getErrorMessage(error, "Please try again.")
@@ -719,6 +722,8 @@ const SerialNumberManager: React.FC = () => {
 
         <ReusableTable
           data={serialNumbers}
+          loadError={listError}
+          onRetry={fetchSerialNumbers}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

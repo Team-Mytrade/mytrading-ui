@@ -40,6 +40,7 @@ const TdsReturn: React.FC<{ collected?: boolean }> = ({ collected }) => {
   const canExport = useCanExport(["INVOICE"]);
   const [year, setYear] = useState(currentFinancialYear);
   const [quarter, setQuarter] = useState(currentQuarter);
+  const [listError, setListError] = useState<unknown>(null);
   const [view, setView] = useState<Quarter | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,11 +49,12 @@ const TdsReturn: React.FC<{ collected?: boolean }> = ({ collected }) => {
   const [notFiled, setNotFiled] = useState(false);
 
   const load = useCallback(() => {
+    setListError(null);
     let stale = false;
     setLoading(true);
     axios.get<Quarter>(`${api}/returns/${year}/${quarter}`)
       .then((res) => { if (!stale) setView(res.data && Array.isArray(res.data.rows) ? res.data : null); })
-      .catch((err) => { if (!stale) { setView(null); ToasterService.error(apiError(err, tt("Could not load"))); } })
+      .catch((err) => { if (!stale) { setListError(err); setView(null); ToasterService.error(apiError(err, tt("Could not load"))); } })
       .finally(() => { if (!stale) setLoading(false); });
     return () => { stale = true; };
   }, [year, quarter, api]);
@@ -122,7 +124,7 @@ const TdsReturn: React.FC<{ collected?: boolean }> = ({ collected }) => {
         <FinancialYearSelect year={year} onChange={setYear} />
         {[1, 2, 3, 4].map((q) => (
           <button key={q} type="button" aria-pressed={quarter === q} onClick={() => setQuarter(q)}
-            className={`h-9 rounded-lg border px-3 text-sm font-medium ${quarter === q ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#191919] dark:text-gray-300 dark:hover:bg-gray-800"}`}>
+            className={`filter-button h-9 rounded-lg border px-3 text-sm font-medium ${quarter === q ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#191919] dark:text-gray-300 dark:hover:bg-gray-800"}`}>
             <span dir="ltr">Q{q}</span>
           </button>
         ))}
@@ -148,7 +150,7 @@ const TdsReturn: React.FC<{ collected?: boolean }> = ({ collected }) => {
           {view.issues.map((issue) => <p key={issue} className="text-amber-700">{tt(issue)}</p>)}
         </section>
       )}
-      <ReusableTable data={rows} columns={columns} pageSize={10} loading={loading} searchable searchFields={["vendorName", "pan", "section"]}
+      <ReusableTable data={rows} loadError={listError} onRetry={load} columns={columns} pageSize={10} loading={loading} searchable searchFields={["vendorName", "pan", "section"]}
         emptyState={<p className="py-8 text-center text-sm text-gray-500">{tt(collected ? "Nothing was collected in this period." : "Nothing was deducted in this period.")}</p>} />
       <p className="text-xs text-slate-500">{tt("Enter these in the government's return utility (RPU): it makes the file to upload. Pending and skipped payments aren't in it.")}</p>
 

@@ -17,6 +17,7 @@ import { ClaimChip, ReceiptSheet } from "./ExpenseClaimParts";
 import { Claim, ClaimDetail, ClaimFile, MY_CLAIMS_API, MyClaims, QUIET, READ_NOTES, ReadLine, problem, say } from "./claimsShared";
 import { PolicyCard } from "./ExpensePolicyParts";
 import { ExpensePolicy, MY_POLICY_API, PolicyNote, policyNoteText, sayPolicy } from "./policyShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 interface Row {
   key: number;
@@ -400,8 +401,13 @@ export default function MyExpenses() {
       <PageMeta title={say("My Expenses")} description="Claim back what you paid for the company" />
       <PageBreadcrumb pageTitle={say("My Expenses")} actions={mine && !open ? <AddButton onClick={() => setOpen("new")} label={say("New claim")} /> : undefined} />
       <div className="py-4">
+<<<<<<< Updated upstream
         {error && <div className="mx-auto mb-4 max-w-2xl"><Notice tone="red">{error}</Notice></div>}
         {policy?.set && (!open || open === "new" || editable) && <div className="mx-auto mb-4 max-w-2xl"><PolicyCard policy={policy} /></div>}
+=======
+        {error && !mine ? <LoadProblem message={error} onRetry={load} size="page" card /> : error && <div className={`mb-4 ${width}`}><Notice tone="red">{error}</Notice></div>}
+        {policy?.set && (!open || open === "new" || editable) && <div className={`mb-4 ${width}`}><PolicyCard policy={policy} /></div>}
+>>>>>>> Stashed changes
         {open && mine && (open === "new" || editable)
           ? <Editor key={open === "new" ? "new" : open.claim.id} start={open === "new" ? null : open} mine={mine} onDone={back} />
           : open && open !== "new"

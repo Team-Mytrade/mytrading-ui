@@ -53,9 +53,9 @@ const getTone = (classes: string) => {
 const StatsCard: React.FC<StatsCardProps> = ({
   label,
   value,
-  gradient: _gradient = "from-gray-50 to-gray-100",
-  borderColor: _borderColor = "border-gray-200",
-  labelColor: _labelColor = "text-gray-600",
+  gradient = "",
+  borderColor = "",
+  labelColor = "",
   icon,
   collapsed = false,
   loading = false,
@@ -69,7 +69,8 @@ const StatsCard: React.FC<StatsCardProps> = ({
   selected = false,
   title,
 }) => {
-  const tone = getTone(`${_gradient} ${_borderColor} ${_labelColor}`);
+  // A card its page gives no colour takes one by its place in the row (Statscard.css)
+  const tone = gradient || borderColor || labelColor ? getTone(`${gradient} ${borderColor} ${labelColor}`) : "auto";
   const [isRefreshing, setIsRefreshing] = useState(false);
   const refreshTimeoutRef = useRef<number | null>(null);
 

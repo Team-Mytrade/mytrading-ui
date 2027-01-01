@@ -296,6 +296,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Each invoice shows the open amount and what the reason may be, and why: for example the payment's note, or the price of 2 of an item. Check with the customer.",
           "Click Give the reason, choose it and add details. Save and tell sends the invoice's sales person a bell alert; Save only just keeps the reason.",
           "The invoice stays open: record the rest of the payment, or make a credit note on Invoices. It then leaves the list.",
+          "Click Show on Short payments by reason for the last 12 months: how often each reason came up, how much was short, and what of it was paid, credited, written off or is still open, in the company's currency. Below are the customers who paid short more than once. Click a reason or a customer's invoices to see the latest. Only invoices with a confirmed reason count.",
         ],
       },
       {
@@ -1462,6 +1463,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       },
       {        title: "File it",
         steps: [
+          "When the Return review smart check is on, read Before you file: amounts that seem adjusted twice, accounts on the wrong side, fines or entertaining inside ordinary costs, treatments and adjustments that differ from the last return, and accounts far from the year before. Open a line for its entries.",
           "Have the accountant or tax agent check it, then file the return and pay in EmaraTax by the date shown: nine months after the period.",
           "Click Mark as filed with the date and reference. The return is then kept as it was filed; if the books change later, it says by how much.",
           "Open again, with a reason, brings the last filed return back to a draft, e.g. for a voluntary disclosure.",
@@ -2084,6 +2086,11 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "An administrator switches on Budget overrun under Company → Smart checks.",
           "Running ahead of budget, above the list, shows each budget running this month with the expense accounts ahead of plan so far, already above this month's plan, or spent with no plan.",
           "Open an account for the pace to the year's end, the month furthest over and the largest postings; click an entry number to open it in Journal Entries.",
+<<<<<<< Updated upstream
+=======
+          "Income behind plan, under the same budget, lists the income accounts short of the plan so far, where the finished months were short too: open one for the same time last year and what each month left needs to reach the year's plan. The box is then called Against the budget so far. The bell doesn't ring for income.",
+          "Once a day, the cost centre's owner (without one, finance approvers) is told in the bell when spend passes the plan to the end of this month. It is told once, and closes when spend is back within the plan.",
+>>>>>>> Stashed changes
         ],
       },
       {

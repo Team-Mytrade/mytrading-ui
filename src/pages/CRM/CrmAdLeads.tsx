@@ -7,6 +7,7 @@ import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { useUserDirectory } from "../../access/useUserDirectory";
 import { crmDateTime } from "./crmShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // CRM Settings → Leads from ads and marketplaces (backlog 8.5.6): the company's Facebook / Instagram page (Meta Lead
 // Ads) and its IndiaMART account. Each lead becomes a New lead with its source and campaign, or a new enquiry on the
@@ -252,7 +253,7 @@ export default function CrmAdLeads() {
         {t("Each lead becomes a New lead with its source and campaign. Someone with an open lead already (the same email or phone) gets the new enquiry noted on it instead.")}
       </p>
       {sources === "failed" ? (
-        <p className="mt-3 text-xs text-slate-500">{t("The lead sources could not be loaded.")}</p>
+        <LoadProblem message="The lead sources could not be loaded." onRetry={load} size="small" />
       ) : (
         <div className="mt-3 space-y-3">
           {sources.map((s) => <SourceCard key={`${s.kind}-${s.connected}`} source={s} reload={load} />)}

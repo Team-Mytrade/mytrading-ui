@@ -11,6 +11,7 @@ import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import PrivacyRequestDialog, { PrivacyChip, PrivacyFrame } from "../../privacy/PrivacyRequestDialog";
 import { CAME_BY, PRIVACY_API, PrivacyDraft, PrivacyLine, PrivacyRequest, PrivacyType, TYPES, TYPE_LABELS, linesOf, standOf } from "../../privacy/privacyApi";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // Settings → Privacy requests (backlog 8.5.2): company administrators.
 
@@ -154,7 +155,7 @@ export default function PrivacyRequestsPage() {
           </button>
         </div>
         <section className={CARD}>
-          {lines === "failed" ? <p className="text-sm text-gray-500">{t("The requests could not be loaded.")}</p> : (
+          {lines === "failed" ? <LoadProblem message="The requests could not be loaded." onRetry={load} /> : (
             <ReusableTable<PrivacyLine> data={rows} columns={columns} loading={lines === null} pageSize={10} enableRowDetails={false}
               emptyState={(
                 <div className="flex flex-col items-center py-8">

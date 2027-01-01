@@ -284,6 +284,7 @@ const BatchManagement: React.FC = () => {
     ? { Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}` }
     : undefined;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -301,6 +302,7 @@ const BatchManagement: React.FC = () => {
   }, []);
 
   const fetchAllBatches = async () => {
+    setListError(null);
     try {
       setLoading(true);
 
@@ -344,6 +346,7 @@ const BatchManagement: React.FC = () => {
 
       setBatches(withRanks);
     } catch (error) {
+      setListError(error);
       console.error("Failed to fetch batches:", error);
       setBatches([]);
       ToasterService.error("Failed to load batches", getErrorMessage(error, "Please try again."));
@@ -1008,6 +1011,8 @@ const BatchManagement: React.FC = () => {
 
         <ReusableTable
           data={scopedBatches}
+          loadError={listError}
+          onRetry={fetchAllBatches}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

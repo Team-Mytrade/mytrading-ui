@@ -302,6 +302,7 @@ function CampaignDetail({ id, onClose, onChanged, canCancel }: { id: number; onC
 
 const Campaigns: React.FC = () => {
   const { canCreate, canUpdate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [list, setList] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [making, setMaking] = useState(false);
@@ -309,8 +310,9 @@ const Campaigns: React.FC = () => {
   const [startWith, setStartWith] = useState<number | undefined>(undefined);
 
   const load = useCallback(() => {
+    setListError(null);
     setLoading(true);
-    axios.get<Campaign[]>(API).then((r) => setList(r.data)).catch((err) => ToasterService.error(apiError(err, "The campaigns couldn't be read"))).finally(() => setLoading(false));
+    axios.get<Campaign[]>(API).then((r) => setList(r.data)).catch((err) => { setListError(err); ToasterService.error(apiError(err, "The campaigns couldn't be read")); }).finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -347,6 +349,8 @@ const Campaigns: React.FC = () => {
         {canCreate && <CampaignAudience onUse={(id) => { setStartWith(id); setMaking(true); }} />}
         <ReusableTable
           data={list}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={10}
           loading={loading}

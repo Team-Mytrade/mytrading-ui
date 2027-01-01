@@ -23,6 +23,8 @@ import LanguageToggle from "../i18n/LanguageToggle";
 import HelpButton from "../help/HelpButton";
 import VoiceCommandButton from "../voice/VoiceCommandButton";
 import { t, useLanguage } from "../i18n/i18n";
+import { Sparkles } from "lucide-react";
+import "../styles/HeaderIcons.css";
 
 // Search result types
 type SearchResult = {
@@ -1034,12 +1036,13 @@ const AppHeader: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 sm:justify-between sm:gap-4 lg:flex-nowrap lg:justify-start text-sm w-full lg:w-auto">
+              <div className="app-header-icons flex flex-wrap items-center justify-end gap-2 sm:justify-between sm:gap-4 lg:flex-nowrap lg:justify-start text-sm w-full lg:w-auto">
                 {/* Fullscreen Toggle */}
                 <button
                   onClick={toggleFullscreen}
                   className="flex items-center justify-center w-10 h-10 text-gray-500 transition-colors rounded-lg hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                   aria-label={t(isFullscreen ? "Exit fullscreen" : "Enter fullscreen")}
+                  title={t(isFullscreen ? "Exit fullscreen" : "Enter fullscreen")}
                 >
                   {isFullscreen ? (
                     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
@@ -1053,6 +1056,12 @@ const AppHeader: React.FC = () => {
                 </button>
 
                 <VoiceCommandButton />
+                {/* Ask MyTrade from any page, for those who may open it */}
+                {canAccessPath(access, "/ask") && (
+                  <Link to="/ask" className={ICON_BUTTON_CLASS} aria-label={t("Ask MyTrade")} title={t("Ask MyTrade")}>
+                    <Sparkles className="h-5 w-5" aria-hidden="true" />
+                  </Link>
+                )}
                 <HelpButton />
                 <LanguageToggle />
                 <ThemeToggleButton />

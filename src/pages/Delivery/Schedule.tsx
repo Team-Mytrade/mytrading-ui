@@ -80,6 +80,7 @@ const inputStringToApiTime = (t: string): string => `${t}:00`;
 
 const SchedulePage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [schedules, setSchedules] = useState<ScheduleApi[]>([]);
   const [routeOptions, setRouteOptions] = useState<RouteOption[]>([]);
   const [vehicleOptions, setVehicleOptions] = useState<VehicleOption[]>([]);
@@ -111,11 +112,13 @@ const SchedulePage: React.FC = () => {
   }, [showForm]);
 
   const loadSchedules = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<ScheduleApi[]>(API_URL);
       setSchedules(res.data);
     } catch (err) {
+      setListError(err);
       console.error("Failed to load schedules:", err);
       ToasterService.error("Failed to load schedules");
     } finally {
@@ -367,13 +370,10 @@ const SchedulePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Schedule Management")} description="Manage delivery schedules" />
-      <PageBreadcrumb pageTitle="Schedules" />
+      <PageBreadcrumb pageTitle="Schedules" actions={<AddButton onClick={handleAddNew} label={t("Add Schedule")} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
 
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          <AddButton onClick={handleAddNew} label={t("Add Schedule")} />
-        </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -446,6 +446,8 @@ const SchedulePage: React.FC = () => {
         <ReusableTable<ScheduleApi>
           externalSearch
           data={filteredSchedules}
+          loadError={listError}
+          onRetry={loadSchedules}
           columns={columns}
           loading={loading}
           pageSize={10}

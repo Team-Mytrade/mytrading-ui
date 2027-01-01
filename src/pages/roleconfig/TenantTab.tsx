@@ -31,6 +31,7 @@ const TenantTab: React.FC<TenantTabProps> = ({ onViewDomains }) => {
   const [editingTenantId, setEditingTenantId] = useState<string | null>(null);
   const [form, setForm] = useState({ tenantId: "", tenantName: "", active: true });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -45,6 +46,7 @@ const TenantTab: React.FC<TenantTabProps> = ({ onViewDomains }) => {
   };
 
   const fetchData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await fetch(API_BASE, {
@@ -58,6 +60,7 @@ const TenantTab: React.FC<TenantTabProps> = ({ onViewDomains }) => {
       const tenantsList = Array.isArray(data) ? data : data?.data || data?.content || [];
       setTenants(tenantsList);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching tenants:", error);
       ToasterService.error("Failed to load tenants");
     } finally {
@@ -245,6 +248,8 @@ const TenantTab: React.FC<TenantTabProps> = ({ onViewDomains }) => {
       {/* Table */}
       <ReusableTable<Tenant>
         data={filteredData}
+        loadError={listError}
+        onRetry={fetchData}
         columns={columns}
         loading={loading}
         searchable={false}

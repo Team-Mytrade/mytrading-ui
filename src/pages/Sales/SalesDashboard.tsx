@@ -30,7 +30,7 @@ import {
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
   CHART_COLORS, CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_HOVER, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD, formatMoney,
-  type DashboardTile, type Tone,
+  countOf, useDashboardSources, type DashboardTile, type Tone,
 } from "../Dashboard/dashboardKit";
 import PageMeta from "../../components/common/PageMeta";
 import { ToasterService } from "../../Services/ToasterService";
@@ -55,21 +55,40 @@ const emptyReport: SalesReport = {
   monthlySales: {},
 };
 
+// Each card opens its page and shows how many records that page lists (the same list address the page loads).
+// Credit Limit works one customer at a time and Service Reminders has no list to load, so they carry no count.
 const salesModulesBase = [
-  { name: "Sales Persons", count: "Open", icon: Users, route: "/sales-persons", color: "purple" as ColorKey },
-  { name: "Sales Targets", count: "Open", icon: TrendingUp, route: "/sales-targets", color: "emerald" as ColorKey },
-  { name: "Sales Channels", count: "Open", icon: Users2, route: "/sales-channels", color: "blue" as ColorKey },
-  { name: "Credit Limit", count: "Open", icon: CreditCard, route: "/credit-limit", color: "teal" as ColorKey },
-  { name: "Quotations", count: "Open", icon: FileText, route: "/quotations", color: "pink" as ColorKey },
-  { name: "Sales Orders", count: "Open", icon: ShoppingCart, route: "/sales-orders", color: "orange" as ColorKey },
-];
+  { name: "Sales Persons", key: "salesPersons", icon: Users, route: "/sales-persons", color: "purple" as ColorKey },
+  { name: "Sales Targets", key: "salesTargets", icon: TrendingUp, route: "/sales-targets", color: "emerald" as ColorKey },
+  { name: "Sales Channels", key: "channels", icon: Users2, route: "/sales-channels", color: "blue" as ColorKey },
+  { name: "Credit Limit", key: null, icon: CreditCard, route: "/credit-limit", color: "teal" as ColorKey },
+  { name: "Quotations", key: "quotations", icon: FileText, route: "/quotations", color: "pink" as ColorKey },
+  { name: "Sales Orders", key: "orders", icon: ShoppingCart, route: "/sales-orders", color: "orange" as ColorKey },
+] as const;
 
 const serviceModulesBase = [
-  { name: "Return Requests", count: "Open", icon: ArrowDownRight, route: "/return-requests", color: "yellow" as ColorKey },
-  { name: "Refunds", count: "Open", icon: DollarSign, route: "/refunds", color: "indigo" as ColorKey },
-  { name: "Service Schedules", count: "Open", icon: Calendar, route: "/service-schedules", color: "emerald" as ColorKey },
-  { name: "Service Reminders", count: "Open", icon: FileText, route: "/service-schedule-notify", color: "blue" as ColorKey },
-];
+  { name: "Return Requests", key: "returns", icon: ArrowDownRight, route: "/return-requests", color: "yellow" as ColorKey },
+  { name: "Refunds", key: "refunds", icon: DollarSign, route: "/refunds", color: "indigo" as ColorKey },
+  { name: "Service Schedules", key: "schedules", icon: Calendar, route: "/service-schedules", color: "emerald" as ColorKey },
+  { name: "Service Reminders", key: null, icon: FileText, route: "/service-schedule-notify", color: "blue" as ColorKey },
+] as const;
+
+const SALES = "/v1/api/sales";
+const COUNT_SOURCES = {
+  salesPersons: () => countOf(`${SALES}/sales-persons`),
+  salesTargets: () => countOf(`${SALES}/sales-targets/getAll`),
+  channels: () => countOf(`${SALES}/channels`),
+  quotations: () => countOf(`${SALES}/quotations`),
+  orders: () => countOf(`${SALES}/sales-orders`),
+  returns: () => countOf(`${SALES}/returns`),
+  refunds: () => countOf(`${SALES}/refunds`),
+  schedules: () => countOf(`${SALES}/service-schedules`),
+};
+const COUNT_LABELS: Record<keyof typeof COUNT_SOURCES, string> = {
+  salesPersons: "sales persons", salesTargets: "sales targets", channels: "sales channels",
+  quotations: "quotations", orders: "sales orders", returns: "return requests", refunds: "refunds",
+  schedules: "service schedules",
+};
 
 // Tiles and summary cards use the shared tinted card (approval-queue look, see dashboardKit); each colour
 // key maps onto one of its tones
@@ -182,8 +201,11 @@ const SalesDashboard: React.FC = () => {
     report.totalCustomers > 0 ? report.totalOrders / report.totalCustomers : null;
   const topProductName = report.topProducts?.[0] || null;
 
+  // A count that can't load (no right to that page, service down) shows "—"; the card still opens its page
+  const counts = useDashboardSources(COUNT_SOURCES, COUNT_LABELS);
   const tiles: DashboardTile[] = [...salesModulesBase, ...serviceModulesBase].map((m) => ({
     name: m.name, route: m.route, icon: m.icon, tone: toneOf[m.color],
+    count: m.key === null ? undefined : typeof counts.data[m.key] === "number" ? (counts.data[m.key] as number) : null,
   }));
 
   return (
@@ -192,7 +214,7 @@ const SalesDashboard: React.FC = () => {
       <PageBreadcrumb pageTitle="Sales Dashboard" />
 
       <DashboardLayout branchView
-        links={<ModuleTiles tiles={tiles} loading={false} />}
+        links={<ModuleTiles tiles={tiles} loading={counts.loading} />}
         panelClass="lg:grid-cols-3"
         kpis={
           <>

@@ -47,6 +47,7 @@ const saveBlob = (data: Blob, fileName: string) => {
  */
 const FinalSettlementPage: React.FC = () => {
     const { canApprove, canExport } = usePermissions('HRM');
+    const [listError, setListError] = useState<unknown>(null);
     const [candidates, setCandidates] = useState<FinalSettlementCandidate[]>([]);
     const [paid, setPaid] = useState<PaidSettlement[]>([]);
     const [loading, setLoading] = useState(false);
@@ -55,6 +56,7 @@ const FinalSettlementPage: React.FC = () => {
     const [lastRun, setLastRun] = useState<FinalSettlementRunResult | null>(null);
 
     const load = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const [c, p] = await Promise.all([FinalSettlementService.getCandidates(), FinalSettlementService.getPaid()]);
@@ -63,6 +65,7 @@ const FinalSettlementPage: React.FC = () => {
             // Keep only selections that can still be paid
             setSelected((prev) => new Set([...prev].filter((k) => (c || []).some((x) => keyOf(x) === k && x.state === 'DUE'))));
         } catch (error) {
+            setListError(error);
             ToasterService.error(apiError(error, 'The full and final settlements could not be loaded'));
         } finally {
             setLoading(false);
@@ -314,6 +317,8 @@ const FinalSettlementPage: React.FC = () => {
                     </div>
                     <ReusableTable
                         data={candidates}
+                        loadError={listError}
+                        onRetry={load}
                         columns={columns}
                         loading={loading}
                         pageSize={10}
@@ -333,6 +338,8 @@ const FinalSettlementPage: React.FC = () => {
                     <h3 className={`${CARD_TITLE} mb-3`}>{t('Paid settlements')} ({paid.length})</h3>
                     <ReusableTable
                         data={paid}
+                        loadError={listError}
+                        onRetry={load}
                         columns={paidColumns}
                         loading={loading}
                         pageSize={10}

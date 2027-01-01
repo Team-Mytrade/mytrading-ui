@@ -49,7 +49,6 @@ export const purchaseRequisitionConfig: PurchaseResourceConfig = {
   ],
   canDeleteRow: (row) => prStatus(row) === "DRAFT",
   defaultSort: { key: "id", order: "desc" },
-  actionsWidth: 200,
   formExtrasSection: "Items",
   columns: [
     { key: "requisitionNumber", label: "PR Number" },

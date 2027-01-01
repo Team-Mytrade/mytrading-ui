@@ -128,6 +128,7 @@ const formatDateTime = (dateStr: string | null) => {
 
 const NotificationPage: React.FC = () => {
   const { canCreate, canDelete, canUpdate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(false);
@@ -154,12 +155,14 @@ const NotificationPage: React.FC = () => {
   };
 
   const loadNotifications = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<Notification[]>(`${API_URL}/user/35`);
       setNotifications(res.data);
       saveAttendanceNotifications(res.data);
     } catch (err) {
+      setListError(err);
       console.error(err);
       ToasterService.error("Failed to load notifications");
     } finally {
@@ -441,7 +444,7 @@ const NotificationPage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Notifications")} description="Manage employee notifications" />
-      <PageBreadcrumb pageTitle="Notifications" />
+      <PageBreadcrumb pageTitle="Notifications" actions={<AddButton label={t("Add Notification")} onClick={openCreateForm} />} />
 
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
@@ -450,7 +453,6 @@ const NotificationPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">{t("Notifications")}</h1>
             <p className="text-sm text-gray-500 mt-0.5">{t("Create and manage employee notifications")}</p>
           </div>
-          <AddButton label={t("Add Notification")} onClick={openCreateForm} />
         </div>
 
         {/* Stats Cards */}
@@ -492,6 +494,8 @@ const NotificationPage: React.FC = () => {
         {/* Reusable Table */}
         <ReusableTable<Notification>
           data={filteredNotifications}
+          loadError={listError}
+          onRetry={loadNotifications}
           columns={columns}
           loading={loading}
           searchable={true}

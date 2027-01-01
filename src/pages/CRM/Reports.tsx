@@ -25,6 +25,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { apiError } from "../../utils/apiError";
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
@@ -401,14 +402,14 @@ const Reports: React.FC = () => {
 
       if (res.status === 403) {
         ToasterService.error(
-          res.data?.error || "You don't have permission to view reports"
+          apiError({ response: res }, "You don't have permission to view reports")
         );
         setReport({});
         return;
       }
       if (res.status >= 400) {
         ToasterService.error(
-          res.data?.message || res.data?.error || "Failed to load report data"
+          apiError({ response: res }, "Failed to load report data")
         );
         setReport({});
         return;

@@ -1051,7 +1051,7 @@ export default function QuoteFromRequest() {
                 <span>{qt("Show only")}:</span>
                 {([["ALL", "All ({n})", rows.length], ["CHOOSE", "To choose ({n})", undecided], ["UNIT", "Unit to answer ({n})", unitsToAnswer]] as const).map(([key, label, n]) => (
                   <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
-                    className={`rounded-full border px-2.5 py-0.5 ${filter === key ? "border-cyan-600 bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 dark:border-gray-700"}`}>
+                    className={`filter-button rounded-full border px-2.5 py-0.5 ${filter === key ? "border-cyan-600 bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 dark:border-gray-700"}`}>
                     {qt(label, { n })}
                   </button>
                 ))}

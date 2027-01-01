@@ -233,6 +233,7 @@ const StockAdjustmentManager: React.FC = () => {
   const navigate = useNavigate();
 
   // ---------- State ----------
+  const [listError, setListError] = useState<unknown>(null);
   const [adjustments, setAdjustments] = useState<StockAdjustment[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -296,12 +297,14 @@ const StockAdjustmentManager: React.FC = () => {
   };
 
   const fetchAdjustments = async () => {
+    setListError(null);
     try {
       const res = await axios.get(`${API_URL}/stock-adjustments`, { headers });
       const data = unwrapList(res.data);
       setAdjustments(data);
       if (data.length === 0) ToasterService.noData("No stock adjustments found");
     } catch (error) {
+      setListError(error);
       ToasterService.error(
         "Failed to load stock adjustments",
         getErrorMessage(error, "Please try again.")
@@ -994,6 +997,8 @@ const StockAdjustmentManager: React.FC = () => {
         {/* ✅ Row click now EXPANDS inline details; the eye icon opens the modal */}
         <ReusableTable
           data={adjustments}
+          loadError={listError}
+          onRetry={fetchAdjustments}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

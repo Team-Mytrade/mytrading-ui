@@ -3,6 +3,7 @@ import axios from "axios";
 import { INVOICE_API, apiError, dateLabel, money } from "./invoiceShared";
 import { CARD, CARD_TITLE } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // Amounts in the line's currency: positive comes in, negative goes out
 interface Line {
@@ -43,6 +44,7 @@ const Amount = ({ value, currency, plus = false }: { value: number; currency?: s
 export default function CurrencyExposureCard({ version }: { version: unknown }) {
   const [data, setData] = useState<Exposure | null>(null);
   const [error, setError] = useState("");
+  const [again, setAgain] = useState(0);
   const [percent, setPercent] = useState("5");
 
   // Again after a rate was added or removed
@@ -59,7 +61,7 @@ export default function CurrencyExposureCard({ version }: { version: unknown }) 
     return () => {
       current = false;
     };
-  }, [version]);
+  }, [version, again]);
 
   const base = data?.baseCurrency;
   const lines = data?.lines ?? [];
@@ -86,7 +88,7 @@ export default function CurrencyExposureCard({ version }: { version: unknown }) 
       </div>
 
       {error ? (
-        <p className="mt-3 text-sm text-rose-600">{error}</p>
+        <LoadProblem message={error} onRetry={() => setAgain((n) => n + 1)} size="small" />
       ) : !data ? (
         <p className="mt-3 text-sm text-slate-400">{t("Loading…")}</p>
       ) : lines.length === 0 ? (

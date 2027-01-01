@@ -21,6 +21,7 @@ import {
 import { clearPacks } from '../offline/store';
 import { pushSignedOut } from '../pwa/push';
 import { AccessInfo, NO_ACCESS, TENANT_HEADER, decodeAccess, getSelectedTenant, setSelectedTenant } from '../access/access';
+import { dropStatusName } from '../utils/apiError';
 
 // Saves and deletes get a confirmation or error toast when the page shows none itself (F10)
 const MUTATING_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
@@ -125,6 +126,12 @@ const toOwnServer = (config: Parameters<typeof axios.getUri>[0]): boolean => {
 
 // Someone is signed in on this browser, even if that session has run out since
 const hasStoredSession = () => Boolean(localStorage.getItem('accessToken') || localStorage.getItem('user'));
+
+// "Not Found" and the like tell a person nothing: before any page reads the answer
+axios.interceptors.response.use(undefined, (error) => {
+  dropStatusName(error);
+  return Promise.reject(error);
+});
 
 // Global Axios Request Interceptor to dynamically attach token
 axios.interceptors.request.use(

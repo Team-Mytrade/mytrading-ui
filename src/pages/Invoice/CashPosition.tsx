@@ -11,6 +11,7 @@ import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { QUIET, withDates } from "./corporateTax/corporateTaxShared";
 import { INVOICE_API, apiError, dateLabel, money } from "./invoiceShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const INPUT =
   "mt-1 block rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -285,7 +286,7 @@ export default function CashPosition() {
           </p>
         </section>
 
-        {error && <p role="alert" className={`${CARD} p-4 text-sm text-rose-600 dark:text-rose-400`}>{error}</p>}
+        {error && <LoadProblem message={error} onRetry={() => setAgain((n) => n + 1)} size="page" card />}
         {!position && !error && <p className="py-10 text-center text-sm text-slate-500 dark:text-gray-400">{t("Loading…")}</p>}
 
         {position && (

@@ -1,8 +1,13 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { RowAction } from "../../components/common/RowAction";
+import { useContext, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
+<<<<<<< Updated upstream
 import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
 import CloseButton from "../../components/common/CloseButton";
+=======
+import { CheckCircleIcon, NoSymbolIcon, PaperAirplaneIcon, XCircleIcon } from "@heroicons/react/24/outline";
+>>>>>>> Stashed changes
 import { ToasterService } from "../../Services/ToasterService";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { t } from "../../i18n/i18n";
@@ -26,17 +31,8 @@ type Action = {
   label: string;
   /** The message when done, with {name} for the requisition. */
   done: string;
-  /** "primary" = coloured pill in the row, "menu" = inside the ⋯ menu. */
-  place: "primary" | "menu";
-  className: string;
-};
-
-/** Pill styles (light + dark). */
-const PILL = {
-  cyan: "bg-cyan-600 text-white hover:bg-cyan-700 dark:bg-cyan-600 dark:hover:bg-cyan-500",
-  green: "bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-500",
-  redOutline:
-    "border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-950/40",
+  icon: ComponentType<{ className?: string }>;
+  tone: "next" | "good" | "bad" | "plain";
 };
 
 /**
@@ -44,9 +40,9 @@ const PILL = {
  * Cancel before approval. The server enforces the same rules, including that nobody
  * approves their own requisition.
  *
- * Layout per row:
- *   DRAFT      [Submit]               ⋯ (Cancel requisition)
- *   SUBMITTED  [Approve] [Reject]     ⋯ (Cancel requisition)
+ * Icons per row:
+ *   DRAFT      Submit, Cancel requisition
+ *   SUBMITTED  Approve, Reject, Cancel requisition
  *   others     nothing here (Create PO for APPROVED comes from the page config)
  */
 export default function RequisitionWorkflowActions({
@@ -61,10 +57,8 @@ export default function RequisitionWorkflowActions({
   const { access } = useContext(AuthContext);
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
-  const [menuAt, setMenuAt] = useState<{ top: number; left: number } | null>(null);
   const [confirm, setConfirm] = useState<ActionKey | null>(null);
   const [reason, setReason] = useState("");
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const status = String(row.status ?? "").toUpperCase();
   const prName = String(row.requisitionNumber || t("this requisition"));
@@ -75,33 +69,15 @@ export default function RequisitionWorkflowActions({
 
   const actions: Action[] = [];
   if (status === "DRAFT" && canCreate) {
-    actions.push({ key: "submit", label: "Submit", done: "{name} submitted for approval", place: "primary", className: PILL.cyan });
+    actions.push({ key: "submit", label: "Submit", done: "{name} submitted for approval", icon: PaperAirplaneIcon, tone: "next" });
   }
   if (waiting && canApprove && !isOwn) {
-    actions.push({ key: "approve", label: "Approve", done: "{name} approved", place: "primary", className: PILL.green });
-    actions.push({ key: "reject", label: "Reject", done: "{name} rejected", place: "primary", className: PILL.redOutline });
+    actions.push({ key: "approve", label: "Approve", done: "{name} approved", icon: CheckCircleIcon, tone: "good" });
+    actions.push({ key: "reject", label: "Reject", done: "{name} rejected", icon: XCircleIcon, tone: "bad" });
   }
   if (canCreate && (status === "DRAFT" || status === "SUBMITTED")) {
-    actions.push({ key: "cancel", label: "Cancel requisition", done: "{name} cancelled", place: "menu", className: "" });
+    actions.push({ key: "cancel", label: "Cancel requisition", done: "{name} cancelled", icon: NoSymbolIcon, tone: "plain" });
   }
-
-  const primary = actions.filter((action) => action.place === "primary");
-  const menu = actions.filter((action) => action.place === "menu");
-
-  // Close the ⋯ menu on outside click, scroll or Escape.
-  useEffect(() => {
-    if (!menuAt) return undefined;
-    const close = () => setMenuAt(null);
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
-    document.addEventListener("mousedown", close);
-    window.addEventListener("scroll", close, true);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      window.removeEventListener("scroll", close, true);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuAt]);
 
   const run = async (key: ActionKey, reasonText?: string) => {
     const action = actions.find((item) => item.key === key);
@@ -130,7 +106,6 @@ export default function RequisitionWorkflowActions({
 
   // Submit runs straight away; Approve is confirmed, and Reject and Cancel ask for a reason.
   const onAction = (key: ActionKey) => {
-    setMenuAt(null);
     if ((key === "approve" || key === "reject") && Date.now() - (submittedAt.get(String(row.id)) ?? 0) < DOUBLE_CLICK_MS) return;
     if (key === "reject" || key === "cancel") {
       setReason("");
@@ -139,12 +114,6 @@ export default function RequisitionWorkflowActions({
     }
     if (key === "approve") return setApproving(true);
     run(key);
-  };
-
-  const openMenu = () => {
-    const rect = menuButtonRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setMenuAt({ top: rect.bottom + 4, left: Math.max(8, rect.right - 170) });
   };
 
   const showOwn = isOwn && waiting && canApprove;
@@ -173,64 +142,9 @@ export default function RequisitionWorkflowActions({
         </ConfirmDialog>,
         document.body
       )}
-      {primary.map((action) => (
-        <button
-          key={action.key}
-          type="button"
-          disabled={busy}
-          onClick={(event) => {
-            event.stopPropagation();
-            onAction(action.key);
-          }}
-          className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium leading-5 transition disabled:opacity-50 ${action.className}`}
-        >
-          {t(action.label)}
-        </button>
+      {actions.map((action) => (
+        <RowAction key={action.key} icon={action.icon} tone={action.tone} label={t(action.label)} disabled={busy} onClick={() => onAction(action.key)} />
       ))}
-
-      {menu.length > 0 && (
-        <button
-          ref={menuButtonRef}
-          type="button"
-          disabled={busy}
-          onClick={(event) => {
-            event.stopPropagation();
-            if (menuAt) setMenuAt(null);
-            else openMenu();
-          }}
-          className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-          title={t("More actions")}
-          aria-label={t("More actions")}
-          aria-haspopup="menu"
-          aria-expanded={Boolean(menuAt)}
-        >
-          <EllipsisVerticalIcon className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
-
-      {/* ⋯ menu, drawn on top of the page so the table never cuts it off */}
-      {menuAt &&
-        createPortal(
-          <div
-            role="menu"
-            style={{ position: "fixed", top: menuAt.top, left: menuAt.left, width: 170, zIndex: 10000 }}
-            className="rounded-xl border border-gray-200 bg-white py-1 text-left shadow-lg dark:border-gray-700 dark:bg-gray-900"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            {menu.map((action) => (
-              <button
-                key={action.key}
-                type="button"
-                role="menuitem"
-                onClick={() => onAction(action.key)}
-                className="block w-full px-3 py-1.5 text-left text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-              >
-                {t(action.label)}
-              </button>
-            ))}
-          </div>,
-          document.body
-        )}
 
       {/* Confirm Cancel / Reject (Reject needs a reason) */}
       {confirm &&

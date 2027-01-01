@@ -27,14 +27,16 @@ const STATES: Record<string, string> = {
 const status = (r: Decision) => (r.decision === "DISMISSED" ? tx("Dismissed") : tx(STATES[r.state ?? "UNKNOWN"]));
 
 export default function PriceDecisionLog() {
+  const [listError, setListError] = useState<unknown>(null);
   const [log, setLog] = useState<{ asOf: string; rows: Decision[] } | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
+    setListError(null);
     setLoading(true);
     axios.get<{ asOf: string; rows: Decision[] }>(`${PRICE_SUGGESTIONS_API}/log`, { quiet: true } as object)
       .then((r) => setLog(r.data && Array.isArray(r.data.rows) ? r.data : null))
-      .catch((e) => { setLog(null); ToasterService.error(apiError(e, tx("Could not load the decisions"))); })
+      .catch((e) => { setListError(e); setLog(null); ToasterService.error(apiError(e, tx("Could not load the decisions"))); })
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -142,6 +144,8 @@ export default function PriceDecisionLog() {
       </p>
       <ReusableTable
         data={rows}
+        loadError={listError}
+        onRetry={load}
         columns={columns}
         pageSize={25}
         loading={loading}

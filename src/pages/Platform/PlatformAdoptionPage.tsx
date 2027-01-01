@@ -29,16 +29,19 @@ interface CompanyRow {
 /** Platform → Adoption (Super Admin; backlog 9.1.23, ADO-1): every active company's score, least used first. */
 const PlatformAdoptionPage: React.FC = () => {
   const [weeks, setWeeks] = useState(4);
+  const [listError, setListError] = useState<unknown>(null);
   const [companies, setCompanies] = useState<CompanyRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
+    setListError(null);
     let current = true;
     setLoading(true);
     axios.get<{ companies: CompanyRow[] }>("/v1/api/user/platform/adoption", { params: { weeks } })
       .then((r) => current && setCompanies(Array.isArray(r.data?.companies) ? r.data.companies : []))
       .catch((err) => {
         if (!current) return;
+        setListError(err);
         setCompanies([]);
         ToasterService.error(tx("The adoption score could not be loaded"), errorText(err, "Please try again."));
       })
@@ -97,7 +100,7 @@ const PlatformAdoptionPage: React.FC = () => {
           {tx("Every active company's adoption score, least used first. Figures come from each company's audit log and count its staff only.")}
         </p>
 
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} searchable
+        <ReusableTable data={rows} loadError={listError} onRetry={load} columns={columns} pageSize={25} loading={loading} searchable
           searchFields={["tenantName", "tenantId"]} searchPlaceholder={t("Search")}
           emptyState={<p className="py-8 text-center text-sm text-slate-500">{tx("Nothing to show")}</p>} />
       </div>

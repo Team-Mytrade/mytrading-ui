@@ -50,9 +50,10 @@ const CashBankBook: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [accountId, setAccountId] = useState(params.get("bankAccountId") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Book | null>(null);
   const [loading, setLoading] = useState(false);
-  const accounts = useBankAccounts();
+  const { accounts, error: accountsError, reload: reloadAccounts } = useBankAccounts();
 
   // The default cash box or bank account until one is chosen
   useEffect(() => {
@@ -63,6 +64,7 @@ const CashBankBook: React.FC = () => {
   }, [accounts, accountId]);
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!accountId) return;
     try {
       setLoading(true);
@@ -72,6 +74,7 @@ const CashBankBook: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the book"));
     } finally {
@@ -182,6 +185,8 @@ const CashBankBook: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError ?? (accountId ? null : accountsError)}
+          onRetry={accountId ? load : reloadAccounts}
           columns={columns}
           pageSize={50}
           loading={loading}

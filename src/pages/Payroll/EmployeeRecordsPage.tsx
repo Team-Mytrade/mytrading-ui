@@ -97,6 +97,7 @@ const EmployeeRecordsPage: React.FC = () => {
     // Bulk add: many new employees from the Excel template, all or none
     const [bulkOpen, setBulkOpen] = useState(false);
     const navigate = useNavigate();
+    const [listError, setListError] = useState<unknown>(null);
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [departments, setDepartments] = useState<Department[]>([]);
     // Yearly CTC by employee id, from payroll: only finance / HR (approve rights) may read salaries
@@ -125,12 +126,14 @@ const EmployeeRecordsPage: React.FC = () => {
     }, [showExportMenu]);
 
     const fetchEmployees = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const res = await axios.get(`${EMPLOYEE_API_URL}/all?includeInactive=true`);
             const payload = res.data;
             setEmployees(Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []);
         } catch (err) {
+            setListError(err);
             console.error("Error loading employees:", err);
             ToasterService.error("Failed to load employees");
         } finally {
@@ -632,6 +635,8 @@ const EmployeeRecordsPage: React.FC = () => {
                 {/* Table */}
                 <ReusableTable
                     data={filtered}
+                    loadError={listError}
+                    onRetry={fetchEmployees}
                     columns={columns}
                     loading={loading}
                     searchable={false}

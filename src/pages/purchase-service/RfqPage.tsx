@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AddButton } from "../../components/common/AddButton";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { Ban, Eye, Mail, MessageSquarePlus, Pencil, Plus, Printer, Send, Trash2, Trophy } from "lucide-react";
@@ -292,7 +293,8 @@ export default function RfqPage() {
   return (
     <>
       <PageMeta title={t("Requests for Quotation")} description="Ask several vendors, compare the quotes, award per item" />
-      <PageBreadcrumb pageTitle="Requests for Quotation" />
+      <PageBreadcrumb pageTitle="Requests for Quotation"
+        actions={canCreate && !form && !shown && !linked ? <AddButton permission={null} label={t("New request")} onClick={startNew} /> : undefined} />
       {shown && (
         <ConfirmDialog
           isOpen={asking !== null}
@@ -317,11 +319,6 @@ export default function RfqPage() {
           <div className={`${CARD} overflow-hidden`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
               <h2 className={CARD_TITLE}>{t("Requests for Quotation")}</h2>
-              {canCreate && (
-                <button type="button" className={PRIMARY_BUTTON} onClick={startNew}>
-                  <Plus className="h-4 w-4" /> {t("New request")}
-                </button>
-              )}
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">

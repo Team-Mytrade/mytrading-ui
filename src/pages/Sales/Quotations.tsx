@@ -885,7 +885,9 @@ const Quotations: React.FC = () => {
     .filter((person) => person.active !== false || String(person.id) === form.salesPersonId)
     .map((person) => ({ id: String(person.id), name: person.name || `Sales person #${person.id}` }));
 
+  const [listError, setListError] = useState<unknown>(null);
   const fetchQuotations = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Quotation[]>(API_URL, { headers });
@@ -893,6 +895,7 @@ const Quotations: React.FC = () => {
       setQuotations(data);
       if (data.length === 0) ToasterService.noData("No quotations found");
     } catch (error) {
+      setListError(error);
       ToasterService.error("Failed to load quotations", getErrorMessage(error, "Please try again."));
       setQuotations([]);
     } finally {
@@ -1874,6 +1877,8 @@ const Quotations: React.FC = () => {
           <ReusableTable
             className="quotation-list"
             data={filteredRows}
+            loadError={listError}
+            onRetry={fetchQuotations}
             columns={columns}
             // Toolbar Share: pick one or more quotations to print, download, email or WhatsApp
             onShare={canCreate || canExport ? () => setSharing(true) : undefined}

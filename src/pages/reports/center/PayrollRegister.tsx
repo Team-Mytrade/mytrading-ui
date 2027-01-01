@@ -70,11 +70,13 @@ const PayrollRegister: React.FC = () => {
   const [location, setLocation] = useState(params.get("location") ?? "");
   const [locations, setLocations] = useState<string[]>([]);
   const [chosenCurrency, setChosenCurrency] = useState(params.get("currency") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Register | null>(null);
   const [loading, setLoading] = useState(false);
   const from = period.from.slice(0, 7), to = period.to.slice(0, 7);
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!from || !to) return;
     try {
       setLoading(true);
@@ -88,6 +90,7 @@ const PayrollRegister: React.FC = () => {
       }
       if (groupBy === "DEPARTMENT" && !department) setDepartments([...new Set((res.data?.rows ?? []).map((r) => r.label))].sort());
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the payroll register"));
     } finally {
@@ -204,7 +207,7 @@ const PayrollRegister: React.FC = () => {
               role="tab"
               aria-selected={g.value === groupBy}
               onClick={() => setGroupBy(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
             >
               {t(g.label)}
             </button>
@@ -228,6 +231,8 @@ const PayrollRegister: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

@@ -352,7 +352,7 @@ const FinancialStatements: React.FC = () => {
               key={s.id}
               type="button"
               onClick={() => setStatement(s.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${statement === s.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${statement === s.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {t(s.label)}
             </button>

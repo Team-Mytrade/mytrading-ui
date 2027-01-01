@@ -1,3 +1,5 @@
+import { ArrowUturnLeftIcon, NoSymbolIcon } from "@heroicons/react/24/outline";
+import { RowAction } from "../../components/common/RowAction";
 import { useActingEmployee } from "../../access/useActingEmployee";
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
@@ -135,6 +137,7 @@ const AttendanceRequestsPage: React.FC = () => {
   const { employee: currentUser, onBehalf, picker } = useActingEmployee("ATTENDANCE");
   const employeeId = currentUser.id;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [requests, setRequests] = useState<AttendanceRequestModel[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -153,12 +156,14 @@ const AttendanceRequestsPage: React.FC = () => {
   const monthNames = liveMonthNames("long");
 
   const fetchMyRequests = useCallback(async () => {
+    setListError(null);
     if (!currentUser.hasEmployee) return;
     setLoading(true);
     try {
       const res = await axios.get(`${BASE_REQUESTS_URL}/my/${employeeId}`);
       setRequests(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, 'Could not load your requests.'));
       setRequests([]);
     } finally {
@@ -489,15 +494,9 @@ const AttendanceRequestsPage: React.FC = () => {
             </button>
           )}
           {row.cancellation?.status === 'PENDING' ? (
-            <button type="button" onClick={() => withdrawCancellation(row)}
-              className="text-[11px] font-semibold text-slate-600 hover:text-slate-800 dark:text-gray-300 cursor-pointer">
-              {t("Withdraw cancellation")}
-            </button>
+            <RowAction icon={ArrowUturnLeftIcon} label={t("Withdraw cancellation")} onClick={() => withdrawCancellation(row)} />
           ) : row.cancellationAllowed ? (
-            <button type="button" onClick={() => requestCancellation(row)}
-              className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer">
-              {t("Request cancellation")}
-            </button>
+            <RowAction icon={NoSymbolIcon} tone="bad" label={t("Request cancellation")} onClick={() => requestCancellation(row)} />
           ) : null}
         </div>
       )
@@ -777,6 +776,8 @@ const AttendanceRequestsPage: React.FC = () => {
             </div>
             <ReusableTable
               data={requests}
+              loadError={listError}
+              onRetry={fetchMyRequests}
               columns={columns}
               loading={loading}
               pageSize={10}

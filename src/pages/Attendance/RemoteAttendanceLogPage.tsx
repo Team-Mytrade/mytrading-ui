@@ -124,6 +124,7 @@ const getCurrentLocation = (): Promise<string> => {
 const RemoteAttendancePage: React.FC = () => {
   const { canCreate, canDelete, canUpdate } = usePermissions();
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [logs, setLogs] = useState<RemoteAttendanceLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -152,6 +153,7 @@ const RemoteAttendancePage: React.FC = () => {
   };
 
   const loadLogs = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const params: any = {};
@@ -162,6 +164,7 @@ const RemoteAttendancePage: React.FC = () => {
       const res = await axios.get<RemoteAttendanceLog[]>(REMOTE_API, { params });
       setLogs(res.data);
     } catch (err) {
+      setListError(err);
       console.error(err);
       ToasterService.error("Failed to load attendance logs");
     } finally {
@@ -514,7 +517,7 @@ const RemoteAttendancePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Remote Attendance")} description="Work from home attendance logs" />
-      <PageBreadcrumb pageTitle="Remote Attendance" />
+      <PageBreadcrumb pageTitle="Remote Attendance" actions={<AddButton short={false} label={t("Check In / Out")} onClick={openCreateForm} />} />
 
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
@@ -523,7 +526,6 @@ const RemoteAttendancePage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">{t("Remote Attendance")}</h1>
             <p className="text-sm text-gray-500 mt-0.5">{t("Record and view work-from-home attendance logs")}</p>
           </div>
-          <AddButton label={t("Check In / Out")} onClick={openCreateForm} />
         </div>
 
         {/* Stats Cards */}
@@ -838,6 +840,8 @@ const RemoteAttendancePage: React.FC = () => {
             <ReusableTable<RemoteAttendanceLog>
               externalSearch
               data={filteredData}
+              loadError={listError}
+              onRetry={loadLogs}
               columns={columns}
               loading={loading}
               searchable={false}

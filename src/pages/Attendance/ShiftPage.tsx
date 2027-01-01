@@ -73,6 +73,7 @@ const ShiftPage: React.FC = () => {
   // Changing the attendance set-up is for Attendance administrators; everyone else reads it
   const { canCreate, canDelete, canUpdate } = useAttendanceSetupRights();
   // ── States ─────────────────────────────────────────────────────────────
+  const [listError, setListError] = useState<unknown>(null);
   const [shifts, setShifts] = useState<ShiftModel[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -127,6 +128,7 @@ const ShiftPage: React.FC = () => {
   // ── API 1 & 2: GET ALL SHIFTS & GET ACTIVE SHIFTS ────────────────────────
   // Endpoints: GET /v1/api/attendance/shifts | GET /v1/api/attendance/shifts/active
   const fetchShifts = async () => {
+    setListError(null);
     setLoading(true);
     try {
       let res;
@@ -189,6 +191,7 @@ const ShiftPage: React.FC = () => {
         setShifts([]);
       }
     } catch (err: any) {
+      setListError(err);
       console.error("Failed to load shifts:", err);
       handleApiError(err, "Failed to load shifts list.");
     } finally {
@@ -572,6 +575,8 @@ const ShiftPage: React.FC = () => {
           </div>
           <ReusableTable
             data={shifts}
+            loadError={listError}
+            onRetry={fetchShifts}
             columns={columns}
             loading={loading}
             pageSize={10}

@@ -78,6 +78,7 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
   const [vanId, setVanId] = useState(() => initialVan ?? (activeVans.length === 1 ? String(activeVans[0].id) : ""));
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [list, setList] = useState<Settlement[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState<Settlement | null>(null);
@@ -89,6 +90,7 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
   }, [activeVans, vanId]);
 
   const reload = useCallback(async () => {
+    setListError(null);
     if (!vanId) { setList([]); setSummary(null); return; }
     setLoading(true);
     try {
@@ -99,6 +101,7 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
       setList(asArray<Settlement>(s.data));
       setSummary(d.data as Summary);
     } catch (err) {
+      setListError(err);
       ToasterService.error(t(apiError(err, "The van's day could not be loaded")));
     } finally {
       setLoading(false);
@@ -201,7 +204,7 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
             <input id="settle-day" type="date" className={`${INPUT} w-44`} value={day} onChange={(e) => setDay(e.target.value)} data-settle-day />
           </div>
         </div>
-        {canCreate && vanId && <AddButton label={t("Count the van")} onClick={start} />}
+        {canCreate && vanId && <AddButton short={false} label={t("Count the van")} onClick={start} />}
       </div>
       <p className="text-xs text-slate-500 dark:text-gray-400">
         {t("At the end of the day: count what is left in the van, then settle. Shortages post as stock adjustments, what was counted goes home on an unload sheet and the van's shift closes with the cash handed in.")}
@@ -233,7 +236,7 @@ export default function VanSettlementTab({ vans, products, canCreate, initialVan
         </div>
       )}
 
-      <ReusableTable data={list} columns={columns} pageSize={10} defaultSortKey="settlementNumber" defaultSortOrder="desc" loading={loading}
+      <ReusableTable data={list} loadError={listError} onRetry={reload} columns={columns} pageSize={10} defaultSortKey="settlementNumber" defaultSortOrder="desc" loading={loading}
         searchFields={["settlementNumber", "unloadNumber"]} onRowClick={(r) => openOne(r.id)}
         emptyState={<div className="py-12 text-center text-sm text-slate-500">{t(vanId ? "No counts yet." : "Choose the van")}</div>} />
 

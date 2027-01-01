@@ -120,6 +120,7 @@ const Interactions: React.FC = () => {
   const [contacts, setContacts] = useState<ContactPerson[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [entries, setEntries] = useState<CommunicationEntry[]>([]);
   // Conversations in which they write that they are unhappy or may leave (smart check crm.sentiment); null while it is off
   const [tones, reloadTones] = useToneMarks("interactions", entries);
@@ -198,6 +199,7 @@ const Interactions: React.FC = () => {
   );
 
   const fetchAllData = async () => {
+    setListError(null);
     try {
       const [comm, cust, lead] = await Promise.all([
         axios.get(`${API_BASE}${COMMUNICATIONS_API}`),
@@ -220,6 +222,7 @@ const Interactions: React.FC = () => {
       setCustomers(customerData);
       setLeads(leadData);
     } catch (err) {
+      setListError(err);
       console.error("Error fetching data:", err);
     }
   };
@@ -673,6 +676,8 @@ const Interactions: React.FC = () => {
 
           <ReusableTable<CommunicationEntry>
             data={filteredEntries}
+            loadError={listError}
+            onRetry={fetchAllData}
             columns={tableColumns}
             pageSize={PAGE_SIZE}
             defaultSortKey="communicationTime"

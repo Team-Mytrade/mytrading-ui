@@ -11,14 +11,17 @@ const usesOwnList = (field: FieldConfig, endpoint: string) => field.optionsEndpo
 export function useResourceData({ endpoint, title, fields }: Pick<PurchaseResourceConfig, "endpoint" | "title" | "fields">) {
   const [rows, setRows] = useState<PurchaseRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [fetchedOptions, setFetchedOptions] = useState<OptionsByField>({});
 
   const loadRows = useCallback(async () => {
+    setLoadError(null);
     setLoading(true);
     try {
       const { data } = await axios.get(endpoint);
       setRows(asArray(data));
     } catch (error) {
+      setLoadError(error);
       console.error(`Failed to load ${title}`, error);
       ToasterService.error(t("Failed to load {item}", { item: t(title) }));
       setRows([]);
@@ -62,5 +65,5 @@ export function useResourceData({ endpoint, title, fields }: Pick<PurchaseResour
     setRows((current) => current.map((row) => (String(row.id) === String(id) ? { ...row, ...changes } : row)));
   }, []);
 
-  return { rows, loading, options, loadRows, reload, updateRow };
+  return { rows, loading, loadError, options, loadRows, reload, updateRow };
 }

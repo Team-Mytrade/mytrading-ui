@@ -9,6 +9,7 @@ import { formatDateTime } from "../../../company/format";
 import { useLanguage } from "../../../i18n/i18n";
 import { BarList, ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, TotalCard, initialPeriod, useSyncedParams } from "./reportKit";
 import { DeliveryRow, FailedDelivery, ended, tr, useDeliveryReport, vehicleCost } from "./deliveryReports";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 type View = "reasons" | "drivers" | "routes" | "customers" | "vehicles";
 
@@ -31,7 +32,7 @@ const FailedDeliveries: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [view, setView] = useState<View>(() => VIEWS.find((v) => v.value === params.get("view"))?.value ?? "reasons");
-  const { report, costs, loading, error } = useDeliveryReport(period);
+  const { report, costs, loading, error, reload } = useDeliveryReport(period);
   useSyncedParams(setParams, { from: period.from, to: period.to, view });
 
   // A vehicle's cost per delivery in the period: what sending it again costs, roughly
@@ -115,7 +116,8 @@ const FailedDeliveries: React.FC = () => {
           <PeriodPicker value={period} onChange={setPeriod} />
         </FilterBar>
 
-        {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error ? <LoadProblem message={error} onRetry={reload} size="page" card /> : (
+        <>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TotalCard label={tr("Failed")} tone="red" value={String(s?.failed ?? 0)} hint={tr("Returned, or cancelled on the road")} />
@@ -128,7 +130,7 @@ const FailedDeliveries: React.FC = () => {
         <div className="flex flex-wrap gap-2" role="tablist">
           {VIEWS.map((v) => (
             <button key={v.value} type="button" role="tab" aria-selected={v.value === view} onClick={() => setView(v.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${v.value === view ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${v.value === view ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
               {tr(v.label)}
             </button>
           ))}
@@ -155,6 +157,8 @@ const FailedDeliveries: React.FC = () => {
             </div>
           }
         />
+        </>
+        )}
       </div>
     </>
   );

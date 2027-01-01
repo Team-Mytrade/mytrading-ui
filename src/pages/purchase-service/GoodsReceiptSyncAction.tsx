@@ -1,6 +1,7 @@
+import { RowAction } from "../../components/common/RowAction";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { ArrowPathIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, InboxArrowDownIcon } from "@heroicons/react/24/outline";
 import type { PurchaseRecord } from "../Purchase/resource/types";
 import { todayIso } from "../../utils/localDate";
 import { ToasterService } from "../../Services/ToasterService";
@@ -167,12 +168,7 @@ export default function GoodsReceiptSyncAction({
 
   return (
     <>
-    {canReceive && <button type="button" disabled={busy}
-      onClick={(event) => { event.stopPropagation(); receive(); }}
-      title={t("Receive Pending Goods — create a new receipt")} aria-label={t("Receive Pending Goods")}
-      className="inline-flex items-center gap-1 rounded-lg p-2 text-xs font-medium text-cyan-600 hover:bg-cyan-50 disabled:opacity-50">
-      <PencilSquareIcon className="h-4 w-4" aria-hidden="true" /> {t("Receive Pending")}
-    </button>}
+    {canReceive && <RowAction icon={InboxArrowDownIcon} tone="next" label={t("Receive Pending Goods — create a new receipt")} disabled={busy} onClick={() => void receive()} />}
     {sync !== "SYNCED" && <button
       type="button"
       disabled={busy}

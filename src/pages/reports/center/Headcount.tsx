@@ -46,10 +46,12 @@ const Headcount: React.FC = () => {
   const [departments, setDepartments] = useState<string[]>([]);
   const [location, setLocation] = useState(params.get("location") ?? "");
   const [locations, setLocations] = useState<string[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Report>("/v1/api/common/employee/reports/headcount", {
@@ -61,6 +63,7 @@ const Headcount: React.FC = () => {
       setDepartments((known) => Array.from(new Set([...known, ...(res.data?.departments ?? []).map((d) => d.department)])).sort());
       if (Array.isArray(res.data?.locations)) setLocations(res.data.locations);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the headcount"));
     } finally {
@@ -159,6 +162,8 @@ const Headcount: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

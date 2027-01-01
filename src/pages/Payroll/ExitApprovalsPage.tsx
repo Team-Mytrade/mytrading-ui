@@ -1,3 +1,4 @@
+import { RowAction } from "../../components/common/RowAction";
 import { t } from "../../i18n/i18n";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -12,7 +13,7 @@ import { ToasterService } from '../../Services/ToasterService';
 import { apiError } from '../../utils/apiError';
 import { todayIso } from '../../utils/localDate';
 import StatsCard from '../../components/common/Statscard';
-import { ArrowUturnLeftIcon, CheckCircleIcon, ClockIcon, UserMinusIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon, ClipboardDocumentCheckIcon, DocumentTextIcon, EyeIcon, HandRaisedIcon, PencilSquareIcon, XCircleIcon, ArrowUturnLeftIcon, CheckCircleIcon, ClockIcon, UserMinusIcon } from '@heroicons/react/24/outline';
 import { PAGE_BODY, STATS_ROW } from './hrmsUi';
 import { isGcc } from './gulfPayroll';
 import { SEPARATION_LABELS, SeparationType } from './settlementStatement';
@@ -83,6 +84,7 @@ const ExitApprovalsPage: React.FC = () => {
     // Deciding exit requests needs HRM:APPROVE; anyone else sees their own exit request instead
     const { canApprove } = usePermissions();
 
+    const [listError, setListError] = useState<unknown>(null);
     const [requests, setRequests] = useState<ExitRequest[]>([]);
     const [loading, setLoading] = useState(false);
     const [busyId, setBusyId] = useState<number | null>(null);
@@ -210,11 +212,13 @@ const ExitApprovalsPage: React.FC = () => {
     }, [canApprove]);
 
     const fetchRequests = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const data = await ExitManagementService.getAllExitRequests();
             setRequests(data || []);
         } catch (error) {
+            setListError(error);
             ToasterService.error(apiError(error, "Failed to load exit requests"));
         } finally {
             setLoading(false);
@@ -318,19 +322,16 @@ const ExitApprovalsPage: React.FC = () => {
         {
             key: "actions",
             label: "Actions",
-            headerClassName: "text-right w-80",
-            className: "text-right w-80",
+            headerClassName: "text-right",
+            className: "text-right",
             render: (row) => {
                 const busy = busyId === row.id;
                 const id = row.id!;
                 const lastDayReached = !!row.lastWorkingDay && row.lastWorkingDay <= todayIso();
                 return (
-                    <div className="flex flex-wrap justify-end gap-1.5" onClick={e => e.stopPropagation()}>
-                        <button disabled={busy} onClick={() => openDetails(row)}
-                            title={t(editable(row) ? "See the request and change the last working day before deciding" : "See the request")}
-                            className={`${actionButton} border-cyan-200 text-cyan-700 hover:bg-cyan-50 dark:border-transparent dark:text-cyan-300 dark:hover:bg-[#222222]`}>
-                            {t(editable(row) ? 'Details / Edit' : 'Details')}
-                        </button>
+                    <div className="flex flex-wrap justify-end gap-0.5" onClick={e => e.stopPropagation()}>
+                        <RowAction icon={editable(row) ? PencilSquareIcon : EyeIcon} tone="plain" label={t(editable(row) ? 'Details / Edit' : 'Details')} disabled={busy} onClick={() => openDetails(row)}
+                            hint={t(editable(row) ? "See the request and change the last working day before deciding" : "See the request")} />
                         {UNDECIDED.includes(row.status) && (rejectingId === id ? (
                             <div className="flex items-center gap-1.5">
                                 <input
@@ -352,69 +353,42 @@ const ExitApprovalsPage: React.FC = () => {
                             </div>
                         ) : (
                             <>
-                                <button disabled={busy} onClick={() => act(row, () => ExitManagementService.approveExitRequest(id), "Resignation approved")}
-                                    className={`${actionButton} border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-transparent dark:text-emerald-400 dark:hover:bg-[#222222]`}>
-                                    {t("Approve")}
-                                </button>
-                                <button disabled={busy} onClick={() => setRejectingId(id)}
-                                    className={`${actionButton} border-red-200 text-red-600 hover:bg-red-50 dark:border-transparent dark:text-rose-400 dark:hover:bg-[#222222]`}>
-                                    {t("Reject")}
-                                </button>
+                                <RowAction icon={CheckCircleIcon} tone="good" label={t("Approve")} disabled={busy} onClick={() => act(row, () => ExitManagementService.approveExitRequest(id), "Resignation approved")} />
+                                <RowAction icon={XCircleIcon} tone="bad" label={t("Reject")} disabled={busy} onClick={() => setRejectingId(id)} />
                             </>
                         ))}
 
                         {row.withdrawalRequested && (
                             <>
-                                <button disabled={busy} title={row.revertReason || undefined}
-                                    onClick={() => act(row, () => ExitManagementService.revertResignation(row.employeeId, row.revertReason || "Withdrawal accepted"), "Resignation withdrawn")}
-                                    className={`${actionButton} border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-transparent dark:text-blue-400 dark:hover:bg-[#222222]`}>
-                                    {t("Accept withdrawal")}
-                                </button>
-                                <button disabled={busy}
-                                    onClick={() => act(row, () => ExitManagementService.declineWithdrawal(id), "Withdrawal declined")}
-                                    className={`${actionButton} border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-transparent dark:text-gray-300 dark:hover:bg-[#222222]`}>
-                                    {t("Decline")}
-                                </button>
+                                <RowAction icon={ArrowUturnLeftIcon} tone="good" label={t("Accept withdrawal")} disabled={busy} hint={row.revertReason || undefined}
+                                    onClick={() => act(row, () => ExitManagementService.revertResignation(row.employeeId, row.revertReason || "Withdrawal accepted"), "Resignation withdrawn")} />
+                                <RowAction icon={HandRaisedIcon} tone="bad" label={t("Decline")} disabled={busy}
+                                    onClick={() => act(row, () => ExitManagementService.declineWithdrawal(id), "Withdrawal declined")} />
                             </>
                         )}
 
                         {row.status === 'APPROVED' && !row.withdrawalRequested && (
-                            <button disabled={busy} onClick={() => act(row, () => ExitManagementService.startNoticePeriod(id), "Notice period started")}
-                                className={`${actionButton} border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-transparent dark:text-gray-300 dark:hover:bg-[#222222]`}>
-                                {t("Start notice")}
-                            </button>
+                            <RowAction icon={ClockIcon} tone="next" label={t("Start notice")} disabled={busy} onClick={() => act(row, () => ExitManagementService.startNoticePeriod(id), "Notice period started")} />
                         )}
 
                         {isGcc(row.countryCode) && (ACCEPTED.includes(row.status) || row.status === 'COMPLETED') && (
-                            <button disabled={busy} onClick={() => setSettlementId(id)}
-                                title={t("Final settlement statement: end-of-service gratuity and the final pay")}
-                                className={`${actionButton} border-cyan-200 text-cyan-700 hover:bg-cyan-50 dark:border-transparent dark:text-cyan-300 dark:hover:bg-[#222222]`}>
-                                {t("Statement")}
-                            </button>
+                            <RowAction icon={DocumentTextIcon} tone="plain" label={t("Statement")} disabled={busy} onClick={() => setSettlementId(id)}
+                                hint={t("Final settlement statement: end-of-service gratuity and the final pay")} />
                         )}
 
                         {ACCEPTED.includes(row.status) && !row.withdrawalRequested && (
                             <>
-                                <button disabled={busy}
+                                <RowAction icon={ClipboardDocumentCheckIcon} tone={row.clearanceCompleted ? "good" : "next"} label={t(row.clearanceCompleted ? 'Undo clearance' : 'Clearance done')} disabled={busy}
                                     onClick={() => act(row, () => ExitManagementService.updateClearance(id, !row.clearanceCompleted),
-                                        row.clearanceCompleted ? "Clearance reopened" : "Clearance recorded")}
-                                    className={`${actionButton} border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-transparent dark:text-gray-300 dark:hover:bg-[#222222]`}>
-                                    {t(row.clearanceCompleted ? 'Undo clearance' : 'Clearance done')}
-                                </button>
-                                <button disabled={busy}
-                                    title={t("Paid from the Full & Final page (it records this for you); or record it here once the last month's pay is processed")}
+                                        row.clearanceCompleted ? "Clearance reopened" : "Clearance recorded")} />
+                                <RowAction icon={BanknotesIcon} tone={row.finalSettlementProcessed ? "good" : "next"} label={t(row.finalSettlementProcessed ? 'Undo settlement' : 'Settlement done')} disabled={busy}
+                                    hint={t("Paid from the Full & Final page (it records this for you); or record it here once the last month's pay is processed")}
                                     onClick={() => act(row, () => ExitManagementService.updateSettlement(id, !row.finalSettlementProcessed),
-                                        row.finalSettlementProcessed ? "Settlement reopened" : "Settlement recorded")}
-                                    className={`${actionButton} border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-transparent dark:text-gray-300 dark:hover:bg-[#222222]`}>
-                                    {t(row.finalSettlementProcessed ? 'Undo settlement' : 'Settlement done')}
-                                </button>
-                                <button
+                                        row.finalSettlementProcessed ? "Settlement reopened" : "Settlement recorded")} />
+                                <RowAction icon={UserMinusIcon} tone="good" label={t("Complete exit")}
                                     disabled={busy || !row.clearanceCompleted || !row.finalSettlementProcessed || !lastDayReached}
-                                    title={!lastDayReached ? `Can be completed from ${showDate(row.lastWorkingDay)}` : t("Relieve the employee and switch their login off")}
-                                    onClick={() => act(row, () => ExitManagementService.completeExit(id), "Exit completed")}
-                                    className={`${actionButton} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`}>
-                                    {t("Complete exit")}
-                                </button>
+                                    hint={!lastDayReached ? `Can be completed from ${showDate(row.lastWorkingDay)}` : t("Relieve the employee and switch their login off")}
+                                    onClick={() => act(row, () => ExitManagementService.completeExit(id), "Exit completed")} />
                             </>
                         )}
                     </div>
@@ -438,6 +412,8 @@ const ExitApprovalsPage: React.FC = () => {
 
                 <ReusableTable
                     data={requests}
+                    loadError={listError}
+                    onRetry={fetchRequests}
                     columns={columns}
                     loading={loading}
                     pageSize={10}

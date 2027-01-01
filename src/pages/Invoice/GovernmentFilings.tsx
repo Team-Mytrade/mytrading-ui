@@ -309,7 +309,7 @@ export default function GovernmentFilings() {
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3 dark:border-gray-800">
               {(["todo", "filed", "all"] as View[]).map((v) => (
                 <button key={v} type="button" onClick={() => setView(v)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${view === v
+                  className={`filter-button rounded-full px-3 py-1 text-xs font-semibold ${view === v
                     ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-gray-800 dark:text-gray-300"}`}>
                   {v === "todo" ? t("To file") : v === "filed" ? t("Filed") : t("All")}
                 </button>

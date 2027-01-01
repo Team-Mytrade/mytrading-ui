@@ -17,6 +17,7 @@ import { tx } from "./operationsOpportunitiesText";
 import CallLink from "./phone/CallLink";
 import TaskNote from "./phone/TaskNote";
 import { type DayTask, type DayVisit, TASK_TYPES, VISIT_STATUS, type useMyDay } from "./phone/useMyDay";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // The signed-in person's own work on the CRM dashboard: one list for today, late first, and beside it their alerts, new
 // leads and deals about to close. Colours mean the same everywhere here: red late or urgent, amber due today, green
@@ -169,9 +170,7 @@ export function WorkList({ my, className }: { my: MyDay; className?: string }) {
       <Panel title="My work today" icon={ListChecks} className={className} bodyClass="px-4 py-2"
         action={items.length > 0 && <Badge look="plain">{count(null)}</Badge>}>
         {my.failed && (
-          <p role="alert" className="my-1 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-400/10 dark:text-rose-200">
-            {t("Your day couldn't be read.")} <button type="button" className="font-semibold underline" onClick={() => void my.load()}>{t("Try again")}</button>
-          </p>
+          <LoadProblem message="Your day couldn't be read." onRetry={my.load} size="small" />
         )}
         {kinds.length > 1 && (
           <div className="flex flex-wrap gap-2 py-1.5">

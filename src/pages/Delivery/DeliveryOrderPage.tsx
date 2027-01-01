@@ -120,6 +120,7 @@ const DeliveryOrderPage: React.FC = () => {
   const { canCreate, canDelete, canUpdate } = usePermissions();
   const lookups = useDeliveryLookups(["customers", "products", "vehicles", "transporters", "warehouses", "salesOrders"]);
 
+  const [listError, setListError] = useState<unknown>(null);
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -145,11 +146,13 @@ const DeliveryOrderPage: React.FC = () => {
   // ================= DATA =================
 
   const fetchOrders = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const { data } = await axios.get<DeliveryOrder[]>(API.orders);
       setOrders(data);
     } catch (err) {
+      setListError(err);
       toast.error(apiError(err, "Failed to load delivery orders"));
     } finally {
       setLoading(false);
@@ -519,12 +522,9 @@ const DeliveryOrderPage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Delivery Orders")} description="Plan and track deliveries to customers" />
-      <PageBreadcrumb pageTitle="Delivery Orders" />
+      <PageBreadcrumb pageTitle="Delivery Orders" actions={<AddButton onClick={openCreate} label={t("Add Delivery Order")} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          <AddButton onClick={openCreate} label={t("Add Delivery Order")} />
-        </div>
 
         {/* STATS */}
         <div className="grid grid-cols-3 lg:grid-cols-6 gap-4">
@@ -581,6 +581,8 @@ const DeliveryOrderPage: React.FC = () => {
         {/* TABLE */}
         <ReusableTable<DeliveryOrder>
           data={filteredOrders}
+          loadError={listError}
+          onRetry={fetchOrders}
           externalSearch
           columns={tableColumns}
           pageSize={PAGE_SIZE}

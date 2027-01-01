@@ -124,6 +124,7 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-year"));
   const [partyId, setPartyId] = useState(params.get(party === "customer" ? "customerId" : "vendorId") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Ledger | null>(null);
   // Chosen when the customer has documents in several currencies; empty: the latest document's
   const [currency, setCurrency] = useState("");
@@ -134,6 +135,7 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
   const title = party === "customer" ? "Customer Ledger" : "Vendor Ledger";
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!partyId) {
       setReport(null);
       return;
@@ -152,6 +154,7 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
         setReport(res.data && Array.isArray(res.data.rows) ? (res.data as Ledger) : null);
       }
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the ledger"));
     } finally {
@@ -304,6 +307,8 @@ const PartyLedger: React.FC<{ party: Party }> = ({ party }) => {
 
             <ReusableTable
               data={rows}
+              loadError={listError}
+              onRetry={load}
               columns={columns}
               pageSize={50}
               loading={loading}

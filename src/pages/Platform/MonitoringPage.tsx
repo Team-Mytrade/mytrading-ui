@@ -10,6 +10,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, SECONDARY_BUTTON, STATS_ROW } from "../Pay
 import { t } from "../../i18n/i18n";
 import CompanyDatabaseHealth from "./CompanyDatabaseHealth";
 import AlertExplain, { useAlertExplain } from "../../monitoring/AlertExplain";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const TH = "px-3 py-2 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400";
 const TD = "px-3 py-2 align-top text-xs text-slate-700 dark:text-gray-200";
@@ -77,6 +78,8 @@ export default function MonitoringPage() {
       />
 
       <div className={PAGE_BODY}>
+        {error && !data ? <LoadProblem message={error} onRetry={load} size="page" card /> : (
+        <>
         {(error || (data && !data.available)) && (
           <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -244,6 +247,8 @@ export default function MonitoringPage() {
         </div>
 
         {data && <p className="mt-3 text-[11px] text-slate-400">{t("Checked")} {formatDateTime(data.checkedAt)} · {t("refreshes every minute")}</p>}
+        </>
+        )}
       </div>
     </>
   );

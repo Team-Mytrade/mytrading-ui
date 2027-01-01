@@ -1,0 +1,28 @@
+/* The header's icon row (fullscreen, voice, Ask MyTrade, help, language, theme, alerts): one size and one very
+   light border for all, so none stands out (user, 2027-01-01). The bell sits inside its dropdown's wrapper; the
+   user menu, the last item of the row, keeps its own look. */
+.app-header-icons > :is(button, a),
+.app-header-icons > .relative:not(:last-child) > button:first-child {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border: 1px solid #e9eef2;
+  border-radius: 10px;
+  background: #fff;
+}
+.app-header-icons > :is(button, a):hover,
+.app-header-icons > .relative:not(:last-child) > button:first-child:hover {
+  border-color: #d8e2e8;
+  background: #f4f8fa;
+}
+html.dark .app-header-icons > :is(button, a),
+html.dark .app-header-icons > .relative:not(:last-child) > button:first-child {
+  border-color: #2c2c2c;
+  background: transparent;
+}
+html.dark .app-header-icons > :is(button, a):hover,
+html.dark .app-header-icons > .relative:not(:last-child) > button:first-child:hover {
+  border-color: #3a3a3a;
+  background: #262626;
+}

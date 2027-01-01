@@ -177,6 +177,7 @@ const CountryCodeCombobox: React.FC<CountryCodeComboboxProps> = ({ selected, onS
 
 const TransporterPage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [transporters, setTransporters] = useState<Transporter[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -212,11 +213,13 @@ useEffect(() => {
 }, []);
 
   const loadData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<(Omit<Transporter, "status"> & { active: boolean })[]>(API_URL);
       setTransporters(res.data.map(({ active, ...t }) => ({ ...t, status: active ? "Active" : "Inactive" })));
     } catch (err) {
+      setListError(err);
       console.error("Failed to load transporters:", err);
       ToasterService.error("Failed to load transporters");
     } finally {
@@ -449,14 +452,10 @@ useEffect(() => {
         title={t("Transporter ")}
         description="Manage transporters"
       />
-      <PageBreadcrumb pageTitle="Transporter" />
+      <PageBreadcrumb pageTitle="Transporter" actions={<AddButton label={t("Add Transporter")} onClick={handleAddNew} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
 
-        {/* Header */}
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          <AddButton label={t("Add Transporter")} onClick={handleAddNew} />
-        </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -496,7 +495,7 @@ useEffect(() => {
             <button
               key={opt}
               onClick={() => setActiveFilter(opt)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`filter-button rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeFilter === opt
                   ? "border-cyan-500 bg-cyan-50 text-cyan-700"
                   : "border-gray-200 text-slate-600 hover:bg-gray-50"
@@ -532,6 +531,8 @@ useEffect(() => {
         <ReusableTable<Transporter>
           externalSearch
           data={filteredTransporters}
+          loadError={listError}
+          onRetry={loadData}
           columns={columns}
           loading={loading}
           pageSize={10}

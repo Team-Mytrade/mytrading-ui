@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AddButton } from "../../components/common/AddButton";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { shipmentApi } from "../../purchase/shipmentApi";
@@ -172,7 +173,8 @@ export default function LandedCostsPage() {
   return (
     <>
       <PageMeta title={t("Landed Costs")} description="Freight, duty and insurance on goods receipts" />
-      <PageBreadcrumb pageTitle="Landed Costs" />
+      <PageBreadcrumb pageTitle="Landed Costs"
+        actions={canCreate && !form && !shown ? <AddButton permission={null} label={t("New landed cost")} onClick={startNew} /> : undefined} />
       <div className={`${PAGE_BODY} space-y-4`}>
         <div className={`${CARD} p-4 text-sm text-slate-600 dark:text-gray-300`}>
           {t("Put freight, duty, insurance and other costs of bringing goods in onto the goods receipts they belong to. Posting raises those items' average cost, books the charges as accrued landed costs, and makes a bill in finance for each charge with a vendor and bill number.")}
@@ -182,11 +184,6 @@ export default function LandedCostsPage() {
           <div className={`${CARD} overflow-hidden`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
               <h2 className={CARD_TITLE}>{t("Landed cost vouchers")}</h2>
-              {canCreate && (
-                <button type="button" className={PRIMARY_BUTTON} onClick={startNew}>
-                  <Plus className="h-4 w-4" /> {t("New landed cost")}
-                </button>
-              )}
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">

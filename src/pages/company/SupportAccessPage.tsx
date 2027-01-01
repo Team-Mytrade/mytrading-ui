@@ -6,6 +6,7 @@ import { SupportAccess, partnersApi, px } from "../../platform/partnersApi";
 import { supportTabUrl } from "../../support/supportTab";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON } from "../Payroll/hrmsUi";
 import { AccessTable } from "./partnerSupport";
+import LoadProblem from "../../components/common/LoadProblem";
 
 /** Support access (7.3.1 step 2): the companies that let the signed-in person in, each opened in a tab of its own. */
 const SupportAccessPage: React.FC = () => {
@@ -29,8 +30,8 @@ const SupportAccessPage: React.FC = () => {
             <h2 className={CARD_TITLE}>{px("Companies that let you in")}</h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">{px("Each opens in a new tab with a yellow bar. Everything you do there is in that company's audit log under your name.")}</p>
           </div>
-          <AccessTable company rows={rows} empty={state === "ready" ? "Nobody has let you in at the moment" : state === "failed" ? "The support access could not be loaded" : "Loading..."}
-            actions={(r) => <a className={PRIMARY_BUTTON} href={supportTabUrl(r.id)} target="_blank" rel="noopener">{px("Open")}</a>} />
+          {state === "failed" ? <LoadProblem message={px("The support access could not be loaded")} onRetry={load} /> : <AccessTable company rows={rows} empty={state === "ready" ? "Nobody has let you in at the moment" : "Loading..."}
+            actions={(r) => <a className={PRIMARY_BUTTON} href={supportTabUrl(r.id)} target="_blank" rel="noopener">{px("Open")}</a>} />}
         </section>
       </div>
     </>

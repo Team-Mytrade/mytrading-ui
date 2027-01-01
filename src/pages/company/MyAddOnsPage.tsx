@@ -9,6 +9,7 @@ import { BADGE } from "../../platform/partnersApi";
 import { ACTION_WORDS, ADDON_STATUS, Addon, AddonChoices, AddonForm, AddonVersion, EVENT_WORDS, MODULE_WORDS, VERSION_STATUS, addonsApi, ax, byModule } from "../../platform/addonsApi";
 import AddonFacts from "./AddonFacts";
 import { askConfirm } from "../../Services/dialogs";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const EMPTY: AddonForm = { name: "", summary: "", description: "", setup: "", websiteUrl: "", supportEmail: "", webhookUrl: "", permissions: [], events: [] };
 const EMAIL = /^[^\s@]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
@@ -144,7 +145,8 @@ const MyAddOnsPage: React.FC = () => {
           </section>
         )}
 
-        {(!addons || addons.length === 0) && <div className={`${CARD} p-8 text-center text-sm text-slate-400`}>{failed || ax(addons ? "No add-ons yet" : "Loading...")}</div>}
+        {!addons && failed ? <LoadProblem message={failed} onRetry={load} size="page" card />
+          : (!addons || addons.length === 0) && <div className={`${CARD} p-8 text-center text-sm text-slate-400`}>{ax(addons ? "No add-ons yet" : "Loading...")}</div>}
         {(addons ?? []).map((a) => {
           const v = (a.next ?? a.live) as AddonVersion;
           const editable = a.next?.status !== "SUBMITTED";

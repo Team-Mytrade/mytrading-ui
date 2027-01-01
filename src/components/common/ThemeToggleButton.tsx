@@ -1,11 +1,17 @@
 import { useTheme } from "../../context/ThemeContext";
 import { rememberTheme } from "../../user/preferences";
+import { t, useLanguage } from "../../i18n/i18n";
 
 export const ThemeToggleButton: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
+  useLanguage();
+  const label = t(theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
 
   return (
     <button
+      type="button"
+      title={label}
+      aria-label={label}
       onClick={() => {
         toggleTheme();
         // Kept in the user's preferences, so it follows them to other browsers

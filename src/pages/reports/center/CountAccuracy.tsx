@@ -108,6 +108,7 @@ const CountAccuracy: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-month"));
   const [warehouseId, setWarehouseId] = useState(params.get("warehouseId") ?? "");
   const [groupBy, setGroupBy] = useState<GroupBy>("warehouse");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
   const [warehouses, setWarehouses] = useState<{ id: number; name?: string; code?: string; vendorOwned?: boolean }[]>([]);
@@ -120,6 +121,7 @@ const CountAccuracy: React.FC = () => {
   }, []);
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!period.from || !period.to) return;
     try {
       setLoading(true);
@@ -128,6 +130,7 @@ const CountAccuracy: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, tx("The count accuracy report could not be loaded")));
     } finally {
@@ -216,7 +219,7 @@ const CountAccuracy: React.FC = () => {
           {tx("By")}
           {(["warehouse", "class", "month"] as GroupBy[]).map((g) => (
             <button key={g} type="button" aria-pressed={groupBy === g} onClick={() => setGroupBy(g)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${groupBy === g ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              className={`filter-button rounded-full px-3 py-1 text-xs font-medium ${groupBy === g ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {g === "warehouse" ? t("Warehouse") : tx(g === "class" ? "Class" : "Month")}
             </button>
           ))}
@@ -251,7 +254,7 @@ const CountAccuracy: React.FC = () => {
           {tx("From the cycle count lists of these days. Right: the count matched the books, or the difference was rejected because the count was wrong. Values are at the average cost when it was counted. Counts entered on Stock Count are not in it.")}
         </p>
 
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} searchable searchFields={["productName", "productCode", "batchNumber"]}
+        <ReusableTable data={rows} loadError={listError} onRetry={load} columns={columns} pageSize={25} loading={loading} searchable searchFields={["productName", "productCode", "batchNumber"]}
           searchPlaceholder={tx("Search products or batches")}
           emptyState={
             <div className="flex flex-col items-center justify-center py-8">

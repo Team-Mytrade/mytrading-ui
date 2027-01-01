@@ -496,7 +496,7 @@ function BoqTab({ detail, canEdit, products, onSaved, onDirty }: { detail: Detai
           {([["ALL", "All ({n})", lines.length], ["CHOOSE", "To choose ({n})", lines.filter(toChoose).length], ["NONE", "Without a product ({n})", lines.filter((l) => !l.productId).length],
             ["QUANTITY", "Without a quantity ({n})", lines.filter(noQuantity).length], ["CHECK", "Quantity to check ({n})", lines.filter((l) => l.check).length]] as const).filter(([key, , n]) => key === "ALL" || key === filter || n > 0).map(([key, label, n]) => (
             <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setOnly(key); setShown(PAGE); }}
-              className={`rounded-full border px-2.5 py-0.5 ${filter === key ? "border-cyan-600 bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 dark:border-gray-700"}`}>
+              className={`filter-button rounded-full border px-2.5 py-0.5 ${filter === key ? "border-cyan-600 bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 dark:border-gray-700"}`}>
               {boqText(label, { n })}
             </button>
           ))}
@@ -758,6 +758,7 @@ function DetailView({ detail, canUpdate, products, customers, onClose, onEdit, o
 export default function Tenders() {
   const { canCreate, canUpdate } = usePermissions();
   const [params, setParams] = useSearchParams();
+  const [listError, setListError] = useState<unknown>(null);
   const [tenders, setTenders] = useState<Tender[]>([]);
   const [loading, setLoading] = useState(true);
   const [customers, setCustomers] = useState<Party[]>([]);
@@ -772,10 +773,12 @@ export default function Tenders() {
   const me = useMyUsername();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       const res = await axios.get<Tender[]>(API);
       setTenders(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(t(apiError(err, "The tenders could not be loaded")));
     } finally {
       setLoading(false);
@@ -861,23 +864,23 @@ export default function Tenders() {
   return (
     <>
       <PageMeta title={t("Tenders")} description="Tender register, BOQ and submission checklist" />
-      <PageBreadcrumb pageTitle="Tenders" />
+      <PageBreadcrumb pageTitle="Tenders"
+        actions={canCreate ? <AddButton label={t("New tender")} onClick={() => setDraft(blankDraft(me))} /> : undefined} />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1">
             {["OPEN", "PREPARING", "SUBMITTED", "CLOSED", "ALL"].map((f) => (
               <button key={f} type="button" onClick={() => setFilter(f)} data-tender-filter={f}
-                className={`h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
+                className={`filter-button h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
                 {f === "OPEN" ? t("Open") : f === "CLOSED" ? t("Closed") : f === "ALL" ? t("All") : t(STATES[f].label)}
               </button>
             ))}
           </div>
           <div className="flex items-center gap-3">
             {dueSoon > 0 && <span className="text-xs font-semibold text-amber-700" data-tender-due-soon>{t("{count} due within 3 days", { count: String(dueSoon) })}</span>}
-            {canCreate && <AddButton label={t("New tender")} onClick={() => setDraft(blankDraft(me))} />}
           </div>
         </div>
-        <ReusableTable data={shown} columns={columns} pageSize={10} defaultSortKey="submissionAt" defaultSortOrder="asc" loading={loading}
+        <ReusableTable data={shown} loadError={listError} onRetry={load} columns={columns} pageSize={10} defaultSortKey="submissionAt" defaultSortOrder="asc" loading={loading}
           searchFields={["tenderNumber", "title", "clientName", "reference"]} onRowClick={(r) => openTender(r.id)}
           emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No tenders here.")}</div>} />
       </div>

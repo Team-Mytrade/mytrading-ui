@@ -77,48 +77,6 @@
 .dark .common-data-table__column-picker label { color: var(--dark-text); }
 .dark .common-data-table__column-picker label:hover { background: var(--dark-hover); }
 
-.common-data-table__tooltip-float {
-  position: fixed;
-  z-index: 200;
-  width: max-content;
-  max-width: min(420px, calc(100vw - 32px));
-  padding: 9px 11px;
-  border: 1px solid rgb(14 116 144 / 35%);
-  border-radius: 9px;
-  background: #0f172a;
-  color: #f8fafc;
-  box-shadow: 0 12px 26px rgb(15 23 42 / 24%);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-  transform: translateY(-100%);
-  animation: common-table-tooltip-in 150ms ease-out;
-}
-.common-data-table__tooltip-float--align-right {
-  transform: translate(-100%, -100%);
-}
-.common-data-table__tooltip-float::after {
-  position: absolute;
-  bottom: -5px;
-  left: 14px;
-  width: 9px;
-  height: 9px;
-  border-right: 1px solid rgb(14 116 144 / 35%);
-  border-bottom: 1px solid rgb(14 116 144 / 35%);
-  background: #0f172a;
-  content: "";
-  transform: rotate(45deg);
-}
-.common-data-table__tooltip-float--align-right::after {
-  right: 14px;
-  left: auto;
-}
-.dark .common-data-table__tooltip-float { border-color: rgb(103 232 249 / 35%); background: #020617; }
-.dark .common-data-table__tooltip-float::after { border-color: rgb(103 232 249 / 35%); background: #020617; }
-@keyframes common-table-tooltip-in { from { opacity: 0; transform: translateY(calc(-100% + 4px)); } to { opacity: 1; transform: translateY(-100%); } }
-
 /* Actions stay pinned to the right edge while the rest of a wide table scrolls under them. */
 .common-data-table__sticky-actions {
   position: sticky;
@@ -128,6 +86,8 @@
   background: var(--page-paper);
   box-shadow: -8px 0 8px -8px rgb(15 23 42 / 22%);
 }
+/* A small screen: pinned, many icons would cover the rest, so they scroll with the row */
+.common-data-table--loose-actions .common-data-table__sticky-actions { position: relative; inset-inline-end: auto; box-shadow: none !important; }
 .common-data-table thead .common-data-table__sticky-actions { background: var(--page-wash); }
 .common-data-table tbody tr:hover > .common-data-table__sticky-actions { background: var(--page-hover); }
 .dark .common-data-table .common-data-table__sticky-actions { background: var(--dark-surface) !important; }
@@ -142,6 +102,11 @@
   .common-data-table > div::-webkit-scrollbar-thumb { border-radius: 999px; background: #cbd5e1; }
   .common-data-table th { white-space: nowrap; }
 }
+
+/* Columns moved closer so a wide list fits the page (Table.tsx, closeWidth) */
+.common-data-table--close :is(th, td):not(.common-data-table__sticky-actions) { padding-inline: 7px; }
+.common-data-table--close thead th { font-size: 10.5px; letter-spacing: 0 !important; }
+.common-data-table--close thead th > span { gap: 1px; }
 
 /* Sideways scrolling: a slim scrollbar at every size, and a cue when columns sit off to the side */
 .common-data-table__scroll { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }

@@ -47,6 +47,8 @@ const PriceVolumeMix: React.FC = () => {
   // It always compares: with the previous period unless another is chosen
   const chosen = useMemo(() => (compare.kind ? compare : { ...compare, kind: "previous" as const }), [compare]);
   const dates = useMemo(() => datesOf(chosen, period), [chosen, period]);
+  const [listError, setListError] = useState<unknown>(null);
+  const [retry, setRetry] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
   const { branches } = useMyBranches();
@@ -55,6 +57,7 @@ const PriceVolumeMix: React.FC = () => {
   const comparedTo = dates?.to;
 
   useEffect(() => {
+    setListError(null);
     setReport(null);
     if (!period.from || !period.to || !comparedFrom || !comparedTo) return;
     let alive = true;
@@ -65,12 +68,12 @@ const PriceVolumeMix: React.FC = () => {
         skipSessionExpiredHandling: true,
       } as object)
       .then((r) => alive && setReport(r.data && Array.isArray(r.data.rows) ? r.data : null))
-      .catch((err) => alive && ToasterService.error(apiError(err, tx("Failed to load price, volume and mix"))))
+      .catch((err) => { if (alive) { setListError(err); ToasterService.error(apiError(err, tx("Failed to load price, volume and mix"))); } })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [period.from, period.to, comparedFrom, comparedTo, groupBy]);
+  }, [period.from, period.to, comparedFrom, comparedTo, groupBy, retry]);
 
   useSyncedParams(setParams, { from: period.from, to: period.to, groupBy, ...compareValues });
 
@@ -179,7 +182,7 @@ const PriceVolumeMix: React.FC = () => {
               role="tab"
               aria-selected={g.value === groupBy}
               onClick={() => setGroupBy(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${
                 g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -241,6 +244,8 @@ const PriceVolumeMix: React.FC = () => {
         <ReusableTable
           key={groupBy}
           data={rows}
+          loadError={listError}
+          onRetry={() => setRetry((n) => n + 1)}
           columns={columns}
           pageSize={25}
           loading={loading}

@@ -8,6 +8,7 @@ import { canAccessPath } from "../../access/access";
 import { type ManagedUser, type RoleAccess, userAdminApi } from "../../access/accessApi";
 import { actionLabel, type AuditPage, auditApi, moduleLabel } from "../../audit/auditApi";
 import { formatAmountsInText, formatDateTime } from "../../company/format";
+import { branchesApi } from "../../company/branchesApi";
 import { AuthContext } from "../../context/AuthContext";
 import { t } from "../../i18n/i18n";
 import { type CompanyHealth, monitoringApi, waitedFor } from "../../monitoring/monitoringApi";
@@ -27,9 +28,10 @@ const SOURCES = {
   adoption: async () => (await axios.get<Adoption>("/v1/api/user/adoption", { params: { weeks: 4 } })).data,
   health: () => monitoringApi.company(),
   audit: () => auditApi.search({ page: 0, size: 12 }),
+  branches: () => branchesApi.list(),
 };
 const LABELS: Record<keyof typeof SOURCES, string> = {
-  users: "users", roles: "roles", adoption: "adoption", health: "system health", audit: "audit log",
+  users: "users", roles: "roles", adoption: "adoption", health: "system health", audit: "audit log", branches: "branches",
 };
 
 const ROW = "flex items-center justify-between gap-3 py-2 text-sm";
@@ -76,13 +78,13 @@ export default function SettingsDashboard() {
   const modules = (adoption?.modules ?? []).filter((m) => m.measured && m.score !== null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 
   const tiles: DashboardTile[] = ([
-    { name: "Users", route: "/role_config", icon: UserPlus, tone: "cyan", count: users ? users.length : null },
-    { name: "Roles & Permissions", route: "/rolesPermissions", icon: ShieldCheck, tone: "cyan", count: roles ? roles.length : null },
-    { name: "Company Settings", route: "/company-settings", icon: Building, tone: "cyan" },
-    { name: "Branches", route: "/branches", icon: GitBranch, tone: "cyan" },
-    { name: "Audit Log", route: "/audit-log", icon: History, tone: "cyan" },
-    { name: "System health", route: "/system-health", icon: HeartPulse, tone: "cyan" },
-    { name: "Adoption", route: "/adoption", icon: Gauge, tone: "cyan" },
+    { name: "Users", route: "/role_config", icon: UserPlus, tone: "blue", count: users ? users.length : null },
+    { name: "Roles & Permissions", route: "/rolesPermissions", icon: ShieldCheck, tone: "purple", count: roles ? roles.length : null },
+    { name: "Company Settings", route: "/company-settings", icon: Building, tone: "teal" },
+    { name: "Branches", route: "/branches", icon: GitBranch, tone: "amber", count: Array.isArray(data.branches) ? data.branches.length : null },
+    { name: "Audit Log", route: "/audit-log", icon: History, tone: "indigo", count: audit ? audit.total : null },
+    { name: "System health", route: "/system-health", icon: HeartPulse, tone: "emerald" },
+    { name: "Adoption", route: "/adoption", icon: Gauge, tone: "orange" },
   ] satisfies DashboardTile[]).filter((tile) => canAccessPath(access, tile.route));
 
   const score = adoption?.score ?? null;

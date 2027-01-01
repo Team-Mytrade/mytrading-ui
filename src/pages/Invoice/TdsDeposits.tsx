@@ -37,6 +37,7 @@ const TdsDeposits: React.FC<{ collected?: boolean }> = ({ collected }) => {
   const { canCreate, canUpdate, canDelete } = usePermissions("INVOICE");
   const [year, setYear] = useState(currentFinancialYear);
   const [open, setOpen] = useState<OpenRow[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,12 +46,14 @@ const TdsDeposits: React.FC<{ collected?: boolean }> = ({ collected }) => {
   const bankAccounts = useBankAccounts();
 
   const load = useCallback(async () => {
+    setListError(null);
     setLoading(true);
     try {
       const [openRes, depositRes] = await Promise.all([axios.get<OpenRow[]>(`${api}/deposits/open`), axios.get<Deposit[]>(`${api}/deposits`, { params: { year } })]);
       setOpen(Array.isArray(openRes.data) ? openRes.data : []);
       setDeposits(Array.isArray(depositRes.data) ? depositRes.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, tt("Could not load")));
     } finally {
       setLoading(false);
@@ -160,7 +163,7 @@ const TdsDeposits: React.FC<{ collected?: boolean }> = ({ collected }) => {
         ))}
       </section>
       <FinancialYearSelect year={year} onChange={setYear} />
-      <ReusableTable data={deposits} columns={columns} pageSize={10} loading={loading} emptyState={<p className="py-8 text-center text-sm text-gray-500">{tt("No deposits in this year.")}</p>} />
+      <ReusableTable data={deposits} loadError={listError} onRetry={load} columns={columns} pageSize={10} loading={loading} emptyState={<p className="py-8 text-center text-sm text-gray-500">{tt("No deposits in this year.")}</p>} />
 
       <PaginatedPopup isOpen={Boolean(form)} title={form?.id === null ? tt("Record deposit") : tt("Deposit")} onClose={() => setForm(null)} maxWidthClassName="max-w-3xl" content={form && (
         <form onSubmit={save} className="flex flex-col">

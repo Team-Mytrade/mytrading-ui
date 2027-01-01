@@ -37,6 +37,7 @@ const isOpen = (o: OrderRow) => o.status === "PLANNED" || o.status === "STARTED"
 
 const ProductionOrders: React.FC<Props> = ({ recipes, warehouses }) => {
   const { canCreate, canUpdate, canDelete } = usePermissions("INVENTORY");
+  const [listError, setListError] = useState<unknown>(null);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [shortages, setShortages] = useState<Shortage[]>([]);
   const [showShort, setShowShort] = useState(false);
@@ -48,11 +49,13 @@ const ProductionOrders: React.FC<Props> = ({ recipes, warehouses }) => {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       const [o, s] = await Promise.all([axios.get(ORDERS), axios.get(`${ORDERS}/shortages`)]);
       setOrders(Array.isArray(o.data) ? o.data : []);
       setShortages(Array.isArray(s.data) ? s.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(ta("Could not load"), apiError(err, ""));
     }
   }, []);
@@ -142,7 +145,7 @@ const ProductionOrders: React.FC<Props> = ({ recipes, warehouses }) => {
           : <span />}
         {canCreate && recipes.length > 0 && <AddButton label={ta("New order")} onClick={() => setForm({ id: null, started: false, recipeId: "", productName: "", warehouseId: warehouses.length === 1 ? String(warehouses[0].id) : "", quantity: "1", dueOn: "", notes: "" })} />}
       </div>
-      <ReusableTable data={orders} columns={columns} pageSize={10} searchable searchFields={["number", "productName"]}
+      <ReusableTable data={orders} loadError={listError} onRetry={load} columns={columns} pageSize={10} searchable searchFields={["number", "productName"]}
         emptyState={<p className="py-8 text-center text-sm text-gray-500">{ta(recipes.length ? "No production orders yet." : "No recipes yet. Add one to make a product from its components.")}</p>} />
 
       <PaginatedPopup isOpen={Boolean(order) && !form && !issue && !receipt && !reason} title={o ? `${o.number} · ${statusLabel(o)}` : ""} onClose={() => setOrder(null)} maxWidthClassName="max-w-4xl" content={order && o && (

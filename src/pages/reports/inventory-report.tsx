@@ -167,6 +167,9 @@ const InventoryReports: React.FC = () => {
 
   const report = REPORTS.find((item) => item.key === reportType) ?? REPORTS[0];
 
+  // What could not be read, by part: a report without rows says so instead of looking empty
+  const [failed, setFailed] = useState<Partial<Record<Dataset | "base", unknown>>>({});
+
   const loadBase = async () => {
     setLoading(true);
     const [stockRes, productRes, warehouseRes] = await Promise.allSettled([
@@ -174,6 +177,7 @@ const InventoryReports: React.FC = () => {
       axios.get(PRODUCTS),
       axios.get(`${INVENTORY}/warehouses`),
     ]);
+    setFailed((current) => ({ ...current, base: stockRes.status === "rejected" ? stockRes.reason : undefined }));
     if (stockRes.status === "fulfilled") setStocks(listOf(stockRes.value.data) as StockLevel[]);
     else ToasterService.error("Failed to load stock levels");
     if (productRes.status === "fulfilled") setProducts(listOf(productRes.value.data) as Product[]);
@@ -184,6 +188,7 @@ const InventoryReports: React.FC = () => {
 
   const loadDataset = async (dataset: Dataset, force = false) => {
     if (!force && extra[dataset]) return;
+    setFailed((current) => ({ ...current, [dataset]: undefined }));
     setLoading(true);
     try {
       if (dataset === "batches") {
@@ -203,7 +208,8 @@ const InventoryReports: React.FC = () => {
         const res = await axios.get(`${INVENTORY}/${path}`);
         setExtra((current) => ({ ...current, [dataset]: listOf(res.data) }));
       }
-    } catch {
+    } catch (err) {
+      setFailed((current) => ({ ...current, [dataset]: err }));
       ToasterService.error(`Failed to load ${dataset} for this report`);
       setExtra((current) => ({ ...current, [dataset]: [] }));
     } finally {
@@ -855,6 +861,8 @@ const InventoryReports: React.FC = () => {
           <ReusableTable
             key={reportType}
             data={filteredRows}
+            loadError={report.needs.map((dataset) => failed[dataset]).find(Boolean) ?? failed.base}
+            onRetry={refresh}
             columns={columns}
             loading={loading}
             pageSize={10}

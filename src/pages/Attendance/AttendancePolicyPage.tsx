@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { AddButton } from "../../components/common/AddButton";
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ShieldCheck, Settings2, Plus, RotateCw, Eye, Edit, Trash2, X, CheckCircle2, UserCheck, Calendar, Search, AlertCircle, FileText, Check } from 'lucide-react';
@@ -76,10 +77,12 @@ const AttendancePolicyPage: React.FC = () => {
     permissionHoursPerMonth: 8,
     active: true
   });
+  const [savedPoliciesError, setSavedPoliciesError] = useState<unknown>(null);
   const [savedPolicies, setSavedPolicies] = useState<AttendancePolicyModel[]>([]);
 
   // Policy Assignment States
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [listError, setListError] = useState<unknown>(null);
   const [assignments, setAssignments] = useState<EmployeePolicyAssignment[]>([]);
   const [employees, setEmployees] = useState<{ id: number; name: string; employeeCode?: string }[]>([]);
 
@@ -105,11 +108,13 @@ const AttendancePolicyPage: React.FC = () => {
   const employeeName = (id: number) => employees.find((e) => e.id === id)?.name ?? `Employee #${id}`;
 
   const loadPolicies = async () => {
+    setSavedPoliciesError(null);
     setLoading(true);
     try {
       const res = await axios.get(ATTENDANCE_POLICY_URL);
       setSavedPolicies(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setSavedPoliciesError(err);
       ToasterService.error(apiError(err, "Could not load attendance policies."));
     } finally {
       setLoading(false);
@@ -117,11 +122,13 @@ const AttendancePolicyPage: React.FC = () => {
   };
 
   const loadAssignments = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get(ASSIGNMENT_API_URL);
       setAssignments(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Could not load policy assignments."));
     } finally {
       setLoading(false);
@@ -398,10 +405,11 @@ const AttendancePolicyPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleMakeDefault(row)}
-              className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 dark:bg-transparent dark:hover:bg-[#222222] border border-emerald-200/80 dark:!border-transparent rounded-lg text-emerald-700 dark:text-gray-400 text-[10px] font-bold transition-colors"
-              title={t("Use this policy for everyone without an assigned policy")}
+              className="p-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-transparent dark:hover:bg-[#222222] border border-emerald-200/80 dark:!border-transparent rounded-lg text-emerald-700 dark:text-gray-400 transition-colors"
+              title={`${t("Make default")}: ${t("Use this policy for everyone without an assigned policy")}`}
+              aria-label={t("Make default")}
             >
-              {t("Make default")}
+              <CheckCircle2 className="w-3.5 h-3.5" />
             </button>
           )}
           {row.active && (
@@ -482,10 +490,11 @@ const AttendancePolicyPage: React.FC = () => {
         canDelete && <button
           type="button"
           onClick={() => row.id && setDeletingAssignmentId(row.id)}
-          className="p-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-transparent dark:hover:bg-[#222222] text-rose-600 dark:text-gray-400 dark:hover:text-rose-400 border border-rose-200/80 dark:!border-transparent rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs"
+          className="p-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-transparent dark:hover:bg-[#222222] text-rose-600 dark:text-gray-400 dark:hover:text-rose-400 border border-rose-200/80 dark:!border-transparent rounded-lg transition-colors"
           title={t("Delete Assignment")}
+          aria-label={t("Delete Assignment")}
         >
-          <Trash2 className="w-3.5 h-3.5" /> {t("Remove")}
+          <Trash2 className="w-3.5 h-3.5" />
         </button>
       )
     }
@@ -497,7 +506,8 @@ const AttendancePolicyPage: React.FC = () => {
         title={t("Employee Attendance Policy Assignments")}
         description="Assign and manage employee attendance policies"
       />
-      <PageBreadcrumb pageTitle="Attendance Policy & Assignments" />
+      <PageBreadcrumb pageTitle="Attendance Policy & Assignments"
+        actions={activeTab === 'policies' && canCreate ? <AddButton permission={null} label={t("Create Policy")} onClick={openCreateModal} /> : undefined} />
 
       <div className="max-w-7xl mx-auto pb-4 space-y-2.5 animate-in fade-in duration-200">
         
@@ -669,6 +679,8 @@ const AttendancePolicyPage: React.FC = () => {
 
               <ReusableTable
                 data={queriedAssignments || assignments}
+                loadError={listError}
+                onRetry={loadAssignments}
                 columns={assignmentColumns}
                 loading={loading || isQuerying}
                 pageSize={10}
@@ -690,15 +702,6 @@ const AttendancePolicyPage: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2">
-                {canCreate && (
-                  <button
-                    type="button"
-                    onClick={openCreateModal}
-                    className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
-                  >
-                    <Plus className="w-4 h-4" /> {t("Create Policy")}
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={loadPolicies}
@@ -717,6 +720,8 @@ const AttendancePolicyPage: React.FC = () => {
               </div>
               <ReusableTable
                 data={savedPolicies}
+                loadError={savedPoliciesError}
+                onRetry={loadPolicies}
                 columns={policyColumns}
                 loading={loading}
                 pageSize={10}
