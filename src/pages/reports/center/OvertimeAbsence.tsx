@@ -126,6 +126,7 @@ const OvertimeAbsence: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-year"));
   const [department, setDepartment] = useState(params.get("department") ?? "");
   const [view, setView] = useState<View>("department");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [departments, setDepartments] = useState<string[]>([]);
   const [location, setLocation] = useState(params.get("location") ?? "");
@@ -139,6 +140,7 @@ const OvertimeAbsence: React.FC = () => {
   const from = period.from.slice(0, 7), to = period.to.slice(0, 7);
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!from || !to) return;
     try {
       setLoading(true);
@@ -157,6 +159,7 @@ const OvertimeAbsence: React.FC = () => {
       }
       if (data && Array.isArray(data.locations)) setLocations(data.locations);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the overtime and absence report"));
     } finally {
@@ -375,15 +378,15 @@ const OvertimeAbsence: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {(["department", "month"] as View[]).map((v) => (
             <button key={v} type="button" onClick={() => setView(v)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${view === v ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              className={`filter-button rounded-full px-3 py-1 text-xs font-medium ${view === v ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {v === "department" ? tx("By department") : tx("By month")}
             </button>
           ))}
         </div>
 
         {view === "department"
-          ? <ReusableTable data={deptRows} columns={deptColumns} pageSize={25} loading={loading} emptyState={empty} />
-          : <ReusableTable data={monthRows} columns={monthColumns} pageSize={25} loading={loading} emptyState={empty} />}
+          ? <ReusableTable data={deptRows} loadError={listError} onRetry={load} columns={deptColumns} pageSize={25} loading={loading} emptyState={empty} />
+          : <ReusableTable data={monthRows} loadError={listError} onRetry={load} columns={monthColumns} pageSize={25} loading={loading} emptyState={empty} />}
       </div>
     </>
   );

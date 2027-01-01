@@ -1,7 +1,9 @@
+import { XCircleIcon, ArrowUturnLeftIcon, NoSymbolIcon } from "@heroicons/react/24/outline";
+import { RowAction } from "../../components/common/RowAction";
 import { useActingEmployee } from "../../access/useActingEmployee";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import axios from "axios";
-import { FileText, Send, ChevronLeft, ChevronRight, XCircle } from "lucide-react";
+import { FileText, Send, ChevronLeft, ChevronRight } from "lucide-react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { TOOL_BUTTON } from "../Payroll/hrmsUi";
 import PageMeta from "../../components/common/PageMeta";
@@ -76,6 +78,7 @@ const LeaveRequestPage: React.FC = () => {
   const [leaveType, setLeaveType] = useState<string>("");
   const [comments, setComments] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [listError, setListError] = useState<unknown>(null);
   const [myLeaves, setMyLeaves] = useState<LeaveRow[]>([]);
   const [activeTab, setActiveTab] = useState<'apply' | 'history'>('apply');
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -83,11 +86,13 @@ const LeaveRequestPage: React.FC = () => {
   const [offDays, setOffDays] = useState<Record<string, string>>({});
 
   const loadMyLeaves = useCallback(async () => {
+    setListError(null);
     if (!currentUser.hasEmployee) return;
     try {
       const res = await axios.get(`${LEAVE_API_URL}/employee/${employeeId}`);
       setMyLeaves(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Could not load your leave requests."));
     }
   }, [currentUser.hasEmployee, employeeId]);
@@ -373,21 +378,12 @@ const LeaveRequestPage: React.FC = () => {
       key: 'actions',
       label: '',
       render: (row) => canWithdraw(row) ? (
-        <button type="button" onClick={() => handleCancel(row)}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer">
-          <XCircle className="w-3.5 h-3.5" /> {t("Withdraw")}
-        </button>
+        <RowAction icon={XCircleIcon} tone="bad" label={t("Withdraw")} onClick={() => handleCancel(row)} />
       ) : needsCancellationRequest(row) ? (
         row.cancellationStatus === 'PENDING' ? (
-          <button type="button" onClick={() => withdrawCancellation(row)}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-800 dark:text-gray-300 cursor-pointer whitespace-nowrap">
-            <XCircle className="w-3.5 h-3.5" /> {t("Withdraw cancellation")}
-          </button>
+          <RowAction icon={ArrowUturnLeftIcon} label={t("Withdraw cancellation")} onClick={() => withdrawCancellation(row)} />
         ) : (
-          <button type="button" onClick={() => { setCancelling(row); setCancelReason(""); }}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer whitespace-nowrap">
-            <XCircle className="w-3.5 h-3.5" /> {t("Request cancellation")}
-          </button>
+          <RowAction icon={NoSymbolIcon} tone="bad" label={t("Request cancellation")} onClick={() => { setCancelling(row); setCancelReason(""); }} />
         )
       ) : null,
     },
@@ -599,6 +595,8 @@ const LeaveRequestPage: React.FC = () => {
             </div>
             <ReusableTable
               data={myLeaves}
+              loadError={listError}
+              onRetry={loadMyLeaves}
               columns={historyColumns}
               pageSize={10}
               defaultSortKey="id"

@@ -1,6 +1,7 @@
 import React, {
   useEffect,
   useMemo,
+  useRef,
   useState,
   ChangeEvent,
 } from "react";
@@ -20,8 +21,6 @@ import {
   ChatBubbleLeftIcon,
   CheckCircleIcon,
   ExclamationCircleIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import "react-datepicker/dist/react-datepicker.css";
 import {
@@ -47,13 +46,13 @@ import {
   apiError,
   contactsOfCustomers,
   toDateTimeInput,
-  toLocalDateTime,
   withZoneOffset,
   crmDateTime,
   isOverdue,
 } from "./crmShared";
-import { formatDate as companyFormatDate, formatDateTime } from "../../company/format";
+import { formatDate as companyFormatDate } from "../../company/format";
 import TasksCalendar from "./TasksCalendar";
+import LoadProblem from "../../components/common/LoadProblem";
 
 import { t } from "../../i18n/i18n";
 import DictateButton from "../../voice/DictateButton";
@@ -107,6 +106,8 @@ const getCustomerLabel = (c?: Customer | null) =>
 
 const Tasks: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
+  const [loaded, setLoaded] = useState(false);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [form, setForm] = useState<Partial<Activity>>({});
   const [showFormModal, setShowFormModal] = useState(false);
@@ -136,7 +137,15 @@ const Tasks: React.FC = () => {
       return "list";
     }
   });
+  // The switch stands in another row in each view: whoever pressed it stays on it
+  const viewSwitchRef = useRef<HTMLDivElement>(null);
+  const switched = useRef(false);
+  useEffect(() => {
+    if (switched.current) viewSwitchRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    switched.current = false;
+  }, [view]);
   const setView = (next: "list" | "calendar") => {
+    switched.current = next !== view;
     setViewState(next);
     try {
       localStorage.setItem("crm.tasksView", next);
@@ -188,6 +197,7 @@ const Tasks: React.FC = () => {
   }, [search, shownActivities, selectedType, selectedStatus]);
 
   const fetchAll = async () => {
+    setListError(null);
     try {
       const [actRes, leadRes, custRes] = await Promise.all([
         axios.get(API_BASE),
@@ -200,12 +210,14 @@ const Tasks: React.FC = () => {
       const customersList = custRes.data || [];
       const customerContacts = contactsOfCustomers(customersList);
       setActivities(actRes.data || []);
+      setLoaded(true);
       setLeads(leadRes.data || []);
       setCustomers(customersList);
       setContacts(
         customerContacts.length ? customerContacts : contactRes.data || []
       );
     } catch (err) {
+      setListError(err);
       console.error("Fetch error:", err);
     }
   };
@@ -276,7 +288,7 @@ const Tasks: React.FC = () => {
         form.id ? "Task updated" : "Task added"
       );
       resetForm();
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error saving activity:", err);
       ToasterService.error(apiError(err, "Failed to save activity"));
     } finally {
@@ -339,7 +351,7 @@ const Tasks: React.FC = () => {
       await axios.delete(`${API_BASE}/${id}`);
       await fetchAll();
       ToasterService.success("Task deleted");
-    } catch (err: any) {
+    } catch (err) {
       console.error("Delete error:", err);
       ToasterService.error(apiError(err, "Failed to delete activity"));
     } finally {
@@ -604,6 +616,19 @@ const Tasks: React.FC = () => {
     },
   ];
 
+  // List or calendar (8.4.4): above the list, and in the calendar's own row of controls
+  const viewSwitch = (
+    <div ref={viewSwitchRef} className="inline-flex overflow-hidden rounded-lg border border-slate-200 dark:border-gray-700" role="group" aria-label={t("Tasks view")}>
+      {(["list", "calendar"] as const).map((v) => (
+        <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+          className={`inline-flex h-8 items-center gap-1.5 px-3 text-xs font-semibold ${view === v ? "bg-cyan-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-transparent dark:text-gray-300"}`}>
+          {v === "calendar" && <CalendarIcon className="h-3.5 w-3.5" />}
+          {t(v === "list" ? "List" : "Calendar")}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <>
       <PageMeta title={t("Tasks")} description="Calls, meetings and follow-ups" />
@@ -620,7 +645,8 @@ const Tasks: React.FC = () => {
         }
       />
 
-      <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-4">
+      {/* tasks-fit: the calendar takes the height that is left in the window (TasksCalendar.css) */}
+      <div className={`w-full max-w-none px-0 sm:px-0 lg:px-0 py-4 ${view === "calendar" ? "tasks-fit" : ""}`}>
         <div className="py-4 px-3">
           <BestTimes onMoved={() => fetchAll()} />
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-[17px]">
@@ -665,22 +691,13 @@ const Tasks: React.FC = () => {
             />
           </div>
 
-          {/* List or calendar (8.4.4) */}
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 dark:border-gray-700" role="group" aria-label={t("Tasks view")}>
-              {(["list", "calendar"] as const).map((v) => (
-                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-                  className={`inline-flex h-8 items-center gap-1.5 px-3 text-xs font-semibold ${view === v ? "bg-cyan-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-transparent dark:text-gray-300"}`}>
-                  {v === "calendar" && <CalendarIcon className="h-3.5 w-3.5" />}
-                  {t(v === "list" ? "List" : "Calendar")}
-                </button>
-              ))}
-            </div>
-            {view === "calendar" && <MineAllToggle owners={owners} mineLabel="My tasks" />}
-          </div>
+          {view === "list" && <div className="mb-3 flex flex-wrap items-center gap-2">{viewSwitch}</div>}
 
           {view === "calendar" ? (
             <TasksCalendar
+              switches={<>{viewSwitch}<MineAllToggle owners={owners} mineLabel="My tasks" /></>}
+              loaded={loaded}
+              problem={listError && activities.length === 0 ? <LoadProblem message={apiError(listError, "This list couldn't be loaded")} onRetry={fetchAll} /> : undefined}
               tasks={filteredActivities}
               people={userOptions(directoryUsers, "").filter((o) => o.id !== "").map((o) => ({ id: String(o.id), name: o.name }))}
               canUpdate={canUpdate}
@@ -707,6 +724,8 @@ const Tasks: React.FC = () => {
           ) : (
           <ReusableTable
             data={filteredActivities}
+            loadError={listError}
+            onRetry={fetchAll}
             columns={tableColumns}
             pageSize={PAGE_SIZE}
             defaultSortKey="title"
@@ -714,9 +733,7 @@ const Tasks: React.FC = () => {
             toolbar={<MineAllToggle owners={owners} mineLabel="My tasks" />}
            loading={false}
            enableRowDetails={true}
-           rowDetailsTitle={(row: any) =>
-             row.title || row.taskName || row.subject || `Task #${row.id}`
-             }
+           rowDetailsTitle={(row) => row.title || `Task #${row.id}`}
              rowDetailsSubtitle={t("Task details")}
               hiddenDetailKeys={[
     "id",

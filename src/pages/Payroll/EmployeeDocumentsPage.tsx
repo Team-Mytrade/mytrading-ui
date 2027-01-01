@@ -100,6 +100,7 @@ const EmployeeDocumentsPage: React.FC = () => {
     const { employeeId } = useParams<{ employeeId: string }>();
     const employeeIdNum = Number(employeeId) || 0;
 
+    const [listError, setListError] = useState<unknown>(null);
     const [documents, setDocuments] = useState<EmployeeDocument[]>([]);
     const [documentType, setDocumentType] = useState("");
     const [file, setFile] = useState<File | null>(null);
@@ -125,11 +126,13 @@ const EmployeeDocumentsPage: React.FC = () => {
     const PAGE_SIZE = 9; // 3x3 grid
 
     const loadDocs = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const response = await axios.get(employeeIdNum ? `${API_URL}/employee/${employeeIdNum}` : `${API_URL}/getAllEmployeeDocs`);
             setDocuments(Array.isArray(response.data) ? response.data : []);
         } catch (err) {
+            setListError(err);
             ToasterService.error(apiError(err, "Failed to load documents"));
             setDocuments([]);
         } finally {
@@ -572,6 +575,8 @@ const EmployeeDocumentsPage: React.FC = () => {
                 {/* Documents Table */}
                 <ReusableTable
                     data={filtered}
+                    loadError={listError}
+                    onRetry={loadDocs}
                     columns={columns}
                     loading={loading}
                     searchable={false}

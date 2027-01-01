@@ -131,6 +131,7 @@ const AttendancePunchPage: React.FC = () => {
     remarks: 'Shift Check-In'
   });
 
+  const [listError, setListError] = useState<unknown>(null);
   const [punchLogs, setPunchLogs] = useState<PunchLogEntry[]>([]);
 
   // LEAD-14: without signal the punch is kept on this phone with the time taken, where and a photo, and sent later
@@ -171,6 +172,7 @@ const AttendancePunchPage: React.FC = () => {
 
   // Fetch Saved Attendance Punch Logs from Backend API
   const fetchTodayPunchLogs = useCallback(async () => {
+    setListError(null);
     setIsRefreshingLogs(true);
     try {
       // The signed-in employee's record for today, one log line per recorded punch
@@ -196,6 +198,7 @@ const AttendancePunchPage: React.FC = () => {
       );
       setPunchLogs(mappedLogs.reverse());
     } catch (e) {
+      setListError(e);
       console.warn("Could not fetch today punch logs:", e);
     } finally {
       setIsRefreshingLogs(false);
@@ -802,6 +805,8 @@ const AttendancePunchPage: React.FC = () => {
           {/* ReusableTable */}
           <ReusableTable
             data={filteredPunchLogs}
+            loadError={listError}
+            onRetry={fetchTodayPunchLogs}
             columns={columns}
             loading={isRefreshingLogs}
             pageSize={10}

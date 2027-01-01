@@ -1,8 +1,8 @@
+import { RowAction } from "../../components/common/RowAction";
 import React, { useState, useEffect, useRef } from "react";
 import axios, { AxiosRequestConfig } from "axios";
 import * as XLSX from "xlsx";
-import {
-    BanknotesIcon,
+import { ClipboardDocumentCheckIcon, EyeIcon, LockOpenIcon, BanknotesIcon,
     BookOpenIcon,
     CloudArrowDownIcon,
     ArrowPathIcon,
@@ -94,6 +94,7 @@ const PayrollProcessingEnginePage: React.FC = () => {
     const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmDialog();
     const [workflowStep, setWorkflowStep] = useState(1);
     const [activeTab, setActiveTab] = useState<'process' | 'history'>('process');
+    const [listError, setListError] = useState<unknown>(null);
     const [batchInfo, setBatchInfo] = useState<any[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
     const [expandedBatch, setExpandedBatch] = useState<string | null>(null);
@@ -326,10 +327,12 @@ const PayrollProcessingEnginePage: React.FC = () => {
     };
 
     const fetchBatchInfo = async () => {
+        setListError(null);
         try {
             const response = await axios.get(`/v1/api/payroll/getPayrollBatchInfo`);
             setBatchInfo(Array.isArray(response.data) ? response.data : []);
         } catch (error) {
+            setListError(error);
             ToasterService.error(apiError(error, "Payroll runs could not be loaded"));
         }
     };
@@ -863,6 +866,8 @@ const PayrollProcessingEnginePage: React.FC = () => {
 
                                 <ReusableTable
                                     data={batchInfo.map((b, i) => ({ ...b, id: b.batchReference || i }))}
+                                    loadError={listError}
+                                    onRetry={fetchBatchInfo}
                                     columns={[
                                         { key: "batchReference", label: "Batch Reference", sortable: true },
                                         { key: "salaryMonth", label: "Salary Month", sortable: true },
@@ -949,23 +954,12 @@ const PayrollProcessingEnginePage: React.FC = () => {
                                             render: (row: any) => (
                                                 <div className="inline-flex items-center justify-end gap-2">
                                                     {canApprove && (row.approvalState === "PENDING_APPROVAL" || row.approvalState === "APPROVED") && (
-                                                        <button
-                                                            onClick={(e) => { e.stopPropagation(); setReviewingRef(row.batchReference); }}
-                                                            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${row.approvalState === "PENDING_APPROVAL"
-                                                                ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#222222] dark:text-gray-300"}`}
-                                                        >
-                                                            {t(row.approvalState === "PENDING_APPROVAL" ? "Review & approve" : "Review")}
-                                                        </button>
+                                                        <RowAction icon={row.approvalState === "PENDING_APPROVAL" ? ClipboardDocumentCheckIcon : EyeIcon} tone={row.approvalState === "PENDING_APPROVAL" ? "next" : "plain"}
+                                                            label={t(row.approvalState === "PENDING_APPROVAL" ? "Review & approve" : "Review")} onClick={() => setReviewingRef(row.batchReference)} />
                                                     )}
                                                     {canApprove && row.approvalState === "APPROVED" && !row.paidOn && (
-                                                        <button
-                                                            onClick={(e) => { e.stopPropagation(); reopenRun(row); }}
-                                                            disabled={payrollMonths.isClosed(row.salaryMonth)}
-                                                            className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200 dark:bg-[#222222] dark:text-gray-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                                                            title={payrollMonths.isClosed(row.salaryMonth) ? closedMonthNote(String(row.salaryMonth).slice(0, 7)) : t("Unlock the run to correct it; it needs approving again")}
-                                                        >
-                                                            {t("Reopen")}
-                                                        </button>
+                                                        <RowAction icon={LockOpenIcon} label={t("Reopen")} disabled={payrollMonths.isClosed(row.salaryMonth)} onClick={() => reopenRun(row)}
+                                                            hint={payrollMonths.isClosed(row.salaryMonth) ? closedMonthNote(String(row.salaryMonth).slice(0, 7)) : t("Unlock the run to correct it; it needs approving again")} />
                                                     )}
                                                     {row.approvalState !== "PENDING_APPROVAL" && <>
                                                     {canApprove && row.ledgerState !== "POSTED" && (

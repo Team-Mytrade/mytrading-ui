@@ -104,7 +104,11 @@ export const HOME_TOPICS: HelpTopic[] = [
       {
         title: "Ask a question",
         steps: [
+<<<<<<< Updated upstream
           "Type your question (or click one under Try asking) and click Ask.",
+=======
+          "Type your question and click Ask, or open a module (Finance, Sales and stock, Customers and follow-up, Purchasing and suppliers, Delivery, Risk and compliance) and click one of its questions. Click the open module again to close it. You see only the modules and questions your reports allow.",
+>>>>>>> Stashed changes
           "Read the answer. Every answer has the same order: the answer itself, Key figures, Details, Next step, Good to know and the Reports used; a part with nothing to say is left out. Customers, products, weeks or causes side by side come as a table.",
           "Open the reports it links to, or ask a follow-up question below it. New chat starts over.",
         ],
@@ -470,6 +474,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
       "Sales order returns count on their request date, counter returns on the day they were made.",
       "Rejected returns are listed (struck through) but not counted in the totals. A till return waiting for a supervisor (Awaiting approval) isn't counted either, until it is approved.",
       "Return reasons reads the reason picked and the words in the note (at the till, the reason typed), in English or Arabic. It always covers the last 15 months, whatever Period says. A return can count under several reasons, and walk-in customers are not compared as one customer.",
+      "While Return reasons is on, the sales approvers are told in the bell, once a month, when a reason, or the returns of a product or customer, have started rising. Each is told once, and again only after a month in which it wasn't rising.",
     ],
     related: [
       { route: "/return-requests", label: "Return Requests" },
@@ -1083,12 +1088,22 @@ export const REPORT_TOPICS: HelpTopic[] = [
           "Click a line to see the latest deals behind it, with their notes.",
         ],
       },
+      {
+        title: "See why leads are lost (Lost lead reasons)",
+        steps: [
+          "The same smart check, Lost deal themes, shows a second box, Lost lead reasons. Click Show. The table gives each reason for the last 90 days and the year before.",
+          "Sources and campaigns that lose more leads names those that lose clearly more of their leads than the others.",
+          "Lost without being contacted counts the lost leads with no call, meeting or message of yours logged and no follow-up done. Click it to see the latest and open them.",
+        ],
+      },
     ],
     fields: [{ name: "Share", meaning: "For deals: of the deals won and lost in the period. For leads: of the leads lost in it." }],
     rules: [
       "The reasons are the company's Lost reasons in CRM Settings, asked whenever a lead or deal is marked Lost. Older records without one are under No reason given.",
       "A lead's value is its expected value, in the company's currency.",
       "Lost deal themes reads the reason picked and the words in the note, in English or Arabic. A deal can count under several themes, and the box always covers the last 15 months, whatever Period says.",
+      "Lost lead reasons reads only the reason picked, not the lead's notes, which mostly hold the enquiry itself. A lead counts on the day it was last changed.",
+      "While Lost deal themes is on, the CRM admins are told in the bell, once a month, when a reason for lost deals or lost leads has started rising. Each reason is told once, and again only after a month in which it wasn't rising.",
       "With more than one pipeline, choose one under Pipeline to count only its deals; leads are in no pipeline, so the lost leads all still count.",
     ],
     related: [
@@ -3067,9 +3082,15 @@ export const SETTINGS_TOPICS: HelpTopic[] = [
       "Budget overrun: for each budget running this month, measured like Budget against actual. An expense account is ahead when spend so far is more than 10% above the plan so far (this month's plan counted by the days gone) and by at least 100 or 1% of the budget's year of expenses, whichever is more; above this month's plan when this month already passed its whole plan by that much; not budgeted when it has no plan this year and spent that much. The pace to the year's end grows the year's plan as much as spend so far is ahead.",
       "Year-end forecast: on Budgets, for each budget running this month, expense accounts only, measured like Budget against actual. Still to come: when the account had postings a year earlier in at least 6 of the months gone, each month left is last year's same month × this year's spend ÷ last year's for the months gone (the ratio kept between 0.5 and 2); else the average of the last 3 closed months; in the budget's first month, the plan. This month counts its expected whole less what is already posted. Over or under plan: the year end differs from the year's plan by more than 5% and by the minimum (100, or 1% of the budget's year of expenses if more). Open purchase orders not yet billed aren't counted.",
       "Reorder levels to review: under the settings on Reorder Suggestions. Each warehouse's own net sales per week over the last 13 weeks give the daily sales and their spread (weekly spread ÷ √7). The lead time and its spread come from the product's orders of the last year, else its last vendor's (the spread needs 3 orders); without orders, the default lead time. Safety stock = z × √(lead time × daily spread² + daily sales² × lead-time spread²); reorder level = daily sales × lead time + safety stock; maximum = reorder level + the cover days. Too low: under 80% of the proposal or not set; too high: over 150% and a week of sales above it. Warehouses with no sales get no proposal.",
+<<<<<<< Updated upstream
       "Return review: on VAT Return, each box against the middle figure of the same box in past returns (the four periods before and the same period last year, those with documents; at least two). A box is flagged when it moved by more than half and by at least 100 or 0.5% of usual sales, whichever is more; when it is usually empty; when net VAT is refundable but usually payable; and when VAT on standard-rated supplies is more than half a point off the usual rate, with the invoices furthest from that rate.",
       "Spend analysis: the last 90 days of purchase orders, drafts and cancelled ones left out, in the company's currency at each order's rate. Split orders: one buyer, one vendor, orders within 7 days of the first, each under the own- or second-approval limit and at least a fifth of it, together over it. Prices far apart: an item from two vendors or more whose price per base unit differs by more than the price-variance percent, when buying all at the best price would have saved at least 100 or 0.2% of the period's spend. Off contract: a line not on a contract priced above an approved rate contract valid that day, in the same currency.",
       "Bank line coding: on Bank Reconciliation, a statement line no bank rule takes gets the account at least 2 lines like it went to in the last 12 months, when at least two thirds of them went there. Alike: the same way, two words in common (one long word when a line has only one), leaving out numbers, months and words every transfer has. From lines posted from the statement or matched to a hand-made journal entry; never accounts kept by documents.",
+=======
+      "Return review: on VAT Return, each box against the middle figure of the same box in past returns (the four periods before and the same period last year, those with documents; at least two). A box is flagged when it moved by more than half and by at least 100 or 0.5% of usual sales, whichever is more; when it is usually empty; when net VAT is refundable but usually payable; and when VAT on standard-rated supplies is more than half a point off the usual rate, with the invoices furthest from that rate. On GST Returns (India) it does the same with taxed sales to registered customers and to others, exports, nil-rated sales, credit notes, input tax, reverse charge and the tax to pay, for a change of at least 1,000 rupees or 0.5% of usual sales. Instead of one average rate it lists products billed at a rate they never had in those returns (billed at least twice before). While the period isn't over, low figures and the tax to pay are not judged.",
+      "Spend analysis: the last 90 days of purchase orders, drafts and cancelled ones left out, in the company's currency at each order's rate. Split orders: one buyer, one vendor, orders within 7 days of the first, each under the own- or second-approval limit and at least a fifth of it, together over it. Prices far apart: an item from two vendors or more whose price per base unit differs by more than the price-variance percent, when buying all at the best price would have saved at least 100 or 0.2% of the period's spend. Off contract: a line not on a contract priced above an approved rate contract valid that day, in the same currency. By category: the lines before tax and after line discounts, each category against the 90 days before, and a note when three vendors or more share a category and none has half of it. Small vendors: the smallest that together make up at most 5% of the spend.",
+      "Bank line coding: on Bank Reconciliation, a statement line no bank rule takes gets the account at least 2 lines like it went to in the last 12 months, when at least two thirds of them went there. Alike: the same way, two words in common (one long word when a line has only one), leaving out numbers, months and words every transfer has. From lines posted from the statement or matched to a hand-made journal entry; never accounts kept by documents. A line that names nobody gets the customer or vendor whose receipts or payments at least 2 lines like it, and two thirds of them, were matched to, leaving out words three or more of them share.",
+>>>>>>> Stashed changes
       "Expiry actions: on Near-Expiry Stock, for each batch, what won't sell before it expires at the warehouse's 90-day pace (first-expiring first), and a move, return, discount or write-off for it.",
       "Credit hold advice: for an order on credit hold. Release is suggested when the customer pays well (grade A or B, nothing overdue, no cheque returned), is within the credit without the order, and it goes over by at most a tenth of itself. A part delivery keeps whole lines, biggest first, then whole units of the next, within the credit left; it is suggested when at least half the order fits. Otherwise, and always for a customer who pays badly, an advance of the amount over the credit. Only for finance viewers and sales approvers; it changes nothing.",
       "Win price per line: from your quotations of the last year that were accepted, turned into orders or turned down, in the same currency and unit and for half to twice the line's quantity, per unit after the line's discount. It suggests what this customer last accepted, else the median accepted price (two quotations at least). When that is at or above the lowest turned-down price (two at least) and accepted prices were lower, the median accepted price instead. It notes a price at or above what was turned down, well under the usual accepted price, or more than a tenth from the customer's last.",

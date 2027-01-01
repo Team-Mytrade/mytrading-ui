@@ -50,8 +50,11 @@ const TdsPage: React.FC = () => {
   const [view, setView] = useState<"register" | "deposits" | "return" | "customers" | "vendors" | "sections">("register");
   const [from, setFrom] = useState(monthStart);
   const [to, setTo] = useState(todayInput);
+  const [listError, setListError] = useState<unknown>(null);
+  const [retry, setRetry] = useState(0);
   const [register, setRegister] = useState<Register | null>(null);
   const [sections, setSections] = useState<Section[]>([]);
+  const [tdsVendorsError, setTdsVendorsError] = useState<unknown>(null);
   const [tdsVendors, setTdsVendors] = useState<TdsVendor[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(false);
@@ -61,11 +64,13 @@ const TdsPage: React.FC = () => {
   const [stopping, setStopping] = useState<TdsVendor | null>(null);
 
   const loadSetup = useCallback(async () => {
+    setTdsVendorsError(null);
     try {
       const [sectionRes, vendorRes] = await Promise.all([axios.get<Section[]>(`${TDS_API}/sections`), axios.get<TdsVendor[]>(`${TDS_API}/vendors`)]);
       setSections(Array.isArray(sectionRes.data) ? sectionRes.data : []);
       setTdsVendors(Array.isArray(vendorRes.data) ? vendorRes.data : []);
     } catch (err) {
+      setTdsVendorsError(err);
       ToasterService.error(apiError(err, tt("Could not load")));
     }
   }, []);
@@ -76,15 +81,16 @@ const TdsPage: React.FC = () => {
   }, [loadSetup]);
 
   useEffect(() => {
+    setListError(null);
     if (!from || !to) return;
     let stale = false;
     setLoading(true);
     axios.get<Register>(`${TDS_API}/register`, { params: { from, to } })
       .then((res) => { if (!stale) setRegister(res.data && Array.isArray(res.data.rows) ? res.data : null); })
-      .catch((err) => { if (!stale) { setRegister(null); ToasterService.error(apiError(err, tt("Could not load"))); } })
+      .catch((err) => { if (!stale) { setListError(err); setRegister(null); ToasterService.error(apiError(err, tt("Could not load"))); } })
       .finally(() => { if (!stale) setLoading(false); });
     return () => { stale = true; };
-  }, [from, to]);
+  }, [from, to, retry]);
 
   const send = async (request: () => Promise<unknown>, done: () => void) => {
     setBusy(true);
@@ -219,7 +225,7 @@ const TdsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {([["register", "Register"], ["deposits", "Deposits"], ["return", "26Q"], ["customers", "Deducted by customers"], ["vendors", "Vendors"], ["sections", "Sections and rates"]] as const).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#191919] dark:text-gray-300 dark:hover:bg-gray-800"}`}>
+              className={`filter-button h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-[#191919] dark:text-gray-300 dark:hover:bg-gray-800"}`}>
               {tt(label)}
             </button>
           ))}
@@ -234,13 +240,13 @@ const TdsPage: React.FC = () => {
                 </p>
               ))}
             </section>
-            <ReusableTable key="register" data={registerRows} columns={registerColumns} pageSize={10} loading={loading} searchable
+            <ReusableTable key="register" data={registerRows} loadError={listError} onRetry={() => setRetry((n) => n + 1)} columns={registerColumns} pageSize={10} loading={loading} searchable
               searchFields={["vendorName", "pan", "section", "reference"]} emptyState={empty("Nothing was deducted in this period.")} />
           </>
         ) : view === "deposits" ? <TdsDeposits /> : view === "return" ? <TdsReturn /> : view === "customers" ? <TdsCustomers /> : view === "vendors" ? (
           <>
             <p className="text-xs text-slate-500">{tt("Tax is deducted when a payment or advance is recorded, without GST shown on the bill. A change here doesn't change earlier deductions.")}</p>
-            <ReusableTable key="vendors" data={tdsVendors} columns={vendorColumns} pageSize={10} searchable searchFields={["vendorName", "pan"]}
+            <ReusableTable key="vendors" data={tdsVendors} loadError={tdsVendorsError} onRetry={loadSetup} columns={vendorColumns} pageSize={10} searchable searchFields={["vendorName", "pan"]}
               emptyState={empty("No vendor is set up. Tax is deducted only from the vendors listed here.")} />
           </>
         ) : (
@@ -248,7 +254,7 @@ const TdsPage: React.FC = () => {
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
               {tt("Check these with your accountant: they are the usual rates and limits, and the law changes them. The financial year is April to March.")}
             </p>
-            <ReusableTable key="sections" data={sections} columns={sectionColumns} pageSize={10} />
+            <ReusableTable key="sections" data={sections} loadError={tdsVendorsError} onRetry={loadSetup} columns={sectionColumns} pageSize={10} />
           </>
         )}
       </div>

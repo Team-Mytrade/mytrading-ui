@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { AddButton } from "../../components/common/AddButton";
 import axios from "axios";
 import { BarChart3, Pencil, Plus, Trash2 } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
@@ -185,7 +186,8 @@ export default function Budgets() {
   return (
     <>
       <PageMeta title={t("Budgets")} description="Planned income and expenses against the ledger" />
-      <PageBreadcrumb pageTitle="Budgets" />
+      <PageBreadcrumb pageTitle="Budgets"
+        actions={editable && !form && !shown ? <AddButton permission={null} label={t("New budget")} onClick={startNew} /> : undefined} />
       <div className={`${PAGE_BODY} space-y-4`}>
         {!form && !shown && <BudgetWatchCard watch={watch} />}
         {!form && !shown && <BudgetForecast />}
@@ -193,7 +195,6 @@ export default function Budgets() {
           <div className={`${CARD} overflow-hidden`}>
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
               <h2 className={CARD_TITLE}>{t("Budgets")}</h2>
-              {editable && <button type="button" className={PRIMARY_BUTTON} onClick={startNew}><Plus className="h-4 w-4" /> {t("New budget")}</button>}
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">

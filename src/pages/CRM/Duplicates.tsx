@@ -12,6 +12,7 @@ import { t } from "../../i18n/i18n";
 import { CrmMergeDialog, MERGE_MAX, MergeKind } from "./crmMerge";
 import MergeRule, { mergeRuleLabel } from "./MergeRule";
 import { LEAD_STATUS_OPTIONS, apiError, crmDate, fieldErrorOf } from "./crmShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // CRM → Duplicates (backlog 8.4.12 / D3): leads and contacts that look alike, to merge or to leave as they are.
 
@@ -189,7 +190,7 @@ export default function Duplicates() {
           </div>
         </div>
         {found === null && <p className="text-sm text-gray-400">{t("Loading…")}</p>}
-        {found === "failed" && <p className="text-sm text-gray-500">{t("The duplicates could not be looked for.")}</p>}
+        {found === "failed" && <LoadProblem message="The duplicates could not be looked for." onRetry={load} size="page" card />}
         {found && found !== "failed" && (
           <>
             {!found.customersKnown && (

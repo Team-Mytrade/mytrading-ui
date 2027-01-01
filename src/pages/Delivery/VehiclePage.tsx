@@ -83,6 +83,7 @@ const emptyForm: Vehicle = {
 
 const VehiclePage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading]   = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -116,11 +117,13 @@ const VehiclePage: React.FC = () => {
   }, [showForm]);
 
   const loadData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<Vehicle[]>(API_URL);
       setVehicles(res.data);
     } catch (err) {
+      setListError(err);
       console.error("Failed to load vehicles:", err);
       ToasterService.error("Failed to load vehicles");
     } finally {
@@ -348,14 +351,10 @@ const VehiclePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Vehicle Management")} description="Manage fleet vehicles" />
-      <PageBreadcrumb pageTitle="Vehicle Management" />
+      <PageBreadcrumb pageTitle="Vehicle Management" actions={<AddButton label={t("Add Vehicle")} onClick={handleAddNew} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
 
-        {/* Header */}
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          <AddButton label={t("Add Vehicle")} onClick={handleAddNew} />
-        </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -426,6 +425,8 @@ const VehiclePage: React.FC = () => {
         <ReusableTable<Vehicle>
           externalSearch
           data={filteredVehicles}
+          loadError={listError}
+          onRetry={loadData}
           columns={columns}
           loading={loading}
           pageSize={10}

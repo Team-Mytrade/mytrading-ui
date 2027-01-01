@@ -117,6 +117,7 @@ const KeyContacts: React.FC = () => {
   const navigate = useNavigate();
   const { canCreate, canUpdate, canDelete } = usePermissions();
   const token = localStorage.getItem("accessToken");
+  const [listError, setListError] = useState<unknown>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -319,6 +320,7 @@ const KeyContacts: React.FC = () => {
   };
 
   const fetchCustomers = async (showFeedback = false) => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<Customer[]>(CUSTOMER_API_URL, {
@@ -345,6 +347,7 @@ const KeyContacts: React.FC = () => {
         );
       }
     } catch (err) {
+      setListError(err);
       console.error("Error fetching customers", err);
       if (showFeedback) {
         ToasterService.error("Failed to load contact data");
@@ -793,6 +796,8 @@ const handleEditContact = async (e: FormEvent) => {
         <div className="bg-white rounded-lg border border-gray-200 overflow-visible shadow-sm">
             <ReusableTable<Contact>
               data={filtered}
+              loadError={listError}
+              onRetry={fetchCustomers}
               columns={tableColumns}
               searchable={false}
               loading={loading}

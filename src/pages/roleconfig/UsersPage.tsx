@@ -45,6 +45,7 @@ export default function UsersPage() {
   const { user, access } = useContext(AuthContext);
   const [showMenu, setShowMenu] = useState(false);
   const { canCreate, canUpdate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [roles, setRoles] = useState<RoleAccess[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,12 +69,14 @@ export default function UsersPage() {
   const filtered = filterUserId || filterEmployeeId;
 
   const load = useCallback(async () => {
+    setListError(null);
     setLoading(true);
     try {
       const [u, r] = await Promise.all([userAdminApi.users(), userAdminApi.roles()]);
       setUsers(u);
       setRoles(r);
     } catch (err) {
+      setListError(err);
       ToasterService.error(errorText(err, "Could not load users."));
     } finally {
       setLoading(false);
@@ -305,6 +308,8 @@ export default function UsersPage() {
           data={users
             .filter((u) => (!filterUserId || u.userId === filterUserId) && (!filterEmployeeId || String(u.employeeId) === filterEmployeeId))
             .map((u) => ({ ...u, id: u.userId }))}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           loading={loading}
           pageSize={10}

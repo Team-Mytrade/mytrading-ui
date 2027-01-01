@@ -179,6 +179,7 @@ const ServiceSchedules: React.FC = () => {
     ? { Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}` }
     : undefined;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [schedules, setSchedules] = useState<ServiceSchedule[]>([]);
   const [salesPersons, setSalesPersons] = useState<SalesPersonOption[]>([]);
   const [salesOrders, setSalesOrders] = useState<SalesOrderOption[]>([]);
@@ -209,6 +210,7 @@ const ServiceSchedules: React.FC = () => {
   };
 
   const fetchSchedules = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<ServiceSchedule[]>(API_URL, { headers });
@@ -216,6 +218,7 @@ const ServiceSchedules: React.FC = () => {
       setSchedules(data);
       if (data.length === 0) ToasterService.noData("No service schedules found");
     } catch (error) {
+      setListError(error);
       ToasterService.error(
         "Failed to load service schedules",
         getErrorMessage(error, "Please try again.")
@@ -681,6 +684,8 @@ const ServiceSchedules: React.FC = () => {
 
         <ReusableTable
           data={schedules}
+          loadError={listError}
+          onRetry={fetchSchedules}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

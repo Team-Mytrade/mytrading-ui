@@ -1,6 +1,7 @@
 import { useContext, useState, useEffect, useRef, useCallback, type MouseEvent as ReactMouseEvent } from "react";
 import { autoUpdate, offset, shift, useFloating } from "@floating-ui/react";
 import { Link, useNavigate } from "react-router-dom";
+import { t } from "../../i18n/i18n";
 import {
   ATTENDANCE_NOTIFICATIONS_UPDATED,
   getStoredAttendanceNotifications,
@@ -314,7 +315,8 @@ export default function NotificationDropdown() {
         ref={refs.setReference}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        title={unreadCount > 0 ? t("Notifications, {count} unread", { count: unreadCount }) : t("Notifications")}
+        aria-label={unreadCount > 0 ? t("Notifications, {count} unread", { count: unreadCount }) : t("Notifications")}
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (

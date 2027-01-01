@@ -48,10 +48,12 @@ const DayBook: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [module, setModule] = useState(params.get("module") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<DayBookReport | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<DayBookReport>(`${BOOKS_API}/day-book`, {
@@ -60,6 +62,7 @@ const DayBook: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the day book"));
     } finally {
@@ -180,6 +183,8 @@ const DayBook: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

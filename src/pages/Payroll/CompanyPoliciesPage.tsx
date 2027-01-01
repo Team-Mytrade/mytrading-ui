@@ -12,6 +12,7 @@ import { language, t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./hrmsUi";
 import MyOwnRecords, { OwnRecord } from "./MyOwnRecords";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const API = "/v1/api/payroll/policies";
 const PATH = "/company-policies";
@@ -200,7 +201,7 @@ export default function CompanyPoliciesPage() {
               <button type="button" className={PRIMARY_BUTTON} onClick={() => setDraft({ id: null, title: "", body: "", published: false })}><Plus className="h-4 w-4" /> {t("Add a policy")}</button>
             )}
           </div>
-          {failed ? <p className="p-4 text-sm text-rose-700 dark:text-rose-300" role="alert">{failed}</p>
+          {failed ? <LoadProblem message={failed} onRetry={load} />
             : !data ? <p className="p-4 text-sm text-slate-400">{t("Loading...")}</p>
               : data.policies.length === 0 ? <p className="p-4 text-sm text-slate-500 dark:text-gray-400">{t(data.canEdit ? "No policies yet. Add your leave, attendance, travel or expense policy, and employees can read it and ask about it here." : "HR hasn't published any policies yet.")}</p> : (
                 <ul className="divide-y divide-slate-100 dark:divide-gray-800">

@@ -272,6 +272,7 @@ const StockMovementsManager: React.FC = () => {
     : undefined;
   const navigate = useNavigate();
 
+  const [listError, setListError] = useState<unknown>(null);
   const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -296,6 +297,7 @@ const StockMovementsManager: React.FC = () => {
   }, []);
 
   const fetchStockMovements = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<StockMovement[]>(API_URL, { headers });
@@ -305,6 +307,7 @@ const StockMovementsManager: React.FC = () => {
       setStockMovements(data);
       if (data.length === 0) ToasterService.noData("No stock movements found");
     } catch (error) {
+      setListError(error);
       ToasterService.error(
         "Failed to load stock movements",
         getErrorMessage(error, "Please try again.")
@@ -938,6 +941,8 @@ const StockMovementsManager: React.FC = () => {
              The eye icon in Actions still opens the modal. */}
         <ReusableTable
           data={stockMovements}
+          loadError={listError}
+          onRetry={fetchStockMovements}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

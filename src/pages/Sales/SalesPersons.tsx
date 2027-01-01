@@ -130,7 +130,9 @@ const SalesPersons: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [listError, setListError] = useState<unknown>(null);
   const fetchSalesPersons = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<SalesPerson[]>(API_URL, { headers });
@@ -138,6 +140,7 @@ const SalesPersons: React.FC = () => {
       setSalesPersons(data);
       if (data.length === 0) ToasterService.noData("No sales persons found");
     } catch (error) {
+      setListError(error);
       ToasterService.error("Failed to load sales persons", getErrorMessage(error, "Please try again."));
       setSalesPersons([]);
     } finally {
@@ -503,6 +506,8 @@ const SalesPersons: React.FC = () => {
 
         <ReusableTable
           data={cardRows}
+          loadError={listError}
+          onRetry={fetchSalesPersons}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

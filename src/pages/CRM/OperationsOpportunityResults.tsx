@@ -17,18 +17,21 @@ interface Results { from: string; to: string; canSeeValue: boolean; currency: st
 const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 
 export default function OperationsOpportunityResults({ days, labels }: { days: number; labels: Record<string, string> }) {
+  const [listError, setListError] = useState<unknown>(null);
+  const [retry, setRetry] = useState(0);
   const [data, setData] = useState<Results | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setListError(null);
     let current = true;
     setLoading(true);
     axios.get<Results>(`${CRM_API}/operation-signals/results`, { params: { days }, quiet: true } as object)
       .then((r) => { if (current) setData(Array.isArray(r.data?.reasons) ? r.data : null); })
-      .catch((e) => { if (current) { setData(null); ToasterService.error(apiError(e, tx("The results could not be loaded"))); } })
+      .catch((e) => { if (current) { setListError(e); setData(null); ToasterService.error(apiError(e, tx("The results could not be loaded"))); } })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [days]);
+  }, [days, retry]);
 
   const total = data?.total;
   const count = (key: keyof Row, label: string, minWidth = 80): ColumnDef<Row & { id: string }> => ({
@@ -58,7 +61,7 @@ export default function OperationsOpportunityResults({ days, labels }: { days: n
           )}
         </div>
       )}
-      <ReusableTable data={(data?.reasons ?? []).map((r) => ({ ...r, id: r.reason ?? "" }))} columns={columns} pageSize={10} loading={loading} searchable={false}
+      <ReusableTable data={(data?.reasons ?? []).map((r) => ({ ...r, id: r.reason ?? "" }))} loadError={listError} onRetry={() => setRetry((n) => n + 1)} columns={columns} pageSize={10} loading={loading} searchable={false}
         emptyState={<div className="py-10 text-center text-sm text-gray-500">{tx("The results could not be loaded")}</div>} />
       <p className="text-xs text-slate-500 dark:text-gray-400">
         {tx("Counts what was listed in the period and what has become of it by today. Lapsed: it no longer applied before anyone decided. Only deals made from this page count, not those made later from a task.")}

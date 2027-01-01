@@ -55,6 +55,7 @@ const changedOn = (value?: string | null) =>
  */
 export default function TenantsPage() {
   const navigate = useNavigate();
+  const [listError, setListError] = useState<unknown>(null);
   const [tenants, setTenants] = useState<TenantAccess[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<TenantAccess | null>(null);
@@ -116,6 +117,7 @@ export default function TenantsPage() {
   const selected = getSelectedTenant();
 
   const load = useCallback(async () => {
+    setListError(null);
     setLoading(true);
     try {
       setTenants(await platformApi.tenants());
@@ -125,6 +127,7 @@ export default function TenantsPage() {
       plansApi.employeeUsage().then((list) => setEmployeeUsage(Object.fromEntries(list.map((u) => [u.tenantId, u])))).catch(() => undefined);
       companyDatabasesApi.all().then((list) => setDatabases(Object.fromEntries(list.map((d) => [d.tenantId, d])))).catch(() => undefined);
     } catch (e) {
+      setListError(e);
       ToasterService.error(message(e, "Could not load tenants."));
     } finally {
       setLoading(false);
@@ -395,6 +398,8 @@ export default function TenantsPage() {
 
         <ReusableTable
           data={tenants.map((t) => ({ ...t, id: t.tenantId }))}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           loading={loading}
           pageSize={10}

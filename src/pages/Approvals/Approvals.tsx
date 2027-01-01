@@ -1,4 +1,10 @@
+<<<<<<< Updated upstream
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+=======
+import { EyeIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
+import { RowAction } from "../../components/common/RowAction";
+import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+>>>>>>> Stashed changes
 import { Link } from "react-router-dom";
 import {
   AlertCircle, ArrowUpRight, BadgePercent, CalendarCheck2, CalendarX2, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList,
@@ -21,8 +27,15 @@ const ICONS: Record<string, LucideIcon> = {
   counts: PackageSearch, leave: CalendarCheck2, corrections: Clock, requests: Home, compoff: CalendarCheck2,
   leavecancel: CalendarX2, requestcancel: CalendarX2, compoffcancel: CalendarX2,
 };
+<<<<<<< Updated upstream
 const ICON_CHIP = "grid shrink-0 place-items-center bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100 dark:bg-cyan-400/15 dark:text-cyan-300 dark:ring-cyan-400/25";
 const LINE = "border-[var(--page-line)] dark:border-[#363636]";
+=======
+const CARD = { gradient: "from-cyan-50 to-blue-50", borderColor: "border-cyan-100", labelColor: "text-cyan-700" };
+// Names and notes may be in either language: each reads its own way and still lines up with its column
+const LINE = "block truncate [text-align:left] rtl:[text-align:right]";
+const MUTED = `${LINE} text-xs text-slate-500 dark:text-gray-400`;
+>>>>>>> Stashed changes
 /** What this person can decide; their own wait for someone else. */
 const toDecide = (cards: ApprovalCard[] = []) => cards.filter((c) => !c.mine).length;
 
@@ -96,6 +109,61 @@ export default function Approvals() {
   const total = waiting.reduce((n, q) => n + toDecide(loaded[q.key].cards), 0);
   // Once its last one is decided, everything is shown again
   const chosen = waiting.find((q) => q.key === only);
+<<<<<<< Updated upstream
+=======
+  // The list gathers from several modules: it is exported only with the right to export each of them
+  const exportAllowed = waiting.every((q) => hasPermission(access, `${q.module}:EXPORT`) && !pageDenied(access, q.page, "EXPORT"));
+
+  const rows: Row[] = (chosen ? [chosen] : waiting).flatMap((queue) => loaded[queue.key].cards.map((card) => ({
+    id: `${queue.key}-${card.id}`, title: card.title, who: card.who, type: t(queue.label), about: card.details.join(" · "), amount: card.amount ?? "", queue, card,
+  })));
+
+  const request: ColumnDef<Row> = {
+    key: "title", label: "Request", sortable: true, minWidth: phone ? 190 : 230,
+    exportValueGetter: (row) => (phone ? [row.title, row.who, row.type, row.about, row.amount] : [row.title, row.who]).filter(Boolean).join(" · "),
+    render: (row) => (
+      <>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span dir="auto" className="max-w-full truncate font-medium text-slate-800 dark:text-gray-100">{row.title}</span>
+          {row.card.mine && (
+            <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+              {t("Yours: someone else decides it")}
+            </span>
+          )}
+        </span>
+        {row.who && <span dir="auto" className={MUTED}>{row.who}</span>}
+        {phone && <span className={MUTED}>{row.type}</span>}
+        {phone && row.card.details[0] && <span dir="auto" className={MUTED}>{row.card.details[0]}</span>}
+        {phone && row.amount && <span className="block font-semibold text-slate-900 dark:text-white">{row.amount}</span>}
+      </>
+    ),
+  };
+  const actions: ColumnDef<Row> = {
+    key: "actions", label: "Actions", headerClassName: "text-right", className: "text-right", minWidth: phone ? 90 : 110,
+    render: (row) => (
+      <div className="flex items-center justify-end gap-1">
+        <RowAction icon={row.card.mine ? EyeIcon : ClipboardDocumentCheckIcon} tone={row.card.mine ? "plain" : "next"}
+          label={`${t(row.card.mine ? "View" : "Review")}: ${row.title}`} onClick={() => setOpen(row)} />
+        <Link to={row.queue.page} className={ROW_ICON_BUTTON} title={t("Open the page")} aria-label={`${t("Open the page")}: ${row.type}`}>
+          <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+        </Link>
+      </div>
+    ),
+  };
+  const columns: ColumnDef<Row>[] = phone ? [request, actions] : [
+    request,
+    { key: "type", label: "Type", sortable: true, minWidth: 160 },
+    {
+      key: "amount", label: "Amount", minWidth: 150, headerClassName: "text-right", className: "text-right",
+      render: (row) => <span className="whitespace-nowrap font-semibold text-slate-900 dark:text-white">{row.amount || "—"}</span>,
+    },
+    {
+      key: "about", label: "Details", minWidth: 300, tooltipContent: (row) => row.about,
+      render: (row) => row.card.details.slice(0, 2).map((line, i) => <span key={i} dir="auto" className={i === 0 ? LINE : MUTED}>{line}</span>),
+    },
+    actions,
+  ];
+>>>>>>> Stashed changes
 
   return (
     <>

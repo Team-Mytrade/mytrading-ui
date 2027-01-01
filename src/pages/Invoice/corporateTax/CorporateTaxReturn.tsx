@@ -14,6 +14,7 @@ import {
 } from "./corporateTaxShared";
 import CorporateTaxBooks from "./CorporateTaxBooks";
 import CorporateTaxFreeZone from "./CorporateTaxFreeZone";
+import CorporateTaxReview from "./corporateTaxReview";
 import { INPUT, LABEL, NOTE, num, shownNumber } from "./corporateTaxUi";
 import { askConfirm } from "../../../Services/dialogs";
 
@@ -208,6 +209,8 @@ const CorporateTaxReturn: React.FC<{ id: number; canEdit: boolean; onBack: () =>
           </ul>
         </div>
       )}
+
+      {draft && <CorporateTaxReview view={view} />}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <TotalCard label="Accounting income" value={formatAmount(view.accounting.income)} hint={t("Profit of the period")} />

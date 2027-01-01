@@ -116,6 +116,7 @@ const DeliveryNote: React.FC = () => {
   const { canApprove, canCreate, canDelete, canUpdate } = usePermissions();
   const lookups = useDeliveryLookups(["customers", "products", "salesOrders"]);
 
+  const [listError, setListError] = useState<unknown>(null);
   const [notes, setNotes] = useState<DeliveryNoteRecord[]>([]);
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -136,6 +137,7 @@ const DeliveryNote: React.FC = () => {
   const [showOnProof, setShowOnProof] = useState(false);
 
   const fetchNotes = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const [notesRes, ordersRes] = await Promise.all([
@@ -145,6 +147,7 @@ const DeliveryNote: React.FC = () => {
       setNotes(notesRes.data);
       setOrders(ordersRes.data);
     } catch (err) {
+      setListError(err);
       toast.error(apiError(err, "Failed to load delivery notes"));
     } finally {
       setLoading(false);
@@ -498,16 +501,17 @@ const DeliveryNote: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Delivery Notes")} description="Record what was handed over to customers" />
-      <PageBreadcrumb pageTitle="Delivery Notes" />
-
-      <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
-        <div className="mb-6 flex flex-wrap items-center justify-start gap-2 sm:justify-end lg:-mt-[134px]">
+      <PageBreadcrumb pageTitle="Delivery Notes" actions={
+        <>
           <button type="button" onClick={() => setShowOnProof(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
             <BadgeCheckIcon className="h-4 w-4 text-cyan-600" />
             {deliveryOnProofLabel()}
           </button>
           <AddButton onClick={openCreate} label={t("Add Delivery Note")} />
-        </div>
+        </>
+      } />
+
+      <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
 
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <StatsCard label={t("Total")} value={stats.total} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" />
@@ -557,6 +561,8 @@ const DeliveryNote: React.FC = () => {
         <ReusableTable<DeliveryNoteRecord>
           externalSearch
           data={filteredNotes}
+          loadError={listError}
+          onRetry={fetchNotes}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="createdDate"

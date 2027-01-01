@@ -85,6 +85,7 @@ const DocumentManagementPage: React.FC = () => {
     const viewedEmployeeId = canApprove && searchParams.get('id') ? Number(searchParams.get('id')) : null;
     const viewedEmployeeName = searchParams.get('employeeName');
     const [notLinked, setNotLinked] = useState<string | null>(null);
+    const [listError, setListError] = useState<unknown>(null);
     const [documents, setDocuments] = useState<Document[]>([]);
     const [loading, setLoading] = useState(false);
     const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -108,12 +109,14 @@ const DocumentManagementPage: React.FC = () => {
     }, [viewedEmployeeId]);
 
     const fetchDocuments = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const res = await axios.get(viewedEmployeeId ? `${BASE_API_URL}/employee/${viewedEmployeeId}` : `${BASE_API_URL}/my`);
             setDocuments(Array.isArray(res.data) ? res.data : []);
             setNotLinked(null);
         } catch (error) {
+            setListError(error);
             setDocuments([]);
             // An account without an employee record has no documents here
             if (axios.isAxiosError(error) && error.response?.status === 403 && !viewedEmployeeId) setNotLinked(apiError(error, "No employee record is linked to your account."));
@@ -385,6 +388,8 @@ const DocumentManagementPage: React.FC = () => {
 
                 <ReusableTable
                     data={documents}
+                    loadError={listError}
+                    onRetry={fetchDocuments}
                     columns={columns}
                     loading={loading}
                     pageSize={10}

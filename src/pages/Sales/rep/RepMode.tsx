@@ -14,6 +14,7 @@ import { readStored } from "../../../offline/sendOnce";
 import RepCollect from "./RepCollect";
 import RepOrder from "./RepOrder";
 import { useTextMatch } from "../../../names/arabicNames";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 const LIST_SIZE = 50;
 // Neither may be sold to; money may still be taken
@@ -105,18 +106,14 @@ export default function RepMode() {
         {!tenant ? (
           <Notice tone="slate">{t("Choose a company first.")}</Notice>
         ) : failed ? (
-          <Notice tone="red">
-            {t("The customers couldn't be read.")} <button type="button" className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button>
-          </Notice>
+          <LoadProblem message="The customers couldn't be read." onRetry={load} card />
         ) : !customers ? (
           <div className={`${PHONE_CARD} text-center text-sm text-slate-500`}>{t("Loading…")}</div>
         ) : customerId && !customer ? (
           <Notice tone="amber">{t("This customer isn't in the list any more.")}</Notice>
         ) : ordering ? (
           productsFailed ? (
-            <Notice tone="red">
-              {t("The products couldn't be read.")} <button type="button" className="font-semibold underline" onClick={() => void loadProducts()}>{t("Try again")}</button>
-            </Notice>
+            <LoadProblem message="The products couldn't be read." onRetry={loadProducts} card />
           ) : (
             <RepOrder key={customer.id} customer={customer} products={products} tenant={tenant} userId={userId} salesPersonId={salesPersonId} onClose={() => go(customer.id)} />
           )

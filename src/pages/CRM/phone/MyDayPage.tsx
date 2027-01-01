@@ -1,6 +1,16 @@
 import { useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+<<<<<<< Updated upstream
 import { ArrowPathIcon, CheckCircleIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+=======
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import {
+  AlarmClock, CalendarCheck, CalendarClock, CheckSquare, Handshake, ListTodo, MapPin, RefreshCw, Smartphone, Target, UserPlus, Users, Wallet, Zap,
+  type LucideIcon,
+} from "lucide-react";
+import { ADD_BUTTON_COLORS } from "../../../components/common/AddButton";
+import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
+>>>>>>> Stashed changes
 import PageMeta from "../../../components/common/PageMeta";
 import { Notice, PHONE_CARD, PHONE_PLAIN, PHONE_PRIMARY } from "../../../components/phone/PhoneUi";
 import { AuthContext } from "../../../context/AuthContext";
@@ -16,6 +26,11 @@ import { nt } from "../noteText";
 import CallLink from "./CallLink";
 import TaskNote from "./TaskNote";
 import { type DayTask, TASK_TYPES, useMyDay, VISIT_STATUS } from "./useMyDay";
+<<<<<<< Updated upstream
+=======
+import "../../../styles/MyDay.css";
+import LoadProblem from "../../../components/common/LoadProblem";
+>>>>>>> Stashed changes
 
 // CRM → My day (backlog 8.6.3 step 2): a sales person's day on the phone — today's visits, tasks due or late, new leads,
 // deals about to close and what is new under the bell. Only their own. Full screen, like Rep Mode.
@@ -24,9 +39,18 @@ import { type DayTask, TASK_TYPES, useMyDay, VISIT_STATUS } from "./useMyDay";
 const ASKED = "mytrade.push.asked";
 const ASK_AGAIN_MS = 30 * 24 * 3600 * 1000;
 
+<<<<<<< Updated upstream
 const LINKS: [string, string][] = [
   ["/crm-visits", "Visits"], ["/activities", "Tasks"], ["/leads", "Leads"], ["/opportunities", "Deals"],
   ["/customer-management", "Customers"], ["/sales-rep", "Rep Mode"], ["/approvals", "Approvals"], ["/my-earnings", "My earnings"],
+=======
+const LINKS: DashboardTile[] = [
+  // Same colour per page as the CRM dashboard's cards
+  { route: "/crm-visits", name: "Visits", icon: MapPin, tone: "pink" }, { route: "/activities", name: "Tasks", icon: ListTodo, tone: "purple" },
+  { route: "/leads", name: "Leads", icon: Target, tone: "amber" }, { route: "/opportunities", name: "Deals", icon: Handshake, tone: "emerald" },
+  { route: "/customer-management", name: "Customers", icon: Users, tone: "blue" }, { route: "/sales-rep", name: "Rep Mode", icon: Smartphone, tone: "teal" },
+  { route: "/approvals", name: "Approvals", icon: CheckSquare, tone: "indigo" }, { route: "/my-earnings", name: "My earnings", icon: Wallet, tone: "orange" },
+>>>>>>> Stashed changes
 ];
 
 const askedLately = () => {
@@ -117,6 +141,7 @@ export default function MyDayPage() {
                 <PhoneNotifications push={push} className={PHONE_CARD} titleClass="text-base font-semibold" buttonClass={PHONE_PRIMARY} />
                 <button type="button" onClick={notNow} className="mt-2 w-full text-center text-sm font-semibold text-slate-500">{t("Not now")}</button>
               </div>
+<<<<<<< Updated upstream
             )}
 
             {alerts.items.length > 0 && (
@@ -146,6 +171,44 @@ export default function MyDayPage() {
                   <Section title={t("Do these first")} count={first.total}>
                     <FirstSteps first={first} call={(row) => <CallLink phone={row.phone} blocked={nothing("CALL", row.phone)} />} />
                   </Section>
+=======
+              {failed && day && (
+                <Notice tone="red">
+                  {t("Your day couldn't be read.")} <button type="button" className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button>
+                </Notice>
+              )}
+              {offer && (
+                <div className="flex-none" data-push-offer>
+                  {notifications}
+                  <button type="button" onClick={notNow} className="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:underline dark:text-gray-300 max-lg:w-full">{t("Not now")}</button>
+                </div>
+              )}
+              <ModuleTiles tiles={links} loading={false} />
+            </>
+          )}
+          kpis={(
+            <>
+              <KpiCard label="Late" value={figure(figures.late)} icon={AlarmClock} tone={figures.anyLate ? "red" : day ? "emerald" : "cyan"} loading={waiting}
+                hint={day && (figures.oldest ? <>{t("Oldest from {date}", { date: formatDate(figures.oldest) })}</> : figures.anyLate ? "" : "Nothing is late.")} />
+              <KpiCard label="Due today" value={figure(formatNumber(dueToday))} icon={CalendarClock} tone="amber" loading={waiting}
+                hint={day && <>{t("Tasks: {tasks} · Visits: {visits}", { tasks: figures.tasksToday, visits: figures.visitsToday })}</>} />
+              <KpiCard label="New leads" value={figure(formatNumber(day?.newLeads.total ?? 0))} icon={UserPlus} tone="cyan" loading={waiting}
+                hint={day && (newLead ? <span dir="auto" className={TYPED}>{[newLead.name, newLead.company].filter(Boolean).join(" · ")}</span> : "No new leads.")} />
+              <KpiCard label="Closing soon" value={figure(formatNumber(day?.deals.total ?? 0))} icon={Handshake} tone={day?.deals.rows.some((d) => d.late) ? "red" : "cyan"} loading={waiting}
+                hint={day && (nextDeal ? <span dir="auto" className={TYPED}>{nextDeal.name} · {formatDate(nextDeal.closes)}</span> : "No deals are about to close.")} />
+            </>
+          )}
+        >
+          {failed && !day ? (
+            <section className="day-failed"><LoadProblem message="Your day couldn't be read." onRetry={load} card /></section>
+          ) : (
+            <>
+              <Panel title="Today's visits" icon={MapPin} className="day-visits" bodyClass="flex flex-col px-4 py-1"
+                action={!!day?.visits.length && <Badge look="plain">{day.visits.length}</Badge>}>
+                {!day && <EmptyState loading height={120}>{null}</EmptyState>}
+                {day?.visits.length === 0 && (
+                  <Nothing icon={MapPin} action={seesVisits && <Link to="/crm-visits" className={BUTTON}>{t("Plan a visit")}</Link>}>{t("No visits planned for today.")}</Nothing>
+>>>>>>> Stashed changes
                 )}
 
                 <Section title={t("Today's visits")} count={day.visits.length}>

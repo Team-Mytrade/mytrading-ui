@@ -77,6 +77,7 @@ const fmt = (n: number) => formatMoney(n);
 
 const PayrollRecordPage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [records, setRecords]     = useState<PayrollRecord[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading]     = useState(false);
@@ -90,6 +91,7 @@ const PayrollRecordPage: React.FC = () => {
   // ── Data ────────────────────────────────────────────────────────────────────
 
   const loadData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const [recRes, empRes] = await Promise.all([
@@ -98,7 +100,7 @@ const PayrollRecordPage: React.FC = () => {
       ]);
       setRecords(recRes.data);
       setEmployees(empRes.data);
-    } catch (err) { console.error("Failed to load payroll data", err); }
+    } catch (err) { setListError(err); console.error("Failed to load payroll data", err); }
     finally { setLoading(false); }
   };
 
@@ -257,7 +259,8 @@ const PayrollRecordPage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Payroll Records")} description="Manage payroll processing" />
-      <PageBreadcrumb pageTitle="Payroll Records" />
+      <PageBreadcrumb pageTitle="Payroll Records"
+        actions={<AddButton label={t("Add Payroll Record")} onClick={() => { setForm({ ...emptyForm }); setShowForm(true); }} />} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
@@ -267,7 +270,6 @@ const PayrollRecordPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">{t("Payroll Records")}</h1>
             <p className="text-sm text-gray-500 mt-0.5">{t("Manage and process employee payroll records")}</p>
           </div>
-          <AddButton label={t("Add Payroll Record")} onClick={() => { setForm({ ...emptyForm }); setShowForm(true); }} />
         </div>
 
         {/* Stats */}
@@ -398,6 +400,8 @@ const PayrollRecordPage: React.FC = () => {
         {/* Table */}
         <ReusableTable<PayrollRecord>
           data={records}
+          loadError={listError}
+          onRetry={loadData}
           columns={columns}
           loading={loading}
           searchable

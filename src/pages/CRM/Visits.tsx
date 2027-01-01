@@ -21,6 +21,7 @@ import { askText } from "../../Services/dialogs";
 import { BriefButton } from "./BriefButton";
 import NoteNextSteps from "./NoteNextSteps";
 import { NoteView, readNote } from "./noteText";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // CRM → Visits (backlog 8.6.3 step 1): a rep's visits for the day on the phone — plan them, check in and out with
 // where they are (once they agreed to share it), say how it went and add a photo. Managers see their team's.
@@ -298,7 +299,7 @@ export default function Visits() {
           </select>
         )}
 
-        {failed && <Notice tone="red">{t("The visits could not be loaded.")} <button type="button" className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button></Notice>}
+        {failed && <LoadProblem message="The visits could not be loaded." onRetry={load} size="page" card />}
         {rows && shown.length === 0 && <Notice tone="slate">{t("No visits on this day.")}</Notice>}
 
         {shown.map((view) => {

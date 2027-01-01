@@ -136,6 +136,7 @@ const AttendanceReportsPage: React.FC = () => {
   const [monthFilter, setMonthFilter] = useState<number>(new Date().getMonth() + 1);
 
   const [dashboardData, setDashboardData] = useState<DashboardData>({});
+  const [listError, setListError] = useState<unknown>(null);
   const [dailyData, setDailyData] = useState<DailyRow[]>([]);
   const [monthlyData, setMonthlyData] = useState<MonthlyRow[]>([]);
   const [lateData, setLateData] = useState<LateRow[]>([]);
@@ -153,6 +154,7 @@ const AttendanceReportsPage: React.FC = () => {
   }, [yearFilter, monthFilter]);
 
   const load = useCallback(async () => {
+    setListError(null);
     setLoading(true);
     try {
       if (activeTab === 'dashboard') {
@@ -179,6 +181,7 @@ const AttendanceReportsPage: React.FC = () => {
         setMissingData(pageContent(res.data).map((r: any) => ({ ...r, id: r.attendanceId })));
       }
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, 'Could not load the report.'));
     } finally {
       setLoading(false);
@@ -396,10 +399,10 @@ const AttendanceReportsPage: React.FC = () => {
                 </span>
               </div>
             )}
-            {activeTab === 'daily' && <ReusableTable data={filterBySearch(dailyShown)} columns={dailyColumns} loading={loading} pageSize={10} />}
-            {activeTab === 'monthly' && <ReusableTable data={filterBySearch(monthlyData)} columns={monthlyColumns} loading={loading} pageSize={10} />}
-            {activeTab === 'late' && <ReusableTable data={filterBySearch(lateData)} columns={lateColumns} loading={loading} pageSize={10} />}
-            {activeTab === 'missing' && <ReusableTable data={filterBySearch(missingData)} columns={missingColumns} loading={loading} pageSize={10} />}
+            {activeTab === 'daily' && <ReusableTable data={filterBySearch(dailyShown)} loadError={listError} onRetry={load} columns={dailyColumns} loading={loading} pageSize={10} />}
+            {activeTab === 'monthly' && <ReusableTable data={filterBySearch(monthlyData)} loadError={listError} onRetry={load} columns={monthlyColumns} loading={loading} pageSize={10} />}
+            {activeTab === 'late' && <ReusableTable data={filterBySearch(lateData)} loadError={listError} onRetry={load} columns={lateColumns} loading={loading} pageSize={10} />}
+            {activeTab === 'missing' && <ReusableTable data={filterBySearch(missingData)} loadError={listError} onRetry={load} columns={missingColumns} loading={loading} pageSize={10} />}
           </div>
         )}
       </div>

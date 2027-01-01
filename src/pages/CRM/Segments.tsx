@@ -132,6 +132,7 @@ const getTenantId = () => {
 const Segments: React.FC = () => {
   const { id } = useParams<{ id: string }>();
 
+  const [listError, setListError] = useState<unknown>(null);
   const [segments, setSegments] = useState<CustomerSegment[]>([]);
   const [form, setForm] = useState<Partial<CustomerSegment>>({});
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -215,6 +216,7 @@ const Segments: React.FC = () => {
   };
 
   const fetchSegments = async () => {
+    setListError(null);
     try {
       setIsLoading(true);
       const res = await axios.get<CustomerSegment[]>(API_URL, {
@@ -228,6 +230,7 @@ const Segments: React.FC = () => {
         setSegments(data);
       }
     } catch (err) {
+      setListError(err);
       console.error("Error fetching segments", err);
       setSegments([]);
     } finally {
@@ -587,6 +590,8 @@ const Segments: React.FC = () => {
 
         <ReusableTable
           data={filteredSegments}
+          loadError={listError}
+          onRetry={fetchSegments}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="name"

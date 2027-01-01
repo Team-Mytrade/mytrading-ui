@@ -101,6 +101,7 @@ const left = (r: ExpiryRow) => (r.daysLeft < 0 ? tx("expired {n} days ago", { n:
 
 /** Batch stock expired or expiring soon (backlog 9.1.4, INV-3), by warehouse, first-expiring first. */
 const NearExpiry: React.FC = () => {
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<NearExpiryReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [days, setDays] = useState(90);
@@ -115,6 +116,7 @@ const NearExpiry: React.FC = () => {
   }, []);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<NearExpiryReport>("/v1/api/inventory/reports/near-expiry", {
@@ -122,6 +124,7 @@ const NearExpiry: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the near-expiry stock"));
     } finally {
@@ -242,6 +245,8 @@ const NearExpiry: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

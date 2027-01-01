@@ -87,6 +87,7 @@ const FIELD = "mt-1 block w-full rounded-md border border-gray-300 bg-white p-2 
 /** HRMS → Expiring documents (HR-1): visas, IDs, permits and passports about to expire, with their renewal tasks. */
 const ExpiringDocumentsPage: React.FC = () => {
     const { canUpdate, canExport } = usePermissions();
+    const [listError, setListError] = useState<unknown>(null);
     const [rows, setRows] = useState<ExpiringRow[]>([]);
     const [loading, setLoading] = useState(false);
     const [type, setType] = useState("");
@@ -103,6 +104,7 @@ const ExpiringDocumentsPage: React.FC = () => {
     const [note, setNote] = useState("");
 
     const load = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const [list, alertSettings] = await Promise.all([
@@ -112,6 +114,7 @@ const ExpiringDocumentsPage: React.FC = () => {
             setRows((Array.isArray(list.data) ? list.data : []).map((r: ExpiringRow) => ({ ...r, id: r.document.id })));
             if (alertSettings?.data) setSettings(alertSettings.data);
         } catch (err) {
+            setListError(err);
             ToasterService.error(apiError(err, "Expiring documents could not be loaded"));
             setRows([]);
         } finally {
@@ -359,6 +362,8 @@ const ExpiringDocumentsPage: React.FC = () => {
 
                 <ReusableTable
                     data={filtered}
+                    loadError={listError}
+                    onRetry={load}
                     columns={columns}
                     loading={loading}
                     searchable={false}

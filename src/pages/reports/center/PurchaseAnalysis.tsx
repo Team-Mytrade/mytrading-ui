@@ -73,6 +73,7 @@ const PurchaseAnalysis: React.FC = () => {
   const [product, setProduct] = useState<{ id: string; label: string } | null>(() =>
     params.get("productId") ? { id: params.get("productId") as string, label: params.get("productName") ?? `#${params.get("productId")}` } : null
   );
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(false);
   const vendors = useVendorOptions();
@@ -86,10 +87,12 @@ const PurchaseAnalysis: React.FC = () => {
   );
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       setReport(await fetchReport(period.from, period.to));
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the purchase analysis"));
     } finally {
@@ -259,7 +262,7 @@ const PurchaseAnalysis: React.FC = () => {
               role="tab"
               aria-selected={g.value === groupBy}
               onClick={() => setGroupBy(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${
                 g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -291,6 +294,8 @@ const PurchaseAnalysis: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

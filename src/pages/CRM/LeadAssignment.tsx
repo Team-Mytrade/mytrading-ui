@@ -14,6 +14,11 @@ import { CrmPicker } from "./crmPicker";
 import { useTeams } from "./crmTeams";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { Territory, territoryName, useTerritories } from "./crmTerritories";
+<<<<<<< Updated upstream
+=======
+import { DrawerHeader } from "../../components/common/DrawerParts";
+import LoadProblem from "../../components/common/LoadProblem";
+>>>>>>> Stashed changes
 
 // CRM → Lead Assignment (backlog 8.4.9 / D1): who a lead that arrives without an owner goes to, and what happens when
 // nobody follows it up. CRM admins only, reading too.
@@ -402,7 +407,7 @@ export default function LeadAssignment() {
         {page === null ? (
           <p className="text-sm text-gray-400">{t("Loading…")}</p>
         ) : page === "failed" ? (
-          <p className="text-sm text-gray-500">{t("The rules could not be loaded.")}</p>
+          <LoadProblem message="The rules could not be loaded." onRetry={load} size="page" card />
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">

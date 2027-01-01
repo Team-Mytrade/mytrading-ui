@@ -1,6 +1,7 @@
 // Calls to user-service access/platform APIs (see my-trading/docs/RBAC.md).
 import axios from "axios";
 import { AppModule } from "./access";
+import { apiError } from "../utils/apiError";
 
 export interface TenantAdmin {
   userId: string;
@@ -199,7 +200,7 @@ export const userAdminApi = {
 
 /** The server's message for a failed call. */
 export const errorText = (err: any, fallback: string): string =>
-  err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback;
+  err?.isAxiosError ? apiError(err, fallback) : err?.message || fallback;
 
 export const accessApi = {
   roles: () => request<RoleAccess[]>("/v1/api/user/access/roles"),

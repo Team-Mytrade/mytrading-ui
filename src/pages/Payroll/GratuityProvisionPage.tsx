@@ -24,21 +24,24 @@ const countryName = (code: string) => t(PAYROLL_COUNTRIES.find((c) => c.code ===
 export default function GratuityProvisionPage() {
   const { canExport } = usePermissions();
   const [asOf, setAsOf] = useState(todayIso());
+  const [listError, setListError] = useState<unknown>(null);
+  const [retry, setRetry] = useState(0);
   const [data, setData] = useState<GratuityProvision | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    setListError(null);
     if (!asOf) return;
     let active = true;
     setLoading(true);
     loadGratuityProvision(asOf)
       .then((result) => active && setData(result))
-      .catch((error) => active && ToasterService.error(apiError(error, "The gratuity provision could not be loaded")))
+      .catch((error) => { if (active) { setListError(error); ToasterService.error(apiError(error, "The gratuity provision could not be loaded")); } })
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, [asOf]);
+  }, [asOf, retry]);
 
   // The table keys its rows by id
   const rows = (data?.rows ?? []).map((row) => ({ ...row, id: row.employeeId }));
@@ -147,6 +150,8 @@ export default function GratuityProvisionPage() {
         </p>
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={() => setRetry((n) => n + 1)}
           columns={columns}
           loading={loading}
           pageSize={10}

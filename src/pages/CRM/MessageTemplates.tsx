@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
+import { AddButton } from "../../components/common/AddButton";
 import axios from "axios";
 import { ArrowPathIcon, DocumentDuplicateIcon, EnvelopeIcon, PencilSquareIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
@@ -17,6 +18,7 @@ import { Chip } from "../../messages/messageUi";
 import {
   KIND_SHORT, META_CATEGORY, MergeField, MessageTemplate, MetaState, MetaTemplate, PURPOSE_LABELS, RECORD_LABELS, TEMPLATES_API, languageName, metaProblem, problemText,
 } from "../../messages/messagesApi";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // CRM → Message templates (backlog 8.5.3): CRM and company administrators.
 
@@ -122,19 +124,18 @@ export default function MessageTemplates() {
   return (
     <>
       <PageMeta title={t("Message templates")} description="Email and WhatsApp templates" />
-      <PageBreadcrumb pageTitle="Message templates" />
+      <PageBreadcrumb pageTitle="Message templates" actions={
+        <>
+          <button type="button" className={QUIET} disabled={busy} onClick={starters}><DocumentDuplicateIcon className="h-4 w-4" /> {t("Add ready-made templates")}</button>
+          <AddButton permission={null} disabled={busy} label={t("Add template")} onClick={() => setEditing({ template: null })} />
+        </>
+      } />
       <div className="w-full space-y-4 px-3 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="max-w-3xl text-sm text-gray-500 dark:text-gray-400">
-            {t("What your people write often, in English and Arabic. It is filled in for each person when they choose \"Send a message\" on a lead, contact, deal or customer.")}
-          </p>
-          <span className="flex flex-wrap gap-2">
-            <button type="button" className={QUIET} disabled={busy} onClick={starters}><DocumentDuplicateIcon className="h-4 w-4" /> {t("Add ready-made templates")}</button>
-            <button type="button" className={MAIN} disabled={busy} onClick={() => setEditing({ template: null })}><PlusIcon className="h-4 w-4" /> {t("Add template")}</button>
-          </span>
-        </div>
+        <p className="max-w-3xl text-sm text-gray-500 dark:text-gray-400">
+          {t("What your people write often, in English and Arabic. It is filled in for each person when they choose \"Send a message\" on a lead, contact, deal or customer.")}
+        </p>
         <section className={CARD}>
-          {rows === "failed" ? <p className="text-sm text-gray-500">{t("The templates could not be loaded.")}</p> : (
+          {rows === "failed" ? <LoadProblem message="The templates could not be loaded." onRetry={load} /> : (
             <ReusableTable<MessageTemplate> data={list} columns={columns} loading={rows === null} pageSize={10} enableRowDetails={false}
               emptyState={(
                 <div className="flex flex-col items-center py-8">

@@ -23,6 +23,7 @@ import { downloadStatementPdf } from "./statementPdf";
 import { EmployeeTaxDetail, MonthLine, SalaryStructure, TAX_TRACKER_API, chartColors, initials, isDarkTheme, money as moneyIn, rupees as money, monthLabel, paidShare } from "./taxTracker";
 import { payCurrency } from "./payCurrency";
 import { askConfirm } from "../../Services/dialogs";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // Payslip downloads ask for a blob, so an error's JSON body arrives as one too
 export const blobError = async (err: unknown, fallback: string) => {
@@ -264,6 +265,7 @@ const IndiaSalaryPage: React.FC = () => {
   };
   const [detail, setDetail] = useState<EmployeeTaxDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [again, setAgain] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [previewMonth, setPreviewMonth] = useState<string | null>(null);
@@ -302,7 +304,7 @@ const IndiaSalaryPage: React.FC = () => {
         setLoadError(apiError(error, own ? "Your salary details could not be loaded" : "This employee's salary details could not be loaded"));
       })
       .finally(() => setLoading(false));
-  }, [employeeId, own, fy]);
+  }, [employeeId, own, fy, again]);
 
   const openPayslip = async (month: string) => {
     setPreviewMonth(month);
@@ -386,7 +388,7 @@ const IndiaSalaryPage: React.FC = () => {
         {loading && !detail ? (
           <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>
         ) : !detail || !person ? (
-          <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{loadError ?? t("Salary details could not be loaded.")}</div>
+          <LoadProblem message={loadError ?? "Salary details could not be loaded."} onRetry={() => setAgain((n) => n + 1)} size="page" card />
         ) : (
           <>
             <div className={`${CARD} mb-4 flex items-center gap-3 p-3`}>

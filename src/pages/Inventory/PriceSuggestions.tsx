@@ -62,6 +62,7 @@ export default function PriceSuggestions() {
   const [chosen, setChosen] = useState<Set<number | string>>(new Set());
   const [accepting, setAccepting] = useState<Row[]>([]);
   const [made, setMade] = useState<ListMade[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Suggestions | null>(null);
   const [settings, setSettings] = useState<PriceSuggestionSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,10 +71,11 @@ export default function PriceSuggestions() {
   const [ruleOpen, setRuleOpen] = useState(false);
 
   const load = useCallback(() => {
+    setListError(null);
     setLoading(true);
     const suggestions = axios.get<Suggestions>(PRICE_SUGGESTIONS_API, { quiet: true } as object)
       .then((r) => setReport(r.data && Array.isArray(r.data.products) ? r.data : null))
-      .catch((e) => { setReport(null); ToasterService.error(apiError(e, tx("Could not load the price suggestions"))); });
+      .catch((e) => { setListError(e); setReport(null); ToasterService.error(apiError(e, tx("Could not load the price suggestions"))); });
     const saved = axios.get<PriceSuggestionSettings>(`${PRICE_SUGGESTIONS_API}/settings`, { quiet: true } as object)
       .then((r) => setSettings(r.data)).catch(() => setSettings(null));
     Promise.all([suggestions, saved]).finally(() => setLoading(false));
@@ -203,7 +205,7 @@ export default function PriceSuggestions() {
       <div className="mb-4 flex gap-2" role="tablist">
         {(["suggestions", "decisions"] as const).map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${tab === key ? "bg-cyan-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-white/5"}`}>
+            className={`filter-button rounded-lg px-4 py-2 text-sm font-medium ${tab === key ? "bg-cyan-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-white/5"}`}>
             {tx(key === "suggestions" ? "Suggestions" : "Decisions")}
           </button>
         ))}
@@ -279,6 +281,8 @@ export default function PriceSuggestions() {
 
           <ReusableTable
             data={rows}
+            loadError={listError}
+            onRetry={load}
             columns={columns}
             pageSize={25}
             loading={loading}

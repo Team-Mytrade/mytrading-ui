@@ -121,6 +121,7 @@ const StockLoss: React.FC = () => {
   const [warehouseId, setWarehouseId] = useState(params.get("warehouseId") ?? "");
   const [reason, setReason] = useState(params.get("reason") ?? "");
   const [groupBy, setGroupBy] = useState<GroupBy>("reason");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<StockLossReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -134,6 +135,7 @@ const StockLoss: React.FC = () => {
   }, []);
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!period.from || !period.to) return;
     try {
       setLoading(true);
@@ -143,6 +145,7 @@ const StockLoss: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the stock loss report"));
     } finally {
@@ -264,7 +267,7 @@ const StockLoss: React.FC = () => {
           {tx("Lost by")}
           {(["reason", "product", "warehouse", "person"] as GroupBy[]).map((g) => (
             <button key={g} type="button" onClick={() => setGroupBy(g)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${groupBy === g ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              className={`filter-button rounded-full px-3 py-1 text-xs font-medium ${groupBy === g ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {g === "reason" ? tx("Reason") : g === "product" ? t("Product") : g === "warehouse" ? t("Warehouse") : tx("Person")}
             </button>
           ))}
@@ -278,6 +281,8 @@ const StockLoss: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

@@ -7,6 +7,7 @@ import { Chip, INPUT, LABEL } from "../../messages/messageUi";
 import { SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { when, type SupportRequest } from "../company/supportRequests";
 import { TRIAGE_KINDS, URGENCIES, closestPages, helpLink, helpTitle, tr, triageApi, type HelpPage, type Proposal, type Sort, type SortForm } from "./triageParts";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const TONE = { URGENT: "red", HIGH: "amber" } as const;
 const moduleName = (module: string): string => tr(MODULE_LABELS[module as AppModule] ?? module);
@@ -128,9 +129,7 @@ export default function SupportTriage({ request }: { request: SupportRequest }) 
         )}
       </div>
       {state === "failed" ? (
-        <p className="text-sm text-red-700 dark:text-red-300" role="alert">
-          {tr("The sort couldn't be loaded")}. <button type="button" className="font-semibold underline" onClick={load}>{tr("Try again")}</button>
-        </p>
+        <LoadProblem message={tr("The sort couldn't be loaded")} onRetry={load} size="small" />
       ) : (
         <>
           {proposal && (

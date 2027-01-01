@@ -26,6 +26,7 @@ import ToneStrip from "../CRM/ToneStrip";
 import EmailChat from "../../messages/EmailChat";
 import WhatsAppChat from "../../messages/WhatsAppChat";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // One customer at a glance (Common → Customers → view): who they are, what they owe against their credit, how
 // to reach them, their addresses, and a way into their documents, reports and CRM history.
@@ -168,6 +169,7 @@ export default function CustomerViewPage() {
       ? t("No contacts yet")
       : `${t(keyContacts.length === 1 ? "{n} contact" : "{n} contacts", { n: String(keyContacts.length) })}, ${t("{n} primary", { n: primaryContact ? "1" : "0" })}${primaryContact?.fullName ? ` · ${primaryContact.fullName}` : ""}`;
 
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     setCustomer(null);
     setError(null);
@@ -179,7 +181,7 @@ export default function CustomerViewPage() {
           : status === 403 ? "You don't have access to this customer."
           : err?.response?.data?.message || "The customer could not be loaded.");
       });
-  }, [id]);
+  }, [id, again]);
 
   const currency = customer?.currencyCode || companyCurrency();
   const money = (v: number | null) => formatMoney(v ?? 0, currency);
@@ -224,13 +226,12 @@ export default function CustomerViewPage() {
 
       <div className="mx-auto w-full max-w-7xl space-y-4 px-1 pb-8 pt-2">
         {error ? (
-          <div className={`${CARD} p-10 text-center`}>
-            <p className="text-sm text-slate-600 dark:text-gray-300">{t(error)}</p>
+          <LoadProblem message={error} size="page" card onRetry={() => setAgain((n) => n + 1)}>
             <button type="button" onClick={() => navigate("/customer-management")}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-[#3a3a3a] dark:text-gray-200 dark:hover:bg-[#2a2a2a]">
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#3a3a3a] dark:text-gray-200 dark:hover:bg-[#2a2a2a]">
               <ArrowLeft className="h-4 w-4" /> {t("Back to customers")}
             </button>
-          </div>
+          </LoadProblem>
         ) : !customer ? (
           <div className="space-y-4">
             {[96, 88, 260].map((h, i) => <div key={i} className={`${CARD} animate-pulse`} style={{ height: h }} />)}

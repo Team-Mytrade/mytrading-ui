@@ -11,6 +11,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from ".
 import { RequestTable, RequestView } from "./supportRequestParts";
 import { useSaving } from "./useSaving";
 import { KINDS, SupportRequest, reason, su, supportApi } from "./supportRequests";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const EMPTY = "px-4 py-10 text-center text-sm text-slate-500 dark:text-gray-400";
 
@@ -124,10 +125,9 @@ function List({ admin, onOpen, onNew }: { admin: boolean; onOpen: (id: number) =
         </div>
         <button type="button" className={PRIMARY_BUTTON} onClick={onNew}><Plus className="h-4 w-4" aria-hidden="true" /> {su("New request")}</button>
       </div>
-      {rows?.length ? <RequestTable rows={rows} onOpen={onOpen} /> : (
+      {failed ? <LoadProblem message={su("The requests couldn't be loaded")} onRetry={load} /> : rows?.length ? <RequestTable rows={rows} onOpen={onOpen} /> : (
         <div className={EMPTY}>
-          <p>{su(failed ? "The requests couldn't be loaded" : rows ? "You haven't asked anything yet" : "Loading…")}</p>
-          {failed && <button type="button" className={`${SECONDARY_BUTTON} mt-3`} onClick={load}>{su("Try again")}</button>}
+          <p>{su(rows ? "You haven't asked anything yet" : "Loading…")}</p>
         </div>
       )}
     </section>

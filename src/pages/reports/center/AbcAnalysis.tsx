@@ -47,16 +47,19 @@ const pct = (v?: number | null) => (v == null ? "—" : `${num(v).toLocaleString
 const AbcAnalysis: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-year"));
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Abc | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!period.from || !period.to) return;
     try {
       setLoading(true);
       const res = await axios.get<Abc>("/v1/api/inventory/reports/abc-analysis", { params: { from: period.from, to: period.to }, skipSessionExpiredHandling: true } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the ABC analysis"));
     } finally {
@@ -161,6 +164,8 @@ const AbcAnalysis: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

@@ -47,7 +47,7 @@ export default function OfflinePunchesPage() {
       <div className="mb-3 flex gap-1" role="tablist">
         {([["crew", t("Punch for my crew")], ["check", t("Punches to check")]] as const).map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === key ? "bg-cyan-600 text-white" : "border border-slate-300 text-slate-700 dark:border-gray-700 dark:text-gray-200"}`}>
+            className={`filter-button rounded-lg px-3 py-1.5 text-sm font-medium ${tab === key ? "bg-cyan-600 text-white" : "border border-slate-300 text-slate-700 dark:border-gray-700 dark:text-gray-200"}`}>
             {label}
           </button>
         ))}

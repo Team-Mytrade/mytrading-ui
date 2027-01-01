@@ -1,0 +1,25 @@
+/* Filter and view buttons over a list (Open / Preparing / Submitted...): class "filter-button".
+   Each has a light colour of its own by its place in the row; the chosen one is filled teal. */
+.app-page .filter-button:not(.bg-cyan-600, .bg-cyan-50) { border: 1px solid var(--chip-line); background: var(--chip-paper); color: var(--chip-ink); }
+.app-page .filter-button:not(.bg-cyan-600, .bg-cyan-50):hover { border-color: var(--chip-ink); background: var(--chip-paper); color: var(--chip-ink); }
+/* The chosen one, the same on every page */
+.app-page .filter-button:is(.bg-cyan-600, .bg-cyan-50),
+.app-page .filter-button:is(.bg-cyan-600, .bg-cyan-50):hover {
+  border: 1px solid rgb(var(--brand-400, 38 198 218));
+  background: rgb(var(--brand-300, 77 208 225));
+  color: rgb(var(--brand-950, 8 51 68));
+}
+
+.filter-button:nth-child(6n + 1) { --chip-paper: #ecfeff; --chip-line: #a5e5ee; --chip-ink: #0e7490; }
+.filter-button:nth-child(6n + 2) { --chip-paper: #f5f3ff; --chip-line: #d3c8fb; --chip-ink: #6d28d9; }
+.filter-button:nth-child(6n + 3) { --chip-paper: #fffbeb; --chip-line: #f5d78a; --chip-ink: #92400e; }
+.filter-button:nth-child(6n + 4) { --chip-paper: #ecfdf5; --chip-line: #9fe0c4; --chip-ink: #047857; }
+.filter-button:nth-child(6n + 5) { --chip-paper: #fff1f2; --chip-line: #f9c3ca; --chip-ink: #be123c; }
+.filter-button:nth-child(6n + 6) { --chip-paper: #eff6ff; --chip-line: #b5d0fb; --chip-ink: #1d4ed8; }
+
+.dark .filter-button:nth-child(6n + 1) { --chip-paper: color-mix(in srgb, #67e8f9 9%, #272727); --chip-line: color-mix(in srgb, #67e8f9 38%, #272727); --chip-ink: #67e8f9; }
+.dark .filter-button:nth-child(6n + 2) { --chip-paper: color-mix(in srgb, #c4b5fd 9%, #272727); --chip-line: color-mix(in srgb, #c4b5fd 38%, #272727); --chip-ink: #c4b5fd; }
+.dark .filter-button:nth-child(6n + 3) { --chip-paper: color-mix(in srgb, #fcd34d 9%, #272727); --chip-line: color-mix(in srgb, #fcd34d 38%, #272727); --chip-ink: #fcd34d; }
+.dark .filter-button:nth-child(6n + 4) { --chip-paper: color-mix(in srgb, #6ee7b7 9%, #272727); --chip-line: color-mix(in srgb, #6ee7b7 38%, #272727); --chip-ink: #6ee7b7; }
+.dark .filter-button:nth-child(6n + 5) { --chip-paper: color-mix(in srgb, #fda4af 9%, #272727); --chip-line: color-mix(in srgb, #fda4af 38%, #272727); --chip-ink: #fda4af; }
+.dark .filter-button:nth-child(6n + 6) { --chip-paper: color-mix(in srgb, #93c5fd 9%, #272727); --chip-line: color-mix(in srgb, #93c5fd 38%, #272727); --chip-ink: #93c5fd; }

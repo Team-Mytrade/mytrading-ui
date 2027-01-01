@@ -108,6 +108,7 @@ const SalesChannels: React.FC = () => {
   const token = localStorage.getItem("accessToken");
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [channels, setChannels] = useState<SalesChannel[]>([]);
   const [form, setForm] = useState<ChannelForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -122,6 +123,7 @@ const SalesChannels: React.FC = () => {
   }, []);
 
   const fetchChannels = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<SalesChannel[]>(API_URL, { headers });
@@ -129,6 +131,7 @@ const SalesChannels: React.FC = () => {
       setChannels(data);
       if (data.length === 0) ToasterService.noData("No sales channels found");
     } catch (error) {
+      setListError(error);
       ToasterService.error("Failed to load sales channels", getErrorMessage(error, "Please try again."));
       setChannels([]);
     } finally {
@@ -348,6 +351,8 @@ const SalesChannels: React.FC = () => {
 
         <ReusableTable
           data={displayedChannels}
+          loadError={listError}
+          onRetry={fetchChannels}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

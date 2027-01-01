@@ -1,6 +1,7 @@
 import React from "react";
 import { useLocation } from "react-router";
-import { WifiOff } from "lucide-react";
+import { RotateCcw, WifiOff } from "lucide-react";
+import { CenterMessage, MESSAGE_BUTTON } from "../components/common/LoadProblem";
 import { t } from "../i18n/i18n";
 import { usePwa } from "./pwa";
 
@@ -10,19 +11,15 @@ const NOT_LOADED = /dynamically imported module|Importing a module script failed
 const NotLoaded: React.FC = () => {
   const { offline } = usePwa();
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
-      <WifiOff className="h-10 w-10 text-gray-400" />
-      <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{t("This page couldn't be loaded")}</h2>
-      <p className="max-w-md text-sm text-gray-600 dark:text-gray-300">
-        {offline
+    <CenterMessage icon={WifiOff} size="page" title={t("This page couldn't be loaded")}
+      hint={offline
           ? t("It hasn't been opened on this device since the last update, so it can't be shown while you're offline. Connect to the internet and try again.")
-          : t("Check the connection and try again. If a new version has just been put in place, trying again loads it.")}
-      </p>
+          : t("Check the connection and try again. If a new version has just been put in place, trying again loads it.")}>
       {/* A reload: React keeps a page that failed to load as failed */}
-      <button type="button" onClick={() => window.location.reload()} className="rounded-md bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-700">
-        {t("Try again")}
+      <button type="button" onClick={() => window.location.reload()} className={MESSAGE_BUTTON}>
+        <RotateCcw className="h-4 w-4" aria-hidden="true" /> {t("Try again")}
       </button>
-    </div>
+    </CenterMessage>
   );
 };
 

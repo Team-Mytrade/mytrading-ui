@@ -40,15 +40,16 @@ const SOURCES = {
   products: () => countOf("/v1/api/common/products"),
   productVendors: () => countOf("/v1/api/common/vendors"),
   categories: () => countOf("/v1/api/common/product-categories"),
+  segments: () => countOf("/v1/api/crm/segments"),
 };
 const LABELS: Record<keyof typeof SOURCES, string> = {
   customers: "customers", receivables: "receivables", taxTypes: "tax types", taxDetails: "tax details",
-  products: "products", productVendors: "vendors", categories: "categories",
+  products: "products", productVendors: "vendors", categories: "categories", segments: "segments",
 };
 
 const SOURCE_MODULES: Record<keyof typeof SOURCES, string> = {
   customers: "CRM", receivables: "INVOICE", taxTypes: "INVOICE", taxDetails: "INVOICE",
-  products: "PRODUCT_CATALOGUE", productVendors: "PRODUCT_CATALOGUE", categories: "PRODUCT_CATALOGUE",
+  products: "PRODUCT_CATALOGUE", productVendors: "PRODUCT_CATALOGUE", categories: "PRODUCT_CATALOGUE", segments: "CRM",
 };
 
 const NO_CUSTOMER_ACCESS = "Customer figures need access to CRM.";
@@ -122,7 +123,7 @@ export default function CommonDashboard() {
   const topBalances = [...customers].filter((c) => balanceOf(c) > 0)
     .sort((a, b) => companyBalanceOf(b) - companyBalanceOf(a)).slice(0, 6);
 
-  const countOrNull = (key: "taxTypes" | "taxDetails" | "products" | "productVendors" | "categories") =>
+  const countOrNull = (key: "taxTypes" | "taxDetails" | "products" | "productVendors" | "categories" | "segments") =>
     (typeof data[key] === "number" ? (data[key] as number) : null);
   const tiles = [
     { name: "Customers", count: data.customers ? customers.length : null, icon: Users, route: "/customer-management", tone: "blue" as const, module: "CRM" },
@@ -131,7 +132,7 @@ export default function CommonDashboard() {
     { name: "Products", count: countOrNull("products"), icon: Package, route: "/common/products", tone: "purple" as const, module: "PRODUCT_CATALOGUE" },
     { name: "Tax Types", count: countOrNull("taxTypes"), icon: Percent, route: "/taxTypes", tone: "teal" as const, module: "INVOICE" },
     { name: "Tax Details", count: countOrNull("taxDetails"), icon: FileText, route: "/taxDetails", tone: "indigo" as const, module: "INVOICE" },
-    { name: "Segments", icon: UserCheck, route: "/customer-segment", tone: "emerald" as const, module: "CRM" },
+    { name: "Segments", count: countOrNull("segments"), icon: UserCheck, route: "/customer-segment", tone: "emerald" as const, module: "CRM" },
   ].filter((tile) => hasModule(access, tile.module));
 
   return (

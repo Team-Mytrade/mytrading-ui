@@ -61,6 +61,7 @@ const splitOf = (total: number, months: number) => {
 const SpreadSchedules: React.FC<{ accounts: GeneralAccount[]; centres: CostCentre[]; onPosted: () => void }> = ({ accounts, centres, onPosted }) => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
   const { branches } = useMyBranches();
+  const [listError, setListError] = useState<unknown>(null);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Schedule | null>(null);
@@ -71,11 +72,13 @@ const SpreadSchedules: React.FC<{ accounts: GeneralAccount[]; centres: CostCentr
   const [finishing, setFinishing] = useState<Schedule | null>(null);
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const { data } = await axios.get<Schedule[]>(API);
       setSchedules(Array.isArray(data) ? data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Could not load the spread schedules"));
     } finally {
       setLoading(false);
@@ -311,6 +314,8 @@ const SpreadSchedules: React.FC<{ accounts: GeneralAccount[]; centres: CostCentr
 
       <ReusableTable
         data={schedules}
+        loadError={listError}
+        onRetry={fetchAll}
         columns={columns}
         pageSize={10}
         searchable

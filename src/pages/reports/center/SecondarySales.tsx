@@ -55,6 +55,7 @@ const SecondarySales: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "last-month"));
   const [customerId, setCustomerId] = useState(params.get("customerId") ?? "");
   const [view, setView] = useState<View>(() => (VIEWS.some(([v]) => v === params.get("view")) ? (params.get("view") as View) : "DEALERS"));
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -62,11 +63,13 @@ const SecondarySales: React.FC = () => {
   const { customers } = useSalesFilterOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Report>(API, { params: { from: period.from, to: period.to, customerId: customerId || undefined }, skipSessionExpiredHandling: true } as object);
       setReport(res.data && Array.isArray(res.data.dealers) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the secondary sales"));
     } finally {
@@ -226,16 +229,16 @@ const SecondarySales: React.FC = () => {
         <div className="flex flex-wrap gap-2" role="tablist">
           {VIEWS.map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium ${view === v ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-gray-800 dark:text-gray-200"}`}>
+              className={`filter-button rounded-full px-3 py-1.5 text-sm font-medium ${view === v ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-gray-800 dark:text-gray-200"}`}>
               {t(label)}{v === "MISSING" && gaps.length > 0 ? ` (${gaps.length})` : ""}
             </button>
           ))}
         </div>
 
-        {view === "DEALERS" && <ReusableTable data={dealers} columns={dealerColumns} pageSize={25} loading={loading} searchable searchFields={["customerName"]} searchPlaceholder={t("Search dealers")} defaultSortKey="customerName" defaultSortOrder="asc" emptyState={empty} />}
-        {view === "PRODUCTS" && <ReusableTable data={products} columns={productColumns} pageSize={25} loading={loading} searchable searchFields={["name", "code"]} searchPlaceholder={t("Search products")} defaultSortKey="soldOn" defaultSortOrder="desc" emptyState={empty} />}
-        {view === "RETAILERS" && <ReusableTable data={shops} columns={shopColumns} pageSize={25} loading={loading} searchable searchFields={["retailer", "town", "customerName"]} searchPlaceholder={t("Search shops, towns or dealers")} defaultSortKey="lines" defaultSortOrder="desc" emptyState={empty} />}
-        {view === "MISSING" && <ReusableTable data={gaps} columns={gapColumns} pageSize={25} loading={loading} searchable searchFields={["customerName"]} searchPlaceholder={t("Search dealers")} defaultSortKey="period" defaultSortOrder="desc" emptyState={empty} />}
+        {view === "DEALERS" && <ReusableTable data={dealers} loadError={listError} onRetry={load} columns={dealerColumns} pageSize={25} loading={loading} searchable searchFields={["customerName"]} searchPlaceholder={t("Search dealers")} defaultSortKey="customerName" defaultSortOrder="asc" emptyState={empty} />}
+        {view === "PRODUCTS" && <ReusableTable data={products} loadError={listError} onRetry={load} columns={productColumns} pageSize={25} loading={loading} searchable searchFields={["name", "code"]} searchPlaceholder={t("Search products")} defaultSortKey="soldOn" defaultSortOrder="desc" emptyState={empty} />}
+        {view === "RETAILERS" && <ReusableTable data={shops} loadError={listError} onRetry={load} columns={shopColumns} pageSize={25} loading={loading} searchable searchFields={["retailer", "town", "customerName"]} searchPlaceholder={t("Search shops, towns or dealers")} defaultSortKey="lines" defaultSortOrder="desc" emptyState={empty} />}
+        {view === "MISSING" && <ReusableTable data={gaps} loadError={listError} onRetry={load} columns={gapColumns} pageSize={25} loading={loading} searchable searchFields={["customerName"]} searchPlaceholder={t("Search dealers")} defaultSortKey="period" defaultSortOrder="desc" emptyState={empty} />}
       </div>
 
       {detail && (

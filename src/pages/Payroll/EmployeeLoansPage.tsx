@@ -27,6 +27,7 @@ export default function EmployeeLoansPage() {
   const { access } = useContext(AuthContext);
   // A Super Admin working across all tenants has no company here
   const platformWide = access.superAdmin && !getSelectedTenant();
+  const [listError, setListError] = useState<unknown>(null);
   const [list, setList] = useState<LoanList>({ loans: [], owed: {} });
   const [loading, setLoading] = useState(false);
   const [shown, setShown] = useState<Shown>("ALL");
@@ -36,10 +37,11 @@ export default function EmployeeLoansPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const load = useCallback(() => {
+    setListError(null);
     if (platformWide || !canApprove) return;
     setLoading(true);
     axios.get<LoanList>(LOANS_API)
-      .then((r) => setList(r.data), (e) => ToasterService.error(apiError(e, "The loans could not be loaded")))
+      .then((r) => setList(r.data), (e) => { setListError(e); ToasterService.error(apiError(e, "The loans could not be loaded")); })
       .finally(() => setLoading(false));
     axios.get<LoanRequestList>(LOAN_REQUESTS_API, QUIET)
       .then((r) => setRequests(r.data?.waiting ? r.data : null), (e) => ToasterService.error(apiError(e, "The employees' requests could not be loaded")));
@@ -180,6 +182,8 @@ export default function EmployeeLoansPage() {
           <div className={`${CARD} p-4`}>
             <ReusableTable
               data={rows}
+              loadError={listError}
+              onRetry={load}
               columns={columns}
               loading={loading}
               pageSize={10}

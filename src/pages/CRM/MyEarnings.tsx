@@ -9,6 +9,7 @@ import { apiError } from "../../utils/apiError";
 import { formatDate, formatMoney } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import CommissionChange from "../../smartchecks/CommissionChange";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // CRM → My earnings (backlog 8.6.7, gap V7): the signed-in sales person's own commission, as finance's sales
 // commission statements (6.5) work it out: earned, approved, paid, and what customers' unpaid invoices still hold back.
@@ -92,11 +93,12 @@ export default function MyEarnings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    axios.get<Earnings>(MY_EARNINGS_API, { quiet: true } as object).then((res) => setData(res.data))
-      .catch((err) => setError(apiError(err, "Your earnings could not be loaded")))
-      .finally(() => setLoading(false));
-  }, []);
+  const load = () => axios.get<Earnings>(MY_EARNINGS_API, { quiet: true } as object).then((res) => {
+    setData(res.data);
+    setError(null);
+  }).catch((err) => setError(apiError(err, "Your earnings could not be loaded")))
+    .finally(() => setLoading(false));
+  useEffect(() => void load(), []);
 
   const currency = data?.currency;
   const money = (v?: number | null) => formatMoney(v ?? 0, currency ?? undefined);
@@ -139,9 +141,7 @@ export default function MyEarnings() {
       <PageBreadcrumb pageTitle="My earnings" />
       <div className="space-y-4" data-my-earnings-page>
         {error && (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-900/20 dark:text-rose-300" data-earnings-error>
-            {t(error)}
-          </p>
+          <div data-earnings-error><LoadProblem message={error} onRetry={load} size="page" card /></div>
         )}
         {!error && !loading && data && !data.linked && (
           <div className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-slate-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200" data-earnings-not-linked>

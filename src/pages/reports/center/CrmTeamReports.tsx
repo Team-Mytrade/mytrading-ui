@@ -28,6 +28,7 @@ import {
 } from "./reportKit";
 import { TEAM_FILTER, useTeams } from "../../CRM/crmTeams";
 import { usePipelines } from "../../CRM/pipelines";
+import LostLeads from "../../../smartchecks/LostLeads";
 import LostThemes from "../../../smartchecks/LostThemes";
 import { t } from "../../../i18n/i18n";
 
@@ -91,7 +92,10 @@ function useReport<T>(path: string, fallback: Period["preset"] | (() => Period),
   const [report, setReport] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [listError, setListError] = useState<unknown>(null);
+
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<T>(`${API}/${path}`, {
@@ -100,6 +104,7 @@ function useReport<T>(path: string, fallback: Period["preset"] | (() => Period),
       } as object);
       setReport(res.data ?? null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, failMessage));
     } finally {
@@ -118,7 +123,9 @@ function useReport<T>(path: string, fallback: Period["preset"] | (() => Period),
   const pipelineNote = pipeline
     ? <Note text="Only the deals in this pipeline count. Leads are in no pipeline, so they all count; targets are for all pipelines together, so they aren't shown." />
     : null;
-  return { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote };
+  /** For the report's table: what the load failed with, and how to load again. */
+  const again = { loadError: listError, onRetry: load };
+  return { period, setPeriod, owner, setOwner, report, loading, again, pipelineFilter, pipelineDetails, pipelineNote };
 }
 
 const right = { sortable: true, headerClassName: "text-right", className: "text-right" };
@@ -255,7 +262,7 @@ interface Forecast {
 }
 
 export const CrmForecast: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<Forecast>("forecast", nextSixMonths, true, "Failed to load the forecast");
+  const { period, setPeriod, owner, setOwner, report, loading, again, pipelineFilter, pipelineDetails, pipelineNote } = useReport<Forecast>("forecast", nextSixMonths, true, "Failed to load the forecast");
   const owners = useOwnerOptions();
   const cur = report?.currency;
   const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.month ?? "" })), [report]);
@@ -326,7 +333,7 @@ export const CrmForecast: React.FC = () => {
         {report && report.noCloseDateDeals > 0 && (
           <p className="text-xs text-amber-700">{`${count(report.noCloseDateDeals, "open deal", "open deals")} ${t("without a close date")}: ${money(report.noCloseDateValue, cur)}`}</p>
         )}
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="month" defaultSortOrder="asc" emptyState={<Empty />} />
+        <ReusableTable data={rows} {...again} columns={columns} pageSize={25} loading={loading} defaultSortKey="month" defaultSortOrder="asc" emptyState={<Empty />} />
       </div>
     </>
   );
@@ -353,7 +360,7 @@ interface OwnerRow {
 }
 
 export const CrmByOwner: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: OwnerRow[]; totals: OwnerRow; missingRates?: string[]; targets?: TargetInfo }>(
+  const { period, setPeriod, owner, setOwner, report, loading, again, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: OwnerRow[]; totals: OwnerRow; missingRates?: string[]; targets?: TargetInfo }>(
     "by-owner",
     "this-quarter",
     true,
@@ -446,7 +453,7 @@ export const CrmByOwner: React.FC = () => {
         </div>
         <BarList title="Won value by owner" rows={chart} empty={loading ? "Loading…" : "No deals won in this period"} />
         <Note text="Leads: added in the period, and how many of them are customers now. Deals won and lost: closed in the period. Open pipeline: every deal still open today, whatever the period." />
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} searchable searchFields={["ownerName", "owner"]} searchPlaceholder={t("Search owners")} defaultSortKey="wonValue" defaultSortOrder="desc" emptyState={<Empty />} />
+        <ReusableTable data={rows} {...again} columns={columns} pageSize={25} loading={loading} searchable searchFields={["ownerName", "owner"]} searchPlaceholder={t("Search owners")} defaultSortKey="wonValue" defaultSortOrder="desc" emptyState={<Empty />} />
       </div>
     </>
   );
@@ -458,7 +465,7 @@ export const CrmByOwner: React.FC = () => {
 type TeamResult = Omit<OwnerRow, "owner" | "ownerName"> & { teamId: number | null; name: string | null; level: number; direct: boolean };
 
 export const CrmByTeam: React.FC = () => {
-  const { period, setPeriod, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; restricted: boolean; rows: TeamResult[]; totals: TeamResult; missingRates?: string[]; targets?: TargetInfo }>(
+  const { period, setPeriod, report, loading, again, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; restricted: boolean; rows: TeamResult[]; totals: TeamResult; missingRates?: string[]; targets?: TargetInfo }>(
     "by-team",
     "this-quarter",
     false,
@@ -560,7 +567,7 @@ export const CrmByTeam: React.FC = () => {
         </div>
         <BarList title="Won value by team" rows={chart} empty={loading ? "Loading…" : "No deals won in this period"} />
         <Note text="A team's row includes the teams under it. Each lead and deal counts in the team its owner is in now (CRM → Teams). Only the leads and deals you can see count." />
-        <ReusableTable data={rows} columns={columns} pageSize={50} loading={loading} searchable searchFields={["name"]} searchPlaceholder={t("Search teams")} emptyState={<Empty />} />
+        <ReusableTable data={rows} {...again} columns={columns} pageSize={50} loading={loading} searchable searchFields={["name"]} searchPlaceholder={t("Search teams")} emptyState={<Empty />} />
       </div>
     </>
   );
@@ -572,7 +579,7 @@ type TerritoryResult = Omit<OwnerRow, "owner" | "ownerName"> & { territoryId: nu
 const territoryLabel = (name?: string | null) => name || t("No territory");
 
 export const CrmByTerritory: React.FC = () => {
-  const { period, setPeriod, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: TerritoryResult[]; totals: TerritoryResult; missingRates?: string[] }>(
+  const { period, setPeriod, report, loading, again, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: TerritoryResult[]; totals: TerritoryResult; missingRates?: string[] }>(
     "by-territory",
     "this-quarter",
     false,
@@ -658,7 +665,7 @@ export const CrmByTerritory: React.FC = () => {
         </div>
         <BarList title="Won value by territory" rows={chart} empty={loading ? "Loading…" : "No deals won in this period"} />
         <Note text="Each lead and deal counts in the territory it falls in now (CRM → Territories). Only the leads and deals you can see count." />
-        <ReusableTable data={rows as Row[]} columns={columns} pageSize={25} loading={loading} searchable searchFields={["name"]} searchPlaceholder={t("Search territories")} emptyState={<Empty />} />
+        <ReusableTable data={rows as Row[]} {...again} columns={columns} pageSize={25} loading={loading} searchable searchFields={["name"]} searchPlaceholder={t("Search territories")} emptyState={<Empty />} />
       </div>
     </>
   );
@@ -677,7 +684,7 @@ interface SourceRow {
 }
 
 export const CrmBySource: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: SourceRow[]; totals: SourceRow; missingRates?: string[] }>(
+  const { period, setPeriod, owner, setOwner, report, loading, again, pipelineFilter, pipelineDetails, pipelineNote } = useReport<{ currency: string | null; rows: SourceRow[]; totals: SourceRow; missingRates?: string[] }>(
     "by-source",
     "this-year",
     true,
@@ -740,7 +747,7 @@ export const CrmBySource: React.FC = () => {
         </div>
         <BarList title="Leads by source" rows={chart} empty={loading ? "Loading…" : "No leads added in this period"} />
         <Note text="Leads added in the period by their source, how many became customers, and the deals won from them (on the lead, or on the customer it became), whenever they were won." />
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="leads" defaultSortOrder="desc" emptyState={<Empty />} />
+        <ReusableTable data={rows} {...again} columns={columns} pageSize={25} loading={loading} defaultSortKey="leads" defaultSortOrder="desc" emptyState={<Empty />} />
       </div>
     </>
   );
@@ -769,7 +776,7 @@ interface WinLoss {
 const KIND_LABEL: Record<ReasonRow["kind"], string> = { DEAL_WON: "Deals won", DEAL_LOST: "Deals lost", LEAD_LOST: "Leads lost" };
 
 export const CrmWinLoss: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading, pipelineFilter, pipelineDetails, pipelineNote } = useReport<WinLoss>("win-loss", "this-quarter", true, "Failed to load the win and loss reasons");
+  const { period, setPeriod, owner, setOwner, report, loading, again, pipelineFilter, pipelineDetails, pipelineNote } = useReport<WinLoss>("win-loss", "this-quarter", true, "Failed to load the win and loss reasons");
   const owners = useOwnerOptions();
   const cur = report?.currency;
   const reasonLabel = (r: ReasonRow) => (r.kind === "DEAL_WON" ? t("Won") : r.reason || t("No reason given"));
@@ -812,8 +819,9 @@ export const CrmWinLoss: React.FC = () => {
         </div>
         <BarList title="Why deals were lost" rows={chart} empty={loading ? "Loading…" : "No deals lost in this period"} />
         <LostThemes />
+        <LostLeads />
         <Note text="Deals won or lost in the period, and leads marked Lost in it, by the reason picked (CRM Settings → Lost reasons). Share: of the deals closed, or of the leads lost. A lead's value is its expected value." />
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="count" defaultSortOrder="desc" emptyState={<Empty />} />
+        <ReusableTable data={rows} {...again} columns={columns} pageSize={25} loading={loading} defaultSortKey="count" defaultSortOrder="desc" emptyState={<Empty />} />
       </div>
     </>
   );
@@ -862,7 +870,7 @@ const vsTarget = (done: number, percent: number | null) => (
 );
 
 export const CrmActivity: React.FC = () => {
-  const { period, setPeriod, owner, setOwner, report, loading } = useReport<ActivityReport>("activity", "this-month", true, "Failed to load the activity report");
+  const { period, setPeriod, owner, setOwner, report, loading, again } = useReport<ActivityReport>("activity", "this-month", true, "Failed to load the activity report");
   const owners = useOwnerOptions().filter((o) => o.value !== UNASSIGNED);
   const rows = useMemo(() => (report?.rows ?? []).map((r) => ({ ...r, id: r.person ?? "" })), [report]);
   type Row = (typeof rows)[number];
@@ -927,7 +935,7 @@ export const CrmActivity: React.FC = () => {
         <Note text={hasTargets
           ? "Calls, meetings, emails and messages are the interactions each person logged; tasks done are the tasks assigned to them and completed in the period. Targets are each person's weekly targets (CRM Settings) for the length of the period."
           : "Calls, meetings, emails and messages are the interactions each person logged; tasks done are the tasks assigned to them and completed in the period. Set weekly targets in CRM Settings to see each person against them."} />
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="calls" defaultSortOrder="desc" emptyState={<Empty />} />
+        <ReusableTable data={rows} {...again} columns={columns} pageSize={25} loading={loading} defaultSortKey="calls" defaultSortOrder="desc" emptyState={<Empty />} />
       </div>
     </>
   );

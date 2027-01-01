@@ -10,6 +10,7 @@ import { ADD_BUTTON_COLORS } from "../../components/common/AddButton";
 import { formatDateTime } from "../../company/format";
 import { CARD, CARD_TITLE, TOOL_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -237,9 +238,13 @@ export default function AlertChannels({ editable }: { editable: boolean }) {
   const [failed, setFailed] = useState(false);
 
   const loadDeliveries = () => notificationsApi.deliveries().then(setDeliveries, () => setDeliveries([]));
+  const load = () => notificationsApi.channels().then((channels) => {
+    setOverview(channels);
+    setFailed(false);
+  }, () => setFailed(true));
   useEffect(() => {
-    notificationsApi.channels().then(setOverview, () => setFailed(true));
-    loadDeliveries();
+    void load();
+    void loadDeliveries();
   }, []);
 
   const states = useMemo(() => new Map(overview?.channels.map((c) => [c.channel, c]) ?? []), [overview]);
@@ -264,7 +269,7 @@ export default function AlertChannels({ editable }: { editable: boolean }) {
       <p className="mb-4 text-xs text-slate-600 dark:text-gray-300">
         {t("Each alert goes to the people who can act on it, on every channel switched on for that kind of alert. A channel that fails never stops the others.")}
       </p>
-      {failed && <p className="text-sm text-rose-600">{t("The channels could not be loaded. Only a Tenant Administrator can see them.")}</p>}
+      {failed && <LoadProblem message="The channels could not be loaded. Only a Tenant Administrator can see them." onRetry={load} size="small" />}
       {overview && (
         <div className="grid gap-3 xl:grid-cols-2">
           {overview.catalog.channels.map((definition) => {

@@ -14,9 +14,16 @@ interface VendorPrice { vendorId: number; vendorName: string; price: number; qua
 interface PriceSpread { productId: number; productCode: string | null; productName: string; bestVendor: string; bestPrice: number; spreadPercent: number; saving: number; vendors: VendorPrice[] }
 interface OffContract { orderId: number; poNumber: string; date: string; vendorName: string; productName: string; paid: number; contractPrice: number; contractId: number; contractNumber: string; contractVendor: string; extra: number }
 interface VendorSpend { vendorId: number; vendorName: string; amount: number; share: number; orders: number }
+interface CategorySpend {
+  categoryId: number | null; categoryName: string | null; amount: number; share: number; previous: number | null; changePercent: number | null;
+  products: number; orders: number; vendorCount: number; spread: boolean; vendors: { vendorId: number; vendorName: string; amount: number; share: number }[];
+}
+interface Together { count: number; orders: number; amount: number; share: number }
 export interface SpendAnalysis {
   on: boolean; from: string | null; to: string | null; totalSpend: number | null; minimum: number | null; ownLimit: number | null; secondLimit: number | null;
   splits: Split[]; prices: PriceSpread[]; offContract: OffContract[]; vendors: VendorSpend[]; leftOut: number;
+  // Missing from an older server; categories null: the products couldn't be read
+  smallVendors?: Together | null; categories?: CategorySpend[] | null; otherCategories?: Together | null;
 }
 
 const API = "/v1/api/purchase/purchase-orders/spend-analysis";
@@ -42,9 +49,22 @@ const AR: Record<string, string> = {
   "Nothing bought above an approved rate contract.": "لا مشتريات فوق عقد أسعار معتمد.",
   "Largest vendors": "أكبر الموردين",
   "{share}% · {count} orders": "{share}% · الأوامر: {count}",
+  "Spend by category": "الإنفاق حسب الفئة",
+  "No category": "بدون فئة",
+  "{count} other categories": "فئات أخرى عددها {count}",
+  "new": "جديد",
+  "Against the 90 days before: {amount}": "مقابل الـ 90 يومًا السابقة: {amount}",
+  "{share}% · {count} vendors": "{share}% · الموردون: {count}",
+  "{share}% · 1 vendor": "{share}% · مورد واحد",
+  "{share}% · 1 order": "{share}% · أمر واحد",
+  "From {count} vendors, none with half of it: buying from fewer may get a better price.":
+    "من {count} موردين، ولا أحد منهم لديه نصفها: قد يحقق الشراء من عدد أقل سعرًا أفضل.",
+  "The products couldn't be read, so spend by category is missing.": "تعذّرت قراءة المنتجات، لذا لا يظهر الإنفاق حسب الفئة.",
+  "{count} small vendors together make up {share}% of the spend: {amount} in {orders} orders.":
+    "{count} من صغار الموردين يشكلون معًا {share}% من الإنفاق: {amount} في أوامر عددها {orders}.",
   "{count} orders in a currency with no exchange rate are not counted.": "أوامر عددها {count} بعملة ليس لها سعر صرف لا تُحتسب.",
-  "Last 90 days, drafts and cancelled orders left out, in the company's currency at each order's rate. Prices are per base unit before tax and discount. Savings under {min} are left out. Fixed rules; nothing is sent to an AI.":
-    "آخر 90 يومًا، دون المسودات والأوامر الملغاة، بعملة الشركة بسعر صرف كل أمر. الأسعار لكل وحدة أساسية قبل الضريبة والخصم. يُستبعد التوفير الأقل من {min}. قواعد ثابتة؛ لا يُرسل شيء إلى ذكاء اصطناعي.",
+  "Last 90 days, drafts and cancelled orders left out, in the company's currency at each order's rate. Prices and categories are before tax, after line discounts. Savings under {min} are left out. Fixed rules; nothing is sent to an AI.":
+    "آخر 90 يومًا، دون المسودات والأوامر الملغاة، بعملة الشركة بسعر صرف كل أمر. الأسعار والفئات قبل الضريبة وبعد خصم البنود. يُستبعد التوفير الأقل من {min}. قواعد ثابتة؛ لا يُرسل شيء إلى ذكاء اصطناعي.",
 };
 
 /** Like t(), with the spend analysis's own Arabic first. */
@@ -70,6 +90,56 @@ export const useSpendAnalysis = (): SpendAnalysis | null => {
 
 const H3 = "mb-1.5 text-sm font-semibold text-slate-800 dark:text-gray-100";
 const NONE = "text-sm text-emerald-700";
+
+/** One bar: a name, its share, the amount and a note. */
+const Bar: React.FC<{ name: string; share: number; amount: number; note: React.ReactNode }> = ({ name, share, amount, note }) => (
+  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+    <span className="w-full truncate sm:w-40 sm:shrink-0" title={name}>{name}</span>
+    <span className="h-2 min-w-[40px] flex-1 rounded bg-slate-100 dark:bg-gray-800"><span className="block h-2 rounded bg-cyan-500" style={{ width: `${Math.min(100, Number(share))}%` }} /></span>
+    <span className="shrink-0 text-end font-medium sm:w-28">{money(amount)}</span>
+    <span className="shrink-0 text-end text-xs text-slate-500 sm:w-32">{note}</span>
+  </div>
+);
+
+const Change: React.FC<{ category: CategorySpend }> = ({ category: c }) => {
+  if (c.previous == null) return null;
+  const isNew = c.changePercent == null;
+  const up = isNew || c.changePercent! > 0;
+  const tone = up ? "bg-amber-50 text-amber-700" : Number(c.changePercent) === 0 ? "bg-slate-100 text-slate-600" : "bg-emerald-50 text-emerald-700";
+  return (
+    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${tone}`}
+      title={sa("Against the 90 days before: {amount}", { amount: money(c.previous) })}>
+      {isNew ? sa("new") : <span dir="ltr">{up ? "+" : ""}{c.changePercent}%</span>}
+    </span>
+  );
+};
+
+const Categories: React.FC<{ analysis: SpendAnalysis }> = ({ analysis: a }) => {
+  if (a.categories === undefined || a.categories?.length === 0) return null;
+  return (
+    <section>
+      <h3 className={H3}>{sa("Spend by category")}</h3>
+      {a.categories === null ? <p className="text-sm text-amber-700">{sa("The products couldn't be read, so spend by category is missing.")}</p> : (
+        <ul className="space-y-2.5 text-sm">
+          {a.categories.map((c) => (
+            <li key={c.categoryId ?? "none"}>
+              <Bar name={c.categoryName || sa("No category")} share={c.share} amount={c.amount}
+                note={sa(c.vendorCount === 1 ? "{share}% · 1 vendor" : "{share}% · {count} vendors", { share: c.share, count: c.vendorCount })} />
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                <Change category={c} />
+                {c.vendors.map((v) => <span key={v.vendorId}>{v.vendorName} {v.share}%</span>)}
+              </p>
+              {c.spread && <p className="mt-0.5 text-xs text-amber-700">{sa("From {count} vendors, none with half of it: buying from fewer may get a better price.", { count: c.vendorCount })}</p>}
+            </li>
+          ))}
+          {a.otherCategories && (
+            <li><Bar name={sa("{count} other categories", { count: a.otherCategories.count })} share={a.otherCategories.share} amount={a.otherCategories.amount} note={`${a.otherCategories.share}%`} /></li>
+          )}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 export const SpendAnalysisDialog: React.FC<{ analysis: SpendAnalysis; open: boolean; onClose: () => void }> = ({ analysis: a, open, onClose }) => (
   <Modal isOpen={open} onClose={onClose} className="m-4 max-h-[90vh] w-full max-w-3xl overflow-y-auto p-6">
@@ -137,25 +207,29 @@ export const SpendAnalysisDialog: React.FC<{ analysis: SpendAnalysis; open: bool
         )}
       </section>
 
+      <Categories analysis={a} />
+
       {a.vendors.length > 0 && (
         <section>
           <h3 className={H3}>{sa("Largest vendors")}</h3>
           <ul className="space-y-1 text-sm">
             {a.vendors.map((v) => (
-              <li key={v.vendorId} className="flex items-center gap-3">
-                <span className="w-40 truncate">{v.vendorName}</span>
-                <span className="h-2 flex-1 rounded bg-slate-100 dark:bg-gray-800"><span className="block h-2 rounded bg-cyan-500" style={{ width: `${Math.min(100, Number(v.share))}%` }} /></span>
-                <span className="w-28 text-end font-medium">{money(v.amount)}</span>
-                <span className="w-32 text-end text-xs text-slate-500">{sa("{share}% · {count} orders", { share: v.share, count: v.orders })}</span>
+              <li key={v.vendorId}>
+                <Bar name={v.vendorName} share={v.share} amount={v.amount} note={sa(v.orders === 1 ? "{share}% · 1 order" : "{share}% · {count} orders", { share: v.share, count: v.orders })} />
               </li>
             ))}
           </ul>
+          {a.smallVendors && (
+            <p className="mt-1.5 text-xs text-slate-500">{sa("{count} small vendors together make up {share}% of the spend: {amount} in {orders} orders.", {
+              count: a.smallVendors.count, share: a.smallVendors.share, amount: money(a.smallVendors.amount), orders: a.smallVendors.orders,
+            })}</p>
+          )}
         </section>
       )}
 
       {a.leftOut > 0 && <p className="text-xs text-amber-700">{sa("{count} orders in a currency with no exchange rate are not counted.", { count: a.leftOut })}</p>}
       <p className="text-xs text-slate-500">
-        {sa("Last 90 days, drafts and cancelled orders left out, in the company's currency at each order's rate. Prices are per base unit before tax and discount. Savings under {min} are left out. Fixed rules; nothing is sent to an AI.", { min: money(a.minimum) })}
+        {sa("Last 90 days, drafts and cancelled orders left out, in the company's currency at each order's rate. Prices and categories are before tax, after line discounts. Savings under {min} are left out. Fixed rules; nothing is sent to an AI.", { min: money(a.minimum) })}
       </p>
     </div>
   </Modal>

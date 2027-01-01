@@ -105,6 +105,13 @@
 .stats-card--info { --stats-card-accent: rgb(var(--brand-700, 14 116 144)); --stats-card-icon-bg: rgb(var(--brand-100, 207 250 254)); --stats-card-bg: rgb(var(--brand-50, 236 254 255)); --stats-card-border: rgb(var(--brand-200, 165 243 252)); }
 .stats-card--neutral { --stats-card-accent: #334155; --stats-card-icon-bg: #e2e8f0; --stats-card-bg: #f8fafc; --stats-card-border: #e2e8f0; }
 
+/* No colour from the page: one by the card's place in the row */
+.stats-card--auto:nth-child(5n + 1) { --stats-card-accent: rgb(var(--brand-700, 14 116 144)); --stats-card-icon-bg: rgb(var(--brand-100, 207 250 254)); --stats-card-bg: rgb(var(--brand-50, 236 254 255)); --stats-card-border: rgb(var(--brand-200, 165 243 252)); }
+.stats-card--auto:nth-child(5n + 2) { --stats-card-accent: #047857; --stats-card-icon-bg: #d1fae5; --stats-card-bg: #ecfdf5; --stats-card-border: #a7f3d0; }
+.stats-card--auto:nth-child(5n + 3) { --stats-card-accent: #6d28d9; --stats-card-icon-bg: #ede9fe; --stats-card-bg: #f5f3ff; --stats-card-border: #ddd6fe; }
+.stats-card--auto:nth-child(5n + 4) { --stats-card-accent: #b45309; --stats-card-icon-bg: #fef3c7; --stats-card-bg: #fffbeb; --stats-card-border: #fde68a; }
+.stats-card--auto:nth-child(5n + 5) { --stats-card-accent: #be123c; --stats-card-icon-bg: #ffe4e6; --stats-card-bg: #fff1f2; --stats-card-border: #fecdd3; }
+
 .dark .stats-card {
   --stats-card-accent: var(--dark-accent);
   border-color: var(--dark-border);
@@ -116,6 +123,12 @@
 .dark .stats-card--danger { --stats-card-accent: var(--dark-danger); }
 .dark .stats-card--purple { --stats-card-accent: var(--dark-violet); }
 .dark .stats-card--neutral { --stats-card-accent: var(--dark-text); }
+
+.dark .stats-card--auto:nth-child(5n + 1) { --stats-card-accent: var(--dark-accent); }
+.dark .stats-card--auto:nth-child(5n + 2) { --stats-card-accent: var(--dark-success); }
+.dark .stats-card--auto:nth-child(5n + 3) { --stats-card-accent: var(--dark-violet); }
+.dark .stats-card--auto:nth-child(5n + 4) { --stats-card-accent: var(--dark-warning); }
+.dark .stats-card--auto:nth-child(5n + 5) { --stats-card-accent: var(--dark-danger); }
 
 .dark .stats-card__label { color: var(--dark-muted); }
 .dark .stats-card__icon { background: color-mix(in srgb, var(--stats-card-accent) 18%, transparent); color: var(--stats-card-accent); }

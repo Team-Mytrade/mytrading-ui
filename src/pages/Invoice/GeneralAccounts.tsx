@@ -82,6 +82,7 @@ const Toggle = ({ label, hint, checked, onChange }: { label: string; hint: strin
 const GeneralAccounts: React.FC = () => {
   const navigate = useNavigate();
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [accounts, setAccounts] = useState<GeneralAccount[]>([]);
   const [loading, setLoading] = useState(false);
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -97,11 +98,13 @@ const GeneralAccounts: React.FC = () => {
   const categoryOf = useMemo(() => new Map((categories ?? []).map((a) => [a.accountId, a.category])), [categories]);
 
   const fetchAccounts = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<GeneralAccount[]>(API_URL);
       setAccounts(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load accounts"));
     } finally {
       setLoading(false);
@@ -323,7 +326,7 @@ const GeneralAccounts: React.FC = () => {
               key={option.id}
               type="button"
               onClick={() => setTypeFilter(option.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${typeFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${typeFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {option.name}
             </button>
@@ -332,6 +335,8 @@ const GeneralAccounts: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchAccounts}
           columns={columns}
           pageSize={PAGE_SIZE}
           loading={loading}

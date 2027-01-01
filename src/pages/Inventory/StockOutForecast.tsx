@@ -109,15 +109,17 @@ export default function StockOutForecast() {
   useLanguage();
   const { access } = useContext(AuthContext);
   const canReorder = canAccessPath(access, "/purchase-service/reorder");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<StockOut | null>(null);
   const [loading, setLoading] = useState(false);
   const [within, setWithin] = useState("30");
 
   const load = useCallback(() => {
+    setListError(null);
     setLoading(true);
     axios.get<StockOut>("/v1/api/inventory/stock-out", { quiet: true } as object)
       .then((r) => setReport(r.data && Array.isArray(r.data.products) ? r.data : null))
-      .catch((e) => { setReport(null); ToasterService.error(apiError(e, tx("Could not load the stock-out forecast"))); })
+      .catch((e) => { setListError(e); setReport(null); ToasterService.error(apiError(e, tx("Could not load the stock-out forecast"))); })
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -261,6 +263,8 @@ export default function StockOutForecast() {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

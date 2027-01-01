@@ -35,6 +35,7 @@ const RoleTab: React.FC<RoleTabProps> = ({ selectedDepartmentFilter, onClearDepa
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ roleCode: "", roleName: "", departmentId: 0 });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(false);
@@ -50,6 +51,7 @@ const RoleTab: React.FC<RoleTabProps> = ({ selectedDepartmentFilter, onClearDepa
   };
 
   const fetchData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await fetch(`${API_BASE}/getAll`, {
@@ -63,6 +65,7 @@ const RoleTab: React.FC<RoleTabProps> = ({ selectedDepartmentFilter, onClearDepa
       const rolesList = Array.isArray(data) ? data : data?.data || data?.content || [];
       setRoles(rolesList);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching roles:", error);
       ToasterService.error("Failed to load roles");
     } finally {
@@ -328,6 +331,8 @@ const RoleTab: React.FC<RoleTabProps> = ({ selectedDepartmentFilter, onClearDepa
       {/* Table */}
       <ReusableTable<Role>
         data={filteredData}
+        loadError={listError}
+        onRetry={fetchData}
         columns={columns}
         loading={loading}
         searchable={false}

@@ -33,7 +33,7 @@ const ROW_ICON = "rounded-lg p-2 text-gray-400 transition-colors";
 export default function PurchaseResourcePage({ config }: { config: PurchaseResourceConfig }) {
   const { can } = usePermissions();
   const itemName = t(config.singular ?? config.title);
-  const { rows, loading, options, loadRows, reload, updateRow } = useResourceData(config);
+  const { rows, loading, loadError, options, loadRows, reload, updateRow } = useResourceData(config);
   const resourceForm = useResourceForm({ config, options, refreshRows: loadRows, reload });
   const { form, setForm, editingRow, openCreate, openEdit } = resourceForm;
   const [busyRow, setBusyRow] = useState<PurchaseRecord["id"] | null>(null);
@@ -167,6 +167,8 @@ export default function PurchaseResourcePage({ config }: { config: PurchaseResou
           <StatsCardFilter {...cardFilterProps} />
           <ReusableTable<PurchaseRecord>
             data={shownRows}
+            loadError={loadError}
+            onRetry={reload}
             columns={[...tableColumns(config, renderCell), actionsColumn]}
             loading={loading}
             pageSize={10}

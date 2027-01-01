@@ -200,6 +200,7 @@ const InventoryStockManager: React.FC = () => {
   const [searchParams] = useSearchParams();
   const warehouseFilter = searchParams.get("warehouseId") || "";
 
+  const [listError, setListError] = useState<unknown>(null);
   const [stocks, setStocks] = useState<StockRecord[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -226,11 +227,13 @@ const InventoryStockManager: React.FC = () => {
   }, []);
 
   const fetchStock = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const response = await axios.get<StockRecord[]>(STOCK_LEVELS_API_URL, { headers });
       setStocks(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
+      setListError(error);
       setStocks([]);
       ToasterService.error("Failed to load stock", getErrorMessage(error, "Please try again."));
     } finally {
@@ -643,6 +646,8 @@ const InventoryStockManager: React.FC = () => {
 
         <ReusableTable
           data={visibleStocks}
+          loadError={listError}
+          onRetry={fetchStock}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

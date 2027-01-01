@@ -147,6 +147,7 @@ const CustomerAddress: React.FC<CustomerAddressProps> = ({
   const [customerFilter, setCustomerFilter] = useState("");
   const scopeId = customerId || Number(customerFilter) || 0;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   // The list toolbar's search (beside the stat cards); this page matches it itself
   const search = useToolbarSearch();
@@ -207,11 +208,13 @@ const CustomerAddress: React.FC<CustomerAddressProps> = ({
 
   // One customer's addresses, or every address when no customer is chosen
   const fetchAddresses = async (customerId: number) => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await axios.get(customerId ? API.getAll(customerId) : API_BASE_URL);
       setAddresses(response.data || []);
     } catch (err: any) {
+      setListError(err);
       console.error("Error fetching addresses:", err);
       toast.error(err.response?.data?.message || "Failed to fetch addresses!");
     } finally {
@@ -842,6 +845,8 @@ const stats = getStats();
         <ReusableTable<CustomerAddress>
           externalSearch
           data={filteredAddresses}
+          loadError={listError}
+          onRetry={() => fetchAddresses(scopeId)}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="addressLine1"

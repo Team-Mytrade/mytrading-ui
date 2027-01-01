@@ -10,6 +10,7 @@ import { BADGE, REQUEST_STATUS } from "../../platform/partnersApi";
 import { AddonInstalled, AddonOffer, addonsApi, ax, rightWords } from "../../platform/addonsApi";
 import AddonFacts from "./AddonFacts";
 import { askConfirm } from "../../Services/dialogs";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const EMPTY = "p-8 text-center text-sm text-slate-400";
 
@@ -47,9 +48,8 @@ const AddOnsPage: React.FC = () => {
     try {
       setOffers(await addonsApi.offers());
       setFailed(false);
-    } catch (err) {
+    } catch {
       setFailed(true);
-      ToasterService.error(ax("The add-ons could not be loaded"), groupError(err, ""));
     }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -100,7 +100,8 @@ const AddOnsPage: React.FC = () => {
             <div className="mt-3 text-end"><button type="button" className={SECONDARY_BUTTON} onClick={() => setMade(null)}>{ax("Done")}</button></div>
           </section>
         )}
-        {(!offers || offers.length === 0) && <div className={`${CARD} ${EMPTY}`}>{ax(offers ? "No add-ons are offered yet" : failed ? "The add-ons could not be loaded" : "Loading...")}</div>}
+        {!offers && failed ? <LoadProblem message={ax("The add-ons could not be loaded")} onRetry={load} size="page" card />
+          : (!offers || offers.length === 0) && <div className={`${CARD} ${EMPTY}`}>{ax(offers ? "No add-ons are offered yet" : "Loading...")}</div>}
         {(offers ?? []).map((o) => {
           const mine = o.installed;
           // The company reads what it agreed to; a new version, or one it doesn't have yet, only in the panel that asks

@@ -162,6 +162,7 @@ const TillReport: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "this-month"));
   const [tillId, setTillId] = useState(params.get("tillId") ?? "");
   const [tab, setTab] = useState<Tab>("tills");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
   const [tills, setTills] = useState<Till[]>([]);
@@ -172,6 +173,7 @@ const TillReport: React.FC = () => {
   }, []);
 
   const load = useCallback(async () => {
+    setListError(null);
     if (!period.from || !period.to) return;
     try {
       setLoading(true);
@@ -180,6 +182,7 @@ const TillReport: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.tills) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the till report"));
     } finally {
@@ -385,17 +388,17 @@ const TillReport: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {tabs.map(([key, label, n]) => (
             <button key={key} type="button" onClick={() => setTab(key)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${tab === key ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              className={`filter-button rounded-full px-3 py-1 text-xs font-medium ${tab === key ? "bg-cyan-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {label} <span className="opacity-75">{n}</span>
             </button>
           ))}
         </div>
 
-        {tab === "tills" && <ReusableTable data={tillRows} columns={tillColumns} pageSize={25} loading={loading} emptyState={empty} />}
-        {tab === "cashiers" && <ReusableTable data={cashierRows} columns={cashierColumns} pageSize={25} loading={loading} emptyState={empty} />}
-        {tab === "shifts" && <ReusableTable data={shiftRows} columns={shiftColumns} pageSize={25} loading={loading} emptyState={empty} />}
+        {tab === "tills" && <ReusableTable data={tillRows} loadError={listError} onRetry={load} columns={tillColumns} pageSize={25} loading={loading} emptyState={empty} />}
+        {tab === "cashiers" && <ReusableTable data={cashierRows} loadError={listError} onRetry={load} columns={cashierColumns} pageSize={25} loading={loading} emptyState={empty} />}
+        {tab === "shifts" && <ReusableTable data={shiftRows} loadError={listError} onRetry={load} columns={shiftColumns} pageSize={25} loading={loading} emptyState={empty} />}
         {tab === "overrides" && (
-          <ReusableTable data={overrideRows} columns={overrideColumns} pageSize={25} loading={loading} searchable
+          <ReusableTable data={overrideRows} loadError={listError} onRetry={load} columns={overrideColumns} pageSize={25} loading={loading} searchable
             searchFields={["saleNumber", "productName", "productCode"]} searchPlaceholder={t("Search")} emptyState={empty} />
         )}
       </div>

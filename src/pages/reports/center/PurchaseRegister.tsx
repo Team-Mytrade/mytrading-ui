@@ -41,11 +41,13 @@ const PurchaseRegister: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [vendorId, setVendorId] = useState(params.get("vendorId") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Register | null>(null);
   const [loading, setLoading] = useState(false);
   const vendors = useVendorOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Register>(`${INVOICE_API}/reports/purchases/register`, {
@@ -54,6 +56,7 @@ const PurchaseRegister: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the purchase register"));
     } finally {
@@ -163,6 +166,8 @@ const PurchaseRegister: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

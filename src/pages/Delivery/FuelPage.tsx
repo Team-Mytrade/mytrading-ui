@@ -19,6 +19,11 @@ import { useAuthImage } from "./proofOfDelivery";
 import Co2Factors from "./Co2Factors";
 import { FUEL_API, FuelBoard, FuelEntry, FuelUnit, VehicleFuel, companyNow, doubts, fuelError, fuelForm, fuelTypeLabel, newReference, tf, typedNumber,
   unitLabel } from "./fuelShared";
+<<<<<<< Updated upstream
+=======
+import { DrawerHeader } from "../../components/common/DrawerParts";
+import LoadProblem from "../../components/common/LoadProblem";
+>>>>>>> Stashed changes
 
 /**
  * Vehicle fuel (LEAD-17 step 1): what each vehicle was filled with, entered here or by drivers in Driver Mode, what it really
@@ -168,7 +173,8 @@ export default function FuelPage() {
       } />
 
       <div className={PAGE_BODY}>
-        {error && <p className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">{error}</p>}
+        {error ? <LoadProblem message={error} onRetry={load} size="page" card /> : (
+        <>
 
         <div className={STATS_ROW}>
           <StatsCard label={tf("Filled")} value={filled} gradient="from-cyan-50 to-blue-50" labelColor="text-cyan-600" />
@@ -218,6 +224,8 @@ export default function FuelPage() {
           {tf("Amounts are for information. Book the fuel bill in finance on the vehicle's cost centre as usual.")}
         </p>
         <div className="mt-4"><Co2Factors /></div>
+        </>
+        )}
       </div>
 
       {draft && <FuelDialog draft={draft} vehicles={vehicles} entries={board?.entries ?? []} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); load(); }} />}

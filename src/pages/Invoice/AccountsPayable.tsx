@@ -38,6 +38,7 @@ interface Payable {
 const AccountsPayable: React.FC = () => {
   const navigate = useNavigate();
   const { canCreate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [rows, setRows] = useState<Payable[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState("OPEN_ONLY");
@@ -51,6 +52,7 @@ const AccountsPayable: React.FC = () => {
   const [debitNotes, setDebitNotes] = useState<DebitNote[]>([]);
 
   const fetchRows = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const [payables, agingRes, notes] = await Promise.all([
@@ -62,6 +64,7 @@ const AccountsPayable: React.FC = () => {
       setAging(agingRes?.data ?? null);
       setDebitNotes(Array.isArray(notes?.data) ? notes.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load payables"));
     } finally {
       setLoading(false);
@@ -215,7 +218,7 @@ const AccountsPayable: React.FC = () => {
               key={value}
               type="button"
               onClick={() => setStatusFilter(value)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {label}
             </button>
@@ -224,6 +227,8 @@ const AccountsPayable: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchRows}
           columns={columns}
           pageSize={PAGE_SIZE}
           loading={loading}

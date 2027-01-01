@@ -65,6 +65,7 @@ const paise = (value: string | number) => Math.round(Number(value || 0) * 100);
 
 const JournalEntries: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [accounts, setAccounts] = useState<GeneralAccount[]>([]);
   const [centres, setCentres] = useState<CostCentre[]>([]);
@@ -96,6 +97,7 @@ const JournalEntries: React.FC = () => {
   const [review, setReview] = useState<JournalReview | null>(null);
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const [entryRes, accountRes] = await Promise.all([
@@ -106,6 +108,7 @@ const JournalEntries: React.FC = () => {
       const accountList = Array.isArray(accountRes.data) ? accountRes.data : [];
       setAccounts([...accountList].sort((a, b) => a.accountCode.localeCompare(b.accountCode)));
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load journal entries"));
     } finally {
       setLoading(false);
@@ -444,7 +447,7 @@ const JournalEntries: React.FC = () => {
               key={option.id}
               type="button"
               onClick={() => setSourceFilter(option.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${sourceFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${sourceFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {option.name}
             </button>
@@ -457,6 +460,8 @@ const JournalEntries: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={PAGE_SIZE}
           loading={loading}

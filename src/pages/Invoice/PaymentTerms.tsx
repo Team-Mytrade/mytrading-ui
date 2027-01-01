@@ -34,6 +34,7 @@ const PaymentTerms: React.FC = () => {
   const token = localStorage.getItem("accessToken");
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [paymentTerms, setPaymentTerms] = useState<PaymentTerm[]>([]);
   const [form, setForm] = useState<Partial<PaymentTerm>>({});
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -52,11 +53,13 @@ const PaymentTerms: React.FC = () => {
   }, []);
 
   const fetchPaymentTerms = async () => {
+    setListError(null);
     try {
       setIsLoading(true);
       const res = await axios.get<PaymentTerm[]>(API_URL, { headers });
       setPaymentTerms(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       console.error("Error fetching payment terms", err);
       ToasterService.error("Failed to load payment terms");
       setPaymentTerms([]);
@@ -232,12 +235,9 @@ const PaymentTerms: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Payment Terms")} description="Manage payment terms" />
-      <PageBreadcrumb pageTitle="Payment Terms" />
+      <PageBreadcrumb pageTitle="Payment Terms" actions={canCreate ? <AddButton onClick={openCreate} label={t("Add Payment Term")} /> : undefined} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          {canCreate && <AddButton onClick={openCreate} label={t("Add Payment Term")} />}
-        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatsCard
             label={t("Total Terms")}
@@ -288,6 +288,8 @@ const PaymentTerms: React.FC = () => {
         <ReusableTable
           externalSearch
           data={filteredTerms}
+          loadError={listError}
+          onRetry={fetchPaymentTerms}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="termCode"

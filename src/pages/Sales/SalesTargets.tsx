@@ -208,6 +208,7 @@ const SalesTargets: React.FC = () => {
   const token = localStorage.getItem("accessToken");
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [targets, setTargets] = useState<SalesTarget[]>([]);
   const [form, setForm] = useState<TargetForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -237,6 +238,7 @@ const SalesTargets: React.FC = () => {
   };
 
   const fetchAllTargets = async (silent = false) => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<SalesTarget[]>(`${API_URL}/getAll`, { headers });
@@ -248,6 +250,7 @@ const SalesTargets: React.FC = () => {
           : ToasterService.noData("No sales targets found");
       }
     } catch (error) {
+      setListError(error);
       ToasterService.error("Failed to load sales targets", getErrorMessage(error, "Please try again."));
       setTargets([]);
     } finally {
@@ -781,6 +784,8 @@ const SalesTargets: React.FC = () => {
 
         <ReusableTable
           data={targets}
+          loadError={listError}
+          onRetry={fetchAllTargets}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

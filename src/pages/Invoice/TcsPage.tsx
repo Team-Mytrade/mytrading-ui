@@ -40,8 +40,11 @@ const TcsPage: React.FC = () => {
   const [view, setView] = useState<View>("register");
   const [from, setFrom] = useState(() => `${todayInput().slice(0, 7)}-01`);
   const [to, setTo] = useState(todayInput);
+  const [listError, setListError] = useState<unknown>(null);
+  const [retry, setRetry] = useState(0);
   const [register, setRegister] = useState<{ rows: Row[]; base: number; tax: number } | null>(null);
   const [rules, setRules] = useState<Rule[]>([]);
+  const [tcsProductsError, setTcsProductsError] = useState<unknown>(null);
   const [tcsProducts, setTcsProducts] = useState<TcsProduct[]>([]);
   const [buyers, setBuyers] = useState<Buyer[]>([]);
   const [products, setProducts] = useState<Named[]>([]);
@@ -53,12 +56,14 @@ const TcsPage: React.FC = () => {
   const [removing, setRemoving] = useState<{ url: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
+    setTcsProductsError(null);
     try {
       const [ruleRes, productRes, buyerRes] = await Promise.all([axios.get<Rule[]>(`${TCS_API}/rules`), axios.get<TcsProduct[]>(`${TCS_API}/products`), axios.get<Buyer[]>(`${TCS_API}/buyers`)]);
       setRules(Array.isArray(ruleRes.data) ? ruleRes.data : []);
       setTcsProducts(Array.isArray(productRes.data) ? productRes.data : []);
       setBuyers(Array.isArray(buyerRes.data) ? buyerRes.data : []);
     } catch (err) {
+      setTcsProductsError(err);
       ToasterService.error(apiError(err, tt("Could not load")));
     }
   }, []);
@@ -70,13 +75,14 @@ const TcsPage: React.FC = () => {
     axios.get("/v1/api/common/customers", quiet).then((r) => setCustomers(listOf(r.data))).catch(() => setCustomers([]));
   }, [load, canAdmin]);
   useEffect(() => {
+    setListError(null);
     if (!from || !to) return;
     let stale = false;
     axios.get<{ rows: Row[]; base: number; tax: number }>(`${TCS_API}/register`, { params: { from, to } })
       .then((res) => { if (!stale) setRegister(Array.isArray(res.data?.rows) ? res.data : null); })
-      .catch((err) => { if (!stale) { setRegister(null); ToasterService.error(apiError(err, tt("Could not load"))); } });
+      .catch((err) => { if (!stale) { setListError(err); setRegister(null); ToasterService.error(apiError(err, tt("Could not load"))); } });
     return () => { stale = true; };
-  }, [from, to]);
+  }, [from, to, retry]);
 
   const send = async (request: () => Promise<unknown>, done: () => void) => {
     setBusy(true);
@@ -177,7 +183,7 @@ const TcsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {VIEWS.map(([key, label]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
+              className={`filter-button h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
               {tt(label)}
             </button>
           ))}
@@ -187,7 +193,7 @@ const TcsPage: React.FC = () => {
             <section className="flex justify-between rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-700 dark:border-gray-800 dark:bg-[#191919] dark:text-gray-200">
               <span>{tt("Tax collected")}</span><span>{money(register?.tax ?? 0, "INR")}</span>
             </section>
-            <ReusableTable key="register" data={rows} columns={registerColumns} pageSize={10} searchable searchFields={["customerName", "pan", "reference"]} emptyState={empty("Nothing was collected in this period.")} />
+            <ReusableTable key="register" data={rows} loadError={listError} onRetry={() => setRetry((n) => n + 1)} columns={registerColumns} pageSize={10} searchable searchFields={["customerName", "pan", "reference"]} emptyState={empty("Nothing was collected in this period.")} />
           </>
         )}
         {view === "deposits" && <TdsDeposits collected />}
@@ -195,19 +201,19 @@ const TcsPage: React.FC = () => {
         {view === "products" && (
           <>
             <p className="text-xs text-slate-500">{tt("When an invoice with one of these products is issued, a second document (TCS debit note) asks the customer for the tax. Sales, GST and e-invoices don't change.")}</p>
-            <ReusableTable key="products" data={tcsProducts} columns={productColumns} pageSize={10} searchable searchFields={["productName"]} emptyState={empty("Tax is collected on no product.")} />
+            <ReusableTable key="products" data={tcsProducts} loadError={tcsProductsError} onRetry={load} columns={productColumns} pageSize={10} searchable searchFields={["productName"]} emptyState={empty("Tax is collected on no product.")} />
           </>
         )}
         {view === "buyers" && (
           <>
             <p className="text-xs text-slate-500">{tt("The PAN is read from the GSTIN. Add customers without one, or with a declaration that the goods are used to make things: then no tax is collected.")}</p>
-            <ReusableTable key="buyers" data={buyers} columns={buyerColumns} pageSize={10} searchable searchFields={["customerName", "pan"]} emptyState={empty("No customer is added.")} />
+            <ReusableTable key="buyers" data={buyers} loadError={tcsProductsError} onRetry={load} columns={buyerColumns} pageSize={10} searchable searchFields={["customerName", "pan"]} emptyState={empty("No customer is added.")} />
           </>
         )}
         {view === "rules" && (
           <>
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{tt("Check these with your accountant: they are the usual rates, and the law changes them.")}</p>
-            <ReusableTable key="rules" data={rules} columns={ruleColumns} pageSize={10} />
+            <ReusableTable key="rules" data={rules} loadError={tcsProductsError} onRetry={load} columns={ruleColumns} pageSize={10} />
           </>
         )}
       </div>

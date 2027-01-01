@@ -11,6 +11,11 @@ import { t } from "../../i18n/i18n";
 import { CrmPicker } from "./crmPicker";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { TEAMS_API, Team, TeamPage, TeamPerson, rememberTeams, withTeamsBelow } from "./crmTeams";
+<<<<<<< Updated upstream
+=======
+import { DrawerHeader } from "../../components/common/DrawerParts";
+import LoadProblem from "../../components/common/LoadProblem";
+>>>>>>> Stashed changes
 
 // CRM → Teams (backlog 8.4.11 / X3): who manages whom. Everyone in the CRM reads them; CRM admins change them.
 
@@ -142,7 +147,7 @@ export default function Teams() {
         {page === null ? (
           <p className="text-sm text-gray-400">{t("Loading…")}</p>
         ) : page === "failed" ? (
-          <p className="text-sm text-gray-500">{t("The teams could not be loaded.")}</p>
+          <LoadProblem message="The teams could not be loaded." onRetry={load} size="page" card />
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">

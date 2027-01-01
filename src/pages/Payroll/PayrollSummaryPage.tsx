@@ -16,6 +16,7 @@ import { formatMoney, formatNumber as companyFormatNumber } from "../../company/
 import { t } from "../../i18n/i18n";
 import CurrencyChoice from "./CurrencyChoice";
 import { currenciesOf, moneyPerCurrency, oneRowPerCurrency, payCurrency } from "./payCurrency";
+import LoadProblem from "../../components/common/LoadProblem";
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
 // The month's figures: one row for each currency the salaries were paid in
@@ -69,7 +70,7 @@ const PayrollSummaryPage: React.FC = () => {
             }
         } catch (err: any) {
             console.error("Failed to fetch salary summary:", err);
-            setError("Failed to fetch salary summary. It may not be generated yet.");
+            setError("The salary summary could not be loaded. It may not be generated yet.");
             setOverallSalarySummary(null);
         } finally {
             setLoading(false);
@@ -146,10 +147,12 @@ const PayrollSummaryPage: React.FC = () => {
             <div className={PAGE_BODY}>
                 {loading ? (
                     <div className={`${CARD} py-12 text-center text-sm text-gray-500 dark:text-gray-400`}>{t("Loading summary...")}</div>
-                ) : error || !overallSalarySummary || Object.keys(overallSalarySummary).length === 0 ? (
+                ) : error ? (
+                    <LoadProblem message={error} onRetry={fetchSummary} size="page" card />
+                ) : !overallSalarySummary || Object.keys(overallSalarySummary).length === 0 ? (
                     <div className={`${CARD} flex flex-col items-center justify-center py-14 text-center`}>
                         <ChartBarIcon className="mb-3 h-12 w-12 text-gray-400 dark:text-slate-500" />
-                        <p className="text-sm text-gray-500 dark:text-slate-400">{error || `No summary data available for ${salaryMonth}.`}</p>
+                        <p className="text-sm text-gray-500 dark:text-slate-400">{`No summary data available for ${salaryMonth}.`}</p>
                     </div>
                 ) : (
                     <div className="space-y-4">

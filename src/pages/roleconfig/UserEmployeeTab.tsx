@@ -67,6 +67,7 @@ const UserEmployeeTab: React.FC = () => {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [users, setUsers] = useState<any[]>([]);
   const [roleOptions, setRoleOptions] = useState<any[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
@@ -254,6 +255,7 @@ const UserEmployeeTab: React.FC = () => {
   };
 
   const fetchData = async () => {
+    setListError(null);
     if (!ensureToken()) return;
     setLoading(true);
 
@@ -273,6 +275,7 @@ const UserEmployeeTab: React.FC = () => {
       const usersList = Array.isArray(data) ? data : data?.data || data?.content || [];
       setUsers(usersList);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching users:", error);
       setUsers([]);
     } finally {
@@ -947,6 +950,8 @@ const UserEmployeeTab: React.FC = () => {
       {/* Table */}
       <ReusableTable<any>
         data={filteredData}
+        loadError={listError}
+        onRetry={fetchData}
         columns={columns}
         loading={loading}
         searchable={false}

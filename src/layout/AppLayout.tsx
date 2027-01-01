@@ -21,6 +21,7 @@ import PageLoadBoundary from "../pwa/PageLoadBoundary";
 // Also installs the branch view's request interceptor (reports and dashboards for one branch)
 import { viewedBranch } from "../company/branchView";
 import "../styles/PageLook.css";
+import "../styles/FilterButtons.css";
 import "../styles/SalesDarkMode.css";
 import { saveReturnPath } from "../utils/sessionRecovery";
 

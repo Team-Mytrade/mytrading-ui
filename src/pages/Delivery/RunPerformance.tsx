@@ -57,7 +57,7 @@ export default function RunPerformance({ onOpen }: { onOpen: (runDate: string, r
         <div className="flex gap-1" role="group" aria-label={t("Period")}>
           {[7, 30].map((n) => (
             <button key={n} type="button" onClick={() => setDays(n)}
-              className={`rounded-lg px-3 py-1 text-sm ${days === n ? "bg-cyan-600 text-white" : "border border-slate-300 text-slate-700 dark:border-gray-700 dark:text-gray-200"}`}>
+              className={`filter-button rounded-lg px-3 py-1 text-sm ${days === n ? "bg-cyan-600 text-white" : "border border-slate-300 text-slate-700 dark:border-gray-700 dark:text-gray-200"}`}>
               {t("Last {n} days", { n })}
             </button>
           ))}

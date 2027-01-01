@@ -1,6 +1,7 @@
+import { RowAction } from "../../components/common/RowAction";
 import { useCallback, useContext, useEffect, useState } from "react";
 import axios from "axios";
-import { ClipboardDocumentIcon, HandRaisedIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { PencilSquareIcon, ClockIcon, ClipboardDocumentIcon, HandRaisedIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -15,6 +16,7 @@ import {
   STAFF_SOURCES, canChangeConsent, choiceOf, lookupConsent, sourceLabel,
 } from "../../consent/consentApi";
 import { crmDateTime } from "./crmShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // CRM → Consent & Opt-outs (backlog 8.5.1): every address that agreed to something or opted out, a list pasted in, and
 // where STOP replies come in. CRM admins and company administrators; the replies are for the latter.
@@ -245,12 +247,12 @@ export default function Consents() {
     { key: "at", label: "When", sortable: true, minWidth: 170, sortValueGetter: (row) => row.at ?? "", exportValueGetter: (row) => crmDateTime(row.at), render: (row) => <span className="text-xs text-gray-600 dark:text-gray-300">{crmDateTime(row.at)}</span> },
     { key: "by", label: "By", exportValueGetter: (row) => row.by ?? t("themselves"), render: (row) => <span className="text-xs text-gray-600 dark:text-gray-300">{row.by ?? t("themselves")}</span> },
     {
-      key: "actions", label: "Actions", minWidth: 220,
+      key: "actions", label: "Actions",
       render: (row) => (
-        <span className="flex flex-wrap gap-2 text-xs font-semibold">
-          {mayChange && <button type="button" className="text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => edit(row)}>{t("Change")}</button>}
-          <button type="button" className="text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => setHistory({ of: { channel: row.channel, address: row.address }, name: row.name })}>{t("History")}</button>
-          {mayChange && <button type="button" className="text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => copyOwnPage({ channel: row.channel, address: row.address })}>{t("Copy their page")}</button>}
+        <span className="inline-flex gap-0.5">
+          {mayChange && <RowAction icon={PencilSquareIcon} label={t("Change")} onClick={() => edit(row)} />}
+          <RowAction icon={ClockIcon} label={t("History")} onClick={() => setHistory({ of: { channel: row.channel, address: row.address }, name: row.name })} />
+          {mayChange && <RowAction icon={ClipboardDocumentIcon} label={t("Copy their page")} onClick={() => copyOwnPage({ channel: row.channel, address: row.address })} />}
         </span>
       ),
     },
@@ -304,7 +306,7 @@ export default function Consents() {
               <input className={`h-9 ${INPUT}`} value={typed} maxLength={100} onChange={(e) => setTyped(e.target.value)} />
             </label>
           </div>
-          {listing === "failed" && <p className="text-sm text-gray-500">{t("The list could not be loaded.")}</p>}
+          {listing === "failed" && <LoadProblem message="The list could not be loaded." onRetry={load} />}
           {found && found.total > rows.length && (
             <p className="mb-2 text-xs text-gray-500" data-more>{t("The latest {shown} of {total}: search to find the others.", { shown: String(rows.length), total: String(found.total) })}</p>
           )}

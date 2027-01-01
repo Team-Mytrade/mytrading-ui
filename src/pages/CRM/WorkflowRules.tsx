@@ -12,6 +12,11 @@ import { t } from "../../i18n/i18n";
 import { CrmPicker } from "./crmPicker";
 import { apiError, crmDateTime, fieldErrorOf } from "./crmShared";
 import { DOCUMENT_TYPE_LABELS } from "./crmDocuments";
+<<<<<<< Updated upstream
+=======
+import { DrawerHeader } from "../../components/common/DrawerParts";
+import LoadProblem from "../../components/common/LoadProblem";
+>>>>>>> Stashed changes
 
 // CRM → Workflow rules (backlog 8.6.1 / W1 + W2): when a lead, a deal or a document is added, changes, reaches a date or
 // is left alone, and it meets the conditions, the rule does its actions. Every run is in the run log. CRM admins only.
@@ -803,12 +808,13 @@ function RunLog({ rules, ruleId, onRule }: { rules: Rule[]; ruleId: number | nul
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
   const [runs, setRuns] = useState<Runs | null | "failed">(null);
+  const [again, setAgain] = useState(0);
   useEffect(() => setPage(0), [ruleId, status]);
   useEffect(() => {
     setRuns(null);
     axios.get<Runs>(`${API}/runs`, { params: { ruleId: ruleId ?? undefined, status: status || undefined, page, size: 20 } })
       .then((res) => setRuns(res.data)).catch(() => setRuns("failed"));
-  }, [ruleId, status, page]);
+  }, [ruleId, status, page, again]);
   const pages = runs && runs !== "failed" ? Math.max(1, Math.ceil(runs.total / runs.size)) : 1;
   return (
     <section className={CARD} data-run-log>
@@ -832,7 +838,7 @@ function RunLog({ rules, ruleId, onRule }: { rules: Rule[]; ruleId: number | nul
       {runs === null ? (
         <p className="mt-4 text-sm text-gray-400">{t("Loading…")}</p>
       ) : runs === "failed" ? (
-        <p className="mt-4 text-sm text-gray-500">{t("The run log could not be loaded.")}</p>
+        <LoadProblem message="The run log could not be loaded." onRetry={() => setAgain((n) => n + 1)} />
       ) : runs.runs.length === 0 ? (
         <p className="mt-4 text-sm text-gray-500">{t("No runs yet.")}</p>
       ) : (
@@ -1004,7 +1010,7 @@ export default function WorkflowRules() {
         {page === null ? (
           <p className="text-sm text-gray-400">{t("Loading…")}</p>
         ) : page === "failed" ? (
-          <p className="text-sm text-gray-500">{t("The rules could not be loaded.")}</p>
+          <LoadProblem message="The rules could not be loaded." onRetry={load} size="page" card />
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -143,6 +143,7 @@ const formatTimeForDisplay = (timeStr: string): string => {
 
 const OverTimeEntryPage: React.FC = () => {
   const { canApprove, canCreate, canDelete, canUpdate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [entries, setEntries] = useState<OvertimeEntry[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [rules, setRules] = useState<OvertimeRule[]>([]);
@@ -188,11 +189,13 @@ const OverTimeEntryPage: React.FC = () => {
   };
 
   const loadEntries = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<OvertimeEntry[]>(API_URL);
       setEntries(res.data);
     } catch (err) {
+      setListError(err);
       console.error(err);
       ToasterService.error("Failed to load overtime entries");
     } finally {
@@ -567,7 +570,7 @@ const OverTimeEntryPage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Overtime Entries")} description="Manage overtime entries" />
-      <PageBreadcrumb pageTitle="Overtime Entries" />
+      <PageBreadcrumb pageTitle="Overtime Entries" actions={<AddButton label={t("Log Overtime")} onClick={openCreateForm} />} />
 
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
@@ -576,7 +579,6 @@ const OverTimeEntryPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">{t("Overtime Entries")}</h1>
             <p className="text-sm text-gray-500 mt-0.5">{t("Log and manage employee overtime records")}</p>
           </div>
-          <AddButton label={t("Log Overtime")} onClick={openCreateForm} />
         </div>
 
         {/* Stats Cards */}
@@ -618,6 +620,8 @@ const OverTimeEntryPage: React.FC = () => {
         {/* Reusable Table */}
         <ReusableTable<OvertimeEntry>
           data={filteredEntries}
+          loadError={listError}
+          onRetry={loadEntries}
           columns={columns}
           loading={loading}
           searchable={true}

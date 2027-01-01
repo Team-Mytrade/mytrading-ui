@@ -44,6 +44,7 @@ const TdsCustomers: React.FC = () => {
   const { canUpdate } = usePermissions("INVOICE");
   const canExport = useCanExport(["INVOICE"]);
   const [year, setYear] = useState(currentFinancialYear);
+  const [listError, setListError] = useState<unknown>(null);
   const [view, setView] = useState<Year | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(false);
@@ -51,11 +52,12 @@ const TdsCustomers: React.FC = () => {
   const [form, setForm] = useState<Form | null>(null);
 
   const load = useCallback(() => {
+    setListError(null);
     let stale = false;
     setLoading(true);
     axios.get<Year>(`${TDS_API}/customers`, { params: { year } })
       .then((res) => { if (!stale) setView(res.data && Array.isArray(res.data.rows) ? res.data : null); })
-      .catch((err) => { if (!stale) { setView(null); ToasterService.error(apiError(err, tt("Could not load"))); } })
+      .catch((err) => { if (!stale) { setListError(err); setView(null); ToasterService.error(apiError(err, tt("Could not load"))); } })
       .finally(() => { if (!stale) setLoading(false); });
     return () => { stale = true; };
   }, [year]);
@@ -174,7 +176,7 @@ const TdsCustomers: React.FC = () => {
           )}
         </section>
       )}
-      <ReusableTable data={rows} columns={columns} pageSize={10} loading={loading} searchable searchFields={["customerName", "tan", "certificateNo"]}
+      <ReusableTable data={rows} loadError={listError} onRetry={load} columns={columns} pageSize={10} loading={loading} searchable searchFields={["customerName", "tan", "certificateNo"]}
         emptyState={<p className="py-8 text-center text-sm text-gray-500">{tt("No customer deducted tax this year.")}</p>} />
       <p className="text-xs text-slate-500">
         {tt("Record the tax on the receipt under Payment Receipts. Download Form 26AS or the AIS from the income tax portal each quarter and enter what it shows for each customer. A receipt counts in the quarter of its date.")}

@@ -1,4 +1,4 @@
-import { ADD_BUTTON_COLORS } from "../../components/common/AddButton";
+import { ADD_BUTTON_COLORS, AddButton } from "../../components/common/AddButton";
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { 
@@ -50,6 +50,7 @@ const HolidayCalendarPage: React.FC = () => {
   // Changing the attendance set-up is for Attendance administrators; everyone else reads it
   const { canCreate, canDelete, canUpdate } = useAttendanceSetupRights();
   // ── States ─────────────────────────────────────────────────────────────
+  const [listError, setListError] = useState<unknown>(null);
   const [calendars, setCalendars] = useState<HolidayCalendarModel[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -91,6 +92,7 @@ const HolidayCalendarPage: React.FC = () => {
   // ── API 1: GET ALL CALENDARS ─────────────────────────────────────────────
   // Endpoint: GET /v1/api/attendance/holiday-calendars
   const fetchCalendars = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get(BASE_CALENDAR_URL);
@@ -100,6 +102,7 @@ const HolidayCalendarPage: React.FC = () => {
         setCalendars([]);
       }
     } catch (err: any) {
+      setListError(err);
       console.error("Failed to load holiday calendars:", err);
       handleApiError(err, "Failed to load holiday calendars.");
     } finally {
@@ -715,12 +718,7 @@ const HolidayCalendarPage: React.FC = () => {
               <FileSpreadsheet className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
               {activeTab === 'table' ? t('Split Calendar View') : `${t("Master Records")} (${calendars.length})`}
             </button>
-            {canCreate && (
-              <button type="button" onClick={openCreateCalendarModal} className={`inline-flex h-7 items-center gap-1 rounded-lg px-3 text-xs font-semibold transition-all ${ADD_BUTTON_COLORS}`}>
-                <Plus className="w-3.5 h-3.5" />
-                {t("Create Calendar")}
-              </button>
-            )}
+            {canCreate && <AddButton permission={null} label={t("Create Calendar")} onClick={openCreateCalendarModal} />}
           </div>
         }
       />
@@ -1001,6 +999,8 @@ const HolidayCalendarPage: React.FC = () => {
               <ReusableTable
                 className="dark:border-transparent [&_.common-data-table]:dark:!border-transparent"
                 data={filteredCalendars}
+                loadError={listError}
+                onRetry={fetchCalendars}
                 columns={columns}
                 loading={loading}
                 pageSize={10}

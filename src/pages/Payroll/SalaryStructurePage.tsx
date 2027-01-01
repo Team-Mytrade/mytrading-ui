@@ -75,6 +75,7 @@ const SalaryStructurePage: React.FC = () => {
   const { canExport, canApprove } = usePermissions();
   const canUpdate = canApprove;
   const canDelete = canApprove;
+    const [listError, setListError] = useState<unknown>(null);
     const [data, setData] = useState<SalaryStructure[]>([]);
     const [employees, setEmployees] = useState<EmployeeOption[]>([]);
     const [loading, setLoading] = useState(false);
@@ -97,11 +98,13 @@ const SalaryStructurePage: React.FC = () => {
     }, []);
 
     const fetchAll = async () => {
+        setListError(null);
         setLoading(true);
         try {
             const response = await axios.get(API_URL);
             setData(Array.isArray(response.data) ? response.data : []);
         } catch (err) {
+            setListError(err);
             ToasterService.error(apiError(err, "Failed to load salary structures"));
             setData([]);
         } finally {
@@ -494,6 +497,8 @@ const SalaryStructurePage: React.FC = () => {
 
                 <ReusableTable
                     data={rows}
+                    loadError={listError}
+                    onRetry={fetchAll}
                     columns={columns}
                     loading={loading}
                     pageSize={PAGE_SIZE}

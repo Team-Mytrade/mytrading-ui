@@ -16,6 +16,7 @@ import {
   GoLiveResult, MappingView, MigrationBatch, MigrationColumn, MigrationProject, MigrationRow, MigrationStage, MissingRecord, ParallelRunReport, RunFigure, UnmatchedValue, migrationApi,
 } from "../../migration/migrationApi";
 import { t } from "../../i18n/i18n";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const SOURCES = ["Manual records", "Keka", "greytHR", "Zoho People", "Darwinbox", "Bayzat", "Other"];
 
@@ -83,7 +84,7 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
       setSource(p.sourceSystem ?? "");
       setLoadError(null);
     } catch (err) {
-      setLoadError(errorText(err, "Is the common service running?"));
+      setLoadError(errorText(err, ""));
     }
   }, []);
 
@@ -362,8 +363,8 @@ export default function HrDataImport({ refreshKey = 0 }: { refreshKey?: number }
     }
   };
 
-  if (loadError) {
-    return <div className={`${CARD} p-8 text-center text-sm ${BAD_TEXT}`}>{t("The HR, payroll and attendance import could not be loaded.")} {loadError}</div>;
+  if (loadError !== null) {
+    return <LoadProblem message={`${t("The HR, payroll and attendance import could not be loaded.")} ${loadError}`.trim()} onRetry={load} size="page" card />;
   }
   if (!project) {
     return <div className={`${CARD} p-8 text-center ${EMPTY}`}>{t("Loading...")}</div>;

@@ -30,6 +30,7 @@ export interface AttendanceRequestModel {
 
 const WorkFromHomeRequestPage: React.FC = () => {
   // ── States ─────────────────────────────────────────────────────────────
+  const [listError, setListError] = useState<unknown>(null);
   const [requests, setRequests] = useState<AttendanceRequestModel[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,6 +58,7 @@ const WorkFromHomeRequestPage: React.FC = () => {
   // ── API 1: GET MY WFH REQUESTS ─────────────────────────────────────────
   // Endpoint: GET /v1/api/attendance/requests/my/{employeeId}
   const fetchMyWfhRequests = async (empId: number) => {
+    setListError(null);
     if (!empId) return;
     setLoading(true);
     try {
@@ -72,6 +74,7 @@ const WorkFromHomeRequestPage: React.FC = () => {
         setRequests([]);
       }
     } catch (err: any) {
+      setListError(err);
       console.warn("Failed to load WFH requests:", err);
       setRequests([]);
     } finally {
@@ -263,6 +266,7 @@ const WorkFromHomeRequestPage: React.FC = () => {
         <div className="bg-white rounded-xl shadow-2xs border border-gray-200/80 p-4">
           <ReusableTable
             data={requests}
+            loadError={listError} onRetry={() => fetchMyWfhRequests(currentEmployeeId)}
             columns={columns}
             loading={loading}
             searchable={true}

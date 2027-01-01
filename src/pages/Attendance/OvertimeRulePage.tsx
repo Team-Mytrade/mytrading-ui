@@ -106,6 +106,7 @@ const parseDuration = (duration: string): { value: string; unit: "M" | "H" } => 
 
 const OvertimeRulePage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [rules, setRules] = useState<OvertimeRule[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -124,11 +125,13 @@ const OvertimeRulePage: React.FC = () => {
   // ── Data ────────────────────────────────────────────────────────────────────
 
   const loadRules = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<OvertimeRule[]>(API_URL);
       setRules(res.data);
     } catch (err) {
+      setListError(err);
       console.error("Failed to load data", err);
       ToasterService.error("Failed to load overtime rules");
     } finally {
@@ -402,7 +405,7 @@ const OvertimeRulePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Overtime Rules")} description="Manage overtime rules" />
-      <PageBreadcrumb pageTitle="Overtime Rules" />
+      <PageBreadcrumb pageTitle="Overtime Rules" actions={<AddButton label={t("Add Rule")} onClick={openCreateForm} />} />
 
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
@@ -411,7 +414,6 @@ const OvertimeRulePage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">{t("Overtime Rules")}</h1>
             <p className="text-sm text-gray-500 mt-0.5">{t("Configure overtime multipliers and eligibility policies")}</p>
           </div>
-          <AddButton label={t("Add Rule")} onClick={openCreateForm} />
         </div>
 
         {/* Stats Cards */}
@@ -453,6 +455,8 @@ const OvertimeRulePage: React.FC = () => {
         {/* Reusable Table */}
         <ReusableTable<OvertimeRule>
           data={filteredRules}
+          loadError={listError}
+          onRetry={loadRules}
           columns={columns}
           loading={loading}
           searchable={true}

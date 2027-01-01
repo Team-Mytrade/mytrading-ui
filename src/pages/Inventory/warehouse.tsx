@@ -149,6 +149,7 @@ const WarehousePage: React.FC = () => {
     [token]
   );
 
+  const [listError, setListError] = useState<unknown>(null);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [form, setForm] = useState<WarehouseForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -223,6 +224,7 @@ const WarehousePage: React.FC = () => {
   };
 
   const fetchWarehouses = async (signal?: AbortSignal): Promise<void> => {
+    setListError(null);
     try {
       setLoading(true);
 
@@ -254,6 +256,7 @@ const WarehousePage: React.FC = () => {
       setWarehouses(enrichedData);
     } catch (error) {
       if (axios.isCancel(error)) return;
+      setListError(error);
       console.error("Failed to load warehouses:", error);
       setWarehouses([]);
       ToasterService.error(
@@ -741,6 +744,8 @@ const WarehousePage: React.FC = () => {
 
         <ReusableTable
           data={scopedWarehouses}
+          loadError={listError}
+          onRetry={fetchWarehouses}
           columns={columns}
           loading={loading || enumLoading}
           pageSize={PAGE_SIZE}

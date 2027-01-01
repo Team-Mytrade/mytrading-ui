@@ -141,6 +141,7 @@ const isDeletable = (s: Shipment) => s.status === "DRAFT" || s.status === "CANCE
 const Shipment: React.FC = () => {
   const { canCreate, canDelete, canUpdate } = usePermissions();
   const lookups = useDeliveryLookups(["products"]);
+  const [listError, setListError] = useState<unknown>(null);
   const [shipments, setShipments] = useState<Shipment[]>([]);
   // The list toolbar's search (beside the stat cards); this page matches it itself
   const search = useToolbarSearch();
@@ -175,11 +176,13 @@ const Shipment: React.FC = () => {
   // ================= API FUNCTIONS =================
 
   const fetchShipments = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await axios.get(API.shipments);
       setShipments(response.data || []);
     } catch (err: any) {
+      setListError(err);
       console.error("Error fetching shipments:", err);
       toast.error(apiError(err, "Failed to fetch shipments!"));
     } finally {
@@ -629,14 +632,10 @@ const Shipment: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Shipments")} description="Manage shipments" />
-      <PageBreadcrumb pageTitle="Shipments" />
+      <PageBreadcrumb pageTitle="Shipments" actions={<AddButton onClick={handleAddShipment} label={t("Add Shipment")} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
 
-        {/* HEADER */}
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          <AddButton onClick={handleAddShipment} label={t("Add Shipment")} />
-        </div>
 
         {/* STATS */}
         <div className="grid grid-cols-4 gap-4">
@@ -710,6 +709,8 @@ const Shipment: React.FC = () => {
         <ReusableTable<Shipment>
           externalSearch
           data={filteredShipments}
+          loadError={listError}
+          onRetry={fetchShipments}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="createdDate"

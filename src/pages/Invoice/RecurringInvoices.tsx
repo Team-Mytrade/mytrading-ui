@@ -83,6 +83,7 @@ const lineTotal = (line: LineForm) => {
  */
 const RecurringInvoices: React.FC = () => {
   const { canCreate, canUpdate, canDelete, canApprove } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(false);
@@ -93,6 +94,7 @@ const RecurringInvoices: React.FC = () => {
   const [deleting, setDeleting] = useState<Template | null>(null);
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const [templateRes, customerRes] = await Promise.all([
@@ -102,6 +104,7 @@ const RecurringInvoices: React.FC = () => {
       setTemplates(Array.isArray(templateRes.data) ? templateRes.data : []);
       setCustomers(Array.isArray(customerRes.data) ? customerRes.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Could not load the recurring invoices"));
     } finally {
       setLoading(false);
@@ -319,6 +322,8 @@ const RecurringInvoices: React.FC = () => {
         </p>
         <ReusableTable
           data={templates}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={10}
           searchable

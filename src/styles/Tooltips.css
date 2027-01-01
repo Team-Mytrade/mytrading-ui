@@ -1,0 +1,39 @@
+/* The one tooltip of the app (components/common/Tooltips.tsx) */
+.app-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  /* Over dialogs (100000) too */
+  z-index: 100100;
+  visibility: hidden;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 24%);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: app-tooltip-in 120ms ease-out;
+}
+.app-tooltip::after {
+  position: absolute;
+  bottom: -4px;
+  left: var(--arrow, 50%);
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: inherit;
+  content: "";
+  transform: rotate(45deg);
+}
+.app-tooltip[data-side="below"]::after { top: -4px; bottom: auto; }
+.dark .app-tooltip { background: #334155; }
+@keyframes app-tooltip-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .app-tooltip { animation: none; } }

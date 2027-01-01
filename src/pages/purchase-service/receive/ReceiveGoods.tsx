@@ -16,6 +16,7 @@ import { usePwa } from "../../../pwa/pwa";
 import ReceiveOrder from "./ReceiveOrder";
 import { draftOf, leftOf, ReceiveDraft, receiveDraftKey } from "./receiveRules";
 import { useTextMatch } from "../../../names/arabicNames";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 const LIST_SIZE = 50;
 const SEND_EVERY_MS = 30 * 1000;
@@ -163,7 +164,7 @@ export default function ReceiveGoods() {
               <>
                 {from != null && <Notice tone="amber">{t("There's no connection. You're working from what was downloaded {when}; receipts are sent when it's back.", { when: formatDateTime(new Date(from)) })}</Notice>}
                 {from == null && offline && data && <Notice tone="amber">{t("You're offline. Receipts are kept on this device and sent when the connection is back.")}</Notice>}
-                {problem && <Notice tone="red">{problem} <button type="button" className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button></Notice>}
+                {problem && <LoadProblem message={problem} onRetry={load} card />}
 
                 {order && data ? (
                   <ReceiveOrder key={order.id} order={order} products={data.products} warehouses={data.warehouses} owner={owner} queued={queued}

@@ -128,9 +128,11 @@ const PaymentReceipts: React.FC = () => {
   const bankAccounts = useBankAccounts();
   const setBankAccount = useCallback((bankAccountId: string) => setForm((current) => ({ ...current, bankAccountId })), []);
 
+  const [listError, setListError] = useState<unknown>(null);
   const fetchAll = useCallback(async () => {
     setLoading(true);
     const [receiptRes, invoiceRes] = await Promise.allSettled([axios.get<Receipt[]>(API_URL), axios.get<Invoice[]>(`${INVOICE_API}/invoices`)]);
+    setListError(receiptRes.status === "rejected" ? receiptRes.reason : null);
     if (receiptRes.status === "fulfilled") setReceipts(Array.isArray(receiptRes.value.data) ? receiptRes.value.data : []);
     else ToasterService.error(apiError(receiptRes.reason, "Failed to load payment receipts"));
     if (invoiceRes.status === "fulfilled") setInvoices(Array.isArray(invoiceRes.value.data) ? invoiceRes.value.data : []);
@@ -451,6 +453,8 @@ const PaymentReceipts: React.FC = () => {
 
         <ReusableTable
           data={receipts}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={PAGE_SIZE}
           searchable

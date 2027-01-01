@@ -10,6 +10,7 @@ import { BADGE, Mine, MyCustomer, PartnerRequest, PlanChoice, CommissionStatemen
 import { SUBSCRIPTION_TONE } from "../../platform/plansApi";
 import PartnerCustomerSupport from "./PartnerCustomerSupport";
 import { StatementView, monthName } from "./partnerStatement";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const EMPTY = { companyName: "", adminFirstName: "", adminLastName: "", adminEmail: "", phone: "", planId: "", trialDays: "", note: "" };
 const EMAIL = /^[^\s@]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
@@ -47,9 +48,8 @@ const MyCustomersPage: React.FC = () => {
       setRequests(asked);
       setPlans(offered);
       setFailed(false);
-    } catch (err) {
+    } catch {
       setFailed(true);
-      ToasterService.error(px("Your customers could not be loaded"), groupError(err, ""));
     }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -130,10 +130,10 @@ const MyCustomersPage: React.FC = () => {
       <PageBreadcrumb pageTitle={px("My customers")} />
       <div className={`${PAGE_BODY} space-y-4`}>
         {own?.status !== "ACTIVE" ? (<>
-          <div className={`${CARD} p-6 text-sm text-slate-600 dark:text-gray-300`}>
-            {px(!mine ? (failed ? "Your customers could not be loaded" : "Loading...") : !own ? "This company isn't a MyTrade partner. To sell and support MyTrade, ask us to become one."
+          {!mine && failed ? <LoadProblem message={px("Your customers could not be loaded")} onRetry={load} size="page" card /> : <div className={`${CARD} p-6 text-sm text-slate-600 dark:text-gray-300`}>
+            {px(!mine ? "Loading..." : !own ? "This company isn't a MyTrade partner. To sell and support MyTrade, ask us to become one."
               : "Your partnership is paused, so your customers are not shown. Ask MyTrade.")}
-          </div>
+          </div>}
           {commission}
         </>) : (
           <>
@@ -178,7 +178,7 @@ const MyCustomersPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
                   {!customers || customers.length === 0 ? (
-                    <tr><td colSpan={6} className={EMPTY_ROW}>{px(customers ? "No customers yet" : failed ? "Your customers could not be loaded" : "Loading...")}</td></tr>
+                    <tr><td colSpan={6} className={EMPTY_ROW}>{!customers && failed ? <LoadProblem message={px("Your customers could not be loaded")} onRetry={load} /> : px(customers ? "No customers yet" : "Loading...")}</td></tr>
                   ) : customers.map((c) => (
                     <tr key={c.id}>
                       <td className={`${TD} font-semibold`}>{c.name}</td>

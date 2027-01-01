@@ -74,11 +74,13 @@ const VisitReport: React.FC = () => {
   const [view, setView] = useState<View>(() => VIEWS.find((v) => v.value === params.get("view"))?.value ?? "people");
   // A group whose visits are listed (its key), none = all of them
   const [group, setGroup] = useState(params.get("group") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<VisitReportData | null>(null);
   const [loading, setLoading] = useState(false);
   const owners = useOwnerOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<VisitReportData>(VISIT_REPORT_API, {
@@ -87,6 +89,7 @@ const VisitReport: React.FC = () => {
       } as object);
       setReport(res.data ?? null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(tv(apiError(err, "Failed to load the visit report")));
     } finally {
@@ -257,7 +260,7 @@ const VisitReport: React.FC = () => {
         <div className="flex flex-wrap gap-2" role="tablist">
           {VIEWS.map((v) => (
             <button key={v.value} type="button" role="tab" aria-selected={v.value === view} onClick={() => chooseView(v.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${v.value === view ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${v.value === view ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
               {tv(v.label)}
             </button>
           ))}
@@ -266,7 +269,7 @@ const VisitReport: React.FC = () => {
         <BarList title={tv("Visits made")} rows={view === "periods" ? chart : chart.slice(0, 12)} empty={loading ? t("Loading…") : t("Nothing in this period")} />
 
         {/* A new table for each view, so each starts in its own order (days oldest first, groups most visits first) */}
-        <ReusableTable key={view} data={groups} columns={groupColumns} pageSize={10} loading={loading}
+        <ReusableTable key={view} data={groups} loadError={listError} onRetry={load} columns={groupColumns} pageSize={10} loading={loading}
           defaultSortKey={view === "periods" ? "key" : "visits"} defaultSortOrder={view === "periods" ? "asc" : "desc"}
           emptyState={<p className="py-6 text-center text-sm text-gray-500">{t("Nothing in this period")}</p>} />
 
@@ -290,7 +293,7 @@ const VisitReport: React.FC = () => {
               listed: formatNumber(report.visits.length, 0), count: formatNumber(report.leftOut, 0) })}
           </p>
         )}
-        <ReusableTable data={lines} columns={visitColumns} pageSize={25} loading={loading} defaultSortKey="plannedDate" defaultSortOrder="desc"
+        <ReusableTable data={lines} loadError={listError} onRetry={load} columns={visitColumns} pageSize={25} loading={loading} defaultSortKey="plannedDate" defaultSortOrder="desc"
           emptyState={
             <div className="flex flex-col items-center justify-center py-8">
               <MapPinIcon className="mb-3 h-12 w-12 text-gray-400" />

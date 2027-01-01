@@ -103,15 +103,18 @@ const GstSummary: React.FC = () => {
   const { company } = useCompany();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "last-month"));
   const [view, setView] = useState<View>(() => (["hsn", "purchases"].includes(params.get("view") ?? "") ? (params.get("view") as View) : "supply"));
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<GstReport | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<GstReport>(`${INVOICE_API}/reports/gst`, { params: { from: period.from, to: period.to }, skipSessionExpiredHandling: true } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, tg("Failed to load the GST summary")));
     } finally {
@@ -324,7 +327,7 @@ const GstSummary: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {([["supply", "By supply and state"], ["hsn", "By HSN / SAC"], ["purchases", "Purchases"]] as const).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
+              className={`filter-button h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>
               {tg(label)}
             </button>
           ))}
@@ -337,13 +340,13 @@ const GstSummary: React.FC = () => {
         </p>
 
         {view === "purchases" ? (
-          <ReusableTable key="purchases" data={purchases} columns={purchaseColumns} pageSize={25} loading={loading} searchable searchFields={["label", "state"]}
+          <ReusableTable key="purchases" data={purchases} loadError={listError} onRetry={load} columns={purchaseColumns} pageSize={25} loading={loading} searchable searchFields={["label", "state"]}
             searchPlaceholder={tg("Search purchases")} emptyState={empty} />
         ) : view === "supply" ? (
-          <ReusableTable key="supply" data={supplies} columns={supplyColumns} pageSize={25} loading={loading} searchable searchFields={["label", "state"]}
+          <ReusableTable key="supply" data={supplies} loadError={listError} onRetry={load} columns={supplyColumns} pageSize={25} loading={loading} searchable searchFields={["label", "state"]}
             searchPlaceholder={tg("Search supplies or states")} emptyState={empty} />
         ) : (
-          <ReusableTable key="hsn" data={codes} columns={hsnColumns} pageSize={25} loading={loading} searchable searchFields={["hsnCode", "description"]}
+          <ReusableTable key="hsn" data={codes} loadError={listError} onRetry={load} columns={hsnColumns} pageSize={25} loading={loading} searchable searchFields={["hsnCode", "description"]}
             searchPlaceholder={tg("Search codes or descriptions")} emptyState={empty} />
         )}
       </div>

@@ -55,6 +55,7 @@ const emptyForm: DeliveryAddress = {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 const DeliveryAddressPage: React.FC = () => {
+  const [listError, setListError] = useState<unknown>(null);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [loading, setLoading]     = useState(false);
   const [showForm, setShowForm]   = useState(false);
@@ -67,11 +68,13 @@ const DeliveryAddressPage: React.FC = () => {
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<DeliveryAddress[]>(API_URL);
       setAddresses(res.data);
     } catch (err) {
+      setListError(err);
       console.error("Failed to load delivery addresses:", err);
     } finally {
       setLoading(false);
@@ -266,23 +269,10 @@ const DeliveryAddressPage: React.FC = () => {
         title={t("Customer Delivery Addresses")}
         description="Manage customer delivery addresses"
       />
-      <PageBreadcrumb pageTitle="Customer Delivery Addresses" />
+      <PageBreadcrumb pageTitle="Customer Delivery Addresses"
+        actions={<AddButton label={t("Add Address")} onClick={() => { setForm(emptyForm); setShowForm(true); }} />} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-6 space-y-6">
-
-        {/* Header */}
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px] ">
-          {/* <div>
-            <h1 className="text-2xl font-bold text-gray-900">{t("Delivery Addresses")}</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {t("Manage customer delivery and shipping addresses")}
-            </p>
-          </div> */}
-          <AddButton
-            label={t("Add Address")}
-            onClick={() => { setForm(emptyForm); setShowForm(true); }}
-          />
-        </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -483,6 +473,8 @@ const DeliveryAddressPage: React.FC = () => {
         {/* Table */}
         <ReusableTable<DeliveryAddress>
           data={addresses}
+          loadError={listError}
+          onRetry={loadData}
           columns={columns}
           loading={loading}
           searchable

@@ -1,7 +1,8 @@
 // Making products from components and taking them apart, by recipe (INV-4 step 1, backlog 9.3.7).
+import { RowAction } from "../../components/common/RowAction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { ArrowUturnLeftIcon, EyeIcon, PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { CalculatorIcon, WrenchScrewdriverIcon, ArrowUturnLeftIcon, EyeIcon, PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { AddButton } from "../../components/common/AddButton";
@@ -45,6 +46,7 @@ const KitsAssembly: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions("INVENTORY");
   const [view, setView] = useState<"assemblies" | "orders" | "recipes" | "report">("assemblies");
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [assemblies, setAssemblies] = useState<Assembly[]>([]);
   const [products, setProducts] = useState<Named[]>([]);
   const [warehouses, setWarehouses] = useState<Named[]>([]);
@@ -60,6 +62,7 @@ const KitsAssembly: React.FC = () => {
   const [cost, setCost] = useState<CostNode | null>(null);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       const [r, a] = await Promise.all([axios.get(`${PRODUCTION_API}/recipes`), axios.get(`${PRODUCTION_API}/assemblies`)]);
       setRecipes(asArray<Recipe>(r.data));
@@ -67,6 +70,7 @@ const KitsAssembly: React.FC = () => {
       const k = asArray<Recipe>(r.data).some((x) => x.soldAsKit) ? await axios.get("/v1/api/inventory/stock-levels/kits").catch(() => null) : null;
       setKits(asArray<KitAvailable>(k?.data));
     } catch (err) {
+      setListError(err);
       ToasterService.error(ta("Could not load"), apiError(err, ""));
     }
   }, []);
@@ -190,8 +194,8 @@ const KitsAssembly: React.FC = () => {
     { key: "labourCost", label: ta("Labour and other cost"), ...right, render: (r) => <span className={text}>{money(Number(r.labourCost) + Number(r.otherCost))}</span> },
     { key: "actions", label: t("Actions"), ...right, render: (r) => (
       <div className="flex justify-end gap-0.5">
-        <button type="button" className="rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50" onClick={() => void showCost(r)}>{ta("Cost")}</button>
-        {canCreate && !r.soldAsKit && <button type="button" className="rounded-lg px-2 py-1 text-xs font-medium text-cyan-700 hover:bg-cyan-50" onClick={() => startMaking(r)}>{ta("Make")}</button>}
+        <RowAction icon={CalculatorIcon} label={ta("Cost")} onClick={() => void showCost(r)} />
+        {canCreate && !r.soldAsKit && <RowAction icon={WrenchScrewdriverIcon} tone="next" label={ta("Make")} onClick={() => startMaking(r)} />}
         {canUpdate && <button type="button" className={iconButton} title={t("Edit")} aria-label={t("Edit")} onClick={() => editRecipe(r)}><PencilSquareIcon className="h-4 w-4" /></button>}
         {canDelete && <button type="button" className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title={t("Remove")} aria-label={t("Remove")} onClick={() => setRemoving(r)}><TrashIcon className="h-4 w-4" /></button>}
       </div>
@@ -206,18 +210,18 @@ const KitsAssembly: React.FC = () => {
       <PageMeta title={ta("Kits & Assembly")} description="Making products from components" />
       <PageBreadcrumb pageTitle={ta("Kits & Assembly")} actions={!canCreate || view === "orders" || view === "report" ? undefined : view === "recipes"
         ? <AddButton label={ta("Add recipe")} onClick={() => setRecipeForm({ id: null, productId: "", productName: "", quantityMade: "1", labourCost: "0", otherCost: "0", notes: "", soldAsKit: false, components: [{ productId: "", quantity: "1", wastePercent: "0" }] })} />
-        : makeable.length > 0 ? <AddButton label={ta("Make or take apart")} onClick={() => startMaking()} /> : undefined} />
+        : makeable.length > 0 ? <AddButton short={false} label={ta("Make or take apart")} onClick={() => startMaking()} /> : undefined} />
       <div className="w-full max-w-none space-y-4 py-4">
         <div className="flex flex-wrap items-center gap-2">
           {([["assemblies", "Assemblies"], ["orders", "Production orders"], ["recipes", "Recipes"], ["report", "Report"]] as const).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>{ta(label)}</button>
+              className={`filter-button h-9 rounded-lg border px-3 text-sm font-medium ${view === key ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}>{ta(label)}</button>
           ))}
         </div>
         {view === "report" ? <ProductionReport /> : view === "orders" ? <ProductionOrders recipes={makeable} warehouses={own} /> : view === "assemblies"
-          ? <ReusableTable key="assemblies" data={assemblies} columns={assemblyColumns} pageSize={10} searchable searchFields={["number", "productName", "batchNumber"]}
+          ? <ReusableTable key="assemblies" data={assemblies} loadError={listError} onRetry={load} columns={assemblyColumns} pageSize={10} searchable searchFields={["number", "productName", "batchNumber"]}
               emptyState={empty(recipes.length ? "Nothing has been made yet." : "No recipes yet. Add one to make a product from its components.")} />
-          : <ReusableTable key="recipes" data={recipes} columns={recipeColumns} pageSize={10} searchable searchFields={["productName"]} emptyState={empty("No recipes yet. Add one to make a product from its components.")} />}
+          : <ReusableTable key="recipes" data={recipes} loadError={listError} onRetry={load} columns={recipeColumns} pageSize={10} searchable searchFields={["productName"]} emptyState={empty("No recipes yet. Add one to make a product from its components.")} />}
       </div>
 
       <PaginatedPopup isOpen={Boolean(recipeForm)} title={ta(recipeForm?.id ? "Change recipe" : "Recipe")} onClose={() => setRecipeForm(null)} maxWidthClassName="max-w-3xl" content={recipeForm && (

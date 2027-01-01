@@ -43,6 +43,7 @@ const input = "h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-
 const LeaveTypePage: React.FC = () => {
   // Changing the attendance set-up is for Attendance administrators; everyone else reads it
   const { canCreate, canUpdate, canDelete } = useAttendanceSetupRights();
+  const [listError, setListError] = useState<unknown>(null);
   const [types, setTypes] = useState<LeaveTypeModel[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -50,11 +51,13 @@ const LeaveTypePage: React.FC = () => {
   const [form, setForm] = useState<LeaveTypeModel>(emptyForm);
 
   const load = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<LeaveTypeModel[]>(API_URL);
       setTypes(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Could not load the leave types."));
     } finally {
       setLoading(false);
@@ -162,6 +165,8 @@ const LeaveTypePage: React.FC = () => {
         </div>
         <ReusableTable
           data={types.map((x) => ({ ...x, id: x.id }))}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           loading={loading}
           pageSize={15}

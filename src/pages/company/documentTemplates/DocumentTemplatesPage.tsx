@@ -22,6 +22,7 @@ import { blobToDataUrl, fitPicture, loadDesignImages, renderLetterheadPage } fro
 import { sampleDocumentPdf } from "../../../documents/sampleDocument";
 import TemplateDesignForm from "./TemplateDesignForm";
 import TemplatePreview from "./TemplatePreview";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 type Busy = "" | "create" | "save" | "finalize" | "sample" | "use" | "copy" | "delete" | "discard";
 type Confirm =
@@ -396,7 +397,7 @@ export default function DocumentTemplatesPage() {
 
       <div className={PAGE_BODY}>
         {loadError ? (
-          <div className={`${CARD} p-6 text-sm text-red-600`}>{loadError}</div>
+          <LoadProblem message={loadError} onRetry={() => reloadList()} size="page" card />
         ) : !list ? (
           <div className={`${CARD} p-6 text-sm text-slate-400`}>{t("Loading...")}</div>
         ) : list.templates.length === 0 ? (

@@ -263,6 +263,7 @@ const ServiceScheduleNotify: React.FC = () => {
 
   const [schedules, setSchedules] = useState<ServiceSchedule[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
+  const [usersError, setUsersError] = useState<unknown>(null);
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [scheduleOrders, setScheduleOrders] = useState<ScheduleOrderOption[]>([]);
 
@@ -284,10 +285,12 @@ const ServiceScheduleNotify: React.FC = () => {
   }, []);
 
   const fetchUsers = async () => {
+    setUsersError(null);
     try {
       const res = await axios.get<UserOption[]>("/v1/api/user/getAll", { headers });
       setUsers(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
+      setUsersError(error);
       ToasterService.error("Failed to load employees", getErrorMessage(error, "Please try again."));
     }
   };
@@ -822,6 +825,8 @@ const ServiceScheduleNotify: React.FC = () => {
 
         <ReusableTable
           data={tableData}
+          loadError={showingSchedules ? null : usersError}
+          onRetry={fetchUsers}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey={showingSchedules ? "scheduledDate" : "username"}

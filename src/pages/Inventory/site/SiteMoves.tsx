@@ -19,6 +19,7 @@ import { usePwa } from "../../../pwa/pwa";
 import DictateButton from "../../../voice/DictateButton";
 import SayValueButton from "../../../voice/SayValueButton";
 import { useTextMatch } from "../../../names/arabicNames";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 const SEND_EVERY_MS = 30 * 1000;
 const FOUND_SIZE = 8;
@@ -258,7 +259,7 @@ export default function SiteMoves() {
             : (
               <>
                 {from != null && <Notice tone="amber">{mt("There's no connection. You're working from what was downloaded {when}; moves are sent when it's back.", { when: formatDateTime(new Date(from)) })}</Notice>}
-                {problem && <Notice tone="red">{problem} <button type="button" className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button></Notice>}
+                {problem && <LoadProblem message={problem} onRetry={load} card />}
                 {sent.length > 0 && (
                   <Notice tone="green">
                     <ul>{sent.map((s) => (

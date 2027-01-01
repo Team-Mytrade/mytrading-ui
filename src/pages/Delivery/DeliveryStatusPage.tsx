@@ -46,6 +46,7 @@ const PAGE_SIZE = 10;
 const DeliveryStatusPage: React.FC = () => {
   const lookups = useDeliveryLookups(["customers"]);
 
+  const [listError, setListError] = useState<unknown>(null);
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -63,11 +64,13 @@ const DeliveryStatusPage: React.FC = () => {
   const [failureReason, setFailureReason] = useState("");
 
   const fetchOrders = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const { data } = await axios.get<DeliveryOrder[]>(API.orders);
       setOrders(data);
     } catch (err) {
+      setListError(err);
       toast.error(apiError(err, "Failed to load deliveries"));
     } finally {
       setLoading(false);
@@ -315,6 +318,8 @@ const DeliveryStatusPage: React.FC = () => {
         <ReusableTable<DeliveryOrder>
           externalSearch
           data={filteredOrders}
+          loadError={listError}
+          onRetry={fetchOrders}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="deliveryDate"

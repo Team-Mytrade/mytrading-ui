@@ -8,6 +8,7 @@ import { ToasterService } from "../../Services/ToasterService";
 import { formatDate, formatDateTime, todayIso } from "../../company/format";
 import { t, useLanguage } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // Settings → Compliance updates (LEAD-19 step 1): the tax, e-invoicing and payroll rule changes for the company, from the
 // rule book shipped with each release. Company administrators see every change; approvers see their area's. Step 2: changes
@@ -145,15 +146,16 @@ const SERVICE_NAMES: Record<string, string> = { invoice: "Finance", payroll: "Pa
 
 function RulesInForce() {
   const [rules, setRules] = useState<Rules | null | "failed">(null);
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     let live = true;
     axios.get<Rules>(RULES_API).then((res) => live && setRules(res.data)).catch(() => live && setRules("failed"));
     return () => {
       live = false;
     };
-  }, []);
+  }, [again]);
   if (rules === null) return <section className={CARD}><p className="text-sm text-gray-500">{t("Loading…")}</p></section>;
-  if (rules === "failed") return <section className={CARD}><p className="text-sm text-gray-500">{t("The rules could not be loaded.")}</p></section>;
+  if (rules === "failed") return <section className={CARD}><LoadProblem message="The rules could not be loaded." onRetry={() => setAgain((n) => n + 1)} /></section>;
   const areas = [...new Set(rules.rules.map((r) => r.area))];
   return (
     <div className="space-y-4">
@@ -239,7 +241,7 @@ export default function ComplianceUpdatesPage() {
         <p className="max-w-3xl text-sm text-gray-500 dark:text-gray-400">
           {t("Tax, e-invoicing and payroll rules change. Each MyTrade release brings the changes for your country; you get a bell alert for each new one. Read what to do, do it, and mark it done so everyone knows it was dealt with.")}
         </p>
-        {page === "failed" && <section className={CARD}><p className="text-sm text-gray-500">{t("The changes could not be loaded.")}</p></section>}
+        {page === "failed" && <section className={CARD}><LoadProblem message="The changes could not be loaded." onRetry={load} /></section>}
         {page && page !== "failed" && !page.supportedCountry && (
           <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             {t("Rule changes are kept for India, the UAE, Saudi Arabia and the other Gulf countries. Set your company's country in Company Settings to see them.")}
@@ -250,7 +252,7 @@ export default function ComplianceUpdatesPage() {
             <div role="tablist" className="flex flex-wrap gap-2">
               {[...TABS, ["RULES", "Rules in force"] as [Tab, string]].map(([s, label]) => (
                 <button key={s} role="tab" type="button" aria-selected={tab === s} onClick={() => setTab(s)}
-                  className={`h-9 rounded-lg px-3 text-xs font-semibold ${tab === s ? "bg-cyan-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-200"}`}>
+                  className={`filter-button h-9 rounded-lg px-3 text-xs font-semibold ${tab === s ? "bg-cyan-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-200"}`}>
                   {t(label)}{s !== "RULES" && ` (${counts(s as Status)})`}
                 </button>
               ))}

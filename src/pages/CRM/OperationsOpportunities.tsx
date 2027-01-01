@@ -1,3 +1,4 @@
+import { RowAction } from "../../components/common/RowAction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router";
@@ -180,6 +181,7 @@ const SettingsDialog: React.FC<{ rules: Rules | null; lostReasons: string[]; onC
 export default function OperationsOpportunities() {
   useLanguage();
   const { canCreate, canUpdate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [data, setData] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [reason, setReason] = useState("");
@@ -190,10 +192,11 @@ export default function OperationsOpportunities() {
   const [setUp, setSetUp] = useState<Rules | null>(null);
 
   const load = useCallback(() => {
+    setListError(null);
     setLoading(true);
     return axios.get<Listing>(API, { quiet: true } as object)
       .then((r) => setData(r.data && Array.isArray(r.data.signals) ? { ...r.data, rules: { ...r.data.rules, lostReasons: r.data.rules?.lostReasons ?? [] } } : null))
-      .catch((e) => { setData(null); ToasterService.error(message(e, tx("The opportunities could not be loaded"))); })
+      .catch((e) => { setListError(e); setData(null); ToasterService.error(message(e, tx("The opportunities could not be loaded"))); })
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -269,7 +272,7 @@ export default function OperationsOpportunities() {
       render: (s) => <span className="text-sm">{s.ownerName ?? s.owner ?? tx("Nobody yet")}</span>,
     },
     show === "OPEN" ? {
-      key: "actions", label: t("Actions"), minWidth: 115,
+      key: "actions", label: t("Actions"), minWidth: 120,
       render: (s) => (
         <span className="inline-flex gap-1">
           {canCreate && !(s.reason === "CREDIT_CLEARED" && s.aboutKind === "DEAL") && <button type="button" disabled={busy} className={ROW_ICON_BUTTON} title={tx("Make a deal")} aria-label={tx("Make a deal")} onClick={() => decide(s, "deal")}><Handshake size={16} /></button>}
@@ -286,10 +289,7 @@ export default function OperationsOpportunities() {
           {s.dismissReason && <span className={SMALL}>{s.dismissReason}</span>}
           {s.dealId && <Link className="text-xs text-cyan-700 hover:underline dark:text-cyan-400" to={`/opportunities?editId=${s.dealId}`}>{tx("Open the deal")}</Link>}
           {s.status === "DISMISSED" && canUpdate && (
-            <button type="button" disabled={busy} className="inline-flex items-center gap-1 text-xs text-cyan-700 hover:underline dark:text-cyan-400"
-              onClick={() => act(() => axios.put(`${API}/${s.id}/put-back`, null, { quiet: true } as object), tx("{name} is back on the list", { name: s.customerName ?? "" }))}>
-              <Undo2 size={12} /> {tx("Put back")}
-            </button>
+            <RowAction icon={Undo2} label={tx("Put back")} disabled={busy} onClick={() => act(() => axios.put(`${API}/${s.id}/put-back`, null, { quiet: true } as object), tx("{name} is back on the list", { name: s.customerName ?? "" }))} />
           )}
         </span>
       ),
@@ -349,7 +349,7 @@ export default function OperationsOpportunities() {
               {off ? tx("Opportunities from operations are switched off") : tx("Looked every morning.")}
               {rules?.lastLookedAt && ` ${tx("Last looked {when}", { when: formatDateTime(rules.lastLookedAt) })}`}
             </p>
-            {show === "RESULTS" ? <OperationsOpportunityResults days={days} labels={REASONS} /> : <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="dueOn" defaultSortOrder={show === "OPEN" ? "asc" : "desc"}
+            {show === "RESULTS" ? <OperationsOpportunityResults days={days} labels={REASONS} /> : <ReusableTable data={rows} loadError={listError} onRetry={load} columns={columns} pageSize={25} loading={loading} defaultSortKey="dueOn" defaultSortOrder={show === "OPEN" ? "asc" : "desc"}
               searchable searchFields={["customerName", "reference", "subject"]} searchPlaceholder={tx("Search customers, deals and numbers")}
               emptyState={
                 <div className="flex flex-col items-center justify-center py-8">

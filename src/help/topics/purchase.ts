@@ -741,6 +741,14 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         ],
         who: "Purchase Manager",
       },
+      {
+        title: "See why goods go back, and which vendors stand out (Return reasons)",
+        steps: [
+          "An administrator turns on Return reasons under Company → Smart checks.",
+          "Click Show in the Return reasons box. First come the vendors and products with clearly more sent back than in the year before (marked rising), or than the others. Each says how many of its goods receipts had goods sent back, the usual reason and the value.",
+          "Click a name to see its latest returns. Below are the reasons, for the last 90 days and the year before.",
+        ],
+      },
     ],
     statuses: [
       { name: "Draft", meaning: "Saved; nothing has left stock. Cancel draft removes it (Purchase Manager)." },
@@ -753,6 +761,8 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
       "Returns are raised against a goods receipt whose goods are in stock.",
       "If the debit note couldn't be recorded, the return says so (Debit notes not recorded).",
       "The rule leaves to a person: rejected goods with no reason noted on the receipt, goods of an inbound shipment (the damage may be for the insurer), goods already on a return, and a value above its largest.",
+      "Return reasons reads the reason picked and the words in the notes, in English or Arabic, for the last 15 months. Drafts and cancelled returns don't count; goods rejected at receipt count once they are on a return.",
+      "While Return reasons is on, the purchase approvers are told in the bell, once a month, when a reason, or what is sent back to a vendor or of a product, has started rising. Each is told once, and again only after a month in which it wasn't rising.",
     ],
     related: [
       { route: "/purchase-service/goods-receipt-notes", label: "Goods Receipts (GRN)" },

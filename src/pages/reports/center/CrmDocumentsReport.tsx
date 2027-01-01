@@ -1,7 +1,8 @@
+import { RowAction } from "../../../components/common/RowAction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { DocumentTextIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../../components/common/PageMeta";
 import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../../components/common/Table";
@@ -33,15 +34,18 @@ export const CrmExpiringDocuments: React.FC = () => {
   const within = choice || "60";
   const [kind, setKind] = useState(params.get("type") ?? "");
   const [owner, setOwner] = useState(params.get("owner") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [items, setItems] = useState<Expiring[]>([]);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Expiring[]>(`${CRM_DOCUMENTS_API}/expiring`, { params: { days: within } });
       setItems(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       setItems([]);
       ToasterService.error(apiError(err, "Failed to load the expiring documents"));
     } finally {
@@ -109,9 +113,7 @@ export const CrmExpiringDocuments: React.FC = () => {
       label: "File",
       render: (r) =>
         r.document.hasFile ? (
-          <button type="button" onClick={() => downloadCrmDocument(r.document)} className="text-xs font-medium text-cyan-700 hover:underline dark:text-cyan-300">
-            {t("Download")}
-          </button>
+          <RowAction icon={ArrowDownTrayIcon} label={t("Download")} onClick={() => downloadCrmDocument(r.document)} />
         ) : (
           <span className="text-xs italic text-slate-400">{t("No file yet")}</span>
         ),
@@ -155,7 +157,7 @@ export const CrmExpiringDocuments: React.FC = () => {
         <p className="text-xs text-slate-500">
           {t("Documents kept with leads, deals and customers that expire within the days chosen, and those already expired. A document renewed by a later copy of the same kind isn't listed. The people of each record get bell reminders before (CRM Settings → Document reminders).")}
         </p>
-        <ReusableTable data={rows} columns={columns} pageSize={25} loading={loading} defaultSortKey="daysLeft" defaultSortOrder="asc"
+        <ReusableTable data={rows} loadError={listError} onRetry={load} columns={columns} pageSize={25} loading={loading} defaultSortKey="daysLeft" defaultSortOrder="asc"
           emptyState={
             <div className="flex flex-col items-center justify-center py-8">
               <DocumentTextIcon className="mb-3 h-12 w-12 text-gray-400" />

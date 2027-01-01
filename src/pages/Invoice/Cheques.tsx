@@ -1,3 +1,4 @@
+import { RowAction } from "../../components/common/RowAction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { BanknotesIcon, CheckCircleIcon, NoSymbolIcon, ArrowDownTrayIcon, XCircleIcon } from "@heroicons/react/24/outline";
@@ -72,6 +73,7 @@ const Cheques: React.FC = () => {
   const bankAccounts = useBankAccounts();
   const [direction, setDirection] = useState<Direction>("RECEIVED");
   const [filter, setFilter] = useState("OPEN");
+  const [listError, setListError] = useState<unknown>(null);
   const [cheques, setCheques] = useState<Cheque[]>([]);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<{ kind: ActionKind; cheque: Cheque } | null>(null);
@@ -79,11 +81,13 @@ const Cheques: React.FC = () => {
   const [busy, setBusy] = useState(false);
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const { data } = await axios.get<Cheque[]>(API);
       setCheques(Array.isArray(data) ? data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Could not load the cheques"));
     } finally {
       setLoading(false);
@@ -268,6 +272,8 @@ const Cheques: React.FC = () => {
 
         <ReusableTable
           data={shown}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={10}
           searchable
@@ -336,10 +342,7 @@ const Cheques: React.FC = () => {
 const RowButton = ({ icon: Icon, label, onClick, danger }: {
   icon: React.ComponentType<{ className?: string }>; label: string; onClick: () => void; danger?: boolean;
 }) => (
-  <button type="button" onClick={onClick}
-    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium ${danger ? "text-red-600 hover:bg-red-50" : "text-cyan-700 hover:bg-cyan-50"}`}>
-    <Icon className="h-3.5 w-3.5" /> {t(label)}
-  </button>
+  <RowAction icon={Icon} tone={danger ? "bad" : "next"} label={t(label)} onClick={onClick} />
 );
 
 export default Cheques;

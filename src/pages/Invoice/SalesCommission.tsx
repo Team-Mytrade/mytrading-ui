@@ -1,3 +1,4 @@
+import { RowAction } from "../../components/common/RowAction";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
@@ -146,7 +147,9 @@ const SalesCommission: React.FC = () => {
   const bankAccounts = useBankAccounts();
 
   const [month, setMonth] = useState(lastMonth);
+  const [listError, setListError] = useState<unknown>(null);
   const [view, setView] = useState<MonthView | null>(null);
+  const [ratesError, setRatesError] = useState<unknown>(null);
   const [rates, setRates] = useState<Rate[]>([]);
   const [salesPersons, setSalesPersons] = useState<SalesPerson[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -165,11 +168,13 @@ const SalesCommission: React.FC = () => {
   const [deletingRate, setDeletingRate] = useState<Rate | null>(null);
 
   const loadMonth = useCallback(async (key: string) => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<MonthView>(`${API}/statements`, { params: { month: key } });
       setView(res.data);
     } catch (err) {
+      setListError(err);
       setView(null);
       ToasterService.error(apiError(err, "Could not work out the commission"));
     } finally {
@@ -178,10 +183,12 @@ const SalesCommission: React.FC = () => {
   }, []);
 
   const loadRates = useCallback(async () => {
+    setRatesError(null);
     try {
       const res = await axios.get<Rate[]>(`${API}/rates`);
       setRates(asArray<Rate>(res.data));
     } catch (err) {
+      setRatesError(err);
       ToasterService.error(apiError(err, "Could not load the commission rates"));
     }
   }, []);
@@ -389,9 +396,7 @@ const SalesCommission: React.FC = () => {
           <button type="button" onClick={() => setShown(statementOf(row))} className={`${iconButton} hover:bg-cyan-50 hover:text-cyan-600`}
             title={t("Invoices on it")} aria-label={t("Invoices on it")}><EyeIcon className="h-4 w-4" /></button>
           {canApprove && row.status === "DRAFT" && !row.blockedBy && (
-            <button type="button" onClick={() => void approve(statementOf(row))} disabled={busy}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
-              title={t("Approve")}><CheckCircleIcon className="h-4 w-4" /> {t("Approve")}</button>
+            <RowAction icon={CheckCircleIcon} tone="good" label={t("Approve")} disabled={busy} onClick={() => void approve(statementOf(row))} />
           )}
           {canApprove && row.status === "APPROVED" && Number(row.amount) !== 0 && (
             <button type="button" onClick={() => openPayment(statementOf(row))} className={`${iconButton} hover:bg-emerald-50 hover:text-emerald-600`}
@@ -484,6 +489,7 @@ const SalesCommission: React.FC = () => {
         )}
         <ReusableTable
           data={rows}
+          loadError={listError} onRetry={() => loadMonth(month)}
           columns={columns}
           pageSize={10}
           searchable
@@ -511,6 +517,8 @@ const SalesCommission: React.FC = () => {
           </div>
           <ReusableTable
             data={rates}
+            loadError={ratesError}
+            onRetry={loadRates}
             columns={rateColumns}
             pageSize={10}
             emptyState={<p className="py-6 text-center text-sm text-gray-500">{t("No rates yet: nobody earns commission.")}</p>}

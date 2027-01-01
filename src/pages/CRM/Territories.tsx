@@ -13,6 +13,11 @@ import { loadCrmSettings, rememberCrmSettings } from "./crmOwnership";
 import { CrmPicker } from "./crmPicker";
 import { apiError, fieldErrorOf } from "./crmShared";
 import { TERRITORIES_API, Territory, TerritoryArea, TerritoryPage, rememberTerritories } from "./crmTerritories";
+<<<<<<< Updated upstream
+=======
+import { DrawerHeader } from "../../components/common/DrawerParts";
+import LoadProblem from "../../components/common/LoadProblem";
+>>>>>>> Stashed changes
 
 // CRM → Territories (backlog 8.4.10 / T1): which areas, reps and customers belong together. Everyone in the CRM reads
 // them; CRM admins change them.
@@ -184,7 +189,7 @@ export default function Territories() {
         {page === null ? (
           <p className="text-sm text-gray-400">{t("Loading…")}</p>
         ) : page === "failed" ? (
-          <p className="text-sm text-gray-500">{t("The territories could not be loaded.")}</p>
+          <LoadProblem message="The territories could not be loaded." onRetry={load} size="page" card />
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">

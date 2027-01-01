@@ -44,6 +44,7 @@ const DomainTab: React.FC<DomainTabProps> = ({ selectedTenantFilter, onClearTena
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ domainName: "", description: "", active: true });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -58,6 +59,7 @@ const DomainTab: React.FC<DomainTabProps> = ({ selectedTenantFilter, onClearTena
   };
 
   const fetchData = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await fetch(API_BASE, {
@@ -71,6 +73,7 @@ const DomainTab: React.FC<DomainTabProps> = ({ selectedTenantFilter, onClearTena
       const domainsList = Array.isArray(data) ? data : data?.data || data?.content || [];
       setDomains(domainsList);
     } catch (error) {
+      setListError(error);
       console.error("Error fetching domains:", error);
       ToasterService.error("Failed to load domains");
     } finally {
@@ -314,6 +317,8 @@ const DomainTab: React.FC<DomainTabProps> = ({ selectedTenantFilter, onClearTena
       {/* Table */}
       <ReusableTable<Domain>
         data={filteredData}
+        loadError={listError}
+        onRetry={fetchData}
         columns={columns}
         loading={loading}
         searchable={false}

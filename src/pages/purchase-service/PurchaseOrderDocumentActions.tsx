@@ -23,7 +23,7 @@ type ApiError = { response?: { data?: { message?: string; error?: string } }; me
 
 const errorText = (err: unknown, fallback: string) => {
   const e = err as ApiError;
-  return e?.response?.data?.message || e?.response?.data?.error || e?.message || fallback;
+  return e?.response?.data?.message || e?.response?.data?.error || (e?.response ? "" : e?.message) || fallback;
 };
 
 // Nothing received yet: cancel; part received: close short (PURCHASE:APPROVE; the server checks the same)

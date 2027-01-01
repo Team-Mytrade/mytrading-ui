@@ -10,6 +10,7 @@ import { useSendOnce } from "../../../offline/sendOnce";
 import Unsure from "../../../offline/Unsure";
 import DictateButton from "../../../voice/DictateButton";
 import SayValueButton from "../../../voice/SayValueButton";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 interface ReceiptBody {
   customerId: number; paymentDate: string; totalAmountReceived: number; paymentMethod: string; currency: string; referenceNumber: string | null;
@@ -137,9 +138,7 @@ export default function RepCollect({ customer, tenant, userId, onClose }: { cust
   return (
     <div className="space-y-4">
       {failed && (
-        <Notice tone="red">
-          {t("The open invoices couldn't be read.")} <button type="button" className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button>
-        </Notice>
+        <LoadProblem message="The open invoices couldn't be read." onRetry={load} card />
       )}
       {!invoices && !failed && <div className={`${PHONE_CARD} text-center text-sm text-slate-500`}>{t("Loading…")}</div>}
 

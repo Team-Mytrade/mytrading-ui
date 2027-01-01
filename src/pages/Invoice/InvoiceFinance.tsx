@@ -78,7 +78,7 @@ export default function InvoiceFinance() {
         <div className="flex flex-wrap gap-2" role="tablist">
           {TABS.map((k) => (
             <button key={k.key} type="button" role="tab" aria-selected={tab === k.key} onClick={() => setTab(k.key)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === k.key ? "bg-cyan-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-[#272727] dark:text-gray-300"}`}>
+              className={`filter-button rounded-lg px-4 py-2 text-sm font-semibold ${tab === k.key ? "bg-cyan-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-[#272727] dark:text-gray-300"}`}>
               {tx(k.label)}
             </button>
           ))}

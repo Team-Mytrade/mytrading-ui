@@ -68,6 +68,7 @@ const EmployeeShiftSchedulePage: React.FC = () => {
   // ── States ─────────────────────────────────────────────────────────────
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [shifts, setShifts] = useState<ShiftOption[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [assignments, setAssignments] = useState<AssignmentModel[]>([]);
   const [currentShiftInfo, setCurrentShiftInfo] = useState<CurrentShiftModel | null>(null);
 
@@ -110,6 +111,7 @@ const EmployeeShiftSchedulePage: React.FC = () => {
 
   // ── Initial Load: Employees & Shifts Dropdowns ─────────────────────────
   const fetchDropdowns = async () => {
+    setListError(null);
     // 1. Employees Dropdown
     try {
       // Active employees through the attendance service (ATTENDANCE:VIEW is enough)
@@ -133,6 +135,8 @@ const EmployeeShiftSchedulePage: React.FC = () => {
       }
     } catch (err) {
       setEmployees([]);
+      // No employee can be chosen then, so no roster is listed either
+      setListError(err);
       handleApiError(err, "Could not load the employee list.");
     }
 
@@ -158,6 +162,7 @@ const EmployeeShiftSchedulePage: React.FC = () => {
   // Endpoints: GET /v1/api/attendance/shiftShedules/employee/{empId}
   //            GET /v1/api/attendance/shiftShedules/employee/{empId}/current
   const loadEmployeeSchedules = async (empId: number) => {
+    setListError(null);
     if (!empId) return;
     setLoading(true);
 
@@ -170,6 +175,7 @@ const EmployeeShiftSchedulePage: React.FC = () => {
         setAssignments([]);
       }
     } catch (err: any) {
+      setListError(err);
       console.warn("Failed to load employee shift schedules:", err);
       setAssignments([]);
     }
@@ -437,6 +443,7 @@ const EmployeeShiftSchedulePage: React.FC = () => {
           </div>
           <ReusableTable
             data={assignments}
+            loadError={listError} onRetry={() => (selectedEmployeeId > 0 ? loadEmployeeSchedules(selectedEmployeeId) : fetchDropdowns())}
             columns={columns}
             loading={loading}
             pageSize={10}

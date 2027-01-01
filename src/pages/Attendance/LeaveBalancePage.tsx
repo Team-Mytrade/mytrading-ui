@@ -84,6 +84,7 @@ const LeaveBalancePage: React.FC = () => {
   const { canUpdate, canDelete } = usePermissions();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null);
@@ -116,11 +117,13 @@ const LeaveBalancePage: React.FC = () => {
   };
 
   const loadBalances = async (empId: number) => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<LeaveBalance[]>(`${API_BALANCE}/employee/${empId}`);
       setBalances(res.data);
     } catch (err) {
+      setListError(err);
       console.error(err);
       ToasterService.error("Failed to load leave balances");
     } finally {
@@ -362,7 +365,8 @@ const LeaveBalancePage: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Leave Balances")} description="Manage employee leave balances" />
-      <PageBreadcrumb pageTitle="Leave Balances" />
+      <PageBreadcrumb pageTitle="Leave Balances"
+        actions={selectedEmployeeId ? <AddButton label={t("Add Leave Balance")} onClick={openCreateForm} /> : undefined} />
 
       <div className="max-w-7xl mx-auto p-6">
         {/* Employee Selection Card */}
@@ -422,7 +426,6 @@ const LeaveBalancePage: React.FC = () => {
                     <p className="text-sm text-gray-500">{selectedEmployee?.employeeCode}</p>
                   </div>
                 </div>
-                  <AddButton label={t("Add Leave Balance")} onClick={openCreateForm} />
               </div>
             </div>
 
@@ -596,6 +599,7 @@ const LeaveBalancePage: React.FC = () => {
 
                 <ReusableTable
                   data={filteredBalances}
+                  loadError={listError} onRetry={() => loadBalances(selectedEmployeeId)}
                   columns={columns}
                   loading={loading}
                   searchable={true}

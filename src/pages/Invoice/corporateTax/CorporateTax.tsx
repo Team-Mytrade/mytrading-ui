@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
+import { AddButton } from "../../../components/common/AddButton";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Plus, X } from "lucide-react";
@@ -112,7 +113,9 @@ export default function CorporateTax() {
   return (
     <>
       <PageMeta title={t("Corporate Tax")} description="UAE Corporate Tax returns from the books" />
-      <PageBreadcrumb pageTitle="Corporate Tax" />
+      <PageBreadcrumb pageTitle="Corporate Tax"
+        actions={!openId && !["accounts", "group", "settings"].includes(tab) && canEdit && !draft && !otherCurrency
+          ? <AddButton permission={null} disabled={!rows || !!problem} label={t("New return")} onClick={startNew} /> : undefined} />
       <div className={`${PAGE_BODY} space-y-4`}>
         {problem && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{problem}</p>}
         {(abroad || otherCurrency) && (
@@ -127,7 +130,7 @@ export default function CorporateTax() {
           <div className="flex flex-wrap gap-2">
             {tabs.map((x) => (
               <button key={x.id} type="button" onClick={() => go(x.id === "returns" ? {} : { tab: x.id })}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${tab === x.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${tab === x.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                 {t(x.label)}
               </button>
             ))}
@@ -175,7 +178,6 @@ export default function CorporateTax() {
             <div className={`${CARD} overflow-hidden`}>
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-gray-800">
                 <h2 className={CARD_TITLE}>{t("Corporate Tax returns")}</h2>
-                {canEdit && !draft && !otherCurrency && <button type="button" className={PRIMARY_BUTTON} disabled={!rows || !!problem} onClick={startNew}><Plus className="h-4 w-4" /> {t("New return")}</button>}
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-slate-100 dark:divide-gray-800">

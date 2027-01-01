@@ -22,6 +22,7 @@ import { ClaimChip, ReceiptSheet } from "./ExpenseClaimParts";
 import { CLAIMS_API, Claim, ClaimDetail, QUIET, flagText, problem, say } from "./claimsShared";
 import { ExpensePolicyDialog } from "./ExpensePolicyParts";
 import { policyNoteText, sayPolicy } from "./policyShared";
+import LoadProblem from "../../components/common/LoadProblem";
 
 type Filter = "SUBMITTED" | "APPROVED" | "PAID" | "REFUSED" | "ALL";
 const FILTERS: { id: Filter; name: string }[] = [
@@ -264,18 +265,18 @@ export default function ExpenseClaims() {
         <div className="flex flex-wrap items-center gap-2">
           {FILTERS.map((f) => (
             <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${filter === f.id ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"}`}>
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${filter === f.id ? "border-cyan-500 bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-200" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"}`}>
               {say(f.name)}{f.id === "SUBMITTED" && waiting.length ? ` (${waiting.length})` : f.id === "APPROVED" && owed.length ? ` (${owed.length})` : ""}
             </button>
           ))}
           <button type="button" className="ms-auto text-sm font-medium text-cyan-700 hover:underline dark:text-cyan-300" onClick={() => setPolicyOpen(true)}>{sayPolicy("Expense policy")}</button>
         </div>
-        {error && <Notice tone="red">{error}</Notice>}
-        <ReusableTable data={shown} columns={columns} pageSize={10} loading={loading} enableRowDetails={false} onRowClick={(c) => void show(c.id)} emptyState={
+        {error && !claims.length ? <LoadProblem message={error} onRetry={load} card /> : error && <Notice tone="red">{error}</Notice>}
+        {!(error && !claims.length) && <ReusableTable data={shown} columns={columns} pageSize={10} loading={loading} enableRowDetails={false} onRowClick={(c) => void show(c.id)} emptyState={
           <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
             {say(claims.length ? "No claims here" : "Nobody has claimed anything yet. Employees send their claims from My Expenses.")}
           </p>
-        } />
+        } />}
       </div>
       {policyOpen && <ExpensePolicyDialog canChange={canApprove} onClose={() => setPolicyOpen(false)} />}
       {open && <ClaimDialog key={open.claim.id} start={open} accounts={accounts} onClose={() => setOpen(null)} onChanged={() => void load()} />}

@@ -56,11 +56,13 @@ const ReceivedNotBilled: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "all"));
   const [vendorId, setVendorId] = useState(params.get("vendorId") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Unbilled | null>(null);
   const [loading, setLoading] = useState(false);
   const vendors = useVendorOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Unbilled>(API, {
@@ -69,6 +71,7 @@ const ReceivedNotBilled: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the goods received not billed"));
     } finally {
@@ -178,6 +181,8 @@ const ReceivedNotBilled: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

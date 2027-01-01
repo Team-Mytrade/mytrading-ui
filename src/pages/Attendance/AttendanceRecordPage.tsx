@@ -125,6 +125,7 @@ const emptyForm: AttendanceRecord = {
 
 const AttendanceRecordPage: React.FC = () => {
   const { canCreate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
@@ -165,11 +166,13 @@ const AttendanceRecordPage: React.FC = () => {
   };
 
   const loadRecords = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get<AttendanceRecord[]>(API_URL);
       setRecords(res.data);
     } catch (err) {
+      setListError(err);
       console.error(err);
       ToasterService.error("Failed to load attendance records");
     } finally {
@@ -851,6 +854,8 @@ const AttendanceRecordPage: React.FC = () => {
             <ReusableTable<AttendanceRecord>
               externalSearch
               data={filteredData}
+              loadError={listError}
+              onRetry={loadRecords}
               columns={columns}
               loading={loading}
               searchable={false}

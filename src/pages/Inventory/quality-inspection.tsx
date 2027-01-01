@@ -105,6 +105,7 @@ const QualityInspectionManager: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
+  const [listError, setListError] = useState<unknown>(null);
   const [records, setRecords] = useState<QualityInspection[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -168,12 +169,14 @@ const QualityInspectionManager: React.FC = () => {
   };
 
   const fetchRecords = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const response = await qualityInspectionApi.get(API_URL);
       const rows = Array.isArray(response.data) ? response.data : response.data?.content || response.data?.data || [];
       setRecords(rows.map(normalizeInspection));
     } catch (err) {
+      setListError(err);
       console.error("Failed to load quality inspections", err);
       ToasterService.error("Failed to load inspection records");
       setRecords([]);
@@ -422,6 +425,8 @@ const QualityInspectionManager: React.FC = () => {
         {/* ✅ Only valid props — no renderRowDetails / rowDetailsRender */}
         <ReusableTable
           data={records}
+          loadError={listError}
+          onRetry={fetchRecords}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="inspectionDate"

@@ -10,6 +10,7 @@ import {
   CUSTOM_FIELDS_API, CUSTOM_RECORDS, CustomField, CustomFieldType, CustomRecord, FIELD_TYPES, fieldLabel, forgetCustomFields, tc,
 } from "../../customfields/customFields";
 import { askConfirm } from "../../Services/dialogs";
+import LoadProblem from "../../components/common/LoadProblem";
 
 // Settings → Custom fields (COM-5, backlog 7.1.8): company administrators.
 
@@ -116,7 +117,7 @@ export default function CustomFieldsManager() {
               {!draft && <button type="button" className={PRIMARY_BUTTON} disabled={!Array.isArray(fields)} onClick={() => setDraft({ ...EMPTY })}><PlusIcon className="h-4 w-4" /> {tc("Add field")}</button>}
             </div>
             {fields === null ? <p className="text-sm text-slate-400">{tc("Loading…")}</p>
-              : fields === "failed" ? <p className="text-sm text-slate-500">{tc("The custom fields could not be loaded.")}</p>
+              : fields === "failed" ? <LoadProblem message={tc("The custom fields could not be loaded.")} onRetry={load} />
                 : shown.length === 0 && !draft ? <p className="text-sm text-slate-500">{tc("No fields on these records yet.")}</p> : (
                   <ul className="divide-y divide-slate-100 dark:divide-gray-800">
                     {shown.map((f, i) => (

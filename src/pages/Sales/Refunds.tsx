@@ -148,6 +148,7 @@ const Refunds: React.FC = () => {
     [token]
   );
 
+  const [listError, setListError] = useState<unknown>(null);
   const [refunds, setRefunds] = useState<Refund[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequestOption[]>([]);
   const [form, setForm] = useState<RefundForm>(emptyForm);
@@ -173,6 +174,7 @@ const Refunds: React.FC = () => {
   };
 
   const fetchRefunds = async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Refund[]>(API_URL, { headers });
@@ -180,6 +182,7 @@ const Refunds: React.FC = () => {
       setRefunds(data);
       if (data.length === 0) ToasterService.noData("No refunds found");
     } catch (error) {
+      setListError(error);
       ToasterService.error("Failed to load refunds", getErrorMessage(error, "Please try again."));
       setRefunds([]);
     } finally {
@@ -482,6 +485,8 @@ const Refunds: React.FC = () => {
 
         <ReusableTable
           data={refunds}
+          loadError={listError}
+          onRetry={fetchRefunds}
           columns={columns}
           loading={loading}
           pageSize={PAGE_SIZE}

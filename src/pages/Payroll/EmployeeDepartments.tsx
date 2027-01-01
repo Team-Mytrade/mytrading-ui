@@ -47,6 +47,7 @@ interface Department {
 
 const EmployeeDepartmentsPage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -57,12 +58,14 @@ const EmployeeDepartmentsPage: React.FC = () => {
 
   // Fetch departments
   const fetchDepartments = async () => {
+    setListError(null);
     setLoading(true);
     try {
       const res = await axios.get(`${API_URL}/listAll`);
       const data = Array.isArray(res.data) ? res.data : (Array.isArray(res.data?.data) ? res.data.data : []);
       setDepartments(data);
     } catch (err) {
+      setListError(err);
       console.error("Error loading departments:", err);
       ToasterService.error("Failed to load departments");
     } finally {
@@ -319,6 +322,8 @@ const EmployeeDepartmentsPage: React.FC = () => {
         {/* Table */}
         <ReusableTable
           data={normalizedDepartments}
+          loadError={listError}
+          onRetry={fetchDepartments}
           columns={columns}
           loading={loading}
           searchable={false}

@@ -102,11 +102,13 @@ const QuotationConversion: React.FC = () => {
   const [salesPersonId, setSalesPersonId] = useState(params.get("salesPersonId") ?? "");
   // A group clicked: the quotation list below shows only its quotations
   const [picked, setPicked] = useState<ConversionRow | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Conversion | null>(null);
   const [loading, setLoading] = useState(false);
   const { customers, salesPersons } = useSalesFilterOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Conversion>(API, {
@@ -116,6 +118,7 @@ const QuotationConversion: React.FC = () => {
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
       setPicked(null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the quotation conversion"));
     } finally {
@@ -311,7 +314,7 @@ const QuotationConversion: React.FC = () => {
               role="tab"
               aria-selected={g.value === groupBy}
               onClick={() => setGroupBy(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${
                 g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -343,6 +346,8 @@ const QuotationConversion: React.FC = () => {
 
         <ReusableTable
           data={groupRows}
+          loadError={listError}
+          onRetry={load}
           columns={groupColumns}
           pageSize={25}
           loading={loading}
@@ -371,6 +376,8 @@ const QuotationConversion: React.FC = () => {
           </div>
           <ReusableTable
             data={quotes}
+            loadError={listError}
+            onRetry={load}
             columns={quoteColumns}
             pageSize={10}
             loading={loading}

@@ -8,6 +8,7 @@ import { useLanguage } from "../../../i18n/i18n";
 import { BarList, ExportButtons, FilterBar, Period, PeriodPicker, ReportColumn, TotalCard, initialPeriod, num, useSyncedParams } from "./reportKit";
 import { Co2Row, basisShort, basisText, co2Label, co2Text, fuelText, fuelTypeText, kmText, tc, unitText, useCo2Report, withoutTripCount,
   withoutTripText } from "./fuelCo2Shared";
+import LoadProblem from "../../../components/common/LoadProblem";
 
 type GroupBy = "vehicles" | "drivers" | "routes" | "customers" | "months";
 
@@ -34,7 +35,7 @@ const FuelCo2: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params));
   const [groupBy, setGroupBy] = useState<GroupBy>(() => GROUPS.find((g) => g.value === params.get("groupBy"))?.value ?? "vehicles");
-  const { report, loading, error } = useCo2Report(period);
+  const { report, loading, error, reload } = useCo2Report(period);
   useSyncedParams(setParams, { from: period.from, to: period.to, groupBy });
 
   const group = GROUPS.find((g) => g.value === groupBy) ?? GROUPS[0];
@@ -134,14 +135,15 @@ const FuelCo2: React.FC = () => {
         <div className="flex flex-wrap gap-2" role="tablist">
           {GROUPS.map((g) => (
             <button key={g.value} type="button" role="tab" aria-selected={g.value === groupBy} onClick={() => setGroupBy(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+              className={`filter-button rounded-full px-4 py-1.5 text-sm font-medium ${g.value === groupBy ? "bg-cyan-600 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
               {tc(g.label)}
             </button>
           ))}
           <Link to="/reports/co2-statement" className="ms-auto self-center text-sm font-medium text-cyan-700 hover:underline">{tc("Yearly CO2 statement")}</Link>
         </div>
 
-        {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
+        {error ? <LoadProblem message={error} onRetry={reload} size="page" card /> : (
+        <>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TotalCard label={tc("CO2")} tone="cyan" value={co2Text(s?.kgCo2 ?? 0)}
@@ -212,6 +214,8 @@ const FuelCo2: React.FC = () => {
           {tc("Estimates: the GPS km of each trip × the vehicle's fuel use per 100 km × the CO2 factor of its fuel. Burning the fuel only (tank to wheel). Trips driven with Driver Mode only: deliveries by transporters, or without a trip, are not included.")}{" "}
           {tc("A trip's total is shared over its run's deliveries by the km to each stop; without a run, or without map pins, equally over the deliveries made while it was on the road.")}
         </p>
+        </>
+        )}
       </div>
     </>
   );

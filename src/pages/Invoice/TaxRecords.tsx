@@ -65,6 +65,7 @@ const emptyForm = () => ({
 /** Tax collected on sales and paid on purchases. Records are an audit trail: they are added, never changed. */
 const TaxRecords: React.FC = () => {
   const { canCreate } = usePermissions();
+  const [listError, setListError] = useState<unknown>(null);
   const [records, setRecords] = useState<TaxRecord[]>([]);
   const [taxTypes, setTaxTypes] = useState<TaxType[]>([]);
   const [loading, setLoading] = useState(false);
@@ -77,6 +78,7 @@ const TaxRecords: React.FC = () => {
   const [busy, setBusy] = useState(false);
 
   const fetchRecords = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const [recordRes, typeRes] = await Promise.all([
@@ -86,6 +88,7 @@ const TaxRecords: React.FC = () => {
       setRecords(Array.isArray(recordRes.data) ? recordRes.data : []);
       setTaxTypes(Array.isArray(typeRes.data) ? typeRes.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load tax records"));
     } finally {
       setLoading(false);
@@ -216,7 +219,7 @@ const TaxRecords: React.FC = () => {
               key={option.id}
               type="button"
               onClick={() => setTypeFilter(option.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${typeFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${typeFilter === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {option.name}
             </button>
@@ -234,6 +237,8 @@ const TaxRecords: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchRecords}
           columns={columns}
           pageSize={PAGE_SIZE}
           loading={loading}

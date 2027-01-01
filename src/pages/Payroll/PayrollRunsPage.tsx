@@ -284,12 +284,9 @@ const PayrollRunsPage: React.FC = () => {
     return (
         <>
             <PageMeta title={t("Payroll Runs")} description="Manage monthly payroll runs and batch execution" />
-            <PageBreadcrumb pageTitle="Processing Engine" />
+            <PageBreadcrumb pageTitle="Processing Engine" actions={<AddButton label={t("Define Cycle")} onClick={() => setShowForm(true)} />} />
 
             <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
-                <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-                    <AddButton label={t("Define Cycle")} onClick={() => setShowForm(true)} />
-                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <StatsCard label={t("Total Cycles")} value={totalRuns} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<ClockIcon className="h-6 w-6" />} />

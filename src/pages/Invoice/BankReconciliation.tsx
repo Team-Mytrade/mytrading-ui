@@ -413,7 +413,7 @@ const BankReconciliation: React.FC = () => {
               <div className="flex gap-1">
                 {([["OPEN", `${t("Open")} (${openCount})`], ["MATCHED", "Matched"], ["ALL", "All"]] as [LineFilter, string][]).map(([value, label]) => (
                   <button key={value} type="button" onClick={() => setFilter(value)}
-                    className={`rounded-full border px-2.5 py-0.5 text-xs ${filter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                    className={`filter-button rounded-full border px-2.5 py-0.5 text-xs ${filter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
                     {label}
                   </button>
                 ))}

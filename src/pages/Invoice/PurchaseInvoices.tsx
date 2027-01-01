@@ -135,6 +135,7 @@ const PurchaseInvoices: React.FC = () => {
   const token = localStorage.getItem("accessToken");
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
+  const [listError, setListError] = useState<unknown>(null);
   const [purchaseInvoices, setPurchaseInvoices] = useState<PurchaseInvoice[]>([]);
   const [form, setForm] = useState<Partial<PurchaseInvoice>>({});
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -197,11 +198,13 @@ const PurchaseInvoices: React.FC = () => {
   }, []);
 
   const fetchPurchaseInvoices = async () => {
+    setListError(null);
     try {
       setIsLoading(true);
       const res = await axios.get<PurchaseInvoice[]>(API_URL, { headers });
       setPurchaseInvoices(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load purchase invoices"));
       setPurchaseInvoices([]);
     } finally {
@@ -525,17 +528,14 @@ const PurchaseInvoices: React.FC = () => {
   return (
     <>
       <PageMeta title={t("Purchase Invoices")} description="Manage purchase invoices" />
-      <PageBreadcrumb pageTitle="Purchase Invoices" />
+      <PageBreadcrumb pageTitle="Purchase Invoices" actions={canCreate ? (
+        <>
+          <ActionButton icon={TruckIcon} label={t("Bill from GRN")} onClick={() => setBillingFromGrn(true)} />
+          <AddButton onClick={openCreate} label={t("Add Purchase Invoice")} />
+        </>
+      ) : undefined} />
 
       <div className="w-full max-w-none px-0 sm:px-0 lg:px-0 py-8 space-y-6">
-        <div className="mb-6 flex justify-start sm:justify-end lg:-mt-[134px]">
-          {canCreate && (
-            <div className="flex flex-wrap items-center gap-2">
-              <ActionButton icon={TruckIcon} label={t("Bill from GRN")} onClick={() => setBillingFromGrn(true)} />
-              <AddButton onClick={openCreate} label={t("Add Purchase Invoice")} />
-            </div>
-          )}
-        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatsCard
             label={t("Total Invoices")}
@@ -587,6 +587,8 @@ const PurchaseInvoices: React.FC = () => {
         <ReusableTable
           externalSearch
           data={filteredInvoices}
+          loadError={listError}
+          onRetry={fetchPurchaseInvoices}
           columns={tableColumns}
           pageSize={PAGE_SIZE}
           defaultSortKey="invoiceNumber"

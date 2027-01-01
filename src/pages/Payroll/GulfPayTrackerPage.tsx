@@ -6,7 +6,6 @@ import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ToolbarSelect from "../../components/common/ToolbarSelect";
-import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { usePermissions } from "../../access/usePermissions";
 import { CHART_TOOLTIP } from "../Dashboard/dashboardKit";
@@ -18,6 +17,7 @@ import { currenciesOf, payCurrency } from "./payCurrency";
 import { HeadlineCard, PayrollSwitch } from "./TaxTrackerPage";
 import { chartColors, initials, isDarkTheme, money as moneyIn, monthLabel } from "./taxTracker";
 import { GULF_PAY_API, GulfEmployeePay, GulfSummary } from "./gulfPay";
+import LoadProblem from "../../components/common/LoadProblem";
 
 const PersonCard: React.FC<{ person: GulfEmployeePay; money: (amount: number) => string; onOpen: () => void }> = ({ person, money, onOpen }) => {
   const months = person.monthsPaid + person.monthsForecast;
@@ -59,6 +59,8 @@ const GulfPayTrackerPage: React.FC = () => {
   const year = params.get("year") ?? "";
   const currency = params.get("currency") ?? "";
   const [summary, setSummary] = useState<GulfSummary | null>(null);
+  const [again, setAgain] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
@@ -72,10 +74,10 @@ const GulfPayTrackerPage: React.FC = () => {
     setLoading(true);
     axios.get<GulfSummary>(GULF_PAY_API, { params: { year: year || undefined, currency: currency || companyCurrency(), companyCurrency: companyCurrency() } })
       .then((res) => { if (current) setSummary(res.data); })
-      .catch((error) => { if (current) { setSummary(null); ToasterService.error(apiError(error, "The pay tracker could not be loaded")); } })
+      .catch((error) => { if (current) { setSummary(null); setLoadError(apiError(error, "The pay tracker could not be loaded")); } })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [year, currency, canApprove]);
+  }, [year, currency, canApprove, again]);
 
   const colors = chartColors(isDarkTheme());
   const chartData = useMemo(() => (summary?.months ?? []).map((m) => ({
@@ -118,7 +120,7 @@ const GulfPayTrackerPage: React.FC = () => {
         {loading && !summary ? (
           <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("Loading…")}</div>
         ) : !summary ? (
-          <div className={`${CARD} p-8 text-center text-sm text-slate-500`}>{t("The pay tracker could not be loaded.")}</div>
+          <LoadProblem message={loadError ?? "The pay tracker could not be loaded."} onRetry={() => setAgain((n) => n + 1)} size="page" card />
         ) : (
           <>
             <div className="mb-[17px] grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

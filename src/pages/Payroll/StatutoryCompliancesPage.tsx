@@ -15,6 +15,11 @@ import { rupees as money, monthLabel } from "./taxTracker";
 import PfReturn from "./PfReturn";
 import EsiReturn from "./EsiReturn";
 import ProfessionalTaxRegister from "./ProfessionalTaxRegister";
+<<<<<<< Updated upstream
+=======
+import { DrawerHeader } from "../../components/common/DrawerParts";
+import LoadProblem from "../../components/common/LoadProblem";
+>>>>>>> Stashed changes
 
 interface Month {
   month: string;
@@ -84,6 +89,7 @@ const StatutoryCompliancesPage: React.FC = () => {
   const only = Number(params.get("id")) || null;
   const [month, setMonth] = useState(lastMonth);
   const [summary, setSummary] = useState<Month | null>(null);
+  const [again, setAgain] = useState(0);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,16 +106,16 @@ const StatutoryCompliancesPage: React.FC = () => {
       .then((res) => { if (current) setSummary(res.data); })
       .catch((err) => { if (current) setSummaryError(apiError(err, t("The month's amounts could not be loaded"))); });
     return () => { current = false; };
-  }, [month]);
+  }, [month, again]);
 
   useEffect(() => {
     let current = true;
     axios.get<Person[]>(`${API}/people`)
-      .then((res) => { if (current) setPeople(res.data); })
+      .then((res) => { if (current) { setPeople(res.data); setPeopleError(null); } })
       .catch((err) => { if (current) setPeopleError(apiError(err, t("The employees could not be loaded"))); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, []);
+  }, [again]);
 
   useEffect(() => {
     if (!open) return;
@@ -202,7 +208,7 @@ const StatutoryCompliancesPage: React.FC = () => {
         </>
       } />
       <div className={PAGE_BODY}>
-        {summaryError && <p role="alert" className="mb-3 text-sm text-red-600">{summaryError}</p>}
+        {summaryError && !peopleError && <div className="mb-3"><LoadProblem message={summaryError} onRetry={() => setAgain((n) => n + 1)} size="small" card /></div>}
         <div className="mb-2 grid grid-cols-2 gap-3 md:grid-cols-5">
           {cards.map(([label, value]) => (
             <div key={label} className={`${CARD} p-3`}>
@@ -216,7 +222,7 @@ const StatutoryCompliancesPage: React.FC = () => {
           {!!summary?.awaitingApproval && <> {t("Salaries waiting for approval, not counted:")} {summary.awaitingApproval}.</>}
         </p>
 
-        {peopleError ? <p role="alert" className="text-sm text-red-600">{peopleError}</p> : (
+        {peopleError ? <LoadProblem message={peopleError} onRetry={() => setAgain((n) => n + 1)} card /> : (
           <>
             <div className="mb-2 flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-gray-300">
               <label className="flex items-center gap-2">

@@ -43,6 +43,7 @@ const BankAccounts: React.FC = () => {
   const navigate = useNavigate();
   const { access } = useContext(AuthContext);
   const canSetUp = hasPermission(access, "INVOICE:ADMIN");
+  const [listError, setListError] = useState<unknown>(null);
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [ledgerAccounts, setLedgerAccounts] = useState<GeneralAccount[]>([]);
   const [loading, setLoading] = useState(false);
@@ -53,6 +54,7 @@ const BankAccounts: React.FC = () => {
   const [matching, setMatching] = useState<Map<number, MatchingView>>(new Map());
 
   const fetchAll = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const [bankRes, ledgerRes, matchingRes] = await Promise.all([
@@ -65,6 +67,7 @@ const BankAccounts: React.FC = () => {
       setLedgerAccounts(Array.isArray(ledgerRes.data) ? ledgerRes.data : []);
       setMatching(new Map((Array.isArray(matchingRes.data) ? matchingRes.data : []).map((m) => [m.bankAccountId, m])));
     } catch (err) {
+      setListError(err);
       ToasterService.error(apiError(err, "Failed to load the bank accounts"));
     } finally {
       setLoading(false);
@@ -259,6 +262,8 @@ const BankAccounts: React.FC = () => {
 
         <ReusableTable
           data={accounts}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={10}
           searchable

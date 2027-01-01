@@ -6,6 +6,7 @@ import { formatDate, formatDateTime, formatMoney, formatTime } from "../company/
 import { language, t } from "../i18n/i18n";
 import { HEALTH_STATUSES } from "../pages/CRM/healthShared";
 import { useCheck } from "./SmartCheckPanels";
+import LoadProblem from "../components/common/LoadProblem";
 
 /**
  * Smart check crm.meeting-brief: one page about a customer before a call or visit, with what to raise first. On the customer
@@ -330,7 +331,7 @@ function Brief({ customerId, name, onClose }: { customerId: number; name?: strin
   return (
     <Sheet title={title} onClose={onClose}>
       <div data-smart-check="meeting-brief">
-        {failed && <Notice tone="red">{tr("The brief could not be read.")} <button type="button" className="font-semibold underline" onClick={() => setAsked((n) => n + 1)}>{tr("Try again")}</button></Notice>}
+        {failed && <LoadProblem message={tr("The brief could not be read.")} onRetry={() => setAsked((n) => n + 1)} />}
         {!view && !failed && <p role="status" className={`${SMALL} py-6`}>{tr("Preparing…")}</p>}
         {view && !view.on && <Notice tone="slate">{tr("This check is switched off for your company.")}</Notice>}
         {view?.on && (

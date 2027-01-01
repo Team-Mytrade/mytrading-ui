@@ -258,6 +258,7 @@ function DetailView({ detail, canUpdate, canCreate, onClose, onEdit, onChanged, 
 export default function AmcContracts() {
   const { canCreate, canUpdate } = usePermissions();
   const [params, setParams] = useSearchParams();
+  const [listError, setListError] = useState<unknown>(null);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [canSeeValue, setCanSeeValue] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -270,11 +271,13 @@ export default function AmcContracts() {
   const me = useMyUsername();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       const res = await axios.get<{ contracts: Contract[]; canSeeValue: boolean }>(API);
       setContracts(res.data.contracts ?? []);
       setCanSeeValue(!!res.data.canSeeValue);
     } catch (err) {
+      setListError(err);
       ToasterService.error(t(apiError(err, "The contracts could not be loaded")));
     } finally {
       setLoading(false);
@@ -348,24 +351,24 @@ export default function AmcContracts() {
   return (
     <>
       <PageMeta title={t("Maintenance contracts")} description="Annual maintenance contracts for customers' products" />
-      <PageBreadcrumb pageTitle="Maintenance contracts" />
+      <PageBreadcrumb pageTitle="Maintenance contracts"
+        actions={canCreate ? <AddButton label={t("New contract")} onClick={() => setDraft(blankDraft(me))} /> : undefined} />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1">
             {["LIVE", "EXPIRING", "EXPIRED", "CANCELLED", "ALL"].map((f) => (
               <button key={f} type="button" onClick={() => setFilter(f)}
-                className={`h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
+                className={`filter-button h-8 rounded-lg px-3 text-xs font-medium ${filter === f ? "bg-cyan-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>
                 {f === "LIVE" ? t("In force") : f === "ALL" ? t("All") : t(STATES[f].label)}
               </button>
             ))}
           </div>
           <div className="flex items-center gap-3">
             {ending > 0 && <span className="text-xs font-semibold text-amber-700" data-amc-ending>{t("{count} ending within 30 days", { count: String(ending) })}</span>}
-            {canCreate && <AddButton label={t("New contract")} onClick={() => setDraft(blankDraft(me))} />}
           </div>
         </div>
         {!loading && <RenewalRisk version={contracts} onOpen={openContract} />}
-        <ReusableTable data={shown} columns={columns} pageSize={10} defaultSortKey="endDate" defaultSortOrder="asc" loading={loading}
+        <ReusableTable data={shown} loadError={listError} onRetry={load} columns={columns} pageSize={10} defaultSortKey="endDate" defaultSortOrder="asc" loading={loading}
           searchFields={["contractNumber", "customerName", "name"]} onRowClick={(r) => openContract(r.id)}
           emptyState={<div className="py-12 text-center text-sm text-slate-500">{t("No maintenance contracts here.")}</div>} />
       </div>

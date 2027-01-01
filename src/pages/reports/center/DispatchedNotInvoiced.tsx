@@ -1,7 +1,8 @@
+import { ROW_ICON_BUTTON } from "../../Payroll/hrmsUi";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { TruckIcon } from "@heroicons/react/24/outline";
+import { DocumentPlusIcon, ArrowTopRightOnSquareIcon, TruckIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../../components/common/PageMeta";
 import PageBreadcrumb from "../../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../../components/common/Table";
@@ -71,11 +72,13 @@ const DispatchedNotInvoiced: React.FC = () => {
   const [period, setPeriod] = useState<Period>(() => initialPeriod(params, "all"));
   const [customerId, setCustomerId] = useState(params.get("customerId") ?? "");
   const [salesPersonId, setSalesPersonId] = useState(params.get("salesPersonId") ?? "");
+  const [listError, setListError] = useState<unknown>(null);
   const [report, setReport] = useState<Uninvoiced | null>(null);
   const [loading, setLoading] = useState(false);
   const { customers, salesPersons } = useSalesFilterOptions();
 
   const load = useCallback(async () => {
+    setListError(null);
     try {
       setLoading(true);
       const res = await axios.get<Uninvoiced>(`${INVOICE_API}/reports/sales/dispatched-not-invoiced`, {
@@ -89,6 +92,7 @@ const DispatchedNotInvoiced: React.FC = () => {
       } as object);
       setReport(res.data && Array.isArray(res.data.rows) ? res.data : null);
     } catch (err) {
+      setListError(err);
       setReport(null);
       ToasterService.error(apiError(err, "Failed to load the dispatches not invoiced"));
     } finally {
@@ -166,13 +170,13 @@ const DispatchedNotInvoiced: React.FC = () => {
       render: (r) =>
         r.stage === "NOT_INVOICED" ? (
           canInvoice ? (
-            <Link to={`/invoices?dispatchId=${r.dispatchId}`} className="text-sm font-medium text-cyan-700 hover:underline">
-              {t("Invoice it")}
+            <Link to={`/invoices?dispatchId=${r.dispatchId}`} className={`inline-flex ${ROW_ICON_BUTTON}`} title={t("Invoice it")} aria-label={t("Invoice it")}>
+              <DocumentPlusIcon className="h-4 w-4" />
             </Link>
           ) : null
         ) : r.invoiceId ? (
-          <Link to={`/invoices?invoiceId=${r.invoiceId}`} className="text-sm font-medium text-cyan-700 hover:underline">
-            {t("Open invoice")}
+          <Link to={`/invoices?invoiceId=${r.invoiceId}`} className={`inline-flex ${ROW_ICON_BUTTON}`} title={t("Open invoice")} aria-label={t("Open invoice")}>
+            <ArrowTopRightOnSquareIcon className="h-4 w-4" />
           </Link>
         ) : null,
     },
@@ -239,6 +243,8 @@ const DispatchedNotInvoiced: React.FC = () => {
 
         <ReusableTable
           data={rows}
+          loadError={listError}
+          onRetry={load}
           columns={columns}
           pageSize={25}
           loading={loading}

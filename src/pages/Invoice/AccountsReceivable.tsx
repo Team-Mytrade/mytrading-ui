@@ -97,9 +97,11 @@ const AccountsReceivable: React.FC = () => {
   // Smart check: when each open invoice will probably be paid; null when it is off
   const payDates = usePayDates();
 
+  const [listError, setListError] = useState<unknown>(null);
   const fetchAll = useCallback(async () => {
     setLoading(true);
     const [listRes, agingRes] = await Promise.allSettled([axios.get<Receivable[]>(API_URL), axios.get<Aging>(`${API_URL}/aging`)]);
+    setListError(listRes.status === "rejected" ? listRes.reason : null);
     if (listRes.status === "fulfilled") setRows(Array.isArray(listRes.value.data) ? listRes.value.data : []);
     else ToasterService.error(apiError(listRes.reason, "Failed to load receivables"));
     if (agingRes.status === "fulfilled") setAging(agingRes.value.data);
@@ -214,7 +216,7 @@ const AccountsReceivable: React.FC = () => {
               key={value}
               type="button"
               onClick={() => setStatusFilter(value)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${statusFilter === value ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
             >
               {label}
             </button>
@@ -233,6 +235,8 @@ const AccountsReceivable: React.FC = () => {
 
         <ReusableTable
           data={filtered}
+          loadError={listError}
+          onRetry={fetchAll}
           columns={columns}
           pageSize={PAGE_SIZE}
           searchable
@@ -296,7 +300,7 @@ const AccountsReceivable: React.FC = () => {
                       type="button"
                       aria-pressed={code === currency}
                       onClick={() => loadStatement(statementFor.customerId, range.fromDate, range.toDate, code)}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${code === currency ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+                      className={`filter-button rounded-full border px-3 py-1 text-xs font-medium transition ${code === currency ? "border-cyan-500 bg-cyan-50 text-cyan-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
                     >
                       {code}
                     </button>
