@@ -14,6 +14,7 @@ import { t } from "../../i18n/i18n";
 import { type CompanyHealth, monitoringApi, waitedFor } from "../../monitoring/monitoringApi";
 import { moduleName } from "../company/adoptionShared";
 import { DashboardLayout, type DashboardTile, EmptyState, formatNumber, KpiCard, ModuleTiles, Panel, type Tone, useDashboardSources } from "./dashboardKit";
+import { cardPath } from "./cardViews";
 
 interface Adoption {
   score: number | null;
@@ -97,13 +98,13 @@ export default function SettingsDashboard() {
       links={<ModuleTiles tiles={tiles} loading={loading} />}
       kpis={
         <>
-          <KpiCard label="Active users" value={users ? formatNumber(active.length) : "—"} icon={Users} tone="cyan" loading={loading}
+          <KpiCard label="Active users" value={users ? formatNumber(active.length) : "—"} icon={Users} tone="cyan" loading={loading} to={cardPath("users-active")}
             hint={users ? t("{count} have not accepted the invite", { count: formatNumber(invited) }) : undefined} />
-          <KpiCard label="Roles" value={roles ? formatNumber(roles.length) : "—"} icon={ShieldCheck} tone="cyan" loading={loading}
+          <KpiCard label="Roles" value={roles ? formatNumber(roles.length) : "—"} icon={ShieldCheck} tone="cyan" loading={loading} to="/rolesPermissions"
             hint={roles ? t("{count} made by your company", { count: formatNumber(roles.filter((r) => !r.systemRole).length) }) : undefined} />
-          <KpiCard label="Adoption score" value={score === null ? "—" : `${Math.round(score)}%`} icon={Gauge} tone={scoreTone} loading={loading}
+          <KpiCard label="Adoption score" value={score === null ? "—" : `${Math.round(score)}%`} icon={Gauge} tone={scoreTone} loading={loading} to="/adoption"
             hint={adoption ? t("{active} of {people} people active, last 4 weeks", { active: formatNumber(adoption.activePeople), people: formatNumber(adoption.people) }) : undefined} />
-          <KpiCard label="Needs a look" value={checked ? formatNumber(problems) : "—"} icon={HeartPulse} tone={!checked ? "cyan" : problems ? "red" : "emerald"} loading={loading}
+          <KpiCard label="Needs a look" value={checked ? formatNumber(problems) : "—"} icon={HeartPulse} tone={!checked ? "cyan" : problems ? "red" : "emerald"} loading={loading} to="/system-health"
             hint={!checked ? undefined : problems ? "Stuck items and alerts" : "Nothing is stuck."} />
         </>
       }

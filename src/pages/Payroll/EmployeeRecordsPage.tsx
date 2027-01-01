@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { createPdf } from "../../utils/pdfDocument";
 import autoTable from "jspdf-autotable";
@@ -49,6 +49,8 @@ import { cleanLocation, distinctLocations, inLocation } from "../../utils/locati
 import BulkEmployeeUploadDialog from "./BulkEmployeeUploadDialog";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { stampCompany } from "../../company/pdfStamp";
 import { brandShade } from "../../company/brand";
 const EMPLOYEE_API_URL = "/v1/api/common/employee";
@@ -103,7 +105,14 @@ const EmployeeRecordsPage: React.FC = () => {
     // Yearly CTC by employee id, from payroll: only finance / HR (approve rights) may read salaries
     const [ctcByEmployee, setCtcByEmployee] = useState<Record<number, { ctc: number; currency?: string }>>({});
     const [search, setSearch] = useState("");
-    const [selectedDept, setSelectedDept] = useState<string>("");
+    // In the address, so a link (the Largest card on Departments) opens the list on one department
+    const [params, setParams] = useSearchParams();
+    const selectedDept = params.get("department") ?? "";
+    const setSelectedDept = (name: string) => setParams((current) => {
+        const next = new URLSearchParams(current);
+        if (name) next.set("department", name); else next.delete("department");
+        return next;
+    }, { replace: true });
     // Department and location filters work alone or together ("" = all)
     const [selectedLocation, setSelectedLocation] = useState<string>("");
     const [showExportMenu, setShowExportMenu] = useState(false);
@@ -351,7 +360,9 @@ const EmployeeRecordsPage: React.FC = () => {
 
     const safeEmployees = Array.isArray(employees) ? employees : [];
 
-    const filtered = safeEmployees.filter(e => {
+    // Opened from a dashboard card: the employees it counts
+    const card = useCardView();
+    const filtered = safeEmployees.filter(card.keep).filter(e => {
         const fullName = `${e.firstName ?? ""} ${e.lastName ?? ""}`.toLowerCase();
         const employeeCode = String(e.employeeCode ?? "").toLowerCase();
         const officialEmail = String(e.officialEmail ?? "").toLowerCase();
@@ -633,6 +644,7 @@ const EmployeeRecordsPage: React.FC = () => {
                 </div>
 
                 {/* Table */}
+                <CardNotice card={card} rows={filtered} loading={loading} className="mb-3" />
                 <ReusableTable
                     data={filtered}
                     loadError={listError}

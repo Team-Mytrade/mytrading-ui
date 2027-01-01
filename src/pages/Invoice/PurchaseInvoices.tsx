@@ -19,10 +19,11 @@ import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import FilterPopover from "../../components/common/filter";
 import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../components/inputfeild/FloatingInput";
 import { usePermissions } from "../../access/usePermissions";
-import { CostCentre, INVOICE_API, apiError, costCentreLabel, dateLabel, labelOf, money, todayInput } from "./invoiceShared";
+import { CostCentre, GeneralAccount, INVOICE_API, accountLabel, apiError, costCentreLabel, dateLabel, labelOf, money, todayInput } from "./invoiceShared";
 import { ActionButton, DialogFooter } from "./invoiceUi";
 import BillFromGrnDialog from "./BillFromGrnDialog";
 import { BillChecks, BillCoding, CodingField } from "../../smartchecks/SmartCheckPanels";
+import { BillCodingAi } from "../../smartchecks/ExpenseCodingAi";
 import { OneOffBadge, OneOffButton, OneOffField } from "./OneOffMark";
 import { markOneOff } from "./oneOff";
 import { BilledByRule } from "./AutoBill";
@@ -50,6 +51,8 @@ interface PurchaseInvoice {
   referenceNumber?: string;
   notes?: string;
   costCentreId?: number | string | null;
+  // The expense account its cost posts to; none = Purchases and expenses
+  expenseAccountId?: number | string | null;
   exchangeRate?: number | null;
   vendor?: { id: number; name?: string } | null;
   vendorId?: string;
@@ -71,7 +74,7 @@ interface PurchaseInvoice {
   supplierState?: string | null;
 }
 
-// A bill for goods, landed costs or from before go-live isn't in the profit and loss, so it can't be one-off
+// A bill for goods, landed costs or from before go-live isn't in the profit and loss, so it can't be one-off or have an expense account
 const hasExpense = (bill: Partial<PurchaseInvoice>) => !bill.grnId && !bill.landedCostReference && !bill.consignmentReference && !bill.opening;
 
 // India: under reverse charge the company makes the invoice when the supplier has no GSTIN, and for a service from abroad
@@ -93,6 +96,7 @@ interface PurchaseInvoicePayload {
   referenceNumber?: string;
   notes?: string;
   costCentreId: number | null;
+  expenseAccountId: number | null;
   oneOff?: boolean;
   gstTreatment?: string | null;
   vendor: { id: number };
@@ -149,6 +153,7 @@ const PurchaseInvoices: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [centres, setCentres] = useState<CostCentre[]>([]);
+  const [accounts, setAccounts] = useState<GeneralAccount[]>([]);
   const [billingFromGrn, setBillingFromGrn] = useState(false);
   const [debitFor, setDebitFor] = useState<PurchaseInvoice | null>(null);
   const [debitForm, setDebitForm] = useState({ amount: "", noteDate: todayInput(), reason: "" });
@@ -194,6 +199,10 @@ const PurchaseInvoices: React.FC = () => {
       .get<CostCentre[]>(`${INVOICE_API}/cost-centres`, { headers })
       .then((res) => setCentres(Array.isArray(res.data) ? res.data : []))
       .catch(() => setCentres([]));
+    axios
+      .get<GeneralAccount[]>(`${INVOICE_API}/general-accounts`, { headers })
+      .then((res) => setAccounts((Array.isArray(res.data) ? res.data : []).filter((a) => a.accountType === "EXPENSE").sort((a, b) => a.accountCode.localeCompare(b.accountCode))))
+      .catch(() => setAccounts([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -253,6 +262,7 @@ const PurchaseInvoices: React.FC = () => {
       referenceNumber: form.referenceNumber?.trim() || undefined,
       notes: form.notes?.trim() || undefined,
       costCentreId: form.costCentreId ? Number(form.costCentreId) : null,
+      expenseAccountId: hasExpense(form) && form.expenseAccountId ? Number(form.expenseAccountId) : null,
       ...(hasExpense(form) ? { oneOff: Boolean(form.oneOff) } : {}),
       // Always sent, as an update without it goes back to the vendor's state
       gstTreatment: form.gstTreatment || null,
@@ -289,6 +299,7 @@ const PurchaseInvoices: React.FC = () => {
   };
   const isCoded = (f: CodingField) => {
     if (f.field === "COST_CENTRE") return String(form.costCentreId ?? "") === f.value;
+    if (f.field === "ACCOUNT") return String(form.expenseAccountId ?? "") === f.value;
     if (f.field === "REVERSE_CHARGE") return Boolean(form.reverseCharge);
     // Offered once there is an amount, or a date, to work it out from
     if (f.field === "TAX_RATE") return !(Number(form.totalAmount ?? 0) > 0) || Number(form.taxAmount || 0) === Number(taxAt(Number(f.value)));
@@ -297,10 +308,18 @@ const PurchaseInvoices: React.FC = () => {
   };
   const useCoding = (f: CodingField) => {
     if (f.field === "COST_CENTRE") setForm({ ...form, costCentreId: f.value });
+    if (f.field === "ACCOUNT") setForm({ ...form, expenseAccountId: f.value });
     if (f.field === "REVERSE_CHARGE") setForm({ ...form, reverseCharge: true });
     if (f.field === "TAX_RATE") setForm({ ...form, taxAmount: Number(taxAt(Number(f.value))) });
     if (f.field === "CREDIT_DAYS" && form.invoiceDate) setForm({ ...form, dueDate: datePlus(form.invoiceDate, Number(f.value)) });
   };
+
+  const openAccount = (a: GeneralAccount) => a.isActive !== false && a.allowTransactions !== false;
+  const chosenAccount = form.expenseAccountId ? String(form.expenseAccountId) : "";
+  const accountOptions = accounts.filter((a) => openAccount(a) || String(a.id) === chosenAccount).map((a) => ({ id: String(a.id), name: accountLabel(a) }));
+  // The accounts could not be read: the bill still keeps the one it has
+  if (chosenAccount && !accountOptions.some((o) => o.id === chosenAccount)) accountOptions.push({ id: chosenAccount, name: t("The bill's account") });
+  const hasCentres = centres.some((c) => c.active);
 
   const handleEdit = (invoice: PurchaseInvoice) => {
     setForm({ ...invoice, vendorId: invoice.vendor?.id ? String(invoice.vendor.id) : "" });
@@ -408,7 +427,15 @@ const PurchaseInvoices: React.FC = () => {
       headerClassName: "w-[14%] text-left",
       className: "w-[14%]",
       sortValueGetter: (invoice) => invoice.vendor?.name ?? "",
-      render: (invoice) => <span className="text-sm text-slate-700">{invoice.vendor?.name ?? "—"}</span>,
+      render: (invoice) => {
+        const account = invoice.expenseAccountId ? accounts.find((a) => a.id === Number(invoice.expenseAccountId)) : undefined;
+        return (
+          <span className="text-sm text-slate-700">
+            {invoice.vendor?.name ?? "—"}
+            {account && <span className="block text-xs text-slate-400"><bdi>{accountLabel(account)}</bdi></span>}
+          </span>
+        );
+      },
     },
     {
       key: "invoiceDate",
@@ -726,6 +753,13 @@ const PurchaseInvoices: React.FC = () => {
                   value={form.notes || ""}
                   onChange={handleChange}
                 />,
+                ...(hasExpense(form) ? [
+                  <div key="expenseAccountId">
+                    <FloatingSelect label={t("Expense account")} name="expenseAccountId" value={chosenAccount} options={accountOptions}
+                      onChange={(e) => setForm({ ...form, expenseAccountId: e.target.value })} />
+                    <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{t("Posted to this expense account; blank: Purchases and expenses.")}</p>
+                  </div>,
+                ] : []),
                 <FloatingSelect
                   key="costCentreId"
                   label={t("Cost centre")}
@@ -736,6 +770,13 @@ const PurchaseInvoices: React.FC = () => {
                     .map((c) => ({ id: String(c.id), name: costCentreLabel(c) }))}
                   onChange={(e) => setForm({ ...form, costCentreId: e.target.value })}
                 />,
+                ...(editingId === null && (hasCentres || accounts.some(openAccount)) ? [
+                  <div key="centreAi" className="col-span-full empty:hidden">
+                    <BillCodingAi vendorId={form.vendorId} vendorName={vendors.find((v) => String(v.id) === form.vendorId)?.name} notes={form.notes ?? ""} 
+                      hasCentre={Boolean(form.costCentreId) || !hasCentres} hasAccount={Boolean(chosenAccount)}
+                      isSet={isCoded} use={useCoding} />
+                  </div>,
+                ] : []),
                 ...(hasExpense(form) ? [<OneOffField key="oneOff" checked={Boolean(form.oneOff)} onChange={(oneOff) => setForm({ ...form, oneOff })} />] : []),
               ],
             },

@@ -29,6 +29,7 @@ import {
   countOf, formatDate, formatMoney, formatNumber, getList, isoDate, listOf, parseDate, titleCase, useDashboardSources,
 } from "../Dashboard/dashboardKit";
 
+import { cardPath } from "../Dashboard/cardViews";
 import { t } from "../../i18n/i18n";
 import CurrencyChoice from "./CurrencyChoice";
 import { currenciesOf, moneyPerCurrency, runPay, totalPerCurrency, type CurrencyAmount } from "./payCurrency";
@@ -209,6 +210,7 @@ const PayrollHrmsDashboard: React.FC = () => {
   ];
 
   const latestMonth = latest ? monthOf(latest) : "";
+  const summaryPath = latestMonth ? `/payrollSummary?month=${latestMonth}` : "/payrollSummary";
   const latestPay = latest ? payOf(latest) : [];
   const latestCount = Number(latest?.employeeCount) || 0;
   // One currency: the run's total over its people. Several: each currency over the people paid in it that month.
@@ -230,10 +232,10 @@ const PayrollHrmsDashboard: React.FC = () => {
         links={<ModuleTiles tiles={tiles} loading={loading} />}
         kpis={
           <>
-          <KpiCard label={t("Active Employees")} value={data.employees ? formatNumber(active.length) : "—"} hint={data.employees ? `${formatNumber(employees.length)} on record` : undefined} icon={Users} tone="blue" loading={loading} />
-          <KpiCard label={t("Monthly Payroll")} value={latest ? figures(moneyPerCurrency(latestPay, { compact: true })) : "—"} hint={latest ? `Last run: ${monthLabel(latestMonth, true)}` : t("No completed payroll run yet")} icon={TrendingUp} tone="emerald" loading={loading} />
-          <KpiCard label={t("Avg Salary")} value={latest && latestCount && averagePay.length ? figures(moneyPerCurrency(averagePay, { whole: true })) : "—"} hint={latest ? `${formatNumber(latestCount)} employees paid` : undefined} icon={DollarSign} tone="orange" loading={loading} />
-          <KpiCard label={t("Departments")} value={departments === null ? "—" : formatNumber(departments)} icon={Building2} tone="purple" loading={loading} />
+          <KpiCard label={t("Active Employees")} value={data.employees ? formatNumber(active.length) : "—"} hint={data.employees ? `${formatNumber(employees.length)} on record` : undefined} icon={Users} tone="blue" loading={loading} to={cardPath("employees-active")} />
+          <KpiCard label={t("Monthly Payroll")} value={latest ? figures(moneyPerCurrency(latestPay, { compact: true })) : "—"} hint={latest ? `Last run: ${monthLabel(latestMonth, true)}` : t("No completed payroll run yet")} icon={TrendingUp} tone="emerald" loading={loading} to={summaryPath} />
+          <KpiCard label={t("Avg Salary")} value={latest && latestCount && averagePay.length ? figures(moneyPerCurrency(averagePay, { whole: true })) : "—"} hint={latest ? `${formatNumber(latestCount)} employees paid` : undefined} icon={DollarSign} tone="orange" loading={loading} to={summaryPath} />
+          <KpiCard label={t("Departments")} value={departments === null ? "—" : formatNumber(departments)} icon={Building2} tone="purple" loading={loading} to="/employeeDepartments" />
           </>
         }
       >

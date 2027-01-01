@@ -15,6 +15,8 @@ import StatsCardFilter, { defaultStatsCards, useStatsCardFilter } from "../../co
 import ReusableTable, { type ColumnDef } from "../../components/common/Table";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { statusBadge } from "./configs/status";
@@ -156,9 +158,12 @@ export default function PurchaseResourcePage({ config }: { config: PurchaseResou
   const statsCards = useMemo(() => config.statsCards?.(rows) ?? defaultStatsCards(rows), [config, rows]);
   const { filteredRows, cardFilterProps } = useStatsCardFilter(rows, statsCards);
   const scope = useScope(config);
+  // Opened from a dashboard card: the records it counts
+  const card = useCardView();
+  const { keep } = card;
   const shownRows = useMemo(
-    () => (scope ? filteredRows.filter((row) => String(row.id) === scope.id) : filteredRows),
-    [filteredRows, scope]
+    () => (scope ? filteredRows.filter((row) => String(row.id) === scope.id) : filteredRows.filter(keep)),
+    [filteredRows, keep, scope]
   );
 
   return (
@@ -179,6 +184,7 @@ export default function PurchaseResourcePage({ config }: { config: PurchaseResou
         <div className="px-3 py-5">
           {config.renderAboveList?.()}
           <StatsCardFilter {...cardFilterProps} />
+          {!scope && <CardNotice card={card} rows={shownRows} loading={loading} className="mb-3" />}
           <ReusableTable<PurchaseRecord>
             data={shownRows}
             loadError={loadError}

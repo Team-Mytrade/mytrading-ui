@@ -22,6 +22,7 @@ import {
   countOf, formatDate, formatNumber, getList, isoDate, parseDate, titleCase, useDashboardSources, weekStart, weeksBack,
 } from "../Dashboard/dashboardKit";
 
+import { cardPath, isActiveRecord, isVehicleInUse } from "../Dashboard/cardViews";
 import { t } from "../../i18n/i18n";
 // Live delivery overview built from the delivery service.
 
@@ -36,6 +37,8 @@ interface DeliveryOrder {
 interface Vehicle {
   id: number;
   licensePlate?: string;
+  /** Active, Inactive or Maintenance */
+  status?: string;
   active?: boolean;
 }
 
@@ -157,10 +160,10 @@ const DeliveryDashboard: React.FC = () => {
         links={<ModuleTiles tiles={tiles} loading={loading} />}
         kpis={
           <>
-          <KpiCard label={t("Total Deliveries")} value={formatNumber(orders.length)} hint={t("{count} this month", { count: formatNumber(thisMonth.length) })} icon={Truck} tone="blue" loading={loading} />
-          <KpiCard label={t("Vehicles Active")} value={vehicles ? formatNumber(vehicles.filter((v) => v.active !== false).length) : "—"} hint={vehicles ? t("{count} vehicles", { count: formatNumber(vehicles.length) }) : undefined} icon={Car} tone="emerald" loading={loading} />
-          <KpiCard label={t("Active Routes")} value={routes ? formatNumber(routes.filter((r) => r.active !== false).length) : "—"} hint={routes ? t("{count} routes", { count: formatNumber(routes.length) }) : undefined} icon={MapPin} tone="orange" loading={loading} />
-          <KpiCard label={t("Pending Deliveries")} value={formatNumber(pending.length)} hint={t("Not yet delivered, cancelled or failed")} icon={ClipboardList} tone="purple" loading={loading} />
+          <KpiCard label={t("Total Deliveries")} value={formatNumber(orders.length)} hint={t("{count} this month", { count: formatNumber(thisMonth.length) })} icon={Truck} tone="blue" loading={loading} to="/deliveryOrder" />
+          <KpiCard label={t("Vehicles Active")} value={vehicles ? formatNumber(vehicles.filter(isVehicleInUse).length) : "—"} hint={vehicles ? t("{count} vehicles", { count: formatNumber(vehicles.length) }) : undefined} icon={Car} tone="emerald" loading={loading} to={cardPath("vehicles-active")} />
+          <KpiCard label={t("Active Routes")} value={routes ? formatNumber(routes.filter(isActiveRecord).length) : "—"} hint={routes ? t("{count} routes", { count: formatNumber(routes.length) }) : undefined} icon={MapPin} tone="orange" loading={loading} to={cardPath("routes-active")} />
+          <KpiCard label={t("Pending Deliveries")} value={formatNumber(pending.length)} hint={t("Not yet delivered, cancelled or failed")} icon={ClipboardList} tone="purple" loading={loading} to="/deliveryStatus" />
           </>
         }
       >

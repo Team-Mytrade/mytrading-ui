@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useContext, useEffect, useState, useMemo } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import {
   TrashIcon,
   PencilSquareIcon,
@@ -26,6 +27,9 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { usePermissions } from "../../access/usePermissions";
+import { canAccessPath } from "../../access/access";
+import { AuthContext } from "../../context/AuthContext";
+import { useUserDirectory } from "../../access/useUserDirectory";
 import { apiError } from "../../utils/apiError";
 import PaginatedPopup from "../../components/common/unpopup";
 import { FloatingInput } from "../../components/inputfeild/FloatingInput";
@@ -42,11 +46,21 @@ interface Department {
   employees?: any[];
   createdDate?: string;
   updatedDate?: string;
+  /** User ids: shown as names (useUserDirectory). */
+  createdBy?: string | null;
+  updatedBy?: string | null;
   [key: string]: any;
 }
 
 const EmployeeDepartmentsPage: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePermissions();
+  const navigate = useNavigate();
+  const { access, user } = useContext(AuthContext);
+  const { users } = useUserDirectory();
+  // A role can hide the Employees page: the cards that open it are then plain figures
+  const seesEmployees = canAccessPath(access, "/employeeRecords");
+  // The Average card: only the departments with at least that many people
+  const [atLeastAverage, setAtLeastAverage] = useState(false);
   const [listError, setListError] = useState<unknown>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(false);
@@ -160,6 +174,14 @@ const EmployeeDepartmentsPage: React.FC = () => {
   };
 
   const normalizedDepartments = useMemo(() => {
+    // The directory holds the company's active staff: not someone who left, and not MyTrade's own people
+    const nameOf = (userId?: string | null) => {
+      if (!userId) return "—";
+      const person = users.find((u) => String(u.userId) === String(userId))
+        ?? (String(user?.userId) === String(userId) ? user : undefined);
+      if (person) return person.fullName || person.username;
+      return users.length ? t("Not on the staff list") : "—";
+    };
     return departments.map((dept: any, index: number) => {
       const id = dept.id || index + 1;
       const name = dept.name || `Department #${id}`;
@@ -167,13 +189,12 @@ const EmployeeDepartmentsPage: React.FC = () => {
       const empCount = rawEmployees.length;
 
       const formatDate = (dStr?: string) => {
-        if (!dStr) return "-";
+        if (!dStr) return "—";
         const d = new Date(dStr);
         return isNaN(d.getTime()) ? dStr : companyFormatDate(d);
       };
 
       const createdDateStr = formatDate(dept.createdDate);
-      const updatedDateStr = dept.updatedDate ? formatDate(dept.updatedDate) : undefined;
 
       // Extract clean team member labels if employees exist
       const memberNames: string[] = rawEmployees
@@ -186,18 +207,16 @@ const EmployeeDepartmentsPage: React.FC = () => {
         .filter(Boolean) as string[];
 
       // Enumerable properties visible in Table & drawer:
-      // First 4 columns: id, name, employees, createdDate -> top 4 summary metric cards
+      // First 4: name, employees, created date and by -> top 4 summary metric cards
       const rowItem: Record<string, any> = {
-        id: `#${id}`,
         name: name,
         employees: `${empCount} ${empCount === 1 ? 'Member' : 'Members'}`,
         createdDate: createdDateStr,
+        createdByName: nameOf(dept.createdBy),
+        updatedDate: formatDate(dept.updatedDate),
+        updatedByName: nameOf(dept.updatedBy),
         status: "Active",
       };
-
-      if (updatedDateStr && updatedDateStr !== "-") {
-        rowItem.lastUpdated = updatedDateStr;
-      }
 
       if (memberNames.length > 0) {
         rowItem.teamMembers = memberNames.slice(0, 8);
@@ -208,6 +227,7 @@ const EmployeeDepartmentsPage: React.FC = () => {
 
       // Non-enumerable properties: accessible by code, modals, and actions, but hidden from drawer Object.keys()
       Object.defineProperties(rowItem, {
+        id: { value: id, enumerable: false },
         _raw: { value: dept, enumerable: false, writable: true },
         numericId: { value: Number(id) || 1, enumerable: false, writable: true },
         rawEmployees: { value: rawEmployees, enumerable: false, writable: true },
@@ -215,19 +235,9 @@ const EmployeeDepartmentsPage: React.FC = () => {
 
       return rowItem;
     });
-  }, [departments]);
+  }, [departments, users, user]);
 
   const columns: ColumnDef<any>[] = [
-    {
-      key: "id",
-      label: "ID",
-      sortable: true,
-      render: (row) => (
-        <span className="pl-2 font-mono font-bold text-xs text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-transparent px-2 py-0.5 rounded border border-cyan-200 dark:border-transparent">
-          {row.id}
-        </span>
-      )
-    },
     {
       key: "name",
       label: "Department Name",
@@ -263,11 +273,35 @@ const EmployeeDepartmentsPage: React.FC = () => {
       key: "createdDate",
       label: "Created Date",
       sortable: true,
+      sortValueGetter: (row) => row._raw.createdDate ?? "",
       render: (row) => (
         <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
           {row.createdDate}
         </span>
       )
+    },
+    {
+      key: "createdByName",
+      label: "Created By",
+      sortable: true,
+      render: (row) => <span className="text-xs text-gray-700 dark:text-gray-300">{row.createdByName}</span>
+    },
+    {
+      key: "updatedDate",
+      label: "Updated Date",
+      sortable: true,
+      sortValueGetter: (row) => row._raw.updatedDate ?? "",
+      render: (row) => (
+        <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+          {row.updatedDate}
+        </span>
+      )
+    },
+    {
+      key: "updatedByName",
+      label: "Updated By",
+      sortable: true,
+      render: (row) => <span className="text-xs text-gray-700 dark:text-gray-300">{row.updatedByName}</span>
     },
     {
       key: "actions",
@@ -304,6 +338,7 @@ const EmployeeDepartmentsPage: React.FC = () => {
   const avgEmployeesPerDept = departments.length > 0 ? Math.round(totalEmployees / departments.length) : 0;
   const largest = departments.reduce<Department | null>(
     (best, d) => (!best || (d.employees?.length || 0) > (best.employees?.length || 0) ? d : best), null);
+  const shownDepartments = atLeastAverage ? normalizedDepartments.filter((d) => d.rawEmployees.length >= avgEmployeesPerDept) : normalizedDepartments;
 
   return (
     <>
@@ -313,15 +348,17 @@ const EmployeeDepartmentsPage: React.FC = () => {
       <div className={PAGE_BODY}>
 
         <div className={STATS_ROW}>
-          <StatsCard label={t("Total Departments")} value={departments.length} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<BuildingOfficeIcon className="h-5 w-5" />} />
-          <StatsCard label={t("Total Employees")} value={totalEmployees} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<UserGroupIcon className="h-5 w-5" />} />
-          <StatsCard label={t("Average per Dept")} value={avgEmployeesPerDept} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<BriefcaseIcon className="h-5 w-5" />} />
-          <StatsCard label={t("Largest")} value={largest ? `${largest.name} (${largest.employees?.length || 0})` : "—"} gradient="from-emerald-50 to-green-50" borderColor="border-emerald-100" labelColor="text-emerald-600" icon={<CheckCircleIcon className="h-5 w-5" />} onRefresh={fetchDepartments} />
+          <StatsCard label={t("Total Departments")} value={departments.length} onClick={() => setAtLeastAverage(false)} selected={!atLeastAverage} title={t("Show all departments")} gradient="from-cyan-50 to-blue-50" borderColor="border-cyan-100" labelColor="text-cyan-600" icon={<BuildingOfficeIcon className="h-5 w-5" />} />
+          <StatsCard label={t("Total Employees")} value={totalEmployees} onClick={seesEmployees ? () => navigate("/employeeRecords") : undefined} title={seesEmployees ? t("Open the employee list") : undefined} gradient="from-green-50 to-emerald-50" borderColor="border-green-100" labelColor="text-green-600" icon={<UserGroupIcon className="h-5 w-5" />} />
+          <StatsCard label={t("Average per Dept")} value={avgEmployeesPerDept} onClick={() => setAtLeastAverage((on) => !on)} selected={atLeastAverage} title={t("Show the departments with at least this many people")} gradient="from-purple-50 to-pink-50" borderColor="border-purple-100" labelColor="text-purple-600" icon={<BriefcaseIcon className="h-5 w-5" />} />
+          <StatsCard label={t("Largest")} value={largest ? `${largest.name} (${largest.employees?.length || 0})` : "—"}
+            onClick={largest && seesEmployees ? () => navigate(`/employeeRecords?department=${encodeURIComponent(largest.name)}`) : undefined} title={largest && seesEmployees ? t("Open the people in this department") : undefined}
+            gradient="from-emerald-50 to-green-50" borderColor="border-emerald-100" labelColor="text-emerald-600" icon={<CheckCircleIcon className="h-5 w-5" />} onRefresh={fetchDepartments} />
         </div>
 
         {/* Table */}
         <ReusableTable
-          data={normalizedDepartments}
+          data={shownDepartments}
           loadError={listError}
           onRetry={fetchDepartments}
           columns={columns}

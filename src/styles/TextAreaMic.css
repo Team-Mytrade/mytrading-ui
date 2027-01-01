@@ -1,0 +1,45 @@
+/* The microphone on every text area (voice/TextAreaMic.tsx): a small round button in the box's corner */
+.textarea-mic {
+  position: fixed;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+.textarea-mic__button,
+.textarea-mic__lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  border: 1px solid #dbe5ea;
+  background: rgba(255, 255, 255, 0.95);
+  color: #5b6b75;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.textarea-mic__button { width: 26px; border-radius: 999px; }
+.textarea-mic__lang { padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 600; opacity: 0.8; }
+.textarea-mic__button:hover,
+.textarea-mic__lang:hover { border-color: rgb(var(--brand-600, 0 151 167)); color: rgb(var(--brand-700, 14 116 144)); background: #f0fafb; opacity: 1; }
+.textarea-mic[data-listening] .textarea-mic__button { background: #e11d48; border-color: #e11d48; color: #fff; animation: textarea-mic-pulse 1.4s ease-in-out infinite; }
+.textarea-mic__said {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(236, 254, 255, 0.97);
+  color: #0e7490;
+  font-size: 11px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.textarea-mic__said--problem { background: #fffbeb; color: #b45309; white-space: normal; }
+html.dark .textarea-mic__button,
+html.dark .textarea-mic__lang { background: rgba(31, 31, 31, 0.95); border-color: #3a3a3a; color: #b5bec4; }
+html.dark .textarea-mic__said { background: rgba(8, 51, 68, 0.95); color: #a5f3fc; }
+html.dark .textarea-mic__said--problem { background: #451a03; color: #fcd34d; }
+@keyframes textarea-mic-pulse { 50% { box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.2); } }
+@media print { .textarea-mic { display: none; } }

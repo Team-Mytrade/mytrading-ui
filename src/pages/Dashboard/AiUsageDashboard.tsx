@@ -72,13 +72,13 @@ export default function AiUsageDashboard() {
       kpis={
         <>
           <KpiCard label={tu("AI uses this month")} value={status ? whole(used) : "—"} hint={status ? limitText + resets : undefined} icon={Sparkles}
-            tone={limit !== null && percent >= 100 ? "red" : percent >= WARN_AT ? "amber" : "purple"} loading={loading} />
+            tone={limit !== null && percent >= 100 ? "red" : percent >= WARN_AT ? "amber" : "purple"} loading={loading} to="#ai-by-service" />
           <KpiCard label={tu("Tokens this month")} value={services ? whole(tokens) : "—"}
-            hint={services ? tu("{input} in · {output} out", { input: whole(input), output: whole(output) }) : undefined} icon={Coins} tone="cyan" loading={loading} />
+            hint={services ? tu("{input} in · {output} out", { input: whole(input), output: whole(output) }) : undefined} icon={Coins} tone="cyan" loading={loading} to="#ai-by-service" />
           <KpiCard label={tu("Average tokens per use")} value={services && uses ? whole(Math.round(tokens / uses)) : "—"}
-            hint={tu("Input and output together")} icon={Gauge} tone="emerald" loading={loading} />
+            hint={tu("Input and output together")} icon={Gauge} tone="emerald" loading={loading} to="#ai-by-service" />
           <KpiCard label={tu("Failed calls")} value={services ? whole(fails) : "—"}
-            hint={services ? tu("{percent}% of all calls", { percent: share(fails, uses + fails) }) : undefined} icon={AlertTriangle} tone={fails ? "red" : "teal"} loading={loading} />
+            hint={services ? tu("{percent}% of all calls", { percent: share(fails, uses + fails) }) : undefined} icon={AlertTriangle} tone={fails ? "red" : "teal"} loading={loading} to="#ai-by-service" />
         </>
       }
     >
@@ -101,7 +101,7 @@ export default function AiUsageDashboard() {
         )}
       </Panel>
 
-      <Panel title={tu("Details by service")} subtitle={tu("Uses, failed calls and tokens this month")} icon={Table2} bodyClass="overflow-x-auto" action={settingsLink}>
+      <Panel id="ai-by-service" title={tu("Details by service")} subtitle={tu("Uses, failed calls and tokens this month")} icon={Table2} bodyClass="overflow-x-auto" action={settingsLink}>
         {rows.length === 0 ? nothing : (
           <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800">
             <thead>

@@ -16,7 +16,7 @@ export const SALES_TOPICS: HelpTopic[] = [
     summary: "A view of sales at a glance: total sales, orders, customers and top products, monthly sales, and shortcuts to the Sales and Service pages.",
     who: [{ role: "Anyone with Sales access", can: "Read the dashboard. It shows only figures, nothing can be changed here." }],
     tasks: [
-      { title: "See how sales are going", steps: ["Read the cards at the top: Total Sales, Total Orders, Total Customers and Top Products.", "Check the Monthly sales chart and the Monthly sales data table below it.", "Use Top products to see what sells most."] },
+      { title: "See how sales are going", steps: ["Read the cards at the top: Total Sales, Total Orders, Total Customers and Top Products.", "Check the Monthly sales chart and the Monthly sales data table below it.", "Use Top products to see what sells most.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
       { title: "Go to a Sales page", steps: ["Click a shortcut under Sales or Service to open that page."] },
     ],
     rules: ["The figures come from the sales report, so they count orders as they are recorded in Sales Orders."],

@@ -65,6 +65,8 @@ import { addressStyle } from "../../company/regionalAddress";
 import { OnboardingCheck, OnboardingCheckPanel, useDebouncedCheck } from "./CrmOnboarding";
 import { companyCurrency, currencyChoices, formatDateTime } from "../../company/format";
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { DrawerHeader } from "../../components/common/DrawerParts";
 const API_URL = "/v1/api/crm/leads";
 const CUSTOMER_API = "/v1/api/common/customers";
@@ -445,7 +447,10 @@ const Leads: React.FC = () => {
   /* ---------------- Derived ---------------- */
 
   // Mine, my team's or all, by the owner
-  const shownLeads = useMemo(() => leads.filter((lead) => showsOwner(lead.owner)), [leads, showsOwner]);
+  // Opened from a dashboard card: the leads it counts, whatever Mine / All was last set to
+  const card = useCardView();
+  const { on: fromCard, keep } = card;
+  const shownLeads = useMemo(() => leads.filter((lead) => (fromCard ? keep(lead) : showsOwner(lead.owner))), [leads, fromCard, keep, showsOwner]);
 
   const filteredLeads = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -1129,6 +1134,7 @@ const Leads: React.FC = () => {
             />
           </div>
 
+          <CardNotice card={card} rows={filteredLeads} className="mb-3" />
           <ReusableTable<Lead>
             data={filteredLeads}
             loadError={listError}
@@ -1137,7 +1143,7 @@ const Leads: React.FC = () => {
             pageSize={PAGE_SIZE}
             defaultSortKey="name"
             defaultSortOrder="asc"
-            toolbar={<><MineAllToggle owners={owners} mineLabel="My leads" /><NextStepFilter filter={stepFilter} kind="leads" /></>}
+            toolbar={<>{!fromCard && <MineAllToggle owners={owners} mineLabel="My leads" />}<NextStepFilter filter={stepFilter} kind="leads" /></>}
             selection={canUpdate || canDelete ? {
               ids: picked,
               onChange: setPicked,

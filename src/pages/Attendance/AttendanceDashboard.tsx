@@ -29,6 +29,7 @@ import {
   formatDate, formatNumber, getList, isoDate, titleCase, useDashboardSources, type DashboardTile,
 } from "../Dashboard/dashboardKit";
 
+import { cardPath } from "../Dashboard/cardViews";
 import { t } from "../../i18n/i18n";
 // Live attendance overview built from the attendance service. Day figures are tenant-wide.
 
@@ -165,10 +166,10 @@ const AttendanceDashboard: React.FC = () => {
         panelClass="lg:grid-cols-3"
         kpis={
           <>
-          <KpiCard label={t("Total Employees")} value={today ? formatNumber(Number(today.totalEmployees) || 0) : "—"} icon={Users} tone="blue" loading={loading} />
-          <KpiCard label={t("Present Today")} value={today ? formatNumber(Number(today.present) || 0) : "—"} hint={today ? `${(Number(today.attendancePercentage) || 0).toFixed(1)}% attendance` : undefined} icon={CheckCircle} tone="emerald" loading={loading} />
-          <KpiCard label={t("Absent Today")} value={today ? formatNumber(Number(today.absent) || 0) : "—"} hint={today ? `${formatNumber(Number(today.lateCheckIn) || 0)} late check-ins` : undefined} icon={AlertTriangle} tone="orange" loading={loading} />
-          <KpiCard label={t("On Leave Today")} value={today ? formatNumber(Number(today.leave ?? summary?.onLeaveToday) || 0) : summary ? formatNumber(Number(summary.onLeaveToday) || 0) : "—"} hint={summary ? `${formatNumber(Number(summary.pending) || 0)} leave requests pending` : undefined} icon={Calendar} tone="purple" loading={loading} />
+          <KpiCard label={t("Total Employees")} value={today ? formatNumber(Number(today.totalEmployees) || 0) : "—"} icon={Users} tone="blue" loading={loading} to={cardPath("employees-active")} />
+          <KpiCard label={t("Present Today")} value={today ? formatNumber(Number(today.present) || 0) : "—"} hint={today ? `${(Number(today.attendancePercentage) || 0).toFixed(1)}% attendance` : undefined} icon={CheckCircle} tone="emerald" loading={loading} to="/att_reports?show=present" />
+          <KpiCard label={t("Absent Today")} value={today ? formatNumber(Number(today.absent) || 0) : "—"} hint={today ? `${formatNumber(Number(today.lateCheckIn) || 0)} late check-ins` : undefined} icon={AlertTriangle} tone="orange" loading={loading} to="/att_reports?show=absentOnly" />
+          <KpiCard label={t("On Leave Today")} value={today ? formatNumber(Number(today.leave ?? summary?.onLeaveToday) || 0) : summary ? formatNumber(Number(summary.onLeaveToday) || 0) : "—"} hint={summary ? `${formatNumber(Number(summary.pending) || 0)} leave requests pending` : undefined} icon={Calendar} tone="purple" loading={loading} to="/att_reports?show=onLeave" />
           </>
         }
       >

@@ -23,6 +23,9 @@ import {
 } from "../Dashboard/dashboardKit";
 import { companyCurrency } from "../../company/format";
 import { type OrderRates, loadOrderRates, orderAmount, orderRate } from "../Dashboard/orderRates";
+import {
+  cardPath, isActiveRecord, isDraft, isOpenPurchase, isOpenRequisition, isPurchase, isPurchaseWaiting, isRequisitionWaiting,
+} from "../Dashboard/cardViews";
 
 import { t } from "../../i18n/i18n";
 // Live procurement overview built from the purchase and common services.
@@ -82,10 +85,6 @@ const LABELS: Record<keyof typeof SOURCES, string> = {
   deliveries: "deliveries",
 };
 
-const OPEN_REQUISITION = ["DRAFT", "SUBMITTED", "IN_REVIEW"];
-const AWAITING_APPROVAL = ["SUBMITTED", "IN_REVIEW"];
-const CLOSED_ORDER = ["RECEIVED", "CANCELLED"];
-
 const ProcurementDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { loading, data, failed } = useDashboardSources(SOURCES, LABELS);
@@ -94,17 +93,17 @@ const ProcurementDashboard: React.FC = () => {
   const orders = (data.orders as PurchaseOrder[] | undefined) ?? [];
   const receipts = (data.receipts as GoodsReceipt[] | undefined) ?? [];
   const vendors = data.vendors as Vendor[] | undefined;
-  const liveOrders = orders.filter((o) => o.status !== "CANCELLED");
+  const liveOrders = orders.filter(isPurchase);
   // Totals are in the company's currency, orders at finance's rate of their date
   const orderRates = data.orderRates as OrderRates | undefined;
   const currency = companyCurrency();
   const unrated = liveOrders.filter((o) => orderRate(o, orderRates) === null).length;
 
-  const openRequisitions = requisitions.filter((r) => OPEN_REQUISITION.includes(r.status ?? ""));
-  const awaitingRequisitions = requisitions.filter((r) => AWAITING_APPROVAL.includes(r.status ?? ""));
-  const openOrders = orders.filter((o) => !CLOSED_ORDER.includes(o.status ?? ""));
-  const ordersAwaitingApproval = liveOrders.filter((o) => o.approvalStatus === "PENDING" || o.approvalStatus === "IN_REVIEW");
-  const draftReceipts = receipts.filter((g) => g.status === "DRAFT");
+  const openRequisitions = requisitions.filter(isOpenRequisition);
+  const awaitingRequisitions = requisitions.filter(isRequisitionWaiting);
+  const openOrders = orders.filter(isOpenPurchase);
+  const ordersAwaitingApproval = orders.filter(isPurchaseWaiting);
+  const draftReceipts = receipts.filter(isDraft);
 
   const trend = useMemo(() => monthsBack(6).map(({ key, label }) => {
     const inMonth = liveOrders.filter((o) => monthKeyOf(o.orderDate) === key);
@@ -169,10 +168,12 @@ const ProcurementDashboard: React.FC = () => {
   ];
 
   const pipeline = [
-    { title: "Requisition", tone: "text-blue-600", value: openRequisitions.length, note: "Open requisitions", route: "/purchase-service/requisitions" },
-    { title: "Purchase Order", tone: "text-emerald-600", value: openOrders.length, note: "Open purchase orders", route: "/purchase-service/orders" },
-    { title: "Goods Receipt", tone: "text-orange-600", value: draftReceipts.length, note: "Receipts in draft", route: "/purchase-service/goods-receipt-notes" },
-    { title: "Approval", tone: "text-purple-600", value: awaitingRequisitions.length + ordersAwaitingApproval.length, note: "Awaiting approval", route: "/purchase-service/requisitions" },
+    { title: "Requisition", tone: "text-blue-600", value: openRequisitions.length, note: "Open requisitions", route: cardPath("requisitions-open") },
+    { title: "Purchase Order", tone: "text-emerald-600", value: openOrders.length, note: "Open purchase orders", route: cardPath("orders-open") },
+    { title: "Goods Receipt", tone: "text-orange-600", value: draftReceipts.length, note: "Receipts in draft", route: cardPath("receipts-draft") },
+    { title: "Approval", tone: "text-purple-600", value: awaitingRequisitions.length + ordersAwaitingApproval.length, note: "Awaiting approval",
+      // Both kinds wait: Approvals lists them together
+      route: awaitingRequisitions.length && ordersAwaitingApproval.length ? "/approvals" : cardPath(ordersAwaitingApproval.length ? "orders-waiting" : "requisitions-waiting") },
   ];
 
   return (
@@ -186,10 +187,10 @@ const ProcurementDashboard: React.FC = () => {
         panelClass="lg:grid-cols-3"
         kpis={
           <>
-          <KpiCard label={t("Open Requisitions")} value={formatNumber(openRequisitions.length)} hint={`${formatNumber(requisitions.length)} in total`} icon={FileText} tone="blue" loading={loading} />
-          <KpiCard label={t("Open Purchase Orders")} value={formatNumber(openOrders.length)} hint={`${formatNumber(orders.length)} in total`} icon={ShoppingCart} tone="emerald" loading={loading} />
-          <KpiCard label={t("Active Suppliers")} value={vendors ? formatNumber(vendors.filter((v) => v.active !== false).length) : "—"} hint={vendors ? `${formatNumber(vendors.length)} vendors` : undefined} icon={Truck} tone="orange" loading={loading} />
-          <KpiCard label={t("Receipts in Draft")} value={formatNumber(draftReceipts.length)} hint={`${formatNumber(receipts.length)} receipts`} icon={Receipt} tone="purple" loading={loading} />
+          <KpiCard label={t("Open Requisitions")} value={formatNumber(openRequisitions.length)} hint={`${formatNumber(requisitions.length)} in total`} icon={FileText} tone="blue" loading={loading} to={cardPath("requisitions-open")} />
+          <KpiCard label={t("Open Purchase Orders")} value={formatNumber(openOrders.length)} hint={`${formatNumber(orders.length)} in total`} icon={ShoppingCart} tone="emerald" loading={loading} to={cardPath("orders-open")} />
+          <KpiCard label={t("Active Suppliers")} value={vendors ? formatNumber(vendors.filter(isActiveRecord).length) : "—"} hint={vendors ? `${formatNumber(vendors.length)} vendors` : undefined} icon={Truck} tone="orange" loading={loading} to={cardPath("vendors-active")} />
+          <KpiCard label={t("Receipts in Draft")} value={formatNumber(draftReceipts.length)} hint={`${formatNumber(receipts.length)} receipts`} icon={Receipt} tone="purple" loading={loading} to={cardPath("receipts-draft")} />
           </>
         }
       >

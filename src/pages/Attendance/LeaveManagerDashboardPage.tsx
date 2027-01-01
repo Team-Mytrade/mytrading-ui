@@ -11,6 +11,7 @@ import PageMeta from '../../components/common/PageMeta';
 import ReusableTable, { ColumnDef } from '../../components/common/Table';
 import TableToolbar from '../../components/common/TableToolbar';
 import StatsCard from '../../components/common/Statscard';
+import { showPart } from '../Dashboard/dashboardKit';
 import { useNavigate } from 'react-router-dom';
 import { ToasterService } from '../../Services/ToasterService';
 import { usePermissions } from '../../access/usePermissions';
@@ -296,7 +297,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <StatsCard label={t("Team Members")} value={String(dashboard?.totalEmployees ?? 0)} icon={<Users className="w-5 h-5 text-cyan-700" />} />
-        <StatsCard label={t("Pending Approvals")} value={String(pendingQueueCounts.leave + pendingQueueCounts.regularization + pendingQueueCounts.onDuty + pendingQueueCounts.compOff)} icon={<Clock className="w-5 h-5 text-amber-600" />} />
+        <StatsCard onClick={() => showPart('leave-queues')} label={t("Pending Approvals")} value={String(pendingQueueCounts.leave + pendingQueueCounts.regularization + pendingQueueCounts.onDuty + pendingQueueCounts.compOff)} icon={<Clock className="w-5 h-5 text-amber-600" />} />
         <StatsCard label={t("Team On Leave Today")} value={String(dashboard?.employeesOnLeaveToday ?? 0)} icon={<Briefcase className="w-5 h-5 text-emerald-600" />} />
         <StatsCard label={t("Team Leaves Starting This Week")} value={String(dashboard?.upcomingLeavesThisWeek ?? 0)} icon={<Calendar className="w-5 h-5 text-purple-600" />} />
       </div>
@@ -377,7 +378,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#191919] rounded-xl shadow-2xs border border-amber-200/80 dark:border-transparent p-4 space-y-3">
+      <div id="leave-queues" className="bg-white dark:bg-[#191919] rounded-xl shadow-2xs border border-amber-200/80 dark:border-transparent p-4 space-y-3 focus:outline-none">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-gray-100 dark:border-[#2a2a2a] pb-3">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-amber-50 dark:bg-[#222222] text-amber-700 dark:text-amber-400 rounded-xl border border-amber-200 dark:border-transparent shrink-0">

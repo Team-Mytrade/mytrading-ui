@@ -43,6 +43,8 @@ import { gstPlaceOfSale, gstRows } from "../../utils/indiaGst";
 import { batchApi, LineBatches, pickLabel, tb } from "../../sales/batchSuggestApi";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { ShieldCheckIcon as ProofIcon } from "lucide-react";
 import { ProofOfDelivery, tp } from "../Delivery/proofOfDelivery";
 import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
@@ -813,10 +815,13 @@ const SalesOrders: React.FC = () => {
   const [onlyOrderId, setOnlyOrderId] = useState<number | null>(() => Number(new URLSearchParams(location.search).get("order")) || null);
   // Asked again once an order's state changed
   const dispatchVersion = useMemo(() => String(orders.filter((x) => canDispatchOrder(x)).reduce((sum, x) => sum + Number(x.id) * (x.status === "CONFIRMED" ? 1 : 2), 0)), [orders]);
+  // Opened from a dashboard card: the orders it counts. One order opened from a dialog is shown either way
+  const card = useCardView();
+  const { keep } = card;
   const displayedOrders = useMemo(
-    () => (onlyOrderId ? orders.filter((order) => order.id === onlyOrderId) : convertedQuotationId ? orders.filter((order) => Number(order.quotationId) === convertedQuotationId) : orders)
+    () => (onlyOrderId ? orders.filter((order) => order.id === onlyOrderId) : convertedQuotationId ? orders.filter((order) => Number(order.quotationId) === convertedQuotationId) : orders.filter(keep))
       .filter((order) => !sourceFilter || (order.source === "PORTAL" && (sourceFilter === "PORTAL" || order.status === "DRAFT"))),
-    [convertedQuotationId, onlyOrderId, orders, sourceFilter]
+    [convertedQuotationId, keep, onlyOrderId, orders, sourceFilter]
   );
 
   useEffect(() => {
@@ -2056,6 +2061,7 @@ const SalesOrders: React.FC = () => {
           </div>
         )}
 
+        {onlyOrderId === null && !convertedQuotationId && <CardNotice card={card} rows={displayedOrders} loading={loading} />}
         <ReusableTable
           data={displayedOrders}
           loadError={listError}

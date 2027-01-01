@@ -5,6 +5,7 @@ import {
   SlidersHorizontal, Warehouse,
 } from "lucide-react";
 import { companyCurrency } from "../../company/format";
+import { availableOf, cardPath, isLowStock, isOutOfStock } from "./cardViews";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_LEGEND, CHART_HOVER, CHART_COLORS, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_CELL_BOX, TABLE_HEAD,
@@ -45,7 +46,6 @@ const MOVEMENT_LABELS: Record<string, string> = { GRN: "Goods receipt (GRN)" };
 const movementLabel = (type?: string) => (type && MOVEMENT_LABELS[type]) || titleCase(type);
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const availableOf = (s: StockLevel) => num(s.available ?? num(s.quantity) - num(s.reserved));
 const warehouseName = (w?: WarehouseRef | string | null) => (typeof w === "string" ? w : w?.name || w?.code || "—");
 
 export default function InventoryDashboard() {
@@ -79,10 +79,10 @@ export default function InventoryDashboard() {
   }, [stock, productById]);
 
   const lowStock = useMemo(() => stock
-    .filter((s) => s.reorderLevel != null && availableOf(s) > 0 && availableOf(s) <= num(s.reorderLevel))
+    .filter(isLowStock)
     .map((s) => ({ ...s, availableQty: availableOf(s), shortfall: Math.max(0, num(s.reorderLevel) - availableOf(s)) }))
     .sort((a, b) => b.shortfall - a.shortfall), [stock]);
-  const outOfStock = stock.filter((s) => availableOf(s) <= 0);
+  const outOfStock = stock.filter(isOutOfStock);
 
   const movementTrend = useMemo(() => monthsBack(6).map(({ key, label }) => {
     const inMonth = movements.filter((m) => monthKeyOf(m.movementDate) === key);
@@ -135,12 +135,12 @@ export default function InventoryDashboard() {
       kpis={
         <>
         <KpiCard label={t("Stock Value")} value={data.stock && data.products ? formatMoney(totals.value, null, true) : "—"}
-          hint={totals.unpriced ? t("{count} record(s) have no standard cost", { count: totals.unpriced }) : t("On hand × standard cost")} icon={companyCurrency() === "INR" ? IndianRupee : Banknote} tone="emerald" loading={loading} />
+          hint={totals.unpriced ? t("{count} record(s) have no standard cost", { count: totals.unpriced }) : t("On hand × standard cost")} icon={companyCurrency() === "INR" ? IndianRupee : Banknote} tone="emerald" loading={loading} to={cardPath("stock-value")} />
         <KpiCard label={t("Units on Hand")} value={data.stock ? formatNumber(totals.onHand) : "—"}
-          hint={`${formatNumber(totals.reserved)} reserved · ${formatNumber(totals.products)} products`} icon={Boxes} tone="blue" loading={loading} />
-        <KpiCard label={t("Low Stock")} value={data.stock ? formatNumber(lowStock.length) : "—"} hint={t("At or below reorder level")} icon={AlertTriangle} tone="amber" loading={loading} />
+          hint={`${formatNumber(totals.reserved)} reserved · ${formatNumber(totals.products)} products`} icon={Boxes} tone="blue" loading={loading} to={cardPath("stock-units")} />
+        <KpiCard label={t("Low Stock")} value={data.stock ? formatNumber(lowStock.length) : "—"} hint={t("At or below reorder level")} icon={AlertTriangle} tone="amber" loading={loading} to={cardPath("stock-low")} />
         <KpiCard label={t("Out of Stock")} value={data.stock ? formatNumber(outOfStock.length) : "—"}
-          hint={data.batches ? `${expiring.length} batch(es) expire within 30 days` : undefined} icon={PackageX} tone="red" loading={loading} />
+          hint={data.batches ? `${expiring.length} batch(es) expire within 30 days` : undefined} icon={PackageX} tone="red" loading={loading} to={cardPath("stock-out")} />
         </>
       }
     >

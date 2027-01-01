@@ -51,6 +51,8 @@ import { InvoiceDispute } from "../../smartchecks/DisputeSummary";
 import InvoiceOnDispatch, { MadeByRule, invoiceOnDispatchLabel } from "./InvoiceOnDispatch";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { GstHsnTable, GstLine, GstNeedsState, GstPlace, GstTotals, PlaceOfSupplyField, type GstSummary } from "./gst";
 import { EwayBillPanel } from "./ewayBill";
 import { IndiaEInvoicePanel } from "./indiaEInvoice";
@@ -598,9 +600,12 @@ const Invoices: React.FC = () => {
 
   /* ---------------- Table ---------------- */
 
+  // Opened from a dashboard card: the invoices it counts
+  const card = useCardView();
+  const { keep } = card;
   const filtered = useMemo(
-    () => (statusFilter === "ALL" ? invoices : invoices.filter((invoice) => invoice.status === statusFilter)),
-    [invoices, statusFilter]
+    () => invoices.filter((invoice) => keep(invoice) && (statusFilter === "ALL" || invoice.status === statusFilter)),
+    [invoices, keep, statusFilter]
   );
 
   const stats = useMemo(() => {
@@ -1051,6 +1056,7 @@ const Invoices: React.FC = () => {
           ))}
         </div>
 
+        <CardNotice card={card} rows={filtered} loading={loading} />
         <ReusableTable
           data={filtered}
           loadError={listError}

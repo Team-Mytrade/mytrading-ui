@@ -304,7 +304,7 @@ export const DELIVERY_TOPICS: HelpTopic[] = [
     tasks: [
       {
         title: "Start the trip",
-        steps: ["Open Driver Mode on the phone (Back to myTrading returns to the menu).", "Choose a vehicle and tap Start Trip.", "Keep the page open while driving."],
+        steps: ["On the phone, open Delivery → Driver Mode.", "Choose a vehicle and tap Start Trip.", "Keep the page open while driving."],
       },
       {
         title: "Deliver",

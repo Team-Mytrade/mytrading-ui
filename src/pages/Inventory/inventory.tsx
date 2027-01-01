@@ -25,6 +25,8 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatNumber } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { DrawerSection } from "../../components/common/DrawerParts";
 /**
  * Inventory Stock: the real stock per product and warehouse (the same records sales reservations, purchase
@@ -319,14 +321,18 @@ const InventoryStockManager: React.FC = () => {
   const unassignedOf = (stock: StockRecord, holds: Hold[]) =>
     Math.max(0, num(stock.reserved) - holds.reduce((sum, h) => sum + h.quantity, 0));
 
+  // Opened from a dashboard card: the stock it counts
+  const card = useCardView();
+  const { keep } = card;
   const visibleStocks = useMemo(
     () =>
       stocks.filter(
         (s) =>
+          keep(s) &&
           (!warehouseFilter || String(s.warehouse?.id) === warehouseFilter) &&
           (!lowOnly || getStockStatus(s).key !== "ok")
       ),
-    [stocks, warehouseFilter, lowOnly]
+    [stocks, keep, warehouseFilter, lowOnly]
   );
 
   const stats = useMemo(
@@ -649,6 +655,7 @@ const InventoryStockManager: React.FC = () => {
           </div>
         </div>
 
+        <CardNotice card={card} rows={visibleStocks} loading={loading} className="mb-3" />
         <ReusableTable
           data={visibleStocks}
           loadError={listError}
@@ -665,9 +672,9 @@ const InventoryStockManager: React.FC = () => {
             <div className="flex flex-col items-center justify-center py-12">
               <CubeIcon className="mb-3 h-12 w-12 text-gray-400" />
               <p className="mb-2 text-sm text-gray-500">
-                {t(lowOnly ? "Nothing is low or out of stock" : "No stock yet")}
+                {t(lowOnly ? "Nothing is low or out of stock" : card.on ? "No records found" : "No stock yet")}
               </p>
-              {!lowOnly && (
+              {!lowOnly && !card.on && (
                 <button
                   type="button"
                   onClick={() => navigate("/stock-movement")}

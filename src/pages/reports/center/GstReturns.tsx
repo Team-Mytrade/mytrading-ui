@@ -408,7 +408,7 @@ const GstReturns: React.FC = () => {
 
         {view !== "gstr2b" && busy && <p className="text-sm text-slate-500">{t("Loading...")}</p>}
 
-        {view !== "gstr2b" && returns && <GstReviewPanel review={review} />}
+        {view !== "gstr2b" && returns && <GstReviewPanel review={review} period={month} quarter={asQuarter} />}
 
         {view === "gstr1" && returns && (
           <>

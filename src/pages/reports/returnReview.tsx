@@ -5,6 +5,7 @@ import { SearchCheck } from "lucide-react";
 import { language, t } from "../../i18n/i18n";
 import { formatMoney } from "../../company/format";
 import { INVOICE_API } from "../Invoice/invoiceShared";
+import ReturnNote from "./ReturnNote";
 
 // Return review (smart check tax.return-review): the server sends kinds, boxes and figures, the wording is here so it reads in Arabic.
 
@@ -32,8 +33,8 @@ const AR: Record<string, string> = {
   "VAT on standard-rated supplies is {value}% of their value, usually {usual}%: check the tax codes on these invoices.":
     "الضريبة على التوريدات الخاضعة للنسبة الأساسية {value}% من قيمتها، والمعتاد {usual}%: راجع رموز الضريبة في هذه الفواتير.",
   "Largest documents": "أكبر المستندات",
-  "Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each box. Changes under {min} are left out. Fixed rules; nothing is sent to an AI.":
-    "مقارنة بـ {count} من الإقرارات السابقة (الفترات الأربع السابقة ونفس الفترة من العام الماضي، التي فيها مستندات)، بالرقم الأوسط لكل خانة. يُستبعد التغيّر الأقل من {min}. قواعد ثابتة؛ لا يُرسل شيء إلى ذكاء اصطناعي.",
+  "Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each box. Changes under {min} are left out. Fixed rules, without AI.":
+    "مقارنة بـ {count} من الإقرارات السابقة (الفترات الأربع السابقة ونفس الفترة من العام الماضي، التي فيها مستندات)، بالرقم الأوسط لكل خانة. يُستبعد التغيّر الأقل من {min}. قواعد ثابتة، بلا ذكاء اصطناعي.",
 };
 
 /** Like t(), with the return review's own Arabic first. */
@@ -114,10 +115,11 @@ export const ReturnReviewPanel: React.FC<{ review: ReturnReview | null }> = ({ r
       )}
       {!short && (
         <p className="text-xs text-slate-500">
-          {rr("Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each box. Changes under {min} are left out. Fixed rules; nothing is sent to an AI.",
+          {rr("Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each box. Changes under {min} are left out. Fixed rules, without AI.",
             { count: review.past.length, min: money(review.minimum) })}
         </p>
       )}
+      {review.findings.length > 0 && <ReturnNote key={JSON.stringify(review)} asked={{ kind: "VAT", from: review.from, to: review.to }} />}
     </section>
   );
 };

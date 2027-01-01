@@ -9,7 +9,7 @@ import PageLoadBoundary from "../pwa/PageLoadBoundary";
 import { saveReturnPath } from "../utils/sessionRecovery";
 import { useRegionalVersion } from "../company/companyApi";
 
-// Full-screen layout for the driver's and the sales rep's phone: no sidebar or header, same sign-in and access rules as the app
+// Full-screen layout for the sales rep's and the storekeeper's phone: no sidebar or header, same sign-in and access rules as the app
 const DriverLayout: React.FC = () => {
   const { isLoggedIn, loading, access } = useContext(AuthContext);
   const location = useLocation();

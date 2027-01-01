@@ -19,5 +19,10 @@
   .dash-layout { gap:8px; }
   .app-page .dash-body > section > div:first-child, .dash-body > section > div:first-child { padding-block:6px; }
   .dash-body > section > .dash-panel-body:not(:has(> table)) { padding-block:6px; }
-  .dash-layout > .grid:not(.dash-body) > div:not(:has(> .crm-figure)), .dash-layout .crm-figure { padding-block:6px; }
+  .dash-layout > .grid:not(.dash-body) > :is(div, a):not(:has(> .crm-figure)), .dash-layout .crm-figure { padding-block:6px; }
 }
+/* A figure's card that opens its list or a panel of the page (FigureCard) */
+[data-figure-arrow] { display:none; }
+a [data-figure-arrow] { display:block; }
+.dash-part-shown { outline:2px solid #0097a7; outline-offset:2px; }
+section[tabindex="-1"]:focus:not(.dash-part-shown) { outline:none; }

@@ -11,7 +11,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Anyone with CRM or Invoice access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["What customers owe shows only to people who may see customer figures."],
     related: [{ route: "/customer-management", label: "Customers" }],
@@ -25,7 +25,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Anyone with Purchase access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Orders in a currency without an exchange rate are left out of the totals."],
     related: [{ route: "/purchase-service/orders", label: "Purchase Orders" }],
@@ -39,7 +39,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Anyone with Inventory access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Low stock means at or below the product's reorder level."],
     related: [{ route: "/inventory", label: "Stock on Hand" }],
@@ -53,9 +53,9 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Anyone with Delivery access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
-    rules: ["Pending means not yet delivered, cancelled or failed."],
+    rules: ["Pending means not yet delivered, cancelled or failed.", "Vehicles Active leaves out vehicles in maintenance or out of use."],
     related: [{ route: "/deliveryOrder", label: "Delivery Orders" }],
   },
   {
@@ -67,7 +67,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Anyone with Invoice access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Amounts are in the company's currency, each document at its own rate."],
     related: [{ route: "/invoices", label: "Invoices" }],
@@ -81,7 +81,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "HR and managers (HRMS approve)", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["It shows company pay, so other employees do not see it."],
     related: [{ route: "/payrollEngine", label: "Payroll Engine" }],
@@ -95,7 +95,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Managers and HR (Attendance approve)", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["Other employees open My Attendance instead."],
     related: [{ route: "/att_attendanceApproval", label: "Leave Approvals" }],
@@ -109,7 +109,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Anyone with Sales, Purchase, Inventory, Invoice or CRM access", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["A figure from a module you cannot open shows as —."],
     related: [{ route: "/reports", label: "All reports" }],
@@ -123,7 +123,7 @@ export const DASHBOARD_TOPICS: HelpTopic[] = [
     who: [{ role: "Tenant Administrators", can: "Read the dashboard. Nothing is changed here." }],
     tasks: [
       { title: "Read the dashboard", steps: ["Read the figures at the top.", "Look at the charts and lists below; a long list scrolls inside its card."] },
-      { title: "Open a page", steps: ["Click a link above the figures to open that page."] },
+      { title: "Open a page", steps: ["Click a link above the figures to open that page.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
     ],
     rules: ["The figures are the same as on Users, Roles & Permissions, Adoption, System health and Audit Log."],
     related: [{ route: "/role_config", label: "Users" }],

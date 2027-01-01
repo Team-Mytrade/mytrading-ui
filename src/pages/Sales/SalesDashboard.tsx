@@ -32,6 +32,7 @@ import {
   CHART_COLORS, CHART_GRID, CHART_GRID_V, CHART_AXIS, CHART_HOVER, ChartBox, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, TABLE_CELL, TABLE_HEAD, formatMoney,
   countOf, useDashboardSources, type DashboardTile, type Tone,
 } from "../Dashboard/dashboardKit";
+import { cardPath } from "../Dashboard/cardViews";
 import PageMeta from "../../components/common/PageMeta";
 import { ToasterService } from "../../Services/ToasterService";
 import { formatAmount, formatNumber, dateLocale } from "../../company/format";
@@ -218,17 +219,17 @@ const SalesDashboard: React.FC = () => {
         panelClass="lg:grid-cols-3"
         kpis={
           <>
-            <KpiCard label={t("Total Sales")} value={money(report.totalSales)} icon={DollarSign} tone="blue" loading={loading}
+            <KpiCard label={t("Total Sales")} value={money(report.totalSales)} icon={DollarSign} tone="blue" loading={loading} to={cardPath("orders-sold")}
               hint={salesDelta !== null ? (
                 <span className={salesDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>
                   {`${salesDelta >= 0 ? "↑" : "↓"} ${Math.abs(salesDelta).toFixed(1)}% vs last month`}
                 </span>
               ) : undefined} />
-            <KpiCard label={t("Total Orders")} value={formatNumber(Number(report.totalOrders || 0))} icon={ShoppingCart} tone="emerald" loading={loading}
+            <KpiCard label={t("Total Orders")} value={formatNumber(Number(report.totalOrders || 0))} icon={ShoppingCart} tone="emerald" loading={loading} to={cardPath("orders-sold")}
               hint={avgOrderValue !== null ? `Avg ${money(avgOrderValue)} / order` : undefined} />
-            <KpiCard label={t("Total Customers")} value={formatNumber(Number(report.totalCustomers || 0))} icon={Users} tone="purple" loading={loading}
+            <KpiCard label={t("Total Customers")} value={formatNumber(Number(report.totalCustomers || 0))} icon={Users} tone="purple" loading={loading} to={cardPath("customers-with-orders")}
               hint={avgOrdersPerCustomer !== null ? `${avgOrdersPerCustomer.toFixed(1)} orders / customer` : undefined} />
-            <KpiCard label={t("Top Products")} value={formatNumber(Number(report.topProducts?.length || 0))} icon={Package} tone="orange" loading={loading}
+            <KpiCard label={t("Top Products")} value={formatNumber(Number(report.topProducts?.length || 0))} icon={Package} tone="orange" loading={loading} to="#top-products"
               hint={topProductName ? `#1: ${topProductName}` : undefined} />
           </>
         }
@@ -255,7 +256,7 @@ const SalesDashboard: React.FC = () => {
           )}
         </Panel>
 
-        <Panel title={t("Top products")} subtitle={t("Ranked by sales volume")} icon={Package} iconClass="text-orange-500">
+        <Panel id="top-products" title={t("Top products")} subtitle={t("Ranked by sales volume")} icon={Package} iconClass="text-orange-500">
           {productData.length === 0 ? (
             <EmptyState loading={loading}>{t("No top products found")}</EmptyState>
           ) : (

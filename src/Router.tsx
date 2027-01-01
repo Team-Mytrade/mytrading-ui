@@ -406,9 +406,8 @@ export default function AppRouter() {
         {/* A short link from a staff WhatsApp message (LEAD-8): signs in first, then opens the record */}
         <Route path="/l/:code" element={<StaffLinkPage />} />
 
-        {/* Driver's, sales rep's and storekeeper's phone: full screen, no sidebar */}
+        {/* The sales rep's and storekeeper's phone: full screen, no sidebar */}
         <Route element={<DriverLayout />}>
-          <Route path="/driver" element={<DriverMode />} />
           <Route path="/sales-rep" element={<RepMode />} />
           <Route path="/purchase-service/receive" element={<ReceiveGoods />} />
           <Route path="/site-moves" element={<SiteMoves />} />
@@ -696,6 +695,7 @@ export default function AppRouter() {
           <Route path="/customerAddress" element={<CustomerAddressPage />} />
         
          <Route path="/vehicle" element={<VehiclePage />} />
+         <Route path="/driver" element={<DriverMode />} />
           <Route path="/route" element={<RouteSchedulePage />} />
           {/* Former mock pages: routes now live under Routes and Customer Address */}
           <Route path="/productDelivery" element={<Navigate to="/route" replace />} />
