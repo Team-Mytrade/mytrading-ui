@@ -6,7 +6,7 @@ import axios from 'axios';
 import Chart from 'react-apexcharts';
 import { 
   BarChart3, UserCheck, Calendar, Sliders, Users, Layers, ShieldCheck, Clock, 
-  RotateCw, Plus, X, Search, AlertCircle, CheckCircle2, FileSignature, ArrowRight, PieChart,
+  RotateCw, Plus, Search, AlertCircle, CheckCircle2, FileSignature, ArrowRight, PieChart,
   Briefcase, FileCheck, ExternalLink, ChevronLeft, ChevronRight, MapPin, User, CalendarDays,
   Sparkles, Gift, Palmtree, Filter
 } from 'lucide-react';
@@ -21,6 +21,7 @@ import { leadingDays, weekdayLabels, startOfCompanyWeek, dateLocale } from "../.
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const safeString = (val: any, fallback = ""): string => {
   if (val === null || val === undefined) return fallback;
   if (typeof val === "string") return val;
@@ -1522,15 +1523,7 @@ const LeaveDashboardPage: React.FC = () => {
         {isAdjustmentModalOpen && (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150">
             <div data-overlay-panel className="bg-white rounded-xl max-w-md w-full p-5 shadow-2xl border border-gray-100">
-              <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
-                <div className="flex items-center gap-2">
-                  <Sliders className="w-5 h-5 text-cyan-600" />
-                  <h3 className="text-sm font-bold text-gray-900 uppercase">{t("Post Leave Adjustment")}</h3>
-                </div>
-                <button type="button" onClick={() => setIsAdjustmentModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <DrawerHeader title={t("Post Leave Adjustment")} icon={<Sliders />} onClose={() => setIsAdjustmentModalOpen(false)} />
 
               <form onSubmit={handleAdjustmentSubmit} className="space-y-3">
                 <div>
@@ -1603,19 +1596,7 @@ const LeaveDashboardPage: React.FC = () => {
         {isAddEventModalOpen && (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto pt-6 sm:pt-4">
             <div data-overlay-panel className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg max-h-[90vh] overflow-y-auto my-auto animate-in zoom-in-95 duration-200">
-              <div data-overlay-header className="p-4 bg-cyan-600 text-white flex items-center justify-between border-b border-cyan-700 shadow-xs sticky top-0 z-10">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-white" />
-                  <h3 className="text-sm font-extrabold text-white tracking-wide">{t("Add Calendar Event")}</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsAddEventModalOpen(false)}
-                  className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-                >
-                  <X className="w-4.5 h-4.5" />
-                </button>
-              </div>
+              <DrawerHeader title={t("Add Calendar Event")} icon={<Calendar />} onClose={() => setIsAddEventModalOpen(false)} />
 
               <form onSubmit={handleCreateEvent} className="p-4 sm:p-5 space-y-4">
                 <div>
@@ -1718,22 +1699,11 @@ const LeaveDashboardPage: React.FC = () => {
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
             <div data-overlay-panel className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
               
-              {/* Modal Header matching Project Brand Cyan Palette */}
-              <div data-overlay-header className="p-4 bg-cyan-600 text-white flex items-center justify-between border-b border-cyan-700 shadow-xs">
-                <div className="flex items-center gap-2.5">
-                  <span className={`w-3 h-3 rounded-full ${selectedEventDetails.dotColor || 'bg-white'} shrink-0`} />
-                  <h3 className="text-sm font-extrabold text-white tracking-wide truncate max-w-[280px]">
-                    {selectedEventDetails.title}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedEventDetails(null)}
-                  className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-                >
-                  <X className="w-4.5 h-4.5" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={<span className="flex items-center gap-2"><span className={`w-3 h-3 rounded-full ${selectedEventDetails.dotColor || 'bg-cyan-500'} shrink-0`} />{selectedEventDetails.title}</span>}
+                icon={<Calendar />}
+                onClose={() => setSelectedEventDetails(null)}
+              />
 
               {/* Modal Body with High Contrast & Context-Specific Labels */}
               <div className="p-5 space-y-4">

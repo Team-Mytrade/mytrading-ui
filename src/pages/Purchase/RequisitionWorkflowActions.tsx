@@ -2,12 +2,7 @@ import { RowAction } from "../../components/common/RowAction";
 import { useContext, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-<<<<<<< Updated upstream
-import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
-import CloseButton from "../../components/common/CloseButton";
-=======
 import { CheckCircleIcon, NoSymbolIcon, PaperAirplaneIcon, XCircleIcon } from "@heroicons/react/24/outline";
->>>>>>> Stashed changes
 import { ToasterService } from "../../Services/ToasterService";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { t } from "../../i18n/i18n";
@@ -16,6 +11,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { usePermissions } from "../../access/usePermissions";
 import { RequisitionItemsTable } from "./RequisitionItems";
 import { submittedMessage } from "../purchase-service/RequisitionAutoApprove";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const BASE = "/v1/api/purchase/purchase-requisitions";
 
@@ -159,12 +155,7 @@ export default function RequisitionWorkflowActions({
               className="w-full max-w-md rounded-2xl bg-white p-5 text-left shadow-2xl dark:bg-gray-900"
               onMouseDown={(event) => event.stopPropagation()}
             >
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                  {t(isReject ? "Reject {name}?" : "Cancel {name}?", { name: prName })}
-                </h3>
-                <CloseButton onClick={() => setConfirm(null)} disabled={busy} />
-              </div>
+              <DrawerHeader title={t(isReject ? "Reject {name}?" : "Cancel {name}?", { name: prName })} onClose={() => setConfirm(null)} closeDisabled={busy} />
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {t(isReject
                   ? "The requester will see this reason."

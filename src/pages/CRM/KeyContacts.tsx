@@ -5,7 +5,6 @@ import {
   TrashIcon,
   UsersIcon,
   MagnifyingGlassIcon,
-  XMarkIcon,
   EnvelopeIcon,
   PhoneIcon,
   BuildingOfficeIcon,
@@ -33,6 +32,7 @@ import WhatsAppChat from "../../messages/WhatsAppChat";
 import { addressesOf, useBlocked } from "../../consent/consentApi";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const roleLabel = (role?: string) => t(String(CONTACT_ROLE_OPTIONS.find((o) => o.id === role)?.name ?? role ?? ""));
 
 const ADD_DRAFT_STORAGE_KEY = "contactPerson:addDraft";
@@ -1070,22 +1070,7 @@ const handleEditContact = async (e: FormEvent) => {
         {showAssignModal && (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black bg-opacity-50 backdrop-blur-sm p-4 sm:items-center">
             <div data-overlay-panel className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-auto max-h-[calc(100vh-2rem)] overflow-y-auto">
-              <div data-overlay-header className="flex items-center justify-between p-6 border-b border-gray-100">
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900">
-                    {t("Assign Customer")}
-                  </h3>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {t("Link a customer to this contact")}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowAssignModal(false)}
-                  className="text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  <XMarkIcon className="h-6 w-6" />
-                </button>
-              </div>
+              <DrawerHeader title={t("Assign Customer")} subtitle={t("Link a customer to this contact")} onClose={() => setShowAssignModal(false)} />
 
               <div className="p-6">
                 <p className="text-sm text-gray-600 mb-6">

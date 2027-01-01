@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import axios from 'axios';
 import { 
   UserCheck, Calendar, Users, Edit2, Clock, 
-  RotateCw, X, Search, CheckCircle2 
+  RotateCw, Search, CheckCircle2 
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { AddButton } from '../../components/common/AddButton';
@@ -18,6 +18,7 @@ import { hasPermission } from "../../access/access";
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
 import RosterSuggestion from "../../smartchecks/RosterSuggestion";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // Relative API Base URL (routing via Vite dev proxy)
 const BASE_SCHEDULE_URL = '/v1/api/attendance/shiftShedules';
 
@@ -458,17 +459,7 @@ const EmployeeShiftSchedulePage: React.FC = () => {
       {isModalOpen && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#2a2a2a]">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                  {t(editingAssignment ? 'Edit Shift Schedule' : 'Assign Shift to Employee')}
-                </h3>
-              </div>
-              <button type="button" onClick={() => setIsModalOpen(false)} className="p-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader title={t(editingAssignment ? 'Edit Shift Schedule' : 'Assign Shift to Employee')} icon={<UserCheck />} onClose={() => setIsModalOpen(false)} />
 
             <form onSubmit={handleSubmitAssignment} className="space-y-3">
               <div>

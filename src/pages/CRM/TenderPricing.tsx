@@ -9,6 +9,7 @@ import { apiError, fieldErrorOf } from "./crmShared";
 import { askConfirm } from "../../Services/dialogs";
 import BoqPricingAdvice, { BoqSuggestion, adviceNote } from "../../smartchecks/BoqPricingAdvice";
 import { st } from "../../smartchecks/smartCheckWords";
+import { Choice, Landed, choicesOf, halfKnown, landedLabel, lowestOf } from "../../smartchecks/landedCost";
 
 // Pricing a tender's BOQ and its bid bond (backlog 8.7.3 step 2). Each line has a cost (stock average, last purchase, a
 // vendor's quote, or typed), the tender's overheads and a markup. Costs come from the server only for people with
@@ -40,7 +41,7 @@ export interface Pricing {
 }
 interface CostOption {
   source: string; unitCost: number | null; originalCost: number; originalCurrency: string | null; unit: string | null; vendorName: string | null; reference: string | null;
-  date: string | null; validUntil: string | null; free: number | null;
+  date: string | null; validUntil: string | null; free: number | null; landed?: Landed | null;
 }
 interface Costs { stockKnown: boolean; purchaseKnown: boolean; products: { productId: number; options: CostOption[] }[] }
 interface Row { id: number; cost: string; source: string; note: string; markup: string; price: string }
@@ -65,7 +66,7 @@ const unitKey = (unit: string) => {
 const rowOf = (l: LinePrice): Row => ({
   id: l.id, cost: str(l.unitCost), source: l.costSource ?? "MANUAL", note: l.costNote ?? "", markup: str(l.markupPercent), price: l.priceTyped ? str(l.unitPrice) : "",
 });
-const noteOf = (o: CostOption) => [o.reference, o.vendorName, o.date].filter(Boolean).join(" · ").slice(0, 200);
+const noteOf = (o: CostOption) => [o.reference, o.vendorName, o.date].filter(Boolean).join(" · ").slice(0, 150);
 
 /** The server's sums while typing: the priced lines, cost, overheads, bid and profit. */
 function work(rows: Row[], quantityOf: (id: number) => number, overheadPercent: string, overheadAmount: string, markup: string, decimals: number) {
@@ -137,15 +138,17 @@ export function PricingTab({ tender, lines, canUpdate, baseUnits, onSaved, onDir
   const sums = work(rows, quantityOf, overheadPercent, overheadAmount, markup, pricing.decimals);
   const optionsOf = (id: number) => costs?.products.find((p) => p.productId === boq.get(id)?.productId)?.options ?? [];
   const setRow = (id: number, p: Partial<Row>) => { setRows(rows.map((r) => (r.id === id ? { ...r, ...p } : r))); setDirty(true); };
-  const withOption = (r: Row, o: CostOption): Row => ({ ...r, cost: str(o.unitCost), source: o.source, note: noteOf(o) });
+  const withChoice = (r: Row, c: Choice<CostOption>): Row => ({
+    ...r, cost: str(c.cost), source: c.option.source, note: [noteOf(c.option), c.landed ? landedLabel(c) : null].filter(Boolean).join(" · ").slice(0, 200),
+  });
   const fillEmpty = () => {
     let filled = 0;
     const next = rows.map((r) => {
       if (r.cost !== "") return r;
-      const usable = optionsOf(r.id).filter((o) => o.unitCost != null && (fill === "LOWEST" || o.source === fill));
-      if (usable.length === 0) return r;
+      const lowest = lowestOf(optionsOf(r.id).filter((o) => fill === "LOWEST" || o.source === fill));
+      if (!lowest) return r;
       filled++;
-      return withOption(r, usable.reduce((a, b) => ((b.unitCost as number) < (a.unitCost as number) ? b : a)));
+      return withChoice(r, lowest);
     });
     if (filled === 0) { ToasterService.error(t("No costs were found for the lines without one. Match them to our products in the BOQ first.")); return; }
     setRows(next);
@@ -305,7 +308,10 @@ export function PricingTab({ tender, lines, canUpdate, baseUnits, onSaved, onDir
             {rows.map((r, i) => {
               const line = boq.get(r.id);
               const s = sums.lines[i];
-              const options = optionsOf(r.id);
+              const choices = choicesOf(optionsOf(r.id));
+              // The price of a purchase or quote from abroad, taken as it is
+              const plain = canEdit && r.cost !== "" ? choices.find((c) => !c.landed && c.option.landed && c.option.source === r.source && noteOf(c.option) === r.note) : undefined;
+              const full = plain ? choices.find((c) => c.landed && c.option === plain.option) : undefined;
               const base = line?.productId ? baseUnits.get(line.productId) : undefined;
               const otherUnit = r.cost !== "" && r.source !== "MANUAL" && !!base && !!line?.unit && unitKey(base) !== unitKey(line.unit);
               return (
@@ -321,19 +327,26 @@ export function PricingTab({ tender, lines, canUpdate, baseUnits, onSaved, onDir
                       ? <input aria-label={t("Unit cost")} type="number" min={0} step="any" className={CELL} value={r.cost} onChange={(e) => setRow(r.id, { cost: e.target.value, source: "MANUAL", note: "" })} data-tender-cost />
                       : <span className="inline-block py-1">{r.cost === "" ? "—" : amount(num(r.cost))}</span>}</td>
                     <td className="pe-1">
-                      {canEdit && options.length > 0 ? (
+                      {canEdit && choices.length > 0 ? (
                         <select aria-label={t("Cost from")} className={PICK} value="" data-tender-cost-from
-                          onChange={(e) => { const o = options[Number(e.target.value)]; if (o?.unitCost != null) { setRows(rows.map((x) => (x.id === r.id ? withOption(x, o) : x))); setDirty(true); } }}>
+                          onChange={(e) => { const c = choices[Number(e.target.value)]; if (c?.cost != null) { setRows(rows.map((x) => (x.id === r.id ? withChoice(x, c) : x))); setDirty(true); } }}>
                           <option value="">{r.cost === "" ? t("Choose a cost…") : t(SOURCES[r.source] ?? "Typed")}</option>
-                          {options.map((o, n) => (
-                            <option key={n} value={n} disabled={o.unitCost == null}>
-                              {[o.unitCost == null ? `${formatAmount(o.originalCost, o.originalCurrency)} ${o.originalCurrency ?? ""} (${t("no exchange rate")})` : amount(o.unitCost), t(SOURCES[o.source] ?? o.source),
+                          {choices.map((c, n) => { const o = c.option; return (
+                            <option key={n} value={n} disabled={c.cost == null}>
+                              {[c.cost == null ? `${formatAmount(o.originalCost, o.originalCurrency)} ${o.originalCurrency ?? ""} (${t("no exchange rate")})` : amount(c.cost), landedLabel(c), t(SOURCES[o.source] ?? o.source),
                                 o.vendorName, o.date ? formatDate(o.date) : null, o.free != null ? t("{count} in stock", { count: o.free.toLocaleString() }) : null].filter(Boolean).join(" · ")}
                             </option>
-                          ))}
+                          ); })}
                         </select>
                       ) : <span className="inline-block py-1 text-xs text-slate-600">{r.cost === "" ? (canEdit && line?.productId && costs ? t("No cost found; type it") : canEdit && !line?.productId ? t("Not matched to a product") : "—") : t(SOURCES[r.source] ?? "Typed")}</span>}
                       {r.note && <div className="text-xs text-slate-500" dir="auto">{r.note}</div>}
+                      {full && (
+                        <div className="text-xs font-medium text-amber-700 dark:text-amber-300" data-tender-landed>
+                          {st("Without freight and duty; about {amount} in your store.", { amount: amount(full.cost) })}{" "}
+                          <button type="button" className="text-cyan-700 underline dark:text-cyan-400" onClick={() => { setRows(rows.map((x) => (x.id === r.id ? withChoice(x, full) : x))); setDirty(true); }}>{st("Use that")}</button>
+                        </div>
+                      )}
+                      {plain && halfKnown(plain.option) && <div className="text-xs font-medium text-amber-700 dark:text-amber-300" data-tender-landed-unknown>{st("Without freight and duty, which aren't known for this vendor. Type the cost with them in it.")}</div>}
                       {otherUnit && <div className="text-xs font-medium text-amber-700" data-tender-other-unit>{t("This cost is per {unit}, not per {other}", { unit: base, other: line?.unit ?? "" })}</div>}
                     </td>
                     <td className="pe-1">{canEdit

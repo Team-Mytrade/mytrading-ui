@@ -42,6 +42,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // A delivery note records what was handed over to the customer. Goods issues are raised against it.
 
 const API = {
@@ -596,22 +597,12 @@ const DeliveryNote: React.FC = () => {
         {showFormModal && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto">
             <form data-overlay-panel onSubmit={handleSave} className="bg-white p-6 rounded-xl w-full max-w-3xl max-h-[92vh] overflow-y-auto">
-              <div className="flex justify-between items-start mb-5">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                    <NotebookTextIcon className="h-6 w-6 text-cyan-600" />
-                    {t(editingId ? "Edit Delivery Note" : "New Delivery Note")}
-                  </h2>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {editingId
-                      ? "Once goods are issued against a note, only its header and status can change."
-                      : "Start from a delivery order to copy its customer and products. The note number is assigned on save."}
-                  </p>
-                </div>
-                <button type="button" onClick={closeForm} className="p-1.5 hover:bg-gray-100 rounded-lg">
-                  <XMarkIcon className="h-5 w-5 text-gray-500" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={t(editingId ? "Edit Delivery Note" : "New Delivery Note")}
+                subtitle={editingId ? "Once goods are issued against a note, only its header and status can change." : "Start from a delivery order to copy its customer and products. The note number is assigned on save."}
+                icon={<NotebookTextIcon />}
+                onClose={closeForm}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
                 <div className="sm:col-span-2">
@@ -727,18 +718,12 @@ const DeliveryNote: React.FC = () => {
         {showDetailModal && selected && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                    <NotebookTextIcon className="h-6 w-6 text-cyan-600" />
-                    {selected.deliveryNo}
-                  </h2>
-                  <div className="mt-2 flex flex-wrap gap-2"><StatusBadge status={selected.status} /><ConfirmedByRule confirmedBy={selected.confirmedBy} /></div>
-                </div>
-                <button onClick={() => setShowDetailModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg">
-                  <XMarkIcon className="h-5 w-5 text-gray-500" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={selected.deliveryNo}
+                subtitle={<><StatusBadge status={selected.status} /><ConfirmedByRule confirmedBy={selected.confirmedBy} /></>}
+                icon={<NotebookTextIcon />}
+                onClose={() => setShowDetailModal(false)}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div><label className="text-xs text-gray-500">{t("Customer")}</label><p className="font-medium text-slate-700">{lookups.customerName(selected.customerId)}</p></div>

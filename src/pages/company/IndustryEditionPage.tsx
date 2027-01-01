@@ -151,14 +151,14 @@ export default function IndustryEditionPage() {
       <PageMeta title={te("Industry edition")} description="Industry edition" />
       <PageBreadcrumb pageTitle={te("Industry edition")} />
       <div className={PAGE_BODY}>
-        <div className="mx-auto max-w-3xl space-y-4">
+        <div className="space-y-4">
           <section className={`${CARD} p-4`}>
             <div className="flex items-center gap-2">
               <Factory className="h-4 w-4 text-[rgb(var(--brand-600,0_151_167))]" />
               <h2 className={CARD_TITLE}>{te("Your industry")}</h2>
             </div>
             <p className="mt-1 text-sm text-slate-600 dark:text-gray-300">{te("Help, unit suggestions and the ready dashboard follow the industry. Choosing it changes nothing else.")}</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {[null, ...INDUSTRIES].map((key) => {
                 const built = key === null || !!EDITIONS[key];
                 const active = industry === key;
@@ -193,7 +193,7 @@ export default function IndustryEditionPage() {
               {!existing ? (
                 <p className="mt-4 flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />{te("Checking what is already there…")}</p>
               ) : (
-                <div className="mt-4 space-y-4">
+                <div className="mt-4 grid gap-x-8 gap-y-4 xl:grid-cols-2">
                   {GROUPS.map((g) => {
                     const list = items.filter((i) => i.kind === g.kind);
                     return list.length === 0 ? null : (
@@ -218,7 +218,7 @@ export default function IndustryEditionPage() {
                       {edition.units.map((u) => <li key={u.unit + u.base} className="text-slate-700 dark:text-gray-200"><b>{u.unit}</b> <span className="text-xs text-slate-500">{et(u.note)}</span></li>)}
                     </ul>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-1 xl:col-span-2">
                     <button type="button" className={PRIMARY_BUTTON} disabled={progress !== null || newCount === 0} onClick={run}>
                       {progress ? <><Loader2 className="h-4 w-4 animate-spin" />{te("Applying… {done} of {total}", progress)}</>
                         : newCount === 0 ? te("Nothing new to add") : <>{te("Apply the edition")} ({newCount})</>}

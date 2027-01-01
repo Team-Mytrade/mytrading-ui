@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { formatDate, formatMoney, formatMonth } from "../company/format";
+import ApprovalWording from "./ApprovalWording";
 import { useCheck } from "./SmartCheckPanels";
 import { st } from "./smartCheckWords";
 
@@ -20,6 +21,9 @@ const URLS: Record<AdviceKind, (id: number) => string> = {
   vendorChanges: (id) => `/v1/api/purchase/vendor-change-requests/${id}/approval-advice`,
   claims: (id) => `/v1/api/invoice/expense-claims/${id}/approval-advice`,
 };
+
+// Explained with AI on request. Never requests about employees, nor a change of bank details, which always needs the call
+const EXPLAINED: AdviceKind[] = ["credit", "prices", "orders", "requisitions", "payments", "claims"];
 
 type Say = "APPROVE" | "LOOK" | "HOLD" | "UNKNOWN";
 type Weight = "FOR" | "LOOK" | "AGAINST" | "NOTE";
@@ -135,6 +139,8 @@ const WORDS: Record<string, string> = {
   NO_BANK_CHANGE: "The bank details stay as they are.",
   // Expense claims
   CLAIM_CLEAN: "Every expense has a receipt, and nothing looks claimed or recorded before.",
+  CLAIM_IN_POLICY: "Nothing is outside the expense policy, and nothing looks claimed or recorded before.",
+  CLAIM_OUTSIDE_POLICY: "Expenses outside the expense policy: {value}. Open Expense Claims to see why.",
   CLAIM_SAME_FILE: "The same receipt is on another claim: {text}.",
   CLAIM_SAME_EXPENSE: "Looks claimed before: {text}.",
   CLAIM_IN_EXPENSES: "Looks recorded already under Expenses / Revenue: {text}.",
@@ -158,32 +164,33 @@ const ICONS: Record<Weight, typeof Info> = { FOR: CheckCircle2, LOOK: AlertTrian
 const ISO_DATE = /\d{4}-\d{2}-\d{2}/g, ISO_MONTH = /^\d{4}-\d{2}$/;
 const number = (v: number | null) => (v == null ? "" : Number(v).toLocaleString("en", { maximumFractionDigits: 2 }));
 
-/** The approval helper: a suggestion with its reasons, by fixed rules. Shows nothing when it is off or can't be read. */
-export default function ApprovalAdvice({ kind, id }: { kind: AdviceKind; id: number | null }) {
+/** The approval helper: a suggestion with its reasons, by fixed rules. Shows nothing when it is off or can't be read. about: the document's own lines, for the explanation. */
+export default function ApprovalAdvice({ kind, id, about }: { kind: AdviceKind; id: number | null; about?: string[] }) {
   const view = useCheck<View>(id ? URLS[kind](id) : null);
   if (!view?.on || !view.say || !SAYS[view.say]) return null;
   const money = (v: number | null) => (v == null ? "" : formatMoney(Number(v), view.currency ?? undefined));
   const say = SAYS[view.say];
   // A code this version doesn't know yet is left out
-  const points = (view.points ?? []).filter((p) => WORDS[p.code]);
+  const points = (view.points ?? []).filter((p) => WORDS[p.code]).map((p) => {
+    const text = ISO_MONTH.test(p.text ?? "") ? formatMonth(p.text as string) : (p.text ?? "").replace(ISO_DATE, (d) => formatDate(d));
+    return { weight: p.weight, text: st(WORDS[p.code], { value: number(p.value), usual: number(p.usual), money: money(p.value), than: money(p.usual), text, date: text }) };
+  });
   return (
     <div className={`rounded-lg border px-3 py-2 text-xs ${say.box}`} data-smart-check="approval" data-say={view.say}>
       <p className="font-semibold">{st(say.title)}</p>
       <ul className="mt-1 space-y-1">
         {points.map((p, i) => {
           const Icon = ICONS[p.weight] ?? Info;
-          const text = ISO_MONTH.test(p.text ?? "") ? formatMonth(p.text as string) : (p.text ?? "").replace(ISO_DATE, (d) => formatDate(d));
           return (
             <li key={i} className="flex items-start gap-1.5">
               <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />
-              <span className="min-w-0">
-                {st(WORDS[p.code], { value: number(p.value), usual: number(p.usual), money: money(p.value), than: money(p.usual), text, date: text })}
-              </span>
+              <span className="min-w-0">{p.text}</span>
             </li>
           );
         })}
       </ul>
       <p className="mt-1 opacity-80">{st("By fixed rules, from your own records. The decision is yours.")}</p>
+      {EXPLAINED.includes(kind) && view.say !== "UNKNOWN" && <ApprovalWording key={`${kind}-${id}`} kind={kind} say={view.say} points={points} about={about} />}
     </div>
   );
 }

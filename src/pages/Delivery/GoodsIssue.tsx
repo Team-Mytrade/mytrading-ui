@@ -5,7 +5,6 @@ import axios from "axios";
 import {
   PencilSquareIcon,
   TrashIcon,
-  XMarkIcon,
   ClipboardDocumentListIcon,
   DocumentTextIcon,
   CalendarDaysIcon,
@@ -25,6 +24,7 @@ import { DELIVERY_API, apiError, useDeliveryLookups } from "./deliveryShared";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // A goods issue records what left the warehouse against a delivery note: drafted, then posted (or
 // cancelled). Quantities can never exceed what is still open on the note. Stock itself is taken out
 // of inventory by the sales dispatch.
@@ -466,19 +466,11 @@ const GoodsIssuePage: React.FC = () => {
               className="fixed inset-0 z-50 flex items-start justify-center bg-black bg-opacity-50 backdrop-blur-sm overflow-y-auto p-4 sm:items-center"
             >
               <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-2xl mx-auto max-h-[calc(100vh-2rem)] overflow-y-auto animate-slide-up">
-                <div data-overlay-header className="flex items-center justify-between p-5 border-b border-gray-100">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">
-                      {form.id ? `Edit ${form.issueNo ?? "Goods Issue"}` : t("Create Goods Issue")}
-                    </h3>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {t("Saved as a draft. Quantities cannot exceed what is still open on the delivery note.")}
-                    </p>
-                  </div>
-                  <button onClick={resetForm} className="text-gray-400 hover:text-gray-600 transition-colors">
-                    <XMarkIcon className="h-5 w-5" />
-                  </button>
-                </div>
+                <DrawerHeader
+                  title={form.id ? `Edit ${form.issueNo ?? "Goods Issue"}` : t("Create Goods Issue")}
+                  subtitle={t("Saved as a draft. Quantities cannot exceed what is still open on the delivery note.")}
+                  onClose={resetForm}
+                />
 
                 <form onSubmit={handleSubmit} className="p-5 max-h-[75vh] overflow-y-auto">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">

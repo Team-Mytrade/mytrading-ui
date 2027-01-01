@@ -160,7 +160,7 @@ export interface PartyProposal {
   kind: "RECEIPT" | "PAYMENT";
   partyId: number;
   partyName: string;
-  matchedBy: "NUMBER" | "NAME";
+  matchedBy: "NUMBER" | "NAME" | "LEARNED";
   allocations: { documentId: number; number: string; dueDate?: string | null; balance: number; amount: number }[];
   unallocated: number;
 }

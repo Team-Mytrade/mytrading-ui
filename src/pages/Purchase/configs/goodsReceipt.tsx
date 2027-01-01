@@ -40,7 +40,9 @@ const grnStockBadge = (row: PurchaseRecord) => {
 export const goodsReceiptNoteConfig: PurchaseResourceConfig = {
   title: "Goods Receipt Notes",
   singular: "Goods Receipt Note",
+  record: { code: "receiptNumber", party: "vendorName" },
   description: "Record received goods against purchase orders.",
+  formSubtitle: "Record received goods against purchase orders.",
   endpoint: `${PURCHASE}/grns`,
   defaultSort: { key: "id", order: "desc" },
   getByIdEndpoint: (row) => `${PURCHASE}/grns/${row.id}`,

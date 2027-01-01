@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { CheckCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { ToasterService } from "../../Services/ToasterService";
 import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../components/inputfeild/FloatingInput";
 import { ACTIVITY_TYPE_OPTIONS, apiError, crmDateTime, dayAtInput, withZoneOffset } from "./crmShared";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader, DrawerSection } from "../../components/common/DrawerParts";
 
 // After an interaction is logged (backlog 8.3.5): close the open tasks on the same lead or customer
 // and plan the next follow-up, so the follow-up reminder has nothing to chase.
@@ -89,8 +90,7 @@ export const LinkedFollowUps: React.FC<{
   }, [communicationId, leadId, customerId]);
 
   return (
-    <section className="mt-4" data-linked-follow-ups>
-      <h4 className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">{t("Linked follow-ups")}</h4>
+    <DrawerSection title={t("Linked follow-ups")} className="mt-4" data-linked-follow-ups>
       {tasks === null ? (
         <p className="text-xs text-gray-400">{t("Loading...")}</p>
       ) : tasks.length === 0 ? (
@@ -114,7 +114,7 @@ export const LinkedFollowUps: React.FC<{
           ))}
         </ul>
       )}
-    </section>
+    </DrawerSection>
   );
 };
 
@@ -221,15 +221,7 @@ const FollowUpOffer: React.FC<Props> = ({ target, openTasks, me, onClose }) => {
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black bg-opacity-50 backdrop-blur-sm p-4 sm:items-center">
       <div data-overlay-panel className="w-full max-w-lg mx-auto max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-xl dark:bg-[#272727]">
-        <div data-overlay-header className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-[#272727]">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t("Follow up")}</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{target.name}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="text-gray-400 hover:text-gray-600">
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
+        <DrawerHeader title={t("Follow up")} subtitle={target.name} onClose={onClose} />
 
         <div className="space-y-5 p-5">
           {openTasks.length > 0 && (

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ToasterService } from "../../Services/ToasterService";
 import { language, t } from "../../i18n/i18n";
 import { CustomField, CustomFieldType, fieldLabel, shownValue as ownValue } from "../../customfields/customFields";
 import { CONTACT_ROLE_OPTIONS, LEAD_STATUS_OPTIONS, apiError, fieldErrorOf } from "./crmShared";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // Makes one lead or contact out of several (backlog 8.4.12 / D3): side by side, which one to keep and whose values.
 
@@ -130,11 +130,8 @@ export function CrmMergeDialog({ kind, ids, onClose, onDone }: { kind: MergeKind
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby="crm-merge-title"
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900">
-        <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 id="crm-merge-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">{t(kind === "leads" ? "Merge leads" : "Merge contacts")}</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+        <DrawerHeader id="crm-merge-title" title={t(kind === "leads" ? "Merge leads" : "Merge contacts")} onClose={onClose} />
+        <div className="min-h-0 flex-1 space-y-3 overflow-auto p-5">
           {data === null && <p className="text-sm text-gray-400">{t("Loading…")}</p>}
           {data === "failed" && <p className="text-sm text-gray-500">{t("The records could not be compared")}</p>}
           {data && data !== "failed" && (
@@ -198,7 +195,7 @@ export function CrmMergeDialog({ kind, ids, onClose, onDone }: { kind: MergeKind
             </>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">
+        <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">
           <button type="button" onClick={onClose} disabled={saving} className="h-9 rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50">{t("Cancel")}</button>
           <button type="button" onClick={merge} disabled={saving || !data || data === "failed" || !!data.problem}
             className="h-9 rounded-lg bg-cyan-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50">

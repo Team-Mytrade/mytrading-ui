@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Download, X } from "lucide-react";
+import { AlertTriangle, Download } from "lucide-react";
 import { t } from "../../i18n/i18n";
 import { formatDate, formatMoney, formatNumber } from "../../company/format";
 import { ToasterService } from "../../Services/ToasterService";
@@ -14,6 +14,7 @@ import {
   loadSettlement,
   serviceLength,
 } from "./settlementStatement";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 interface Props {
   exitRequestId: number;
@@ -63,17 +64,11 @@ export default function SettlementStatementDialog({ exitRequestId, onClose }: Pr
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div data-overlay-panel className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-[#191919]"
         onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("Final settlement")}>
-        <div data-overlay-header className="flex items-start justify-between border-b border-gray-100 px-5 py-3 dark:border-[#2a2a2a]">
-          <div>
-            <h3 className="text-base font-semibold text-gray-900 dark:text-white">{t("Final settlement")}</h3>
-            {statement && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {statement.employeeName} · {statement.employeeCode} · {statement.designation || "—"}
-              </p>
-            )}
-          </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><X size={18} /></button>
-        </div>
+        <DrawerHeader
+          title={t("Final settlement")}
+          subtitle={statement && <>{statement.employeeName} · {statement.employeeCode} · {statement.designation || "—"}</>}
+          onClose={onClose}
+        />
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs">
           {!statement && !error && <p className="text-gray-500">{t("Loading...")}</p>}

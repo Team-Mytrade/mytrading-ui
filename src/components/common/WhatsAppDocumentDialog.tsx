@@ -1,10 +1,11 @@
 import { useState } from "react";
 import axios from "axios";
-import { ChatBubbleLeftRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
 import { ToasterService } from "../../Services/ToasterService";
 import { companyDisplayName, currentCompanyCountry } from "../../company/companyApi";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "./DrawerParts";
 
 // Sends a document's PDF (invoice, quotation, statement) to the customer's WhatsApp through the company's WhatsApp
 // channel and its document template (backlog 7.1.4). The page makes the PDF, as for the download.
@@ -69,16 +70,13 @@ export default function WhatsAppDocumentDialog({
     <div data-overlay data-overlay-dim className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
       <div data-overlay-panel role="dialog" aria-labelledby="wa-doc-title"
         className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-transparent dark:bg-[#191919]">
-        <div data-overlay-header className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-gray-800">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><ChatBubbleLeftRightIcon className="h-4 w-4" /></span>
-            <div>
-              <h3 id="wa-doc-title" className="text-sm font-semibold text-slate-900 dark:text-white">{t("Send by WhatsApp")}</h3>
-              <p className="text-[11px] text-slate-500">{what}{customerName ? ` · ${customerName}` : ""}</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600" aria-label={t("Close")}><XMarkIcon className="h-5 w-5" /></button>
-        </div>
+        <DrawerHeader
+          id="wa-doc-title"
+          title={t("Send by WhatsApp")}
+          subtitle={<>{what}{customerName ? ` · ${customerName}` : ""}</>}
+          icon={<ChatBubbleLeftRightIcon />}
+          onClose={onClose}
+        />
         <div className="space-y-3 px-5 py-4">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300" htmlFor="wa-doc-phone">{t("Customer's mobile number")}</label>

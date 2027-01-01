@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { Building2, GitBranch, Pencil, Star, X } from "lucide-react";
+import { Building2, GitBranch, Pencil, Star } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { AddButton } from "../../components/common/AddButton";
@@ -17,6 +17,7 @@ import { countries } from "../../company/regional";
 import { INDIAN_STATES, findIndianState, validateGstin } from "../../utils/indiaValidators";
 import { phoneProblemFor } from "../../utils/phone";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const GULF = ["united arab emirates", "uae", "saudi arabia", "ksa", "qatar", "oman", "bahrain", "kuwait"];
 
@@ -238,14 +239,7 @@ export default function BranchesPage() {
       {editing && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form data-overlay-panel onSubmit={save} className={`${CARD} max-h-full w-full max-w-lg space-y-4 overflow-y-auto p-5`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                {editing === "new" ? t("Add branch") : t("Edit branch {code}", { code: editing.code })}
-              </h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-slate-400 hover:text-slate-600" aria-label={t("Close")}>
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+            <DrawerHeader title={editing === "new" ? t("Add branch") : t("Edit branch {code}", { code: editing.code })} onClose={() => setEditing(null)} />
 
             <div className="grid grid-cols-2 gap-3">
               {field("code", "Code *", { maxLength: 20, placeholder: "DXB", style: { textTransform: "uppercase" } })}

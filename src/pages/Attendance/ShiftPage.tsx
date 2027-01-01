@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { 
   Eye, Edit2, Trash2, CalendarDays, 
-  Clock, ShieldCheck, X, CheckCircle2, Layers
+  Clock, ShieldCheck, CheckCircle2, Layers
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { AddButton } from '../../components/common/AddButton';
@@ -15,6 +15,7 @@ import { companyWeekendDays } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // Relative API Base URLs (routing via Vite dev proxy)
 const BASE_SHIFT_URL = '/v1/api/attendance/shifts';
 
@@ -593,17 +594,7 @@ const ShiftPage: React.FC = () => {
       {isShiftModalOpen && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                  {t(editingShift ? 'Edit Shift Master' : 'Create New Shift')}
-                </h3>
-              </div>
-              <button type="button" onClick={() => setIsShiftModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-white cursor-pointer transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader title={t(editingShift ? 'Edit Shift Master' : 'Create New Shift')} icon={<Clock />} onClose={() => setIsShiftModalOpen(false)} />
 
             <form onSubmit={handleShiftSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -794,17 +785,11 @@ const ShiftPage: React.FC = () => {
       {isWeeklyOffDrawerOpen && activeShiftForWeeklyOff && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div>
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                  {t("Weekly Off Rules:")} {activeShiftForWeeklyOff.shiftName}
-                </h3>
-                <span className="text-[11px] font-mono text-cyan-700 dark:text-cyan-400">{t("Shift Code:")} {activeShiftForWeeklyOff.shiftCode} (ID: {activeShiftForWeeklyOff.id})</span>
-              </div>
-              <button type="button" onClick={() => setIsWeeklyOffDrawerOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-white cursor-pointer transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader
+              title={<>{t("Weekly Off Rules:")} {activeShiftForWeeklyOff.shiftName}</>}
+              subtitle={<>{t("Shift Code:")} {activeShiftForWeeklyOff.shiftCode} (ID: {activeShiftForWeeklyOff.id})</>}
+              onClose={() => setIsWeeklyOffDrawerOpen(false)}
+            />
 
             {/* Weekly Off Create/Edit Form */}
             <form onSubmit={handleSaveWeeklyOffRule} className="p-3 bg-slate-50 dark:bg-[#222222] rounded-xl border border-slate-200/80 dark:!border-transparent space-y-3">
@@ -914,18 +899,12 @@ const ShiftPage: React.FC = () => {
       {viewingShiftDetails && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">{viewingShiftDetails.shiftName}</h3>
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-mono">{t("Code:")} {viewingShiftDetails.shiftCode} (ID: {viewingShiftDetails.id})</span>
-                </div>
-              </div>
-              <button type="button" onClick={() => setViewingShiftDetails(null)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-white cursor-pointer transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader
+              title={viewingShiftDetails.shiftName}
+              subtitle={<>{t("Code:")} {viewingShiftDetails.shiftCode} (ID: {viewingShiftDetails.id})</>}
+              icon={<Clock />}
+              onClose={() => setViewingShiftDetails(null)}
+            />
 
             <div className="space-y-2 text-xs">
               <div className="p-2.5 bg-slate-50 dark:bg-[#222222] rounded-xl border border-slate-200/80 dark:!border-transparent flex items-center justify-between">

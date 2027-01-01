@@ -1,12 +1,13 @@
 import { useState } from "react";
 import axios from "axios";
-import { AlertTriangle, Copy, Download, KeyRound, PlugZap, RefreshCw, Send, X } from "lucide-react";
+import { AlertTriangle, Copy, Download, KeyRound, PlugZap, RefreshCw, Send } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError, apiFieldErrors } from "../../utils/apiError";
 import { formatDateTime, formatMoney } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON, TOOL_BUTTON } from "./hrmsUi";
 import { WpsState, WpsStateChip } from "./WpsStateChip";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const API = "/v1/api/payroll/gulf/wps-agent";
 
@@ -178,18 +179,10 @@ export function WpsRunFiles({ run, files, connection, canSend, canExport, onDown
 
 function Shell({ title, hint, wide, onClose, children }: { title: string; hint?: string; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
+      <div data-overlay-panel role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
         className={`${CARD} max-h-[90vh] w-full ${wide ? "max-w-2xl" : "max-w-md"} overflow-y-auto p-5 text-start`}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
-            {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
-          </div>
-          <button type="button" className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-gray-800" onClick={onClose} aria-label={t("Close")}>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        <DrawerHeader title={title} subtitle={hint} onClose={onClose} />
         {children}
       </div>
     </div>

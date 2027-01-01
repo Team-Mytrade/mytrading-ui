@@ -45,6 +45,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { t } from "../../i18n/i18n";
 import { ProofOfDelivery } from "./proofOfDelivery";
 import { useTextMatch } from "../../names/arabicNames";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // ================= API CONFIGURATION =================
 
 const API = {
@@ -609,20 +610,12 @@ const DeliveryOrderPage: React.FC = () => {
         {showFormModal && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto">
             <form data-overlay-panel onSubmit={handleSave} className="bg-white p-6 rounded-xl w-full max-w-3xl max-h-[92vh] overflow-y-auto">
-              <div className="flex justify-between items-start mb-5">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                    <ClipboardListIcon className="h-6 w-6 text-cyan-600" />
-                    {t(editingId ? "Edit Delivery Order" : "New Delivery Order")}
-                  </h2>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {t(editingId ? "Pending and confirmed orders can still change." : "The order number is assigned when you save.")}
-                  </p>
-                </div>
-                <button type="button" onClick={closeForm} className="p-1.5 hover:bg-gray-100 rounded-lg">
-                  <XMarkIcon className="h-5 w-5 text-gray-500" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={t(editingId ? "Edit Delivery Order" : "New Delivery Order")}
+                subtitle={t(editingId ? "Pending and confirmed orders can still change." : "The order number is assigned when you save.")}
+                icon={<ClipboardListIcon />}
+                onClose={closeForm}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
                 {lookups.customers.length > 0 ? (
@@ -807,18 +800,12 @@ const DeliveryOrderPage: React.FC = () => {
         {showDetailModal && selected && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                    <ClipboardListIcon className="h-6 w-6 text-cyan-600" />
-                    {selected.deliveryOrderNumber}
-                  </h2>
-                  <div className="mt-2"><StatusBadge status={selected.status} /></div>
-                </div>
-                <button onClick={() => setShowDetailModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg">
-                  <XMarkIcon className="h-5 w-5 text-gray-500" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={selected.deliveryOrderNumber}
+                subtitle={<StatusBadge status={selected.status} />}
+                icon={<ClipboardListIcon />}
+                onClose={() => setShowDetailModal(false)}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <Detail label={t("Customer")} value={lookups.customerName(selected.customerId, selected.customerName)} icon={<UserIcon className="h-4 w-4 text-slate-400" />} />
@@ -957,10 +944,7 @@ const DeliveryOrderPage: React.FC = () => {
         {showStatusModal && selected && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-full max-w-md">
-              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <ArrowRightLeftIcon className="h-6 w-6 text-purple-600" />
-                {t("Change Status")}
-              </h2>
+              <DrawerHeader title={t("Change Status")} icon={<ArrowRightLeftIcon />} onClose={() => setShowStatusModal(false)} closeDisabled={submitting} />
               <div className="mb-4 flex items-center justify-between text-sm">
                 <span className="font-medium text-gray-700">{selected.deliveryOrderNumber}</span>
                 <StatusBadge status={selected.status} />

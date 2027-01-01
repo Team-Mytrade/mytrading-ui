@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { Gift, Loader2, X } from 'lucide-react';
+import { Gift, Loader2 } from 'lucide-react';
 import { t } from '../../i18n/i18n';
 import { ToasterService } from '../../Services/ToasterService';
 import { ATTENDANCE_API, apiError, hoursOf, timeOf } from './attendanceApi';
 import SubmitButton from '../../components/common/SubmitButton';
+import { DrawerHeader } from '../../components/common/DrawerParts';
 
 /** A weekly off / holiday worked, as /comp-off-requests/eligible-days returns it. */
 export interface EligibleDay {
@@ -111,23 +112,13 @@ const CompOffRequestModal: React.FC<Props> = ({ onClose, onSubmitted, employeeId
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby="comp-off-title"
         className="bg-white dark:bg-[#191919] rounded-2xl shadow-2xl border border-gray-200 dark:border-[#303030] max-w-md w-full overflow-hidden ring-1 ring-black/10 animate-in zoom-in-95 duration-200">
-        <div data-overlay-header className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-[#303030] bg-gray-50/70 dark:bg-[#222222]">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 flex items-center justify-center">
-              <Gift className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 id="comp-off-title" className="text-sm font-bold text-gray-900 dark:text-white">{t('Request comp off')}</h3>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                {employeeName ? `${t('On behalf of')} ${employeeName}` : t('For a weekly off or holiday you worked')}
-              </p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} title={t('Close')}
-            className="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#222222] transition cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <DrawerHeader
+          id="comp-off-title"
+          title={t('Request comp off')}
+          subtitle={employeeName ? `${t('On behalf of')} ${employeeName}` : t('For a weekly off or holiday you worked')}
+          icon={<Gift />}
+          onClose={onClose}
+        />
 
         <form onSubmit={submit} className="p-5 space-y-4">
           {days === null ? (

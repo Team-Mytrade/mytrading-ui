@@ -15,7 +15,6 @@ import {
     PlusIcon,
     BuildingOfficeIcon,
     CheckCircleIcon,
-    XCircleIcon,
     DocumentArrowDownIcon,
     TableCellsIcon,
     EyeIcon,
@@ -43,6 +42,7 @@ import { t } from "../../i18n/i18n";
 import { stampCompany } from "../../company/pdfStamp";
 import { brandShade } from "../../company/brand";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 type Allowance = {
     id: number;
     code: string;
@@ -652,21 +652,11 @@ const BenefitsAllowancesPage: React.FC = () => {
                     <div data-overlay className="fixed inset-0 z-50 overflow-y-auto">
                         <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                             <div data-overlay-dim className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={() => setViewModalOpen(false)}></div>
-                            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                            <div data-overlay-panel className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                                <DrawerHeader title={t("Allowance Details")} onClose={() => setViewModalOpen(false)} />
                                 <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                                     <div className="sm:flex sm:items-start">
                                         <div className="mt-3 text-center sm:mt-0 sm:text-left w-full">
-                                            <div className="flex justify-between items-center mb-4">
-                                                <h3 className="text-lg leading-6 font-medium text-gray-900">
-                                                    {t("Allowance Details")}
-                                                </h3>
-                                                <button
-                                                    onClick={() => setViewModalOpen(false)}
-                                                    className="text-gray-400 hover:text-gray-500"
-                                                >
-                                                    <XCircleIcon className="h-6 w-6" />
-                                                </button>
-                                            </div>
                                             
                                             <div className="mb-6 p-4 bg-gray-50 rounded-lg">
                                                 <div className="grid grid-cols-2 gap-4">
@@ -744,13 +734,11 @@ const BenefitsAllowancesPage: React.FC = () => {
                     <div data-overlay className="fixed inset-0 z-50 overflow-y-auto">
                         <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                             <div data-overlay-dim className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={closeForm}></div>
-                            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                            <div data-overlay-panel className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                                <DrawerHeader title={t(editingId ? "Edit Allowance" : "New Allowance")} onClose={closeForm} />
                                 <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                                     <div className="sm:flex sm:items-start">
                                         <div className="mt-3 text-center sm:mt-0 sm:text-left w-full">
-                                            <h3 className="text-lg leading-6 font-medium text-gray-900 mb-4">
-                                                {t(editingId ? "Edit Allowance" : "New Allowance")}
-                                            </h3>
                                             <form onSubmit={handleSubmit} className="space-y-4">
                                                 <div>
                                                     <label className="block text-sm font-medium text-gray-700">{t("Unique Code")}</label>

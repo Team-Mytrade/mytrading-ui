@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { formatDate } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError } from "./crmShared";
 import { HEALTH_STATUSES } from "./healthShared";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // Segments by rules (backlog 8.6.8 step 1): a segment is a fixed list of customers (as before) or rules over customers or
 // leads, worked out each time it is opened. The rule editor for the segment form, and the members list.
@@ -173,16 +174,14 @@ export function MembersDialog({ segment, onClose, onOpen }: { segment: { id: num
   }, [segment.id]);
   const leads = (data?.audience ?? segment.audience) === "LEADS";
   return createPortal(
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div data-segment-members className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <div>
-            <h3 className="text-base font-semibold text-gray-900 dark:text-white">{segment.name}</h3>
-            <p className="text-xs text-slate-500">{data ? t(leads ? "{count} leads now" : "{count} customers now", { count: String(data.total) }) : t("Loading…")}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="overflow-y-auto p-4">
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
+      <div data-overlay-panel data-segment-members className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
+        <DrawerHeader
+          title={segment.name}
+          subtitle={data ? t(leads ? "{count} leads now" : "{count} customers now", { count: String(data.total) }) : t("Loading…")}
+          onClose={onClose}
+        />
+        <div className="overflow-y-auto p-5">
           {error && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
           {data && data.members.length === 0 && <p className="text-sm text-slate-500">{t("Nobody matches the rules now.")}</p>}
           {data && data.members.length > 0 && (

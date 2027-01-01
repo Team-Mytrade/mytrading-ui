@@ -21,6 +21,7 @@ import PortalAssistant, { ASSISTANT_API } from "./PortalAssistant";
 import { ta } from "./portalAssistantWords";
 import { PORTAL_SALES, PortalMyOrders, PortalOrdering, type Catalogue, type OrderView, type Prefill } from "./PortalOrders";
 import { PortalSecondarySales, SECONDARY_API, type DealerView } from "./PortalSecondarySales";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const PORTAL = "/v1/api/invoice/portal";
 const INPUT =
@@ -321,16 +322,10 @@ export default function CustomerPortal() {
           )}
         </div>
         {proofInvoice && (
-          <div data-overlay className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setProofInvoice(null)}>
-            <div role="dialog" aria-modal="true" aria-label={tp("Proof of delivery")} onClick={(e) => e.stopPropagation()}
+          <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setProofInvoice(null)}>
+            <div data-overlay-panel role="dialog" aria-modal="true" aria-label={tp("Proof of delivery")} onClick={(e) => e.stopPropagation()}
               className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-5 dark:bg-[#181818] sm:rounded-2xl">
-              <div className="mb-3 flex items-start justify-between gap-3">
-                <div>
-                  <h2 className={CARD_TITLE}>{tp("Proof of delivery")}</h2>
-                  <p className="text-sm text-slate-500">{proofInvoice.invoiceNumber}</p>
-                </div>
-                <button type="button" className={SECONDARY_BUTTON} onClick={() => setProofInvoice(null)}>{tp("Close")}</button>
-              </div>
+              <DrawerHeader title={tp("Proof of delivery")} subtitle={proofInvoice.invoiceNumber} onClose={() => setProofInvoice(null)} />
               <ProofOfDelivery showEmpty listUrl={`${PORTAL}/invoices/${proofInvoice.id}/delivery-proofs`}
                 fileUrl={(p, f) => `${PORTAL}/invoices/${proofInvoice.id}/delivery-proofs/${p.id}/files/${f.id}`} />
             </div>

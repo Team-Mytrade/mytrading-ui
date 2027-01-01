@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { Eye, Mail, MailWarning, Pencil, ShieldOff, UserCheck, Users, UserX, X } from "lucide-react";
+import { Eye, Mail, MailWarning, Pencil, ShieldOff, UserCheck, Users, UserX } from "lucide-react";
 import { menuForRoles } from "../../access/menuPages";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
@@ -22,6 +22,7 @@ import {
 
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-50 disabled:text-slate-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
@@ -323,12 +324,7 @@ export default function UsersPage() {
       {editing && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form data-overlay-panel onSubmit={save} className={`${CARD} max-h-full w-full max-w-lg space-y-4 overflow-y-auto p-5`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                {editing === "new" ? t("Add user") : `Edit ${editing.firstName} ${editing.lastName}`}
-              </h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-            </div>
+            <DrawerHeader title={editing === "new" ? t("Add user") : `Edit ${editing.firstName} ${editing.lastName}`} onClose={() => setEditing(null)} />
 
             <div className="grid grid-cols-2 gap-3">
               <div>

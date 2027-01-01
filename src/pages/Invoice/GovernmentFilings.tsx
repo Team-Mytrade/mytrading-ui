@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, Bell, BellOff, CheckCircle2, CircleDashed, Clock, Copy, ExternalLink, Landmark, PlugZap, RefreshCw, Settings2, Undo2, X,
+  AlertTriangle, Bell, BellOff, CheckCircle2, CircleDashed, Clock, Copy, ExternalLink, Landmark, PlugZap, RefreshCw, Settings2, Undo2, 
 } from "lucide-react";
 import { formatDate, formatDateTime, formatMoney, monthNames } from "../../company/format";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
+import Dragger from "../../components/common/Dragger";
+import { DrawerHeader, DrawerFields, DrawerFooter, DrawerMain, DrawerSection, RecordLine } from "../../components/common/DrawerParts";
 import { ToasterService } from "../../Services/ToasterService";
 import { INVOICE_API, apiError, todayInput } from "./invoiceShared";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
@@ -453,23 +455,36 @@ function FilingDrawer({ row, onClose, onSaved }: { row: FilingRow; onClose: () =
   ] : [];
   const s = STATUS[row.status];
 
-  return (
-    <div className="fixed inset-0 z-[99999] flex justify-end bg-black/30" onClick={onClose}>
-      <aside className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-xl dark:bg-[#191919]" onClick={(e) => e.stopPropagation()} data-drawer>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t(row.name)}</h3>
-            <div className="text-xs text-slate-500">
-              {periodLabel(row.periodStart, row.periodEnd)} · {t("Due {date}", { date: formatDate(row.dueOn) })} · {t(s.label)}
-              {dueText(row) ? ` (${dueText(row)})` : ""}
-            </div>
-          </div>
-          <button type="button" className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-gray-800" onClick={onClose} aria-label={t("Close")}>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+  const marking = row.status !== "FILED" && !row.derived && row.canMark;
+  const footer = marking ? (
+    <DrawerFooter>
+      <button type="button" className="drawer-button" onClick={onClose}>{t("Close")}</button>
+      <button type="button" className="drawer-button drawer-button--main" disabled={busy || !reference.trim() || !filedOn} onClick={() => void markFiled()}>
+        <CheckCircle2 /> {t("Mark filed")}
+      </button>
+    </DrawerFooter>
+  ) : reopening ? (
+    <DrawerFooter>
+      <button type="button" className="drawer-button" onClick={() => setReopening(false)}>{t("Cancel")}</button>
+      <button type="button" className="drawer-button drawer-button--main" disabled={busy || !reason.trim()} onClick={() => void reopen()}>{t("Open again")}</button>
+    </DrawerFooter>
+  ) : undefined;
 
-        <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-gray-800/60 dark:text-gray-200">
+  return (
+    <Dragger
+      isOpen
+      title={row.name}
+      subtitle={<RecordLine name={periodLabel(row.periodStart, row.periodEnd)} status={
+        <>
+          <span>{t("Due {date}", { date: formatDate(row.dueOn) })}</span>
+          <span className={`rounded-full font-semibold ${s.tone}`}>{t(s.label)}{dueText(row) ? ` (${dueText(row)})` : ""}</span>
+        </>
+      } />}
+      onClose={onClose}
+      closeOnEscape={false}
+      content={
+      <DrawerMain footer={footer} data-drawer>
+        <DrawerSection className="text-sm text-slate-700 dark:text-gray-200">
           <p>{t(row.what)}</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs font-medium">
             {row.portalUrl ? (
@@ -483,15 +498,14 @@ function FilingDrawer({ row, onClose, onSaved }: { row: FilingRow; onClose: () =
               {t("Go to")} {t(PAGE_NAME[row.page] ?? "the page")} <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </div>
-        </div>
+        </DrawerSection>
 
         {row.hasFigures && (
-          <div className="mt-4">
-            <h4 className={CARD_TITLE}>{t("Figures for the return")}</h4>
-            {figuresError && <p className="mt-1 text-xs text-rose-600">{figuresError}</p>}
-            {!figures && !figuresError && <p className="mt-1 text-xs text-slate-500">{t("Working out the figures…")}</p>}
+          <DrawerSection title={t("Figures for the return")}>
+            {figuresError && <p className="text-xs text-rose-600">{figuresError}</p>}
+            {!figures && !figuresError && <p className="text-xs text-slate-500">{t("Working out the figures…")}</p>}
             {figures && (
-              <table className="mt-2 w-full text-xs">
+              <table className="w-full text-xs">
                 <thead className="text-slate-500">
                   <tr>
                     <th className="py-1 text-start font-semibold">{t("Box")}</th>
@@ -526,15 +540,12 @@ function FilingDrawer({ row, onClose, onSaved }: { row: FilingRow; onClose: () =
               </table>
             )}
             <p className="mt-1 text-[11px] text-slate-500">{t("From the books today. Check them on the VAT Return page before filing.")}</p>
-          </div>
+          </DrawerSection>
         )}
 
         {row.status === "FILED" ? (
-          <div className="mt-4 rounded-lg border border-emerald-200 p-3 text-sm dark:border-emerald-900/40" data-filed>
-            <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" /> {t("Filed on {date}", { date: formatDate(row.filedOn) })}
-            </div>
-            <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-xs text-slate-700 dark:text-gray-200">
+          <DrawerSection title={t("Filed on {date}", { date: formatDate(row.filedOn) })} aside={<CheckCircle2 className="h-5 w-5 text-emerald-600" />} data-filed>
+            <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-xs text-slate-700 dark:text-gray-200">
               <dt className="text-slate-500">{t("Reference")}</dt><dd>{row.reference ?? "—"}</dd>
               {row.amountPaid != null && (<><dt className="text-slate-500">{t("Paid")}</dt><dd>{formatMoney(row.amountPaid)}</dd></>)}
               {row.paymentReference && (<><dt className="text-slate-500">{t("Payment reference")}</dt><dd>{row.paymentReference}</dd></>)}
@@ -549,25 +560,18 @@ function FilingDrawer({ row, onClose, onSaved }: { row: FilingRow; onClose: () =
               </button>
             )}
             {reopening && (
-              <div className="mt-3 space-y-2">
-                <input className={`${INPUT} w-full`} maxLength={300} value={reason} autoFocus
-                  placeholder={t("Why it is opened again")} onChange={(e) => setReason(e.target.value)} />
-                <div className="flex justify-end gap-2">
-                  <button type="button" className={SECONDARY_BUTTON} onClick={() => setReopening(false)}>{t("Cancel")}</button>
-                  <button type="button" className={PRIMARY_BUTTON} disabled={busy || !reason.trim()} onClick={() => void reopen()}>{t("Open again")}</button>
-                </div>
-              </div>
+              <input className={`${INPUT} mt-3 w-full`} maxLength={300} value={reason} autoFocus
+                placeholder={t("Why it is opened again")} onChange={(e) => setReason(e.target.value)} />
             )}
-          </div>
+          </DrawerSection>
         ) : row.derived ? (
-          <p className="mt-4 text-xs text-slate-500">{t("Mark it filed on its own page; it shows as filed here then.")}</p>
+          <p className="text-xs text-slate-500">{t("Mark it filed on its own page; it shows as filed here then.")}</p>
         ) : row.canMark ? (
-          <div className="mt-4 space-y-3" data-mark>
-            <h4 className={CARD_TITLE}>{t("Mark it filed")}</h4>
+          <DrawerSection title={t("Mark it filed")} data-mark>
             {row.reopenReason && (
-              <p className="text-xs text-amber-700">{t("Opened again by {name}: {reason}", { name: row.reopenedBy ?? "", reason: row.reopenReason })}</p>
+              <p className="mb-3 text-xs text-amber-700">{t("Opened again by {name}: {reason}", { name: row.reopenedBy ?? "", reason: row.reopenReason })}</p>
             )}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <DrawerFields>
               <label className={LABEL}>
                 {t("Filed on")} *
                 <input type="date" className={`${INPUT} mt-1 w-full`} value={filedOn} max={todayInput()} onChange={(e) => setFiledOn(e.target.value)} />
@@ -585,24 +589,20 @@ function FilingDrawer({ row, onClose, onSaved }: { row: FilingRow; onClose: () =
                 {t("Payment reference")}
                 <input className={`${INPUT} mt-1 w-full`} maxLength={100} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} />
               </label>
-            </div>
-            <label className={LABEL}>
-              {t("Note")}
-              <input className={`${INPUT} mt-1 w-full`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-            </label>
-            <div className="flex justify-end">
-              <button type="button" className={PRIMARY_BUTTON} disabled={busy || !reference.trim() || !filedOn} onClick={() => void markFiled()}>
-                <CheckCircle2 className="h-4 w-4" /> {t("Mark filed")}
-              </button>
-            </div>
-          </div>
+              <label className={LABEL}>
+                {t("Note")}
+                <input className={`${INPUT} mt-1 w-full`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+              </label>
+            </DrawerFields>
+          </DrawerSection>
         ) : (
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="text-xs text-slate-500">
             {row.area === "TAX" ? t("A finance approver marks it filed.") : t("An HR approver marks it filed.")}
           </p>
         )}
-      </aside>
-    </div>
+      </DrawerMain>
+      }
+    />
   );
 }
 
@@ -654,17 +654,13 @@ function SettingsDialog({ desk, onClose, onSaved }: { desk: Desk; onClose: () =>
   };
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className={`${CARD} max-h-[90vh] w-full max-w-2xl overflow-y-auto p-5`} onClick={(e) => e.stopPropagation()} data-settings>
-        <div className="flex items-start justify-between">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("Choose filings")}</h3>
-            <p className="text-xs text-slate-500">{t("Tick the filings the company makes. A branch in another country can add that country's filings.")}</p>
-          </div>
-          <button type="button" className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-gray-800" onClick={onClose} aria-label={t("Close")}>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
+      <div data-overlay-panel className={`${CARD} max-h-[90vh] w-full max-w-2xl overflow-y-auto p-5`} onClick={(e) => e.stopPropagation()} data-settings>
+        <DrawerHeader
+          title={t("Choose filings")}
+          subtitle={t("Tick the filings the company makes. A branch in another country can add that country's filings.")}
+          onClose={onClose}
+        />
         <div className="mt-4 space-y-4">
           {countries.map((country) => (
             <div key={country}>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import { t } from "../../i18n/i18n";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
@@ -9,6 +8,7 @@ import { userOptions, useUserDirectory } from "../../access/useUserDirectory";
 import { CrmMergeDialog, MERGE_MAX } from "./crmMerge";
 import { useCrmSettings } from "./crmOwnership";
 import { DEAL_STAGE_OPTIONS, LEAD_STATUS_OPTIONS, OPEN_DEAL_STATUS_OPTIONS, apiError, fieldErrorOf } from "./crmShared";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // The same change to many leads or deals, or many customers into a segment (backlog 8.4.6 / X6). The server treats each
 // record by the rules of a single change and skips the ones it refuses, with the reason.
@@ -46,13 +46,8 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby="crm-bulk-title"
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900">
-        <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 id="crm-bulk-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}>
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">{children}</div>
+        <DrawerHeader id="crm-bulk-title" title={title} onClose={onClose} />
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">{children}</div>
       </div>
     </div>,
     document.body

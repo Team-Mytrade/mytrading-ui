@@ -460,6 +460,8 @@ const ROUTE_PERMISSIONS: [string, string][] = [
   ["/risk-findings", "USERS:ADMIN"],
   // Smart checks: each company switches its own on
   ["/smart-checks", "USERS:ADMIN"],
+  // Short paths: every rule on one page, read only (each is switched on its own page)
+  ["/short-paths", "USERS:ADMIN"],
   // Custom fields (7.1.8): company administrators design them
   ["/customFields", "USERS:ADMIN"],
   // Vendor portal accounts (PUR-1): purchasing, or user administrators

@@ -25,6 +25,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatNumber } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { DrawerSection } from "../../components/common/DrawerParts";
 /**
  * Inventory Stock: the real stock per product and warehouse (the same records sales reservations, purchase
  * receipts, stock movements and adjustments change). Stock is not typed in here: it is received on the Stock
@@ -154,11 +155,9 @@ const ReservedFor: React.FC<{ holds: Hold[]; unassigned: number; onOpen: (path: 
   compact,
 }) => {
   if (holds.length === 0 && unassigned <= 0) {
-    return compact ? null : <p className="mt-4 text-sm text-slate-500">{t("Nothing is reserved.")}</p>;
+    return compact ? null : <DrawerSection title={t("Reserved for")}><p className="text-sm text-slate-500">{t("Nothing is reserved.")}</p></DrawerSection>;
   }
-  return (
-    <div className={compact ? "" : "mt-4"}>
-      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Reserved for")}</p>
+  const list = (
       <div className="overflow-hidden rounded-lg border border-orange-100 dark:border-orange-900/40">
         <table className="w-full text-sm">
           <tbody className="divide-y divide-orange-50 dark:divide-orange-900/30">
@@ -185,6 +184,12 @@ const ReservedFor: React.FC<{ holds: Hold[]; unassigned: number; onOpen: (path: 
           </tbody>
         </table>
       </div>
+  );
+  if (!compact) return <DrawerSection title={t("Reserved for")}>{list}</DrawerSection>;
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Reserved for")}</p>
+      {list}
     </div>
   );
 };

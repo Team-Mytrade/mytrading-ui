@@ -1,11 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
-<<<<<<< Updated upstream
-import { AlertTriangle, Banknote, Boxes, Download, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, Sparkles, Trash2, Users, Volume2, VolumeX, X } from "lucide-react";
-=======
 import { AlertTriangle, Banknote, Boxes, ChevronDown, Download, ExternalLink, FileSpreadsheet, FileText, History, MessageSquare, MessageSquarePlus, RotateCcw, Send, ShieldAlert, ShoppingCart, Sparkles, Trash2, Truck, Users, Volume2, VolumeX, X } from "lucide-react";
->>>>>>> Stashed changes
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -37,24 +33,6 @@ interface Answer extends SavedAnswer { model: string; usedThisMonth: number; mon
 interface Turn { id: number; at: string; question: string; answer?: SavedAnswer; error?: string }
 const isAnswered = (turn: Turn): turn is AnsweredTurn => !!turn.answer;
 
-<<<<<<< Updated upstream
-const EXAMPLES: { title: string; icon: React.ElementType; questions: string[] }[] = [
-  {
-    title: "Finance", icon: Banknote, questions: [
-      "Which customers owe us the most, and how much of it is overdue?",
-      "What was our profit last month?",
-      "Why did our profit change last month?",
-      "Will our cash drop below zero in the next 8 weeks?",
-    ],
-  },
-  { title: "Sales and stock", icon: Boxes, questions: ["How are sales doing this month?", "What should we reorder this week?"] },
-  // 8.6.6 step 3: sales questions, answered from the CRM records the asker may see
-  {
-    title: "Customers and follow-up", icon: Users, questions: [
-      "Which deals should close in the next two weeks?",
-      "Which customers are buying less or have stopped buying?",
-      "What are my overdue tasks?",
-=======
 /** A module's own light colour: on: its tab when open; icon; panel: behind its questions; card: each question. */
 interface Look { on: string; icon: string; panel: string; card: string }
 const GREEN: Look = {
@@ -134,7 +112,6 @@ const EXAMPLES: { title: string; icon: React.ElementType; look: Look; questions:
     title: "Risk and compliance", icon: ShieldAlert, look: ROSE, questions: [
       { text: "Is anything unusual in our recent transactions?", tool: "risk_findings" },
       { text: "Are there new tax or compliance rules we should know about?", tool: "compliance_updates" },
->>>>>>> Stashed changes
     ],
   },
 ];
@@ -195,11 +172,8 @@ function AskChats({ owner }: { owner: string | null }) {
     if (typeof handed === "string" && handed) setQuestion(handed.slice(0, 1000));
   }
   const [busy, setBusy] = useState(false);
-<<<<<<< Updated upstream
-=======
   // The module whose example questions are open; none when it is clicked again
   const [openModule, setOpenModule] = useState<string | null>(EXAMPLES[0].title);
->>>>>>> Stashed changes
   const endRef = useRef<HTMLDivElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
   // One line that grows with the question, up to about five
@@ -431,22 +405,6 @@ function AskChats({ owner }: { owner: string | null }) {
                     {t("Ask about sales, money owed, profit, cash or stock. Answers come only from the reports you can open, with a link to each; nothing is changed.")}
                   </p>
                 </div>
-<<<<<<< Updated upstream
-                <div className="mt-6 grid gap-4 xl:grid-cols-3">
-                  {EXAMPLES.map(({ title, icon: Icon, questions }) => (
-                    <section key={title}>
-                      <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-gray-100"><Icon className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" /> {t(title)}</h2>
-                      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-                        {questions.map((e) => (
-                          <button key={e} type="button" disabled={!ready || busy} onClick={() => void ask(t(e))}
-                            className="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-start text-sm text-slate-700 transition enabled:hover:border-cyan-400 enabled:hover:bg-cyan-50 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-gray-700 dark:bg-[#222222] dark:text-gray-200 dark:enabled:hover:bg-cyan-950/30 dark:disabled:bg-[#1c1c1c]">
-                            {t(e)}
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  ))}
-=======
                 <div className="mt-6 flex flex-wrap gap-2">
                   {groups.map(({ title, icon: Icon, look }) => {
                     const on = title === openModule;
@@ -472,7 +430,6 @@ function AskChats({ owner }: { owner: string | null }) {
                       ))}
                     </div>
                   )}
->>>>>>> Stashed changes
                 </div>
                 {reports.length > 0 && (
                   <details className="mt-6 border-t border-slate-100 pt-3 dark:border-gray-800">

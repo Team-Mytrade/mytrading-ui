@@ -186,7 +186,7 @@ export default function GoLiveCheckPage() {
         )}
       />
       <div className={PAGE_BODY}>
-        <div className="mx-auto max-w-3xl space-y-4">
+        <div className="space-y-4">
           <section className={`${CARD} p-4`}>
             <div className="flex items-center gap-3">
               <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--brand-50,224_247_250))] text-[rgb(var(--brand-600,0_151_167))] dark:bg-cyan-950/40 dark:text-cyan-300">
@@ -210,11 +210,11 @@ export default function GoLiveCheckPage() {
             </p>
           </section>
 
-          {report && AREAS.map(({ area, icon: Icon }) => {
+          {report && <div className="gap-4 xl:columns-2">{AREAS.map(({ area, icon: Icon }) => {
             const rows = report.results.filter((r) => r.definition.area === area);
             if (rows.every((r) => r.status === "unavailable" && r.reason === "Not in your company's plan")) return null;
             return (
-              <section key={area} className={`${CARD} px-4 pt-3`}>
+              <section key={area} className={`${CARD} mb-4 break-inside-avoid px-4 pt-3`}>
                 <div className="flex items-center gap-2 border-b border-slate-100 pb-2 dark:border-gray-800">
                   <Icon className="h-4 w-4 text-[rgb(var(--brand-600,0_151_167))]" />
                   <h2 className={CARD_TITLE}>{t(area)}</h2>
@@ -222,7 +222,7 @@ export default function GoLiveCheckPage() {
                 <ul className="divide-y divide-slate-100 dark:divide-gray-800">{rows.map(row)}</ul>
               </section>
             );
-          })}
+          })}</div>}
         </div>
       </div>
     </>

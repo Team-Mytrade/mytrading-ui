@@ -5,6 +5,7 @@ import { PieChart } from "lucide-react";
 import { language, t } from "../../i18n/i18n";
 import { formatMoney } from "../../company/format";
 import { Modal } from "../../components/ui/modal";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // Spend analysis (smart check purchase.spend-analysis): the server sends figures, the wording is here so it reads in Arabic.
 
@@ -142,13 +143,9 @@ const Categories: React.FC<{ analysis: SpendAnalysis }> = ({ analysis: a }) => {
 };
 
 export const SpendAnalysisDialog: React.FC<{ analysis: SpendAnalysis; open: boolean; onClose: () => void }> = ({ analysis: a, open, onClose }) => (
-  <Modal isOpen={open} onClose={onClose} className="m-4 max-h-[90vh] w-full max-w-3xl overflow-y-auto p-6">
+  <Modal isOpen={open} onClose={onClose} className="m-4 max-h-[90vh] w-full max-w-3xl overflow-y-auto p-6"
+    header={<DrawerHeader title={sa("Spend analysis")} subtitle={sa("Purchase orders from {from} to {to}: {total} in all.", { from: a.from ?? "", to: a.to ?? "", total: money(a.totalSpend) })} icon={<PieChart />} onClose={onClose} />}>
     <div className="space-y-5" data-testid="spend-analysis">
-      <div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white"><PieChart className="h-5 w-5 text-cyan-600" /> {sa("Spend analysis")}</h2>
-        <p className="text-sm text-slate-500">{sa("Purchase orders from {from} to {to}: {total} in all.", { from: a.from ?? "", to: a.to ?? "", total: money(a.totalSpend) })}</p>
-      </div>
-
       <section>
         <h3 className={H3}>{sa("Orders that look split")}</h3>
         {a.ownLimit == null && a.secondLimit == null ? <p className="text-sm text-slate-500">{sa("Set approval limits to look for split orders.")}</p>

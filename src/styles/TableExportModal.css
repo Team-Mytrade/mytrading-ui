@@ -1,11 +1,7 @@
 .table-export-modal { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; padding:16px; }
-.table-export-modal__backdrop { position:absolute; inset:0; background:rgb(0 0 0 / 50%); backdrop-filter:blur(4px); }
-.table-export-modal__panel { position:relative; width:min(100%, 448px); overflow:hidden; border-radius:12px; background:#fff; box-shadow:0 24px 48px rgb(15 23 42 / 24%); }
-.table-export-modal header { display:flex; justify-content:space-between; gap:16px; padding:20px; border-bottom:1px solid #f1f5f9; }
-.table-export-modal h3 { margin:0; color:#111827; font-size:18px; font-weight:600; }
-.table-export-modal header p { margin:4px 0 0; color:#6b7280; font-size:14px; }
-.table-export-modal header button { width:28px; height:28px; border:0; border-radius:6px; color:#94a3b8; font-size:24px; line-height:1; }
-.table-export-modal header button:hover { background:#f1f5f9; color:#475569; }
+/* The veil, the panel and their dark look come from overlay.css (data-overlay-*), the main button's colours from index.css */
+.table-export-modal__backdrop { position:fixed; inset:0; }
+.table-export-modal__panel { position:relative; width:min(100%, 464px); overflow:hidden; }
 .table-export-modal main { padding:20px; }
 .table-export-modal__step { margin:0 0 8px; color:#374151; font-size:14px; font-weight:600; }
 .table-export-modal__periods { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
@@ -15,8 +11,17 @@
 .table-export-modal__dates label { color:#4b5563; font-size:12px; font-weight:600; }
 .table-export-modal__dates input { display:block; box-sizing:border-box; width:100%; margin-top:4px; border:1px solid #e5e7eb; border-radius:8px; padding:8px; color:#374151; font-size:14px; }
 .table-export-modal__summary { margin:16px 0 0; border-radius:8px; padding:12px; background:#f8fafc; color:#64748b; font-size:12px; }
+.table-export-modal__summary:first-child { margin-top:0; }
 .table-export-modal footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding:20px; border-top:1px solid #f1f5f9; }
 .table-export-modal footer button:nth-last-child(2), .table-export-modal footer button:nth-last-child(3):not(:first-child) { border-color:rgb(var(--brand-600, 8 145 178)); color:rgb(var(--brand-700, 14 116 144)); }
-.table-export-modal footer button:last-child { border-color:rgb(var(--brand-600, 8 145 178)); background:rgb(var(--brand-600, 8 145 178)); color:#fff; }
 .table-export-modal footer button:disabled { cursor:not-allowed; opacity:.5; }
 @media (max-width:480px) { .table-export-modal footer button { width:100%; } }
+
+html.dark .table-export-modal footer { border-color:var(--dark-border); }
+html.dark .table-export-modal__step { color:var(--dark-text); }
+html.dark .table-export-modal :is(.table-export-modal__dates label, .table-export-modal__summary) { color:var(--dark-muted); }
+html.dark .table-export-modal__summary { background:var(--dark-raised); }
+html.dark .table-export-modal__dates input { border-color:var(--dark-control); color:var(--dark-text); }
+html.dark .table-export-modal :is(.table-export-modal__periods button, footer button) { border-color:var(--dark-control); background:var(--dark-raised); color:var(--dark-text); }
+html.dark .table-export-modal__periods button:is(:hover, .is-selected) { border-color:var(--dark-accent); background:var(--dark-tint); color:var(--dark-accent); }
+html.dark .table-export-modal footer button:nth-last-child(2), html.dark .table-export-modal footer button:nth-last-child(3):not(:first-child) { border-color:var(--dark-accent); color:var(--dark-accent); }

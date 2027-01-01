@@ -1,6 +1,11 @@
+import { useState } from "react";
+import axios from "axios";
 import { formatMoney } from "../company/format";
+import { ToasterService } from "../Services/ToasterService";
+import { apiError } from "../utils/apiError";
 import { useCheck } from "./SmartCheckPanels";
 import { st } from "./smartCheckWords";
+import AdvanceMessage from "./AdvanceMessage";
 
 type Pick = "RELEASE" | "PART" | "ADVANCE";
 interface Keep { lineNo: number | null; code: string | null; name: string | null; quantity: number; of: number; value: number }
@@ -8,7 +13,17 @@ interface Advice {
   pick: Pick; reasons: string[]; total: number; shortfall: number; room: number; alreadyOver: boolean;
   advance: number; partValue: number; part: Keep[]; grade: string | null;
 }
-interface View { on: boolean; held: boolean; currency: string | null; advice: Advice | null }
+interface View { on: boolean; held: boolean; currency: string | null; advice: Advice | null; maySplit?: boolean; notSplit?: string | null; orderNumber?: string | null; customerName?: string | null; arabic?: boolean }
+interface Split<T> { order: T; rest: T | null }
+
+// Why the order can't be split in one click
+const NOT_SPLIT: Record<string, string> = {
+  SCHEME: "It has a trade scheme's lines, so split it by editing the order.",
+  PROFORMA: "Its proforma was issued for the whole amount, so split it by editing the order.",
+  PAID: "Money was already recorded on it, so split it by editing the order.",
+  STORE: "It came from an online store, so split it by editing the order.",
+  LINES: "Open the order and save it once, then it can be split here.",
+};
 
 const PICKS: Record<Pick, string> = {
   RELEASE: "Suggested: release the hold",
@@ -35,12 +50,38 @@ const REASONS: Record<string, string> = {
 
 const number = (v: number) => Number(v).toLocaleString("en", { maximumFractionDigits: 3 });
 
-/** Smart check sales.credit-hold-advice: release, part delivery or an advance for an order on credit hold. */
-export default function CreditHoldAdvice({ id }: { id: number | null }) {
-  const view = useCheck<View>(id ? `/v1/api/sales/sales-orders/${id}/credit-advice` : null);
+/**
+ * Smart check sales.credit-hold-advice: release, part delivery or an advance for an order on credit hold. onSplit: gets the
+ * order and the new one with the rest (none when the whole order fits by now) after the part delivery was done in one click.
+ */
+export default function CreditHoldAdvice<T extends { orderNumber?: string | null }>({ id, onSplit }: { id: number | null; onSplit?: (order: T, rest: T | null) => void }) {
+  const [round, setRound] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const view = useCheck<View>(id ? `/v1/api/sales/sales-orders/${id}/credit-advice${round ? `?again=${round}` : ""}` : null);
   const a = view?.advice;
   if (!view?.on || !view.held || !a || !PICKS[a.pick]) return null;
   const money = (v: number) => formatMoney(Number(v), view.currency ?? undefined);
+  const canSplit = !!onSplit && !!view.maySplit && a.part.length > 0;
+  const split = async () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data } = await axios.post<Split<T>>(`/v1/api/sales/sales-orders/${id}/credit-split`,
+        { keep: a.part.map((k) => ({ lineNo: k.lineNo, quantity: k.quantity })) }, { quiet: true } as object);
+      ToasterService.success(data.rest
+        ? st("{order} is off credit hold. The rest is on {rest}, still on hold.", { order: data.order.orderNumber ?? "", rest: data.rest.orderNumber ?? "" })
+        : st("The whole of {order} fits the customer's credit by now, so it wasn't split. It is off credit hold.", { order: data.order.orderNumber ?? "" }));
+      onSplit?.(data.order, data.rest);
+    } catch (error) {
+      setProblem(st(apiError(error, "The order could not be split")));
+      // The credit moved, or someone was quicker: the figures as they are now
+      setRound((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
   const reasons = a.reasons.filter((r) => REASONS[r]).map((r) => st(REASONS[r], { grade: a.grade ?? "" }));
   const row = (pick: Pick) => `rounded-md px-2 py-1.5 ${a.pick === pick ? "bg-white font-medium ring-1 ring-cyan-300 dark:bg-[#1b1b1b] dark:ring-cyan-800" : "opacity-80"}`;
   return (
@@ -68,13 +109,26 @@ export default function CreditHoldAdvice({ id }: { id: number | null }) {
                     </li>
                   ))}
                 </ul>
+                {canSplit && (view.notSplit
+                  ? <p className="mt-1 opacity-80">{st(NOT_SPLIT[view.notSplit] ?? "Split it by editing the order.")}</p>
+                  : <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <button type="button" disabled={busy} onClick={split}
+                        className="rounded-md bg-cyan-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-800 disabled:opacity-60">
+                        {st(busy ? "Splitting..." : "Split the order")}
+                      </button>
+                      <span className="opacity-80">{st("The rest moves to a new order, on hold until it is paid or released.")}</span>
+                    </div>)}
               </>}
         </li>
         <li className={row("ADVANCE")} data-option="ADVANCE">
           {st("Advance: ask the customer for {money} before it goes ahead. With the short path Hold released on payment on, the payment releases the order.", { money: money(a.advance) })}
+          {view.orderNumber && <div><AdvanceMessage key={`${id} ${round}`} order={view.orderNumber} customer={view.customerName ?? null} total={money(a.total)} advance={money(a.advance)} arabic={!!view.arabic} /></div>}
         </li>
       </ul>
-      <p className="mt-1 opacity-80">{st("By fixed rules, from your own records. Nothing is changed for you.")}</p>
+      {problem && <p className="mt-1 font-medium text-red-700 dark:text-red-400" role="alert">{problem}</p>}
+      <p className="mt-1 opacity-80">{st(canSplit && !view.notSplit
+        ? "By fixed rules, from your own records. Nothing changes until you press a button."
+        : "By fixed rules, from your own records. Nothing is changed for you.")}</p>
     </div>
   );
 }

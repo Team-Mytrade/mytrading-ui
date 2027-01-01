@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
+import RecordDetailDrawer from "../../components/common/RecordDetailDrawer";
+import { DrawerFooter, DrawerSection, RecordLine } from "../../components/common/DrawerParts";
 import {
-  XMarkIcon,
   MagnifyingGlassIcon,
   UserPlusIcon,
   TrashIcon,
@@ -12,7 +13,7 @@ import {
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 
-import { t } from "../../i18n/i18n";
+import { isRightToLeft, t } from "../../i18n/i18n";
 import { useTextMatch } from "../../names/arabicNames";
 /* ---------------- Types ---------------- */
 
@@ -112,19 +113,10 @@ const ManageCustomersDrawer: React.FC<ManageCustomersDrawerProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
     if (!isResizing) return;
     const onMove = (e: PointerEvent) => {
       const next = Math.min(
-        Math.max(400, window.innerWidth - e.clientX),
+        Math.max(400, isRightToLeft() ? e.clientX : window.innerWidth - e.clientX),
         window.innerWidth - 60
       );
       setWidth(next);
@@ -251,101 +243,72 @@ const ManageCustomersDrawer: React.FC<ManageCustomersDrawerProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <>
-      {/* Backdrop */}
-      <div data-overlay-dim data-overlay
-        className="fixed inset-0 bg-black/30 backdrop-blur-[2px]"
-        style={{ zIndex: 60 }}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Drawer */}
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("Manage customers")}
-        className={[
-          "fixed right-0 top-0 h-full bg-white dark:bg-gray-900 shadow-2xl flex flex-col",
-          isResizing ? "" : "transition-[width] duration-200 ease-out",
-        ].join(" ")}
-        style={{ width, zIndex: 61 }}
-      >
-        {/* Resize handle */}
-        <button
-          type="button"
-          aria-label={t("Resize drawer")}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            setIsResizing(true);
-          }}
-          className="absolute left-0 top-0 h-full w-1 cursor-col-resize bg-transparent hover:bg-cyan-100/60 dark:hover:bg-cyan-500/30 z-10"
-        />
-
-        {/* ============ HEADER ============ */}
-        <div className="flex items-start justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
-              {segmentName || "Segment"}
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-              {t("Customer segment details")}
-            </p>
-          </div>
+      <RecordDetailDrawer
+        isOpen
+        title={segmentName || "Segment"}
+        subtitle={
+          <RecordLine code={segmentCode} name={t("Customer segment details")} status={segmentActive !== undefined && (
+            <span className={`rounded-full font-semibold ${segmentActive ? "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"}`}>
+              {t(segmentActive ? "Active" : "Inactive")}
+            </span>
+          )} />
+        }
+        onClose={onClose}
+        drawerWidth={width}
+        isResizing={isResizing}
+        resizeHandle={
           <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1 flex-shrink-0"
-            aria-label={t("Close")}
+            type="button"
+            aria-label={t("Resize drawer")}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              setIsResizing(true);
+            }}
+            className="record-detail-drawer__resize-handle"
+          />
+        }
+        footer={
+          <DrawerFooter info={selectedIds.length > 0 ? (
+            <span className="flex items-center gap-1.5">
+              <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
+              {selectedIds.length} selected
+            </span>
+          ) : t("None selected")}>
+            <button type="button" className="drawer-button" onClick={onClose}>{t("Close")}</button>
+            {showAddPanel ? (
+              <button type="button" className="drawer-button drawer-button--main" onClick={handleAdd} disabled={selectedIds.length === 0 || busy}>
+                <UserPlusIcon />
+                {busy ? "Adding..." : `Add${selectedIds.length ? ` (${selectedIds.length})` : ""}`}
+              </button>
+            ) : canDelete && (
+              <button type="button" className="drawer-button drawer-button--danger" onClick={handleRemove} disabled={selectedIds.length === 0 || busy}>
+                <TrashIcon />
+                {busy ? "Removing..." : `Remove${selectedIds.length ? ` (${selectedIds.length})` : ""}`}
+              </button>
+            )}
+          </DrawerFooter>
+        }
+      >
+          <DrawerSection title={t("Description")} aside={<>{t("Customers")}: {assigned.length}</>}>
+            <p className="break-words text-sm text-gray-800 dark:text-gray-200">{segmentDescription || "--"}</p>
+          </DrawerSection>
+
+          <DrawerSection
+            title={t(showAddPanel ? "Add customers to this segment" : "Customers in this segment")}
+            aside={canCreate && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddPanel((v) => !v);
+                  setSelectedIds([]);
+                  setSearch("");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 px-3 py-1.5 text-sm font-medium text-cyan-700 transition-colors hover:bg-cyan-50 dark:border-cyan-800/60 dark:text-cyan-400 dark:hover:bg-cyan-950/30"
+              >
+                {showAddPanel ? t("← Back to segment") : t("+ Add customers")}
+              </button>
+            )}
           >
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* ============ BODY ============ */}
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          {/* ---------- The segment: name and description get the room, then count, code and status ---------- */}
-          <section className="px-5 pt-5 pb-4">
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">{t("Segment name")}</div>
-                <div className="mt-1 break-words text-base font-semibold text-gray-900 dark:text-gray-100">{segmentName || "--"}</div>
-              </div>
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">{t("Description")}</div>
-                <div className="mt-1 break-words text-sm text-gray-800 dark:text-gray-200">{segmentDescription || "--"}</div>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-gray-100 pt-3 text-sm dark:border-gray-800 sm:col-span-2">
-                <span className="text-gray-500 dark:text-gray-400">{t("Customers")}: <b className="text-gray-900 dark:text-gray-100">{assigned.length}</b></span>
-                <span className="text-gray-500 dark:text-gray-400">{t("Code")}: <b className="font-mono text-gray-900 dark:text-gray-100">{segmentCode || "--"}</b></span>
-                {segmentActive !== undefined && (
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${segmentActive ? "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"}`}>
-                    {t(segmentActive ? "Active" : "Inactive")}
-                  </span>
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* ---------- The customers ---------- */}
-          <section className="px-5 pb-6">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                {t(showAddPanel ? "Add customers to this segment" : "Customers in this segment")}
-              </h3>
-              {canCreate && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddPanel((v) => !v);
-                    setSelectedIds([]);
-                    setSearch("");
-                  }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-cyan-200 px-3 py-1.5 text-sm font-medium text-cyan-700 transition-colors hover:bg-cyan-50 dark:border-cyan-800/60 dark:text-cyan-400 dark:hover:bg-cyan-950/30"
-                >
-                  {showAddPanel ? t("← Back to segment") : t("+ Add customers")}
-                </button>
-              )}
-            </div>
 
             {/* ---------- Search and select all: only when there is something to search ---------- */}
             {sourceList.length > 0 && (
@@ -405,11 +368,11 @@ const ManageCustomersDrawer: React.FC<ManageCustomersDrawerProps> = ({
             ) : (
               <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 text-left text-[11px] uppercase tracking-wider text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
+                  <thead className="bg-gray-50 [&_th]:text-left text-[11px] uppercase tracking-wider text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
                     <tr>
                       {canSelect && <th className="w-9 px-3 py-2" aria-label={t("Select")} />}
                       <th className="px-3 py-2">{t("Customer")}</th>
-                      <th className="px-3 py-2">{t("Email")}</th>
+                      <th className="hidden px-3 py-2 sm:table-cell">{t("Email")}</th>
                       <th className="px-3 py-2">{t("Status")}</th>
                       <th className="w-10 px-3 py-2" aria-label={t("View")} />
                     </tr>
@@ -442,11 +405,16 @@ const ManageCustomersDrawer: React.FC<ManageCustomersDrawerProps> = ({
                               {name}
                             </button>
                             <div className="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{c.customerCode || "--"}</div>
+                            {/* A phone has no room for the email column */}
+                            <div className="break-words text-xs text-gray-700 dark:text-gray-300 sm:hidden">
+                              {c.email && <div>{c.email}</div>}
+                              {c.phone && <div>{c.phone}</div>}
+                            </div>
                             {c.assignedAt && !showAddPanel && (
                               <div className="text-[11px] text-gray-400">{t("Added")} {formatDate(c.assignedAt)}</div>
                             )}
                           </td>
-                          <td className="px-3 py-2.5">
+                          <td className="hidden px-3 py-2.5 sm:table-cell">
                             <div className="break-all text-gray-700 dark:text-gray-300">{c.email || "--"}</div>
                             {c.phone && <div className="text-xs text-gray-500 dark:text-gray-400">{c.phone}</div>}
                           </td>
@@ -473,65 +441,8 @@ const ManageCustomersDrawer: React.FC<ManageCustomersDrawerProps> = ({
                 </table>
               </div>
             )}
-          </section>
-        </div>
-
-        {/* ============ FOOTER ============ */}
-        <div className="flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800 px-5 py-3 flex-shrink-0 bg-white dark:bg-gray-900">
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            {selectedIds.length > 0 ? (
-              <span className="flex items-center gap-1.5">
-                <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
-                {selectedIds.length} selected
-              </span>
-            ) : (
-              <span className="text-gray-400 dark:text-gray-500">{t("None selected")}</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-            >
-              {t("Close")}
-            </button>
-
-            {showAddPanel ? (
-              <button
-                onClick={handleAdd}
-                disabled={selectedIds.length === 0 || busy}
-                className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all ${
-                  selectedIds.length > 0 && !busy
-                    ? "bg-gradient-to-r from-cyan-600 to-blue-600 text-white hover:from-cyan-700 hover:to-blue-700"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                }`}
-              >
-                <UserPlusIcon className="h-4 w-4" />
-                {busy
-                  ? "Adding..."
-                  : `Add${selectedIds.length ? ` (${selectedIds.length})` : ""}`}
-              </button>
-            ) : (
-              canDelete && <button
-                onClick={handleRemove}
-                disabled={selectedIds.length === 0 || busy}
-                className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all ${
-                  selectedIds.length > 0 && !busy
-                    ? "bg-red-600 text-white hover:bg-red-700"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                }`}
-              >
-                <TrashIcon className="h-4 w-4" />
-                {busy
-                  ? "Removing..."
-                  : `Remove${selectedIds.length ? ` (${selectedIds.length})` : ""}`}
-              </button>
-            )}
-          </div>
-        </div>
-      </aside>
-    </>,
+          </DrawerSection>
+      </RecordDetailDrawer>,
     document.body
   );
 };

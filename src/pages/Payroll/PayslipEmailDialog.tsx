@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { RefreshCw, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 type PasswordFormat = "DOB" | "NAME_DOB" | "CODE_DOB" | "EMPLOYEE_CODE";
 
@@ -120,13 +121,11 @@ const PayslipEmailDialog: React.FC<{ month: string; names: Record<number, { name
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div data-overlay-panel className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-[#191919]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between border-b border-gray-100 px-5 py-3 dark:border-[#2a2a2a]">
-          <div>
-            <h3 className="text-base font-semibold text-gray-900 dark:text-white">{t("Email payslips")} · {month}</h3>
-            <p className="text-xs text-gray-500">{t("Sent to each employee's official email (else personal). Only payslips of approved runs are made.")}</p>
-          </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><X size={18} /></button>
-        </div>
+        <DrawerHeader
+          title={<>{t("Email payslips")} · {month}</>}
+          subtitle={t("Sent to each employee's official email (else personal). Only payslips of approved runs are made.")}
+          onClose={onClose}
+        />
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4 text-xs">
           {settings && (

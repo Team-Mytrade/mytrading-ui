@@ -9,6 +9,7 @@ import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } f
 import { t } from "../../i18n/i18n";
 import { ProofOfDelivery, useAuthImage } from "../Delivery/proofOfDelivery";
 import { closeNote } from "../../smartchecks/plainSearch";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // Customer portal → Order / My orders (backlog 8.7.1, dealer portal): the customer's own prices, the offers open to
 // it and whether goods are in stock (never how many), and its orders. An order arrives at the company as a draft
@@ -525,16 +526,14 @@ export function PortalMyOrders({ placed, onReorder }: { placed: OrderView | null
       </div>
 
       {open && (
-        <div data-overlay className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setOpen(null)}>
-          <div role="dialog" aria-modal="true" aria-label={t("Order {number}", { number: open.orderNumber })} onClick={(e) => e.stopPropagation()}
+        <div data-overlay data-overlay-dim className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setOpen(null)}>
+          <div data-overlay-panel role="dialog" aria-modal="true" aria-label={t("Order {number}", { number: open.orderNumber })} onClick={(e) => e.stopPropagation()}
             className="max-h-[92vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-t-2xl bg-white p-5 dark:bg-[#181818] sm:rounded-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className={CARD_TITLE}>{t("Order {number}", { number: open.orderNumber })}</h2>
-                <p className="text-sm text-slate-500">{formatDate(open.orderDate)}{open.reference ? ` · ${open.reference}` : ""}</p>
-              </div>
-              <OrderStatus order={open} />
-            </div>
+            <DrawerHeader
+              title={t("Order {number}", { number: open.orderNumber })}
+              subtitle={<><span>{formatDate(open.orderDate)}{open.reference ? ` · ${open.reference}` : ""}</span><OrderStatus order={open} /></>}
+              onClose={() => setOpen(null)}
+            />
             {(open.requestedDate || open.notes) && (
               <div className="space-y-0.5 text-sm text-slate-600 dark:text-gray-300">
                 {open.requestedDate && <p>{t("Wanted by {date}", { date: formatDate(open.requestedDate) })}</p>}

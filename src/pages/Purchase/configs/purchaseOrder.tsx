@@ -57,7 +57,7 @@ export const linesFromRequisition = (items: unknown, productById: (id: string) =
 export const purchaseOrderConfig: PurchaseResourceConfig = {
   title: "Purchase Orders",
   singular: "Purchase Order",
-  editSubtitle: "Change the vendor, delivery, terms or items of this order.",
+  record: { code: "poNumber", party: "vendorName" },
   customRecord: "PURCHASE_ORDER",
   detailsExtra: (row) => {
     const id = Number(row.id) || null;

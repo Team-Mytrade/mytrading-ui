@@ -396,27 +396,25 @@ export default function MyExpenses() {
   const editable = open && open !== "new" && (open.claim.status === "DRAFT" || open.claim.status === "REFUSED");
   const amount = (c: Claim) => formatMoney(c.approvedTotal ?? c.total, c.currency ?? mine?.currency);
 
+  // The list takes the whole page; a claim being written or read stays a narrow form
+  const width = open ? "mx-auto max-w-2xl" : "";
+
   return (
     <>
       <PageMeta title={say("My Expenses")} description="Claim back what you paid for the company" />
       <PageBreadcrumb pageTitle={say("My Expenses")} actions={mine && !open ? <AddButton onClick={() => setOpen("new")} label={say("New claim")} /> : undefined} />
       <div className="py-4">
-<<<<<<< Updated upstream
-        {error && <div className="mx-auto mb-4 max-w-2xl"><Notice tone="red">{error}</Notice></div>}
-        {policy?.set && (!open || open === "new" || editable) && <div className="mx-auto mb-4 max-w-2xl"><PolicyCard policy={policy} /></div>}
-=======
         {error && !mine ? <LoadProblem message={error} onRetry={load} size="page" card /> : error && <div className={`mb-4 ${width}`}><Notice tone="red">{error}</Notice></div>}
         {policy?.set && (!open || open === "new" || editable) && <div className={`mb-4 ${width}`}><PolicyCard policy={policy} /></div>}
->>>>>>> Stashed changes
         {open && mine && (open === "new" || editable)
           ? <Editor key={open === "new" ? "new" : open.claim.id} start={open === "new" ? null : open} mine={mine} onDone={back} />
           : open && open !== "new"
             ? <Sent key={open.claim.id} detail={open} onBack={back} onChanged={() => void show(open.claim.id)} />
             : (
-              <div className="mx-auto max-w-2xl space-y-3">
+              <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {!mine && !error && [1, 2, 3].map((n) => <div key={n} className="h-20 animate-pulse rounded-2xl bg-white dark:bg-gray-900" />)}
                 {mine?.claims.length === 0 && (
-                  <div className={`${PHONE_CARD} py-8 text-center`}>
+                  <div className={`${PHONE_CARD} col-span-full py-8 text-center`}>
                     <p className="font-medium text-slate-800 dark:text-gray-100">{say("No claims yet")}</p>
                     <p className="mt-1 text-sm text-slate-500 dark:text-gray-400">{say("Add a photo of each receipt, say what it was for, and send it to finance.")}</p>
                   </div>

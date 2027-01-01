@@ -8,6 +8,7 @@ import { formatDate, formatMonth, formatNumber } from "../../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, ROW_ICON_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { PORTAL_SALES } from "./PortalOrders";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // Customer portal → My sales (backlog 8.7.1 step 3, secondary sales): a dealer tells the company each month what it sold
 // on to shops — the shop, its town, the product and how many — for products it bought from the company. It saves a
@@ -278,10 +279,10 @@ export function PortalSecondarySales({ initial, onChange }: { initial: DealerVie
       </div>
 
       {pasting && (
-        <div data-overlay className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setPasting(false)}>
-          <div role="dialog" aria-modal="true" aria-label={t("Paste from a spreadsheet")} onClick={(e) => e.stopPropagation()}
+        <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setPasting(false)}>
+          <div data-overlay-panel role="dialog" aria-modal="true" aria-label={t("Paste from a spreadsheet")} onClick={(e) => e.stopPropagation()}
             className="w-full max-w-xl space-y-3 rounded-t-2xl bg-white p-5 dark:bg-[#181818] sm:rounded-2xl">
-            <h2 className={CARD_TITLE}>{t("Paste from a spreadsheet")}</h2>
+            <DrawerHeader title={t("Paste from a spreadsheet")} onClose={() => setPasting(false)} />
             <p className="text-sm text-slate-600 dark:text-gray-300">{t("Copy four columns from your sheet and paste them here: shop, town, product code, quantity. One row per shop and product.")}</p>
             <textarea className={`${INPUT} font-mono`} rows={8} value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label={t("Rows to add")}
               placeholder={"Al Noor Hardware\tDeira\tFB-M8-40\t12"} />

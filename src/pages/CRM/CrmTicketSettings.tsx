@@ -52,7 +52,7 @@ export default function CrmTicketSettings() {
   const gone = setup.owner && !users.some((u) => u.username === setup.owner);
 
   return (
-    <section data-ticket-settings className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+    <section data-ticket-settings className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Service tickets")}</h2>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {t("Tickets customers open themselves, by mail to a mailbox that opens tickets or on the customer portal, go to this person. With nobody chosen, the CRM admins are told and one of them gives the ticket to someone.")}

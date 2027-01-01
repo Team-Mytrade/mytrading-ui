@@ -51,6 +51,7 @@ const HelpButton = () => {
       <RecordDetailDrawer
         isOpen={open}
         onClose={close}
+        icon={<BookOpen />}
         title={topic ? localizeTopic(topic, translation).topic.title : t("Help")}
         subtitle={topic ? `${t("Help")} · ${t(topic.module)}` : undefined}
       >

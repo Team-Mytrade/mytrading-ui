@@ -33,6 +33,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Status = "PENDING" | "APPROVED" | "REJECTED";
@@ -831,22 +832,12 @@ const OverTimeEntryPage: React.FC = () => {
           <div data-overlay className="fixed inset-0 z-50 overflow-y-auto">
             <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
               <div data-overlay-dim className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={() => setShowActionDialog(false)}></div>
-              <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+              <div data-overlay-panel className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <DrawerHeader title={actionType === "APPROVE" ? "Approve Overtime Entry" : "Reject Overtime Entry"} icon={actionType === "APPROVE" ? <CheckCircleIcon /> : <XCircleIcon />} onClose={() => setShowActionDialog(false)} />
                 <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                   <div className="sm:flex sm:items-start">
-                    <div className={`mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full sm:mx-0 sm:h-10 sm:w-10 ${actionType === "APPROVE" ? "bg-green-100" : "bg-red-100"
-                      }`}>
-                      {actionType === "APPROVE" ? (
-                        <CheckCircleIcon className="h-6 w-6 text-green-600" />
-                      ) : (
-                        <XCircleIcon className="h-6 w-6 text-red-600" />
-                      )}
-                    </div>
-                    <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-                      <h3 className="text-lg leading-6 font-medium text-gray-900">
-                        {actionType === "APPROVE" ? "Approve Overtime Entry" : "Reject Overtime Entry"}
-                      </h3>
-                      <p className="text-sm text-gray-500 mt-1">
+                    <div className="w-full">
+                      <p className="text-sm text-gray-500">
                         {selectedEntry && `${actionType === "APPROVE" ? "Approving" : "Rejecting"} overtime entry for ${selectedEntry.employeeName} on ${formatDate(selectedEntry.date)}`}
                       </p>
                       <div className="mt-4">

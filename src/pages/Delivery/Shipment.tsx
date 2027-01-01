@@ -34,6 +34,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { formatDate, formatDateTime } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // ================= TYPES =================
 
 // Moves forward through these steps (steps may be skipped); can be cancelled until delivered
@@ -743,10 +744,12 @@ const Shipment: React.FC = () => {
               onSubmit={handleSaveShipment}
               className="bg-white p-6 rounded-xl w-[800px] max-h-[90vh] overflow-y-auto"
             >
-              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <TruckIcon className="h-6 w-6 text-cyan-600" />
-                {t(editingId ? "Edit Shipment" : "Create Shipment")}
-              </h2>
+              <DrawerHeader
+                title={t(editingId ? "Edit Shipment" : "Create Shipment")}
+                icon={<TruckIcon />}
+                onClose={() => { setShowFormModal(false); setEditingId(null); }}
+                closeDisabled={submitting}
+              />
 
               <div className="grid grid-cols-2 gap-4">
                 <FloatingInput
@@ -929,18 +932,7 @@ const Shipment: React.FC = () => {
         {showDetailModal && selectedShipment && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-[700px] max-h-[90vh] overflow-y-auto">
-              <div className="flex justify-between items-start mb-4">
-                <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                  <TruckIcon className="h-6 w-6 text-cyan-600" />
-                  {selectedShipment.shipmentNo || `SHIP-${selectedShipment.id}`}
-                </h2>
-                <button
-                  onClick={() => setShowDetailModal(false)}
-                  className="p-1.5 hover:bg-gray-100 rounded-lg"
-                >
-                  <XMarkIcon className="h-5 w-5 text-gray-500" />
-                </button>
-              </div>
+              <DrawerHeader title={selectedShipment.shipmentNo || `SHIP-${selectedShipment.id}`} icon={<TruckIcon />} onClose={() => setShowDetailModal(false)} />
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -1094,10 +1086,7 @@ const Shipment: React.FC = () => {
         {showStatusModal && selectedShipment && (
           <div data-overlay-dim data-overlay className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
             <div data-overlay-panel className="bg-white p-6 rounded-xl w-[450px]">
-              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <PencilIcon className="h-6 w-6 text-purple-600" />
-                {t("Update Status")}
-              </h2>
+              <DrawerHeader title={t("Update Status")} icon={<PencilIcon />} onClose={() => setShowStatusModal(false)} closeDisabled={submitting} />
 
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-1">

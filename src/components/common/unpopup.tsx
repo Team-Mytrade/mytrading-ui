@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "./DrawerParts";
 import { INCOMPLETE_TITLE, useFormComplete } from "./formComplete";
 
 export type PaginatedPopupTab = {
@@ -202,19 +202,8 @@ const PaginatedPopup: React.FC<PaginatedPopupProps> = ({
       <div data-overlay-panel
         className={`mx-auto my-3 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 sm:my-6 sm:max-h-[calc(100dvh-3rem)] dark:bg-gray-900 dark:ring-gray-700 ${maxWidthClassName}`}
       >
-        {/* Same header as the side drawers: a soft brand tint and a short bar before the title */}
-        <div data-overlay-header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-cyan-50 via-white to-white px-4 py-3 sm:px-5 sm:py-4 dark:border-gray-800 dark:from-cyan-950/30 dark:via-gray-900 dark:to-gray-900">
-          <div className="min-w-0">
-            <h3 className="flex items-center gap-2.5 text-base font-semibold text-gray-900 dark:text-gray-100">
-              <span className="h-5 w-1 shrink-0 rounded-full bg-cyan-500" />
-              {t(title)}
-            </h3>
-            {subtitle && <p className="mt-0.5 pl-3.5 text-xs text-gray-500 dark:text-gray-400">{t(subtitle)}</p>}
-          </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300" aria-label={t("Close")}>
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
+        {/* Same header as the side drawers */}
+        <DrawerHeader title={t(title)} subtitle={subtitle && t(subtitle)} onClose={onClose} />
 
         {pages.length > 1 && (
           <div className="shrink-0 border-b border-gray-100 px-4 pt-3 sm:px-5 dark:border-gray-800">

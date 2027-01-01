@@ -11,6 +11,7 @@ import BinPlacement from "../../smartchecks/BinPlacement";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_BUTTON_DANGER, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const API = "/v1/api/inventory/bins";
 const INPUT =
@@ -303,7 +304,11 @@ export default function BinsPutaway() {
       {move && (
         <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t(move.fromBinId == null ? "Put away" : "Move stock")}>
           <div data-overlay-panel className={`${CARD} w-full max-w-md space-y-3 p-4`}>
-            <h2 className={CARD_TITLE}>{t(move.fromBinId == null ? "Put away" : "Move stock")}: {product(move.productId)}</h2>
+            <DrawerHeader
+              title={<>{t(move.fromBinId == null ? "Put away" : "Move stock")}: {product(move.productId)}</>}
+              onClose={() => setMove(null)}
+              closeDisabled={busy}
+            />
             <p className="text-xs text-slate-500">{move.fromBinId == null ? t("{count} unassigned", { count: move.max })
               : t("{count} in bin {bin}", { count: move.max, bin: bins?.find((b) => b.id === move.fromBinId)?.code ?? "" })}</p>
             <div><label className={LABEL} htmlFor="mv-to">{t("To bin")}</label>

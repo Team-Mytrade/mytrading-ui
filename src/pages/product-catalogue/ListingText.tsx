@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { ClipboardDocumentIcon, SparklesIcon } from "@heroicons/react/24/outline";
-import CloseButton from "../../components/common/CloseButton";
 import { askConfirm } from "../../Services/dialogs";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
@@ -11,6 +10,7 @@ import type { PurchaseRecord } from "../Purchase/resource/types";
 import { bulletLines, bulletProblems, bytes, letters, Limits, titleProblems } from "./listingChecks";
 import { lw } from "./listingWords";
 import { smallerPhoto } from "./smallerPhoto";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const URL_TEXT = "/v1/api/common/products/listing-text";
 const MOST_NOTES = 1500;
@@ -171,10 +171,7 @@ export default function ListingText({ product, load, asksArabic, onClose }: { pr
     <div data-overlay className="fixed inset-0 z-[9990] flex items-center justify-center p-4 text-start" role="dialog" aria-modal="true" aria-labelledby="listing-title" onClick={(e) => e.stopPropagation()}>
       <div data-overlay-dim className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       <div data-overlay-panel className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-[#191919]">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3 dark:border-gray-800">
-          <h2 id="listing-title" className="text-base font-semibold text-slate-900 dark:text-white">{lw("Listing text for {name}", { name })}</h2>
-          <CloseButton onClick={() => void close()} />
-        </div>
+        <DrawerHeader id="listing-title" title={lw("Listing text for {name}", { name })} onClose={() => void close()} />
         <div className="space-y-4 overflow-y-auto p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block"><span className={`mb-1 block ${LABEL}`}>{lw("Sold on")}</span>

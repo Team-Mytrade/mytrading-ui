@@ -101,7 +101,8 @@ const email = (value: unknown): string | null => text(value)?.toLowerCase() ?? n
 const vendorConfig: PurchaseResourceConfig = {
   title: "Vendors",
   singular: "Vendor",
-  formSubtitle: "Add or update a supplier record.",
+  record: { code: "vendorCode", name: "name" },
+  formSubtitle: "Add a supplier you buy from.",
   description: "Manage the vendors Purchase and Finance use.",
   endpoint: VENDORS,
   getByIdEndpoint: (row) => `${VENDORS}/${row.id}`,
@@ -288,12 +289,10 @@ const vendorConfig: PurchaseResourceConfig = {
   afterSubmit: () => forgetArabicNames(),
   renderAboveList: () => <><DataQuality kind="vendors" /><DuplicateMasters kind="vendors" /><TaxNumbers kind="vendors" /><AddressCheck kind="vendors" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /><MissingNames kind="vendors" onSaved={() => window.dispatchEvent(new Event("reusable-table:refresh"))} /></>,
 
-  // The drawer is titled with the vendor and labels its fields the way the vendor's country does
-  detailsTitle: (row) => String(row.name || row.vendorCode || "Vendor"),
   customRecord: "VENDOR",
-  detailsSubtitle: "Vendor details",
   // The same values under country-neutral names (shown once, under the vendor's country's labels)
   hiddenDetailKeys: ["taxNumber", "bankCode"],
+  // The details name the fields the way the vendor's country does
   detailLabels: vendorLabels,
 
   // Only business fields are sent. id, tenantId, createdBy, createdDate and

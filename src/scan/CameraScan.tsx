@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CameraIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { CameraIcon } from "@heroicons/react/24/outline";
 import { t } from "../i18n/i18n";
 import { cameraScanAvailable, detectorClass } from "./scan";
+import { DrawerHeader } from "../components/common/DrawerParts";
 
 /** The camera scan button and its dialog (9.1.3 step 1); the reading logic is in scan.ts. */
 
@@ -82,12 +83,7 @@ const CameraScanDialog: React.FC<{ onScan: (code: string) => void; onClose: () =
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
       <div data-overlay-panel className="w-full max-w-md overflow-hidden rounded-xl bg-white shadow-xl dark:bg-[#1f1f1f]">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2 dark:border-gray-800">
-          <span className="text-sm font-semibold text-slate-800 dark:text-gray-100">{t("Point the camera at the barcode")}</span>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-600" aria-label={t("Close")}>
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
+        <DrawerHeader title={t("Point the camera at the barcode")} onClose={onClose} />
         {problem ? (
           <p className="px-4 py-6 text-sm text-slate-600 dark:text-gray-300">{problem}</p>
         ) : (

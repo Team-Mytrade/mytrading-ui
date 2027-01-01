@@ -77,7 +77,7 @@ export default function CrmQuotationFollowUp() {
   };
 
   return (
-    <section data-quotation-follow-up className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+    <section data-quotation-follow-up className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Quotation follow-up")}</h2>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {t("A quotation sent and not answered gets a task on its customer, for its sales person, else the deal's owner, else whoever made it. Once for each quotation.")}

@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import {
-  FileText, Eye, XCircle, X, Calendar, MapPin, Briefcase, Tag, Send, ChevronLeft, ChevronRight
+  FileText, Eye, XCircle, Calendar, MapPin, Briefcase, Tag, Send, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { TOOL_BUTTON } from '../Payroll/hrmsUi';
@@ -22,6 +22,7 @@ import { requestApprovedAtOnce } from "./AttendanceRule";
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
 import { askConfirm, askText } from "../../Services/dialogs";
+import { DrawerHeader, RecordLine } from "../../components/common/DrawerParts";
 // On-duty visits and work-from-home days. Missed punches are corrected on the regularization page.
 const BASE_REQUESTS_URL = '/v1/api/attendance/requests';
 
@@ -795,25 +796,16 @@ const AttendanceRequestsPage: React.FC = () => {
         return (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
             <div data-overlay-panel className="bg-white dark:bg-[#191919] text-slate-900 dark:text-white rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:!border-transparent space-y-4 max-h-[90vh] overflow-y-auto">
-              <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-slate-100 dark:!border-transparent">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="p-2 bg-cyan-50 dark:bg-[#222222] text-cyan-700 dark:text-cyan-300 rounded-xl border border-cyan-200 dark:!border-transparent shrink-0">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">{t("Request #")}{viewingRequest.id}</h3>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase shrink-0 ${statusClass(status)}`}>
-                        {status.replace(/_/g, ' ')}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-gray-400 truncate">{viewingRequest.employeeName}</p>
-                  </div>
-                </div>
-                <button type="button" onClick={() => setViewingRequest(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg shrink-0 cursor-pointer">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={<>{t("Request #")}{viewingRequest.id}</>}
+                subtitle={<RecordLine name={viewingRequest.employeeName} status={
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase shrink-0 ${statusClass(status)}`}>
+                    {status.replace(/_/g, ' ')}
+                  </span>
+                } />}
+                icon={<FileText />}
+                onClose={() => setViewingRequest(null)}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 text-xs">
                 <div className="p-3 bg-slate-50 dark:bg-[#222222] rounded-xl border border-slate-200/80 dark:!border-transparent">

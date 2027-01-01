@@ -9,7 +9,6 @@ import axios from "axios";
 import {
   PencilSquareIcon,
   TrashIcon,
-  XMarkIcon,
   CalendarIcon,
   ClockIcon,
   FlagIcon,
@@ -59,6 +58,7 @@ import DictateButton from "../../voice/DictateButton";
 import BestTimes from "../../smartchecks/BestTimes";
 import { useLocation, useNavigate } from "react-router";
 import type { ActivityStart } from "../../voice/commandDraft";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const API_BASE = "/v1/api/crm/activities";
 const LEADS_API = "/v1/api/crm/leads";
 const CUSTOMERS_API = "/v1/api/common/customers";
@@ -776,22 +776,7 @@ const Tasks: React.FC = () => {
         {showViewModal && selectedActivity && (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
             <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-2xl mx-auto max-h-[90vh] overflow-y-auto">
-              <div data-overlay-header className="sticky top-0 bg-white z-10 flex items-center justify-between p-5 border-b border-gray-100">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    {t("Task Details")}
-                  </h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    {t("View complete information about this activity")}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowViewModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <XMarkIcon className="h-5 w-5" />
-                </button>
-              </div>
+              <DrawerHeader title={t("Task Details")} subtitle={t("View complete information about this activity")} onClose={() => setShowViewModal(false)} />
 
               <div className="p-5">
                 <div className="flex items-center justify-between mb-4">

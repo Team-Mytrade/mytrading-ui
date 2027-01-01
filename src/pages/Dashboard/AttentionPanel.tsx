@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle, BellRing, CalendarCheck, Container, CalendarClock, CheckCircle2, ChevronDown, ClipboardCheck, ClipboardPen, FilePen,
-  FileText, HandCoins, LogOut, Mail, PackageCheck, PackageX, RefreshCw, Truck, UserX, Wallet, type LucideIcon,
+  FileText, HandCoins, LogOut, Mail, PackageCheck, PackageX, RefreshCw, Truck, UserX, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { getSelectedTenant, hasModule, hasPermission, type AccessInfo } from "../../access/access";
@@ -10,6 +10,7 @@ import { DASH_CARD, formatMoney, listOf, parseDate } from "./dashboardKit";
 import TodayList from "../../smartchecks/TodayList";
 import { readOnce, type Read } from "../../smartchecks/readOnce";
 import { useCheck } from "../../smartchecks/SmartCheckPanels";
+import { samplesToLookAt } from "../../shortpaths/rules";
 import { t } from "../../i18n/i18n";
 
 /**
@@ -98,6 +99,10 @@ const ITEMS: Item[] = [
   { key: "invites", label: "Users who haven't set a password", icon: Mail, tone: "violet", route: "/role_config",
     module: "USERS", permission: "USERS:UPDATE",
     load: (read) => count<Row>(read, "/v1/api/user/access/users", (r) => r.active === true && r.invitePending === true) },
+  // Short paths: documents a rule picked for a second look (guardrail 5), over every rule; read at most every 15 minutes
+  { key: "shortPathSamples", label: "Documents picked by rules to look at", icon: Zap, tone: "cyan", route: "/short-paths?show=CHECK",
+    module: "USERS", permission: "USERS:ADMIN",
+    load: async () => { const n = await samplesToLookAt(); if (n === null) throw new Error("no rule could be read"); return { count: n }; } },
 ];
 
 const TONES: Record<Item["tone"], string> = {

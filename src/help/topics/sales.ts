@@ -93,6 +93,7 @@ export const SALES_TOPICS: HelpTopic[] = [
           "If you may see cost (finance viewers and sales approvers), the line also shows its cost after freight, duty and landed costs, the margin % and the floor price.",
           "A red Below the margin floor or Below the price list chip means saving will ask a sales approver.",
           "With the smart check Win price per line on, Prices that won before under the lines suggests a price for each: what this customer accepted last, or the usual accepted price, kept below prices that were turned down. Only quotations for half to twice the quantity count. Use puts it on the line.",
+          "With the smart check Expected landed cost on, people who may see cost also get What the next delivery will cost under the lines: what the goods on order will cost in your store, today's cost, and the margin that would leave, in amber when it falls under the company floor. A product shows only when the two costs differ. It changes no price and asks for no approval.",
         ],
       },
       {
@@ -332,6 +333,8 @@ export const SALES_TOPICS: HelpTopic[] = [
           "Click Confirm order (reserve stock) and choose the warehouse the products come from.",
           "If the order is over the customer's available credit it shows Credit hold: a Sales Manager other than the person who raised it can Release credit hold with a reason.",
           "With the smart check Credit hold advice on, Release credit hold also shows three ways out with figures: release, the lines that fit the credit left for a part delivery, and the advance that covers the rest, with one suggested.",
+          "There, or on the order's card in Approvals, click Split the order to do the part delivery: the order keeps the lines shown and is off hold, and the rest moves to a new order that stays on hold.",
+          "To ask for the advance, click Write the message to the customer, choose English or Arabic, change it if you like, and click Copy. Nothing is sent from there: paste it into an email or WhatsApp.",
         ],
         who: "Sales Manager",
       },
