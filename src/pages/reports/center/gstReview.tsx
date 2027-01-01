@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { SearchCheck } from "lucide-react";
 import { INVOICE_API, dateLabel, money } from "../../Invoice/invoiceShared";
 import { rr } from "../returnReview";
+import ReturnNote from "../ReturnNote";
 import { language } from "../../../i18n/i18n";
 
 type Box = "REGISTERED_SALES" | "UNREGISTERED_SALES" | "ZERO_RATED_SALES" | "NIL_SALES" | "REVERSE_CHARGE_SALES" | "CREDIT_NOTES" | "INPUT_TAX" | "REVERSE_CHARGE_PURCHASES" | "NET_TAX";
@@ -26,8 +27,8 @@ const AR: Record<string, string> = {
   "Input tax is {value} more than the tax on sales. Usually you pay {usual}.": "ضريبة المدخلات تزيد {value} على ضريبة المبيعات، والمعتاد أن تدفع {usual}.",
   "{name} is billed at {value}%, usually {usual}%: check the tax code on these invoices.": "«{name}» مفوتر بنسبة {value}%، والمعتاد {usual}%: راجع رمز الضريبة في هذه الفواتير.",
   "The period isn't over yet, so low figures and the tax to pay are not judged.": "لم تنتهِ الفترة بعد، فلا يُحكم على الأرقام المنخفضة ولا على الضريبة المستحقة.",
-  "Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each. Changes under {min} are left out. Fixed rules; nothing is sent to an AI.":
-    "مقارنة بـ {count} من الإقرارات السابقة (الفترات الأربع السابقة ونفس الفترة من العام الماضي، التي فيها مستندات)، بالرقم الأوسط لكل منها. يُستبعد التغيّر الأقل من {min}. قواعد ثابتة؛ لا يُرسل شيء إلى ذكاء اصطناعي.",
+  "Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each. Changes under {min} are left out. Fixed rules, without AI.":
+    "مقارنة بـ {count} من الإقرارات السابقة (الفترات الأربع السابقة ونفس الفترة من العام الماضي، التي فيها مستندات)، بالرقم الأوسط لكل منها. يُستبعد التغيّر الأقل من {min}. قواعد ثابتة، بلا ذكاء اصطناعي.",
 };
 // This panel's own Arabic first, then the VAT review's, which shares the other sentences
 const tr = (text: string, vars: Record<string, string | number> = {}): string => {
@@ -65,7 +66,7 @@ export const useGstReview = (period: string, quarter: boolean, wanted: boolean):
   return review;
 };
 
-export const GstReviewPanel: React.FC<{ review: GstReview | null }> = ({ review }) => {
+export const GstReviewPanel: React.FC<{ review: GstReview | null; period: string; quarter: boolean }> = ({ review, period, quarter }) => {
   if (!review?.on) return null;
   const short = review.minimum == null;
   return (
@@ -105,10 +106,11 @@ export const GstReviewPanel: React.FC<{ review: GstReview | null }> = ({ review 
       {!short && (
         <p className="text-xs text-slate-500">
           {review.running && `${tr("The period isn't over yet, so low figures and the tax to pay are not judged.")} `}
-          {tr("Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each. Changes under {min} are left out. Fixed rules; nothing is sent to an AI.",
+          {tr("Compared with {count} past returns (the four periods before and the same period last year, those with documents), the middle figure of each. Changes under {min} are left out. Fixed rules, without AI.",
             { count: review.past.length, min: money(review.minimum) })}
         </p>
       )}
+      {review.findings.length > 0 && <ReturnNote key={JSON.stringify(review)} asked={{ kind: "GST", period, quarter }} />}
     </section>
   );
 };

@@ -33,7 +33,7 @@ export const HOME_TOPICS: HelpTopic[] = [
           "Show all lists up to 50. The cross (Not today) puts an item off until tomorrow, on this device only.",
         ],
       },
-      { title: "Open a dashboard", steps: ["Pick a module (Reports, Common, CRM, Sales, Purchase, Inventory, Delivery, Invoice, HRMS or Attendance) to load its dashboard."] },
+      { title: "Open a dashboard", steps: ["Pick a module (Reports, Common, CRM, Sales, Purchase, Inventory, Delivery, Invoice, HRMS or Attendance) to load its dashboard.", "Click a figure to open what it counts: its list holds the same records, and the line above the list says so. Show everything takes that filter off again."] },
       {
         title: "See how much AI is used (administrators)",
         steps: ["Pick AI usage: this month's AI uses against your plan's limit, the failed calls, and the input and output tokens of each service. AI settings opens Company Settings."],
@@ -2019,6 +2019,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
         steps: [
           "An administrator switches on Return review under Company → Smart checks.",
           "Choose the return month. Against your past returns, above the tables, lists what is far from your past returns, more input tax than tax on sales when you usually pay, and products billed at a rate they never had.",
+          "Explain with AI, below the findings when AI is set up, says what they mean together and what to look at first. Each click is one AI use. Customer and vendor names, document numbers and the text of entries aren't sent, nothing is saved, and it may be wrong.",
           "Click a line to see its largest documents. Click an invoice number to open the invoice.",
         ],
       },
@@ -2070,6 +2071,7 @@ export const REPORT_TOPICS: HelpTopic[] = [
         steps: [
           "An administrator switches on Return review under Company → Smart checks.",
           "Before you file, above the boxes, lists each box far from your past returns, a refund when you usually pay, and a VAT rate on standard-rated supplies that differs from the usual one.",
+          "Explain with AI, below the findings when AI is set up, says what they mean together and what to look at first. Each click is one AI use. Customer and vendor names, document numbers and the text of entries aren't sent, nothing is saved, and it may be wrong.",
           "Open a line for the largest documents behind it; an invoice number opens the invoice.",
         ],
       },

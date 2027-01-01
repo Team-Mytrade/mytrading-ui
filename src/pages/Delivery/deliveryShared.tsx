@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { listOf } from "../Dashboard/dashboardKit";
 import { formatDate as companyDate, formatDateTime as companyDateTime } from "../../company/format";
+import { t } from "../../i18n/i18n";
 
 // Shared by the delivery order, delivery note and delivery status pages. Shapes follow the
 // delivery-service DTOs.
@@ -43,7 +44,7 @@ export const StatusBadge: React.FC<{ status?: string }> = ({ status }) => {
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs font-semibold rounded-full border ${config.className}`}>
       {config.icon}
-      {config.label}
+      {t(config.label)}
     </span>
   );
 };

@@ -1,0 +1,19 @@
+/*
+ * Driver Mode's own places for the dashboard cards; the cards, colours and screen fit are every dashboard's (Dashboard.css,
+ * PageLook.css). Before a trip: the vehicle beside its deliveries. On a trip: the deliveries over the full width.
+ */
+@media (min-width:1024px) {
+  .dash-layout > .dash-body.dash-body--start { grid-template-columns:minmax(320px,400px) minmax(0,1fr); }
+}
+/* Chosen with a thumb: as high as the buttons below it, whatever height the forms' fields have (index.css) */
+.dash-body--drive #driver-vehicle { height:44px !important; min-height:44px !important; font-size:16px !important; }
+@media (max-width:640px) {
+  /* Refresh is an icon beside the page's name, not a row of its own, and the figures are lower: the deliveries start higher */
+  .page-breadcrumb:has(+ .dash-layout > .dash-body--drive) .page-breadcrumb__content { flex-direction:row; align-items:center; }
+  .page-breadcrumb:has(+ .dash-layout > .dash-body--drive) .page-breadcrumb__trail-wrap { flex:1 1 0; }
+  .page-breadcrumb:has(+ .dash-layout > .dash-body--drive) .page-breadcrumb__actions { width:auto; }
+  .app-page .page-breadcrumb:has(+ .dash-layout > .dash-body--drive) .page-breadcrumb__trail li.is-current { flex:none; }
+  .app-page .dash-layout:has(> .dash-body--drive) > .grid:not(.dash-body) { gap:8px; }
+  .app-page .dash-layout:has(> .dash-body--drive) > .grid:not(.dash-body) > div { padding:8px 12px; }
+  .app-page .dash-layout:has(> .dash-body--drive) > .grid:not(.dash-body) > div > .grid { width:28px; height:28px; }
+}

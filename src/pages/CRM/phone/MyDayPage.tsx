@@ -16,6 +16,7 @@ import { addressesOf, canSeeConsent, useBlocked } from "../../../consent/consent
 import PhoneNotifications, { canTurnOnPush, usePush } from "../../../pwa/PhoneNotifications";
 import { t } from "../../../i18n/i18n";
 import VisitDayPlan from "../../../smartchecks/VisitDayPlan";
+import { cardPath } from "../../Dashboard/cardViews";
 import { DASH_CARD, DASH_TITLE, DashboardLayout, EmptyState, KpiCard, ModuleTiles, Panel, type DashboardTile } from "../../Dashboard/dashboardKit";
 import { TOOL_BUTTON } from "../../Payroll/hrmsUi";
 import { FirstSteps, useDoTheseFirst } from "../DoTheseFirst";
@@ -149,13 +150,13 @@ export default function MyDayPage() {
           )}
           kpis={(
             <>
-              <KpiCard label="Late" value={figure(figures.late)} icon={AlarmClock} tone={figures.anyLate ? "red" : day ? "emerald" : "cyan"} loading={waiting}
+              <KpiCard to="#day-tasks" label="Late" value={figure(figures.late)} icon={AlarmClock} tone={figures.anyLate ? "red" : day ? "emerald" : "cyan"} loading={waiting}
                 hint={day && (figures.oldest ? <>{t("Oldest from {date}", { date: formatDate(figures.oldest) })}</> : figures.anyLate ? "" : "Nothing is late.")} />
-              <KpiCard label="Due today" value={figure(formatNumber(dueToday))} icon={CalendarClock} tone="amber" loading={waiting}
+              <KpiCard to={figures.tasksToday || !figures.visitsToday ? "#day-tasks" : "#day-visits"} label="Due today" value={figure(formatNumber(dueToday))} icon={CalendarClock} tone="amber" loading={waiting}
                 hint={day && <>{t("Tasks: {tasks} · Visits: {visits}", { tasks: figures.tasksToday, visits: figures.visitsToday })}</>} />
-              <KpiCard label="New leads" value={figure(formatNumber(day?.newLeads.total ?? 0))} icon={UserPlus} tone="cyan" loading={waiting}
+              <KpiCard to={cardPath("my-leads-new")} label="New leads" value={figure(formatNumber(day?.newLeads.total ?? 0))} icon={UserPlus} tone="cyan" loading={waiting}
                 hint={day && (newLead ? <span dir="auto" className={TYPED}>{[newLead.name, newLead.company].filter(Boolean).join(" · ")}</span> : "No new leads.")} />
-              <KpiCard label="Closing soon" value={figure(formatNumber(day?.deals.total ?? 0))} icon={Handshake} tone={day?.deals.rows.some((d) => d.late) ? "red" : "cyan"} loading={waiting}
+              <KpiCard to={cardPath("my-deals-closing")} label="Closing soon" value={figure(formatNumber(day?.deals.total ?? 0))} icon={Handshake} tone={day?.deals.rows.some((d) => d.late) ? "red" : "cyan"} loading={waiting}
                 hint={day && (nextDeal ? <span dir="auto" className={TYPED}>{nextDeal.name} · {formatDate(nextDeal.closes)}</span> : "No deals are about to close.")} />
             </>
           )}
@@ -164,7 +165,7 @@ export default function MyDayPage() {
             <section className="day-failed"><LoadProblem message="Your day couldn't be read." onRetry={load} card /></section>
           ) : (
             <>
-              <Panel title="Today's visits" icon={MapPin} className="day-visits" bodyClass="flex flex-col px-4 py-1"
+              <Panel id="day-visits" title="Today's visits" icon={MapPin} className="day-visits" bodyClass="flex flex-col px-4 py-1"
                 action={!!day?.visits.length && <Badge look="plain">{day.visits.length}</Badge>}>
                 {!day && <EmptyState loading height={120}>{null}</EmptyState>}
                 {day?.visits.length === 0 && (
@@ -207,7 +208,7 @@ export default function MyDayPage() {
                 </Panel>
               )}
 
-              <Panel title="Tasks due today or late" icon={ListTodo} className={first ? "day-tasks day-tasks--below" : "day-tasks"} bodyClass="flex flex-col px-4 py-1"
+              <Panel id="day-tasks" title="Tasks due today or late" icon={ListTodo} className={first ? "day-tasks day-tasks--below" : "day-tasks"} bodyClass="flex flex-col px-4 py-1"
                 action={openTasks > 0 && <Badge look="plain">{openTasks}</Badge>}>
                 {!day && <EmptyState loading height={120}>{null}</EmptyState>}
                 {day?.tasks.rows.length === 0 && <Nothing icon={CalendarCheck}>{t("Nothing due today.")}</Nothing>}

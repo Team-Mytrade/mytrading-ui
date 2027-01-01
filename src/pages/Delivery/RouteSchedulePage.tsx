@@ -19,6 +19,8 @@ import { FloatingInput } from "../../components/inputfeild/FloatingInput";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { DrawerHeader } from "../../components/common/DrawerParts";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -153,14 +155,17 @@ const RouteSchedulePage: React.FC = () => {
 
   // ── Derived: search + stats ─────────────────────────────────────────────────
 
+  // Opened from a dashboard card: the routes it counts
+  const card = useCardView();
+  const { keep } = card;
   const filteredRoutes = useMemo(() => {
     const term = search.toLowerCase();
-    return routes.filter(r =>
+    return routes.filter(keep).filter(r =>
       r.name.toLowerCase().includes(term) ||
       r.startLocation.toLowerCase().includes(term) ||
       r.endLocation.toLowerCase().includes(term)
     );
-  }, [routes, search]);
+  }, [routes, keep, search]);
 
   const stats = useMemo(() => {
     const totalDistance = routes.reduce((sum, r) => sum + (r.distanceKm || 0), 0);
@@ -294,6 +299,7 @@ const RouteSchedulePage: React.FC = () => {
 
 
         {/* Table */}
+        <CardNotice card={card} rows={filteredRoutes} loading={loading} />
         <ReusableTable<RouteSchedule>
           externalSearch
           data={filteredRoutes}

@@ -14,6 +14,7 @@ import { apiError } from "../../utils/apiError";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { Article, ARTICLES_API as API, CATEGORY, helpTr as tr } from "./helpArticles";
 import LoadProblem from "../../components/common/LoadProblem";
+import DictateButton from "../../voice/DictateButton";
 
 /**
  * CRM → Knowledge base: what the company knows about problems it has solved before, for its own staff. Published articles show
@@ -169,16 +170,25 @@ export default function KnowledgeBase() {
               </div>
             )}
             <div>
-              <label className={LABEL} htmlFor="article-title">{t("Title")}</label>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <label className={LABEL} htmlFor="article-title">{t("Title")}</label>
+                <DictateButton value={form.title} maxLength={200} onChange={(text) => setForm((f) => (f ? { ...f, title: text } : f))} className="mb-1" />
+              </div>
               <input id="article-title" dir="auto" className={INPUT} maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={tr("The problem, as a customer would say it")} />
             </div>
             <div>
-              <label className={LABEL} htmlFor="article-problem">{tr("How it shows")}</label>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <label className={LABEL} htmlFor="article-problem">{tr("How it shows")}</label>
+                <DictateButton value={form.problem} onChange={(text) => setForm((f) => (f ? { ...f, problem: text } : f))} className="mb-1" />
+              </div>
               <textarea id="article-problem" dir="auto" rows={3} className={INPUT} value={form.problem} onChange={(e) => setForm({ ...form, problem: e.target.value })} />
               <p className={`mt-1 ${NOTE}`}>{tr("Use the customers' own words: tickets with the same words find the article.")}</p>
             </div>
             <div>
-              <label className={LABEL} htmlFor="article-answer">{tr("What solves it")}</label>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <label className={LABEL} htmlFor="article-answer">{tr("What solves it")}</label>
+                <DictateButton value={form.answer} maxLength={MAX} onChange={(text) => setForm((f) => (f ? { ...f, answer: text } : f))} className="mb-1" />
+              </div>
               <textarea id="article-answer" dir="auto" rows={8} className={INPUT} value={form.answer} onChange={(e) => setForm({ ...form, answer: e.target.value })} />
               <p className={`mt-1 ${NOTE}`}>{tr("Leave out customers' names and what was agreed with one of them.")}</p>
               {tooLong && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{tr("Up to {n} characters", { n: formatNumber(MAX) })}</p>}

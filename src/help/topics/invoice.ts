@@ -472,6 +472,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         steps: [
           "Click Add Purchase Invoice.",
           "Choose the Vendor; enter the Vendor's invoice number, Invoice Date, Due Date, Bill amount (incl. tax), VAT and Currency, and a Cost centre if you use them. Save.",
+          "Under Expense account choose where the cost goes (rent, repairs, software…). Left blank, it goes to Purchases and expenses.",
         ],
       },
       { title: "Correct a bill", steps: ["Click Debit note on the bill for a price difference or short supply: Amount, Date and Reason. It reduces what is owed."] },
@@ -491,6 +492,21 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Rejected by the portal: click Correct, put it right and click Save and send again. To take one back, click Cancel self-invoice and say why; then you can make a new one.",
         ],
       },
+      {
+        title: "Put a bill on another expense account",
+        steps: [
+          "Edit the bill, choose the Expense account and click Update Invoice. The first posting is reversed and the cost posted to the new account.",
+          "The bill's debit notes, and an asset registered from the bill, move with it. In a locked month nothing can change.",
+        ],
+      },
+      {
+        title: "Have AI suggest the account and cost centre",
+        steps: [
+          "On a new bill, write in Notes what it is for. Under Cost centre, click Suggest the account and cost centre with AI (shown when Coding suggestions is on in Smart checks and AI is set up, while one of the two is still blank).",
+          "When the vendor's earlier bills, or bills and expenses with like words, say where it goes, that is shown as As booked before and uses no AI. For the rest AI picks from your own expense accounts and active cost centres, or says it can't tell.",
+          "Click a suggestion to put it in the form, then check it before saving. Likely, Possible or A guess tells how sure AI is.",
+        ],
+      },
       { title: "Let AI read the bill", steps: ["Use Read a Vendor Bill to fill a bill in from its PDF or photo."] },
       { title: "Mark a bill one-off", steps: ["Tick One-off item on the bill, or click the flag in the list (also for a bill in a closed month): a large repair or a settlement then shows apart on the profit and loss."] },
     ],
@@ -504,6 +520,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "The due date can't be before the invoice date.",
       "A bill with payments against it can't be deleted: delete its vendor payments first.",
       "Each accepted goods receipt is billed once.",
+      "Only a bill for services or expenses has an expense account: goods and landed costs go into the stock. A subcontractor's bill of a project stays on Purchases and expenses.",
       "Only a bill for services or expenses can be one-off: a bill for goods, landed costs or from before go-live isn't in the profit and loss. Its debit notes are one-off with it.",
       "India: while a bill has a self-invoice, its vendor, amounts and GST can't change and it can't be deleted. Cancel the self-invoice first; once its IRN is older than 24 hours, use a debit note instead.",
     ],
@@ -1468,6 +1485,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       {        title: "File it",
         steps: [
           "When the Return review smart check is on, read Before you file: amounts that seem adjusted twice, accounts on the wrong side, fines or entertaining inside ordinary costs, treatments and adjustments that differ from the last return, and accounts far from the year before. Open a line for its entries.",
+          "Explain with AI, below the findings when AI is set up, says what they mean together and what to look at first. Each click is one AI use. Customer and vendor names, document numbers and the text of entries aren't sent, nothing is saved, and it may be wrong.",
           "Have the accountant or tax agent check it, then file the return and pay in EmaraTax by the date shown: nine months after the period.",
           "Click Mark as filed with the date and reference. The return is then kept as it was filed; if the books change later, it says by how much.",
           "Open again, with a reason, brings the last filed return back to a draft, e.g. for a voluntary disclosure.",
@@ -1570,8 +1588,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       {
         title: "Close a month",
         steps: [
-          "Open Month Close: it shows the last month that has ended. Choose another under Month.",
-          "Work down the list. A step marked To do shows what is left (click Show); Go to opens the page that fixes it.",
+          "Open Month Close: it shows the last month that has ended. Choose another at the top of the page.",
+          "Work down the list. A step marked To do shows what is left (click Show); Go to opens the page that fixes it. Click To do or To confirm above the list to see only those.",
           "Click Check again after fixing something.",
           "File the VAT return ticks itself once the return is marked as filed on Government Filings (in India GSTR-1 and GSTR-3B both). Until then it is marked You confirm: if you don't use that page, click Mark as done, add a note if you like (e.g. filed on 20 Dec) and Confirm.",
           "A step marked Look at it can be marked as done the same way once you have looked. Undo takes the tick back. A To do step can't be ticked: fix it on its page.",
@@ -1581,7 +1599,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         title: "Sign the month off",
         who: "Finance Manager",
         steps: [
-          "Click Sign off and lock up to (the month's end), add a note if you like, and click Close the month. While steps are still to do it says how many; Close anyway closes it.",
+          "In Sign off the month, beside the steps (on a phone below them), click Sign off and lock up to (the month's end), add a note if you like, and click Close the month. While steps are still to do it says how many; Close anyway closes it.",
           "The books are locked up to that day, and the page shows who closed it, when, and what was still to do then. Months closed lists the last ones.",
           "Nothing dated up to that day can then be posted, changed or removed. To open it again, use Lock the books on Posting Accounts with a reason; then sign it off again once it is right.",
         ],
@@ -1644,6 +1662,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       { name: "Issue the draft invoices", meaning: "Drafts dated up to the month's end that come from no dispatch, such as service and recurring invoices. They aren't in the books until they are issued." },
       { name: "You confirm", meaning: "Only a person can say, like the VAT return being filed when it isn't marked as filed." },
       { name: "Not needed", meaning: "The company has nothing of that kind (no fixed assets, no cheques…)." },
+      { name: "Last step", meaning: "Locking the books. Signing the month off does it." },
     ],
     rules: [
       "The page only reads the books; each step is done on its own page. Only the Month-end accruals rule posts, when it is On.",

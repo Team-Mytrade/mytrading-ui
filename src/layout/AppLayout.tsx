@@ -119,9 +119,9 @@ const AppLayout: React.FC = () => {
   const hasStoredSession = !!localStorage.getItem("accessToken");
   const location = useLocation();
 
-  // A request opened from an approval email or notification (?requestId=), and My day kept on a phone's Home Screen: back
-  // to it after signing in
-  const comesBack = /[?&]requestId=/.test(location.search) || location.pathname === "/crm-phone";
+  // A request opened from an approval email or notification (?requestId=), and My day or Driver Mode kept on a phone's Home
+  // Screen: back to it after signing in
+  const comesBack = /[?&]requestId=/.test(location.search) || ["/crm-phone", "/driver"].includes(location.pathname);
   useEffect(() => {
     if (!loading && !isLoggedIn && comesBack) saveReturnPath();
   }, [loading, isLoggedIn, comesBack]);

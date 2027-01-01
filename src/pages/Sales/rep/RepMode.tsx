@@ -22,7 +22,7 @@ const NO_ORDERS = ["BLOCKED", "INACTIVE"];
 
 /**
  * Rep Mode (backlog 9.1.3 step 3): a sales person's phone at the customer's. Find the customer, see what they owe, take
- * an order or a payment. Full screen, like Driver Mode; the address keeps where you are, so Back works.
+ * an order or a payment. Full screen; the address keeps where you are, so Back works.
  */
 export default function RepMode() {
   const { access, user, logout } = useContext(AuthContext);

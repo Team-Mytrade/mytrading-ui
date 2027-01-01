@@ -21,6 +21,8 @@ import {
 } from "../Payroll/hrmsUi";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { askConfirm } from "../../Services/dialogs";
 import { DrawerHeader } from "../../components/common/DrawerParts";
 const INPUT =
@@ -94,6 +96,10 @@ export default function UsersPage() {
     pending: users.filter((u) => u.active && u.invitePending).length,
     inactive: users.filter((u) => !u.active).length,
   }), [users]);
+
+  // Opened from a dashboard card: the users it counts
+  const card = useCardView();
+  const listed = users.filter((u) => (!filterUserId || u.userId === filterUserId) && (!filterEmployeeId || String(u.employeeId) === filterEmployeeId) && card.keep(u));
 
   const openNew = () => {
     setForm(emptyForm());
@@ -305,10 +311,9 @@ export default function UsersPage() {
             <button type="button" className="font-semibold text-cyan-600 hover:underline" onClick={() => setSearchParams({})}>{t("Show all users")}</button>
           </div>
         )}
+        <CardNotice card={card} rows={listed} loading={loading} className="mb-3" />
         <ReusableTable
-          data={users
-            .filter((u) => (!filterUserId || u.userId === filterUserId) && (!filterEmployeeId || String(u.employeeId) === filterEmployeeId))
-            .map((u) => ({ ...u, id: u.userId }))}
+          data={listed.map((u) => ({ ...u, id: u.userId }))}
           loadError={listError}
           onRetry={load}
           columns={columns}

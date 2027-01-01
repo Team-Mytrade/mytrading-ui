@@ -24,7 +24,7 @@ const SEND_EVERY_MS = 30 * 1000;
 /**
  * Receive Goods (backlog 9.1.3 step 4): goods received against purchase orders on the phone, with or without a
  * connection. A saved receipt waits on the device and is sent as soon as there's a connection (outbox.ts); it's saved
- * once even when an answer is lost. Full screen, like Driver Mode and Rep Mode.
+ * once even when an answer is lost. Full screen, like Rep Mode.
  */
 export default function ReceiveGoods() {
   const { access, user, logout } = useContext(AuthContext);

@@ -1,11 +1,14 @@
 // Shared pieces of the module dashboards (Procurement, Delivery, HRMS, Attendance). Every figure on
 import { t } from "../../i18n/i18n";
 // those dashboards comes from the module's own API; nothing here holds sample data.
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import axios from "axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRANCH_PARAM, BranchViewPicker } from "../../company/branchView";
-import { Inbox, type LucideIcon } from "lucide-react";
+import { AuthContext } from "../../context/AuthContext";
+import { canAccessPath } from "../../access/access";
+import { withBranch } from "./cardViews";
+import { ChevronRight, Inbox, type LucideIcon } from "lucide-react";
 import "../../styles/Dashboard.css";
 import { formatMoney as companyMoney, formatNumber as companyNumber, formatDate as companyDate, dateLocale } from "../../company/format";
 
@@ -259,38 +262,77 @@ export function ModuleTiles({ tiles, loading }: { tiles: DashboardTile[]; loadin
   );
 }
 
-export function KpiCard({ label, value, hint, icon: Icon, tone, loading }: {
+/** Scrolls to a part of this page and marks it for a moment. */
+export const showPart = (id: string) => {
+  const part = document.getElementById(id);
+  if (!part) return;
+  part.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  part.setAttribute("tabindex", "-1");
+  part.focus({ preventScroll: true });
+  part.classList.add("dash-part-shown");
+  window.setTimeout(() => part.classList.remove("dash-part-shown"), 1600);
+};
+
+/**
+ * A figure's card. With `to` it opens what the figure counts: a page (cardPath in cardViews.ts opens its list with the
+ * same records), or "#id" for a part of this page. Plain when the person may not open that page.
+ */
+export function FigureCard({ to, className, children }: { to?: string; className: string; children: ReactNode }) {
+  const { access } = useContext(AuthContext);
+  const inPage = to?.startsWith("#");
+  if (!to || (!inPage && !canAccessPath(access, to.split("?")[0]))) return <div className={className}>{children}</div>;
+  const opens = `group/figure focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-600 ${DASH_CARD_HOVER} ${className}`;
+  return inPage
+    ? <a href={to} className={opens} onClick={(e) => { e.preventDefault(); showPart(to.slice(1)); }}>{children}</a>
+    : <Link to={withBranch(to)} className={opens}>{children}</Link>;
+}
+
+/** In a figure's card: shown only when the card opens something (Dashboard.css). */
+export const FigureArrow = () => (
+  <ChevronRight data-figure-arrow aria-hidden="true"
+    className="h-3.5 w-3.5 flex-none text-slate-400 transition group-hover/figure:translate-x-0.5 group-hover/figure:text-cyan-700 rtl:rotate-180 rtl:group-hover/figure:-translate-x-0.5 dark:text-[#a3a3a3] dark:group-hover/figure:text-cyan-300" />
+);
+
+export function KpiCard({ label, value, hint, icon: Icon, tone, loading, to }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   icon: LucideIcon;
   tone: Tone;
   loading: boolean;
+  /** What the card opens: see FigureCard. */
+  to?: string;
 }) {
   return (
-    <div className={`relative flex min-w-0 items-start gap-3 overflow-hidden px-4 py-3 ${DASH_CARD}`}>
+    <FigureCard to={to} className={`relative flex min-w-0 items-start gap-3 overflow-hidden px-4 py-3 ${DASH_CARD}`}>
       {/* thin accent along the top edge: the card's one touch of colour besides its icon */}
       <span className={`absolute inset-x-0 top-0 h-[3px] ${TONE_STYLES[tone].badge} opacity-80 dark:opacity-100`} aria-hidden />
-      <div className="min-w-0 flex-1">
+      {/* the figure takes a smaller size in a narrow card, so it isn't cut off */}
+      <div className="min-w-0 flex-1 [container-type:inline-size]">
         <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#b0b0b0]">
           {typeof label === "string" ? t(label) : label}
         </p>
-        <p className="mt-1 truncate text-[22px] font-bold leading-tight tracking-tight text-slate-900 tabular-nums dark:text-white">
+        <p className="mt-1 truncate text-[clamp(15px,17cqi,22px)] font-bold leading-tight tracking-tight text-slate-900 tabular-nums dark:text-white">
           {loading ? <span className="inline-block h-6 w-20 animate-pulse rounded bg-slate-200/80 align-middle dark:bg-[#3a3a3a]" /> : value}
         </p>
         <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-[#a3a3a3]">
           {hint && !loading ? (typeof hint === "string" ? t(hint) : hint) : " "}
         </p>
       </div>
-      <div className={`grid h-9 w-9 flex-none place-items-center rounded-xl ${toneIcon(tone)}`}>
-        <Icon className="h-[18px] w-[18px]" />
+      <div className="flex flex-none flex-col items-center gap-1">
+        <span className={`grid h-9 w-9 place-items-center rounded-xl ${toneIcon(tone)}`}>
+          <Icon className="h-[18px] w-[18px]" />
+        </span>
+        <FigureArrow />
       </div>
-    </div>
+    </FigureCard>
   );
 }
 
 // iconClass is accepted for older callers but ignored: panel icons all use the theme accent
-export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4", className = "", action }: {
+export function Panel({ id, title, subtitle, icon: Icon, children, bodyClass = "p-4", className = "", action }: {
+  /** For a card that shows this panel (KpiCard to="#id"). */
+  id?: string;
   title: string;
   subtitle?: string;
   icon?: LucideIcon;
@@ -303,7 +345,7 @@ export function Panel({ title, subtitle, icon: Icon, children, bodyClass = "p-4"
   action?: ReactNode;
 }) {
   return (
-    <section className={`overflow-hidden ${DASH_CARD} ${className}`}>
+    <section id={id} className={`overflow-hidden ${DASH_CARD} ${className}`}>
       <div className="flex flex-none items-center gap-2.5 border-b border-[var(--page-line)] px-4 py-2.5 dark:border-[#363636]">
         {Icon && (
           <span className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-[rgb(var(--brand-50,224_247_250))] text-[rgb(var(--brand-600,0_151_167))] ring-1 ring-[rgb(var(--brand-100,217_238_242))] dark:bg-cyan-400/15 dark:text-cyan-300 dark:ring-cyan-400/25">

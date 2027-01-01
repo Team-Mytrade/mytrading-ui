@@ -4,8 +4,9 @@ import { AlarmClock, BarChart3, CalendarCheck, CalendarClock, Handshake, MapPin,
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import {
-  DASH_CARD, DashboardLayout, EmptyState, ModuleTiles, Panel, countOf, formatMoney, listOf, toneIcon, type DashboardTile,
+  DASH_CARD, DashboardLayout, EmptyState, FigureArrow, FigureCard, ModuleTiles, Panel, countOf, formatMoney, listOf, toneIcon, type DashboardTile,
 } from "../Dashboard/dashboardKit";
+import { cardPath, isOpenDeal } from "../Dashboard/cardViews";
 import { formatDate, formatNumber } from "../../company/format";
 import { AuthContext } from "../../context/AuthContext";
 import { canAccessPath } from "../../access/access";
@@ -47,21 +48,28 @@ const stageName = (stage: string) => t(stage.charAt(0) + stage.slice(1).toLowerC
 const TINT = {
   red: "bg-rose-50 dark:bg-rose-400/10", amber: "bg-amber-50 dark:bg-amber-400/10", cyan: "bg-cyan-50 dark:bg-cyan-400/10", emerald: "bg-emerald-50 dark:bg-emerald-400/10",
 };
-function Figure({ label, value, hint, icon: Icon, tone, loading }: { label: string; value: string; hint: string; icon: LucideIcon; tone: keyof typeof TINT | null; loading: boolean }) {
+function Figure({ label, value, hint, icon: Icon, tone, loading, to }: {
+  label: string; value: string; hint: string; icon: LucideIcon; tone: keyof typeof TINT | null; loading: boolean;
+  /** The page with what the figure counts. */
+  to: string;
+}) {
   return (
     // The tint is on a layer of its own: PageLook.css paints every dashboard card itself white
-    <div className={`min-w-0 overflow-hidden ${DASH_CARD}`}>
+    <FigureCard to={to} className={`block min-w-0 overflow-hidden ${DASH_CARD}`}>
       <div className={`crm-figure flex h-full items-start gap-3 px-4 py-3 ${tone ? TINT[tone] : ""}`}>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 [container-type:inline-size]">
           <p className="truncate text-xs font-semibold text-slate-600 dark:text-gray-300">{label}</p>
-          <p className="mt-0.5 truncate text-lg font-bold leading-tight tabular-nums sm:text-[22px] text-slate-900 dark:text-white">
+          <p className="mt-0.5 truncate text-[clamp(15px,16cqi,22px)] font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
             {loading ? <span className="inline-block h-6 w-20 animate-pulse rounded bg-slate-200/80 align-middle dark:bg-[#3a3a3a]" /> : value}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-slate-600 dark:text-gray-300" title={hint}>{loading ? "\u00a0" : hint}</p>
         </div>
-        <span className={`hidden h-9 w-9 flex-none place-items-center rounded-xl sm:grid ${toneIcon(tone ?? "blue")}`}><Icon className="h-[18px] w-[18px]" /></span>
+        <div className="flex flex-none flex-col items-center gap-1">
+          <span className={`hidden h-9 w-9 place-items-center rounded-xl sm:grid ${toneIcon(tone ?? "blue")}`}><Icon className="h-[18px] w-[18px]" /></span>
+          <FigureArrow />
+        </div>
       </div>
-    </div>
+    </FigureCard>
   );
 }
 
@@ -128,7 +136,7 @@ export default function CrmDashboardPage() {
 
   // Same rule as the CRM report: open = not won, lost or cancelled. Money comes from the report, which converts each
   // deal to the company's currency (adding the deals' own amounts would mix currencies)
-  const openDeals = deals.filter((d) => d.stage !== "WON" && d.stage !== "LOST" && d.status !== "CANCELLED");
+  const openDeals = deals.filter(isOpenDeal);
   const pipelineValue = Number(report.pipelineValue ?? 0);
   const weightedValue = Number(report.weightedPipelineValue ?? 0);
   const wonValue = Number(report.wonValue ?? 0);
@@ -175,14 +183,14 @@ export default function CrmDashboardPage() {
         panelClass="lg:grid-cols-3 dash-body--crm"
         kpis={
           <>
-            <Figure label={t("Late")} value={noDay ? "—" : figures.late} icon={AlarmClock} tone={figures.anyLate ? "red" : null} loading={my.loading && noDay}
+            <Figure to="/crm-phone" label={t("Late")} value={noDay ? "—" : figures.late} icon={AlarmClock} tone={figures.anyLate ? "red" : null} loading={my.loading && noDay}
               hint={noDay ? "" : figures.oldest ? t("Oldest from {date}", { date: formatDate(figures.oldest) }) : figures.anyLate ? "" : t("Nothing is late.")} />
-            <Figure label={t("Due today")} value={noDay ? "—" : formatNumber(figures.tasksToday + figures.visitsToday)} icon={CalendarClock}
+            <Figure to="/crm-phone" label={t("Due today")} value={noDay ? "—" : formatNumber(figures.tasksToday + figures.visitsToday)} icon={CalendarClock}
               tone={figures.tasksToday + figures.visitsToday > 0 ? "amber" : null} loading={my.loading && noDay}
               hint={noDay ? "" : t("Tasks: {tasks} · Visits: {visits}", { tasks: figures.tasksToday, visits: figures.visitsToday })} />
-            <Figure label={t("Pipeline value")} value={failed.includes("reports") ? "—" : money(pipelineValue)} icon={Target} tone="cyan" loading={loading}
+            <Figure to={cardPath("deals-open")} label={t("Pipeline value")} value={failed.includes("reports") ? "—" : money(pipelineValue)} icon={Target} tone="cyan" loading={loading}
               hint={t("{count} open deal(s) · weighted {value}", { count: openDeals.length, value: money(weightedValue) })} />
-            <Figure label={t("Won value")} value={failed.includes("reports") ? "—" : money(wonValue)} icon={Trophy} tone="emerald" loading={loading}
+            <Figure to={cardPath("deals-won")} label={t("Won value")} value={failed.includes("reports") ? "—" : money(wonValue)} icon={Trophy} tone="emerald" loading={loading}
               hint={t("{count} deal(s) won", { count: deals.filter((d) => d.stage === "WON").length })} />
           </>
         }

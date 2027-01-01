@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
@@ -11,6 +11,8 @@ import {
   useDashboardSources,
 } from "./dashboardKit";
 import { companyCurrency } from "../../company/format";
+import { AuthContext } from "../../context/AuthContext";
+import { cardPath, receivablesPath, statusPath, withBranch } from "./cardViews";
 
 import { t } from "../../i18n/i18n";
 import { tc } from "../Invoice/collectionsShared";
@@ -66,6 +68,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function InvoiceDashboard() {
+  const { access } = useContext(AuthContext);
   const navigate = useNavigate();
   const { loading, data, failed } = useDashboardSources(SOURCES, LABELS);
 
@@ -123,14 +126,14 @@ export default function InvoiceDashboard() {
       kpis={
         <>
         <KpiCard label={t("Total Billed")} value={finance ? formatMoney(num(finance.totalInvoiced), currency, true) : "—"}
-          hint={data.invoices ? `${formatNumber(invoices.length)} invoices` : undefined} icon={Receipt} tone="cyan" loading={loading} />
+          hint={data.invoices ? `${formatNumber(invoices.length)} invoices` : undefined} icon={Receipt} tone="cyan" loading={loading} to={cardPath("invoices-billed")} />
         <KpiCard label={t("Collected")} value={finance ? formatMoney(num(finance.totalPaid), currency, true) : "—"}
           hint={finance && num(finance.totalInvoiced) > 0 ? `${Math.round((num(finance.totalPaid) / num(finance.totalInvoiced)) * 100)}% of billing` : undefined}
-          icon={HandCoins} tone="emerald" loading={loading} />
-        <KpiCard label={t("Receivable Outstanding")} value={finance ? formatMoney(num(finance.outstandingAmount), currency, true) : "—"}
-          hint={finance ? `${formatNumber(finance.overdueInvoices?.length ?? 0)} invoice(s) overdue` : undefined} icon={AlertTriangle} tone="red" loading={loading} />
+          icon={HandCoins} tone="emerald" loading={loading} to={cardPath("invoices-collected")} />
+          <KpiCard label={t("Receivable Outstanding")} value={finance ? formatMoney(num(finance.outstandingAmount), currency, true) : "—"}
+          hint={finance ? `${formatNumber(finance.overdueInvoices?.length ?? 0)} invoice(s) overdue` : undefined} icon={AlertTriangle} tone="red" loading={loading} to={receivablesPath(access)} />
         <KpiCard label={t("Payable Outstanding")} value={data.payables ? formatMoney(payableTotal, currency, true) : "—"}
-          hint={data.payables ? `${formatNumber(overduePayables.length)} past due date` : undefined} icon={Wallet} tone="purple" loading={loading} />
+          hint={data.payables ? `${formatNumber(overduePayables.length)} past due date` : undefined} icon={Wallet} tone="purple" loading={loading} to="/accountsPayable" />
         </>
       }
     >
@@ -175,7 +178,7 @@ export default function InvoiceDashboard() {
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {statusMix.map((s) => (
-                <button key={s.code} type="button" onClick={() => navigate("/invoices")}
+                <button key={s.code} type="button" onClick={() => navigate(withBranch(statusPath("/invoices", s.code)))}
                   className="flex items-center gap-3 rounded-lg bg-gray-50 p-2.5 text-left transition hover:bg-gray-100 dark:bg-gray-800/60 dark:hover:bg-gray-800">
                   <span className="h-8 w-1.5 flex-none rounded-full" style={{ backgroundColor: STATUS_COLORS[s.code] ?? "#94a3b8" }} />
                   <span className="min-w-0">

@@ -21,6 +21,8 @@ import { FloatingInput, FloatingSelect1 as FloatingSelect } from "../../componen
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { tr } from "../reports/center/deliveryReports";
 import { FUEL_TYPES, FuelType, fuelTypeLabel, tf, unitLabel, unitOf } from "./fuelShared";
 import { st } from "../../smartchecks/smartCheckWords";
@@ -210,8 +212,11 @@ const VehiclePage: React.FC = () => {
 
   // ── Derived: search + filter ────────────────────────────────────────────────
 
+  // Opened from a dashboard card: the vehicles it counts
+  const card = useCardView();
+  const { keep } = card;
   const filteredVehicles = useMemo(() => {
-    return vehicles.filter(v => {
+    return vehicles.filter(keep).filter(v => {
       const term = search.toLowerCase();
       const matchesSearch =
         v.licensePlate.toLowerCase().includes(term) ||
@@ -223,7 +228,7 @@ const VehiclePage: React.FC = () => {
 
       return matchesSearch && matchesFilter;
     });
-  }, [vehicles, search, activeFilter]);
+  }, [vehicles, keep, search, activeFilter]);
 
   // ── Stats ───────────────────────────────────────────────────────────────────
 
@@ -422,6 +427,7 @@ const VehiclePage: React.FC = () => {
         )}
 
         {/* Table */}
+        <CardNotice card={card} rows={filteredVehicles} loading={loading} />
         <ReusableTable<Vehicle>
           externalSearch
           data={filteredVehicles}

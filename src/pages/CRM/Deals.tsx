@@ -76,6 +76,8 @@ import { cellInput, NumberCell } from "../Purchase/LineItemsEditor";
 import { numberProblem } from "../Purchase/lineNumbers";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { Pipeline, PipelineStage, defaultPipeline, pipelineOf, stageByKey, stageKey, stageOf, usePipelines } from "./pipelines";
 import { FieldsAsk, StageFieldsDialog, fieldsToAsk } from "./StageFieldsDialog";
 import { CustomValues, useCustomFields } from "../../customfields/customFields";
@@ -626,9 +628,11 @@ export default function Deals() {
         return date.slice(0, 7) === closeFilter;
     }
   };
+  // Opened from a dashboard card: the deals it counts, of every pipeline and owner, in the table
+  const card = useCardView();
+  const shownView = card.on ? "table" : view;
   const shownDeals = opportunities
-    .filter((o) => !manyPipelines || dealPipeline(o).id === currentPipeline.id)
-    .filter((o) => owners.shows(o.owner))
+    .filter((o) => (card.on ? card.keep(o) : (!manyPipelines || dealPipeline(o).id === currentPipeline.id) && owners.shows(o.owner)))
     .filter((o) => !ownerFilter || (ownerFilter === UNASSIGNED ? !o.owner : isMine(o.owner, ownerFilter)))
     .filter(matchesClose)
     .filter((o) => stepFilter.shows(o.id));
@@ -1111,9 +1115,10 @@ export default function Deals() {
           )}
         </div>
 
+        <CardNotice card={card} rows={shownDeals} className="mx-3 mb-3" />
         {/* Board or table, and the filters both use */}
         <div className="mx-3 mb-3 flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={t("View")} className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-transparent">
+          {!card.on && <div role="group" aria-label={t("View")} className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-transparent">
             {(["board", "table"] as const).map((option) => (
               <button
                 key={option}
@@ -1128,8 +1133,8 @@ export default function Deals() {
                 {t(option === "board" ? "Board" : "Table")}
               </button>
             ))}
-          </div>
-          {manyPipelines && (
+          </div>}
+          {manyPipelines && !card.on && (
             <select
               aria-label={t("Pipeline")}
               data-pipeline-picker
@@ -1142,7 +1147,7 @@ export default function Deals() {
               ))}
             </select>
           )}
-          <MineAllToggle owners={owners} mineLabel="My deals" />
+          {!card.on && <MineAllToggle owners={owners} mineLabel="My deals" />}
           <select
             aria-label={t("Owner")}
             value={ownerFilter}
@@ -1179,7 +1184,7 @@ export default function Deals() {
           )}
         </div>
 
-        {view === "board" ? (
+        {shownView === "board" ? (
           <DealsBoard
             deals={shownDeals.map((o) => ({ ...o, stage: normalizeStage(o.stage) }))}
             stages={currentPipeline.stages.map((s) => ({ id: stageKey(s), name: s.name, meaning: s.meaning }))}

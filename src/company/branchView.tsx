@@ -11,6 +11,8 @@ import { t } from "../i18n/i18n";
 import { useMyBranches } from "./branchesApi";
 
 export const BRANCH_PARAM = "branch";
+/** The dashboard card a list page was opened from (pages/Dashboard/cardViews.ts). */
+export const CARD_PARAM = "card";
 
 // The Command Center (its Sales, Purchase, Invoice and Reports dashboards) and the reports that count by branch
 const branchPaths = () => new Set(["/", ...REPORTS.filter((r) => r.byBranch).map((r) => r.path)]);
@@ -21,10 +23,15 @@ export const isBranchViewPath = (pathname: string) => {
   return branchPaths().has(path.length > 1 ? path.replace(/\/$/, "") : path);
 };
 
-/** The branch the current page is viewed for, or null (every branch the person may see). */
+/**
+ * The branch the current page is viewed for, or null (every branch the person may see). A list opened from a dashboard
+ * card keeps the dashboard's branch, so it holds the same documents.
+ */
 export const viewedBranch = (): string | null => {
-  if (typeof window === "undefined" || !isBranchViewPath(window.location.pathname)) return null;
-  const value = new URLSearchParams(window.location.search).get(BRANCH_PARAM);
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  if (!isBranchViewPath(window.location.pathname) && !params.has(CARD_PARAM)) return null;
+  const value = params.get(BRANCH_PARAM);
   return value && /^[1-9]\d{0,17}$/.test(value) ? value : null;
 };
 

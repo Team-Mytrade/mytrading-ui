@@ -4,10 +4,12 @@ import { createPortal } from "react-dom";
 import axios from "axios";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import { History } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
 import { AddButton } from "../../components/common/AddButton";
+import { RowAction } from "../../components/common/RowAction";
 import { ToasterService } from "../../Services/ToasterService";
 import { usePermissions } from "../../access/usePermissions";
 import { hasPermission } from "../../access/access";
@@ -30,7 +32,8 @@ import WarrantyClaim from "../../smartchecks/WarrantyClaim";
 import PartsForecast, { TicketParts } from "../../smartchecks/PartsForecast";
 import TicketArticles from "../Support/TicketArticles";
 import TicketRules, { ticketRulesLabel } from "./TicketRules";
-import WarrantyRule, { Claim, ClaimDecision, claimEventWords, hasClaim, warrantyRuleLabel } from "./WarrantyRule";
+import TicketHistory, { TicketEvent, TicketHistoryFold } from "./TicketHistory";
+import WarrantyRule, { Claim, ClaimDecision, hasClaim, warrantyRuleLabel } from "./WarrantyRule";
 import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // CRM → Service tickets (backlog 8.5.7): complaints, repairs and questions after the sale. Staff open them (step 1), or
@@ -62,7 +65,6 @@ const PRIORITY_COLORS: Record<string, string> = { LOW: "text-gray-500", MEDIUM: 
 const FILTERS = ["ACTIVE", "OPEN", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED", "ALL"];
 const DONE = new Set(["RESOLVED", "CLOSED"]);
 
-interface TicketEvent { id: number; kind: string; newStatus?: string | null; text?: string | null; byName?: string | null; at?: string | null; channel?: string | null }
 interface Ticket {
   id: number; ticketNumber: string; subject: string; description?: string | null; status: string; priority: string; category: string; channel: string;
   customerId?: number | null; customerName?: string | null; leadId?: number | null; leadName?: string | null; contactId?: number | null; contactName?: string | null;
@@ -233,17 +235,7 @@ function Editor({ draft, customers, leads, saving, onChange, onCancel, onSave }:
   );
 }
 
-const EVENT_TEXT: Record<string, string> = { OPENED: "Opened the ticket", COMMENT: "Comment", STATUS: "Moved to", ASSIGNED: "Assigned", CHANGED: "Changed", MESSAGE: "Wrote", REPLY: "Answered" };
-// The customer's messages and the answers to them, by how they came and went (step 2)
-const WROTE_BY: Record<string, string> = { EMAIL: "Wrote by email", WHATSAPP: "Wrote on WhatsApp", PORTAL: "Wrote on the portal" };
-const ANSWERED_BY: Record<string, string> = { EMAIL: "Answered by email", WHATSAPP: "Answered on WhatsApp", PORTAL: "Answered on the portal" };
 const ANSWER_BY: Record<string, string> = { EMAIL: "Answer the customer by email", WHATSAPP: "Answer the customer on WhatsApp", PORTAL: "Answer the customer on the customer portal" };
-const eventWords = (e: TicketEvent) =>
-  e.kind === "MESSAGE" ? t(WROTE_BY[e.channel ?? ""] ?? "Wrote")
-    : e.kind === "REPLY" ? t(ANSWERED_BY[e.channel ?? ""] ?? "Answered")
-      : e.kind === "OPENED" && e.channel ? `${t("Opened the ticket")} · ${label(CHANNEL_LABELS, e.channel)}`
-        : e.kind === "CLAIM" ? claimEventWords(e.newStatus)
-          : t(EVENT_TEXT[e.kind] ?? e.kind);
 const WaitingBadge = () => (
   <span data-customer-waiting className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{t("Customer wrote")}</span>
 );
@@ -258,6 +250,8 @@ function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEd
   const [busy, setBusy] = useState(false);
   // While AI writes the answer, nothing is sent
   const [writing, setWriting] = useState(false);
+  // Folded, unless the customer waits for an answer or wrote that they are unhappy: then their words show
+  const [historyOpen, setHistoryOpen] = useState(Boolean(ticket.customerWaiting || tone));
   const done = DONE.has(ticket.status);
   // Resolving needs what was done; reopening a finished ticket needs why
   const needsNote = move === "RESOLVED" || (done && move !== null && !DONE.has(move));
@@ -277,10 +271,16 @@ function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEd
     }
   };
   const addComment = async () => {
-    if (await send(() => axios.post<Ticket>(`${API}/${ticket.id}/comments`, { text: comment }), "Comment added", "The comment could not be added")) setComment("");
+    if (await send(() => axios.post<Ticket>(`${API}/${ticket.id}/comments`, { text: comment }), "Comment added", "The comment could not be added")) {
+      setComment("");
+      setHistoryOpen(true);
+    }
   };
   const sendAnswer = async () => {
-    if (await send(() => axios.post<Ticket>(`${API}/${ticket.id}/replies`, { text: answer }), "Answer sent", "The answer could not be sent")) setAnswer("");
+    if (await send(() => axios.post<Ticket>(`${API}/${ticket.id}/replies`, { text: answer }), "Answer sent", "The answer could not be sent")) {
+      setAnswer("");
+      setHistoryOpen(true);
+    }
   };
   const moveTo = async () => {
     if (!move) return;
@@ -363,23 +363,7 @@ function Detail({ ticket, sla, tone, onTone, canCreate, canUpdate, onClose, onEd
       )}
 
       <div>
-        <div className="mb-2 text-xs font-semibold text-slate-600">{t("History")}</div>
-        <ol className="space-y-2">
-          {(ticket.events ?? []).map((e) => (
-            <li key={e.id} data-event={e.kind}
-              className={`rounded-lg border p-2 text-sm ${e.kind === "MESSAGE" ? "border-slate-200 bg-slate-50 dark:border-gray-700 dark:bg-white/5"
-                : e.kind === "REPLY" ? "border-cyan-200 bg-cyan-50 dark:border-cyan-900 dark:bg-cyan-950/30" : "border-gray-100 dark:border-gray-800"}`}>
-              <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500">
-                <span>
-                  <span className="font-medium text-slate-700 dark:text-gray-200">{e.byName || "—"}</span> · {eventWords(e)}
-                  {e.kind === "STATUS" && e.newStatus ? ` ${label(STATUS_LABELS, e.newStatus)}` : ""}
-                </span>
-                <span>{formatDateTime(e.at)}</span>
-              </div>
-              {e.text && <div className="mt-1 whitespace-pre-wrap break-words text-gray-800 dark:text-gray-100" dir="auto">{e.kind === "MESSAGE" ? <ToneWords text={e.text} mark={tone} /> : e.text}</div>}
-            </li>
-          ))}
-        </ol>
+        <TicketHistoryFold events={ticket.events ?? []} tone={tone} open={historyOpen} onToggle={() => setHistoryOpen(!historyOpen)} />
         {canCreate && ticket.answerBy && (
           <div className="mt-3 space-y-2 rounded-lg border border-cyan-200 p-3 dark:border-cyan-900" data-answer-box>
             <div className="text-xs font-semibold text-cyan-800 dark:text-cyan-200">{t(ANSWER_BY[ticket.answerBy] ?? "Answer the customer")}</div>
@@ -439,6 +423,7 @@ export default function Tickets() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [open, setOpen] = useState<Ticket | null>(null);
+  const [historyOf, setHistoryOf] = useState<Ticket | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const { board, byTicket, reload: reloadSla } = useTicketSla();
@@ -552,7 +537,8 @@ export default function Tickets() {
       render: (r: Ticket) => (r.coverage ? <CoverageBadge coverage={r.coverage} /> : "—"),
     } as ColumnDef<Ticket>] : []),
     { key: "assignedToName", label: t("Assigned to"), sortable: true, render: (r) => r.assignedToName || r.assignedTo || t("Unassigned") },
-    { key: "createdDate", label: t("Opened"), sortable: true, render: (r) => formatDateTime(r.createdDate) },
+    { key: "createdDate", label: t("Opened"), sortable: true, minWidth: 136, render: (r) => formatDateTime(r.createdDate) },
+    { key: "actions", label: "Actions", render: (r) => <RowAction icon={History} tone="next" label={t("Ticket history")} onClick={() => setHistoryOf(r)} /> },
   ];
 
   return (
@@ -610,7 +596,11 @@ export default function Tickets() {
         <PartsForecast version={partsVersion} />
       </div>
       {open && !draft && (
-        <Detail ticket={open} sla={byTicket.get(open.id)} tone={tones?.[open.id]} onTone={reloadTones} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} onParts={() => setPartsVersion((n) => n + 1)} />
+        <Detail key={open.id} ticket={open} sla={byTicket.get(open.id)} tone={tones?.[open.id]} onTone={reloadTones} canCreate={canCreate} canUpdate={canUpdate} onClose={closeDetail} onEdit={() => setDraft(draftOf(open))} onChanged={changed} onParts={() => setPartsVersion((n) => n + 1)} />
+      )}
+      {historyOf && (
+        <TicketHistory ticket={historyOf} tone={tones?.[historyOf.id]} onClose={() => setHistoryOf(null)}
+          onOpenTicket={() => { const row = historyOf; setHistoryOf(null); void openTicket(row); }} />
       )}
       {rulesOpen && (
         <TicketRules open onClose={() => { setRulesOpen(false); load(); }}

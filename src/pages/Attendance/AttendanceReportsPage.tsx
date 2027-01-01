@@ -1,6 +1,7 @@
 import { t } from "../../i18n/i18n";
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
+import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Calendar, Clock, LayoutDashboard, RefreshCw, UserX, X } from 'lucide-react';
 import DaySwitcher from '../../components/common/DaySwitcher';
 import MonthSwitcher from '../../components/common/MonthSwitcher';
@@ -98,11 +99,14 @@ interface MissingRow {
 type Tab = 'dashboard' | 'daily' | 'monthly' | 'late' | 'missing';
 
 // A summary card opens the Daily Report narrowed to its people
-type DayFilter = 'present' | 'late' | 'absent' | 'onDuty' | 'wfh' | 'overtime' | 'holiday';
+type DayFilter = 'present' | 'late' | 'absent' | 'absentOnly' | 'onLeave' | 'onDuty' | 'wfh' | 'overtime' | 'holiday';
 const DAY_FILTERS: Record<DayFilter, { label: string; test: (r: DailyRow) => boolean }> = {
-  present: { label: 'Present', test: (r) => Boolean(r.checkInTime) },
+  // As the day's counts have it: still in, or out of a day that isn't closed yet, is present
+  present: { label: 'Present', test: (r) => ['PRESENT', 'CHECKED_IN', 'CHECKED_OUT'].includes(r.attendanceStatus || '') },
   late: { label: 'Late / early exit', test: (r) => (r.lateMinutes ?? 0) > 0 || (r.earlyExitMinutes ?? 0) > 0 },
   absent: { label: 'Absent / leave', test: (r) => ['ABSENT', 'ON_LEAVE', 'HALF_DAY'].includes(r.attendanceStatus || '') },
+  absentOnly: { label: 'Absent', test: (r) => r.attendanceStatus === 'ABSENT' },
+  onLeave: { label: 'On Leave', test: (r) => r.attendanceStatus === 'ON_LEAVE' },
   onDuty: { label: 'On duty', test: (r) => r.attendanceStatus === 'ON_DUTY' || r.attendanceMode === 'ON_DUTY' },
   wfh: { label: 'Work from home', test: (r) => r.attendanceStatus === 'WFH' || r.attendanceMode === 'WORK_FROM_HOME' },
   overtime: { label: 'Overtime', test: (r) => (r.overtimeMinutes ?? 0) > 0 },
@@ -127,7 +131,13 @@ const employeeCell = (row: { employeeName?: string; employeeCode?: string; emplo
 );
 
 const AttendanceReportsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  // ?show=absentOnly opens the day's report with those people (the Attendance dashboard's cards)
+  const [params] = useSearchParams();
+  const [asked] = useState<DayFilter | null>(() => {
+    const show = params.get('show') ?? '';
+    return Object.prototype.hasOwnProperty.call(DAY_FILTERS, show) ? (show as DayFilter) : null;
+  });
+  const [activeTab, setActiveTab] = useState<Tab>(asked ? 'daily' : 'dashboard');
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -141,7 +151,7 @@ const AttendanceReportsPage: React.FC = () => {
   const [monthlyData, setMonthlyData] = useState<MonthlyRow[]>([]);
   const [lateData, setLateData] = useState<LateRow[]>([]);
   const [missingData, setMissingData] = useState<MissingRow[]>([]);
-  const [dayFilter, setDayFilter] = useState<DayFilter | null>(null);
+  const [dayFilter, setDayFilter] = useState<DayFilter | null>(asked);
   const [roster, setRoster] = useState<EmployeeOption[]>([]);
   const [showNotPunched, setShowNotPunched] = useState(false);
 

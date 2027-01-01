@@ -15,6 +15,7 @@ import { companyCurrency } from "../../company/format";
 import ProfitPanel from "./ProfitPanel";
 import { type OrderRates, loadOrderRates, orderAmount, orderRate } from "./orderRates";
 import { type ProfitOverview, loadProfit } from "./profitFigures";
+import { cardPath, isPurchase, receivablesPath } from "./cardViews";
 
 import { t } from "../../i18n/i18n";
 // One page across the modules: headline figures and a way into every detailed report.
@@ -71,7 +72,7 @@ export default function ReportsDashboard() {
   const sales = data.sales as SalesReport | undefined;
   const finance = data.finance as FinanceReport | undefined;
   const tax = data.tax as TaxReport | undefined;
-  const orders = ((data.orders as PurchaseOrder[] | undefined) ?? []).filter((o) => o.status !== "CANCELLED");
+  const orders = ((data.orders as PurchaseOrder[] | undefined) ?? []).filter(isPurchase);
   const stock = (data.stock as StockLevel[] | undefined) ?? [];
   const products = (data.products as Product[] | undefined) ?? [];
   const orderRates = data.orderRates as OrderRates | undefined;
@@ -124,13 +125,13 @@ export default function ReportsDashboard() {
       kpis={
         <>
           <KpiCard label={t("Sales")} value={sales ? money(sales.totalSales) : "—"}
-            hint={sales ? t("{orders} orders · {customers} customers", { orders: formatNumber(num(sales.totalOrders)), customers: formatNumber(num(sales.totalCustomers)) }) : undefined} icon={ShoppingCart} tone="emerald" loading={loading} />
+            hint={sales ? t("{orders} orders · {customers} customers", { orders: formatNumber(num(sales.totalOrders)), customers: formatNumber(num(sales.totalCustomers)) }) : undefined} icon={ShoppingCart} tone="emerald" loading={loading} to={cardPath("orders-sold")} />
           <KpiCard label={t("Purchases")} value={data.orders ? money(purchaseTotal) : "—"}
-            hint={!data.orders ? undefined : unrated ? t("{count} order(s) without an exchange rate left out", { count: formatNumber(unrated) }) : t("{count} purchase orders", { count: formatNumber(orders.length) })} icon={ShoppingBag} tone="indigo" loading={loading} />
+            hint={!data.orders ? undefined : unrated ? t("{count} order(s) without an exchange rate left out", { count: formatNumber(unrated) }) : t("{count} purchase orders", { count: formatNumber(orders.length) })} icon={ShoppingBag} tone="indigo" loading={loading} to={cardPath("purchases")} />
           <KpiCard label={t("Stock Value")} value={data.stock && data.products ? money(stockValue) : "—"}
-            hint={data.stock ? t("{count} record(s) at or below reorder level", { count: formatNumber(lowStock) }) : undefined} icon={companyCurrency() === "INR" ? IndianRupee : Banknote} tone="amber" loading={loading} />
+            hint={data.stock ? t("{count} record(s) at or below reorder level", { count: formatNumber(lowStock) }) : undefined} icon={companyCurrency() === "INR" ? IndianRupee : Banknote} tone="amber" loading={loading} to={cardPath("stock-value")} />
           <KpiCard label={t("Receivables")} value={finance ? money(finance.outstandingAmount) : "—"}
-            hint={finance ? t("{count} overdue invoice(s)", { count: formatNumber(finance.overdueInvoices?.length ?? 0) }) : undefined} icon={HandCoins} tone="red" loading={loading} />
+            hint={finance ? t("{count} overdue invoice(s)", { count: formatNumber(finance.overdueInvoices?.length ?? 0) }) : undefined} icon={HandCoins} tone="red" loading={loading} to={receivablesPath(access)} />
         </>
       }
     >

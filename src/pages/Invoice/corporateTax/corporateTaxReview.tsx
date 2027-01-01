@@ -6,6 +6,7 @@ import { SearchCheck } from "lucide-react";
 import { formatAmount, formatDate } from "../../../company/format";
 import { language, t } from "../../../i18n/i18n";
 import { rr } from "../../reports/returnReview";
+import ReturnNote from "../../reports/ReturnNote";
 import { CT_API, CtReturn, KIND_LABELS, QUIET } from "./corporateTaxShared";
 
 type Kind = "TWICE" | "BACKWARDS" | "INSIDE" | "TREATMENT" | "ADJUSTMENT_GONE" | "RELIEF" | "UP" | "DOWN" | "NEW" | "GONE" | "MARGIN";
@@ -41,7 +42,7 @@ const AR: Record<string, string> = {
   "Accounts are compared with {from} – {to}. Changes under {min}, and costs that only moved with the sales, are left out.":
     "تُقارن الحسابات بالمدة {from} – {to}. ويُستبعد التغيّر الأقل من {min}، والتكاليف التي تحركت مع المبيعات فقط.",
   "The books don't cover the time before this period, so the accounts aren't compared.": "لا تغطي الدفاتر المدة السابقة لهذه الفترة، فلا تُقارن الحسابات.",
-  "Fixed rules; nothing is sent to an AI. It changes nothing.": "قواعد ثابتة؛ لا يُرسل شيء إلى ذكاء اصطناعي. ولا يغيّر شيئًا.",
+  "Fixed rules, without AI. It changes nothing.": "قواعد ثابتة، بلا ذكاء اصطناعي. ولا يغيّر شيئًا.",
 };
 const tr = (text: string, vars?: Record<string, string | number>): string => {
   const own = language() === "ar" ? AR[text] : undefined;
@@ -134,9 +135,10 @@ const CorporateTaxReview: React.FC<{ view: CtReturn }> = ({ view }) => {
             ? tr("Accounts are compared with {from} – {to}. Changes under {min}, and costs that only moved with the sales, are left out.",
               { from: formatDate(review.beforeFrom), to: formatDate(review.beforeTo), min: money(review.minimum) })
             : tr("The books don't cover the time before this period, so the accounts aren't compared."),
-          tr("Fixed rules; nothing is sent to an AI. It changes nothing."),
+          tr("Fixed rules, without AI. It changes nothing."),
         ].filter(Boolean).join(" ")}
       </p>
+      {review.findings.length > 0 && <ReturnNote key={`${view.id} ${JSON.stringify(review)}`} asked={{ kind: "CORPORATE_TAX", id: view.id }} />}
     </section>
   );
 };

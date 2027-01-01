@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 import { ChartBarIcon, DocumentArrowDownIcon, BanknotesIcon, UsersIcon } from "@heroicons/react/24/outline";
 import * as XLSX from "xlsx";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
@@ -26,7 +27,11 @@ const FIGURES = ['totalEmployees', 'totalGrossSalary', 'totalNetSalary', 'totalE
 
 const PayrollSummaryPage: React.FC = () => {
   const { canExport } = usePermissions();
+    // ?month=2026-12 opens that month (the HRMS dashboard's cards)
+    const [params] = useSearchParams();
     const [salaryMonth, setSalaryMonth] = useState(() => {
+        const asked = params.get("month") ?? "";
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(asked)) return asked;
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     });

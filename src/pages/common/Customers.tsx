@@ -35,6 +35,8 @@ import NoteNextSteps from "../CRM/NoteNextSteps";
 import { NoteView, readNote } from "../CRM/noteText";
 
 import { t } from "../../i18n/i18n";
+import { useCardView } from "../Dashboard/cardViews";
+import CardNotice from "../Dashboard/CardNotice";
 import { PAYMENT_MODE_OPTIONS } from "./customerProfile";
 import { useTextMatch } from "../../names/arabicNames";
 import { DrawerHeader } from "../../components/common/DrawerParts";
@@ -185,6 +187,10 @@ const Customers: React.FC = () => {
 
     setFilteredCustomers(result);
   }, [search, customers, activeFilter]);
+
+  // Opened from a dashboard card: the customers it counts
+  const card = useCardView();
+  const listed = filteredCustomers.filter(card.keep);
 
   // Navigation to create new customer
   const handleAddCustomer = () => {
@@ -594,8 +600,9 @@ const Customers: React.FC = () => {
         {/* Toolbar */}
        
         {/* Table */}
+        <CardNotice card={card} rows={listed} loading={loading} className="mb-4" />
         <ReusableTable
-          data={filteredCustomers}
+          data={listed}
           loadError={listError}
           onRetry={fetchCustomers}
           columns={tableColumns}
@@ -609,7 +616,7 @@ const Customers: React.FC = () => {
             max: BULK_MAX,
             bar: (
               <SegmentBulkBar
-                rows={filteredCustomers.filter((c) => picked.has(c.id)).map((c) => ({ id: c.id, name: c.customerName }))}
+                rows={listed.filter((c) => picked.has(c.id)).map((c) => ({ id: c.id, name: c.customerName }))}
                 onClear={() => setPicked(new Set())}
                 onDone={(keep) => {
                   setPicked(new Set(keep));
@@ -618,7 +625,7 @@ const Customers: React.FC = () => {
               />
             ),
           } : undefined}
-          loading={loading}
+          loading={loading || card.waiting}
           className="max-w-full"
           emptyState={
             <div className="flex flex-col items-center">
