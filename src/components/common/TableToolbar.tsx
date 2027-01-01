@@ -18,6 +18,8 @@ export interface TableToolbarProps {
   onFilter?: () => void;
   onRefresh?: () => void;
   filterControl?: React.ReactNode;
+  /** A page that gathers from several modules says here whether its list may be exported; the page's own right still counts. */
+  exportAllowed?: boolean;
 }
 
 const notifyTable = (type: "export" | "share" | "refresh", source: HTMLElement) =>
@@ -33,8 +35,10 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
   onFilter,
   onRefresh,
   filterControl,
+  exportAllowed = true,
 }) => {
-  const { canExport } = usePermissions();
+  const permissions = usePermissions();
+  const canExport = permissions.canExport && exportAllowed;
   const [showQuickSearch, setShowQuickSearch] = React.useState(false);
   const [quickSearch, setQuickSearch] = React.useState("");
   const columnsButtonRef = React.useRef<HTMLButtonElement>(null);
@@ -129,7 +133,7 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
           type="button"
           className="stats-card-actions__button"
           onClick={(event) => notifyTable("share", event.currentTarget)}
-          title={t("Share")}
+          title={t("Share table")}
           aria-label={t("Share table")}
         >
           <ShareIcon />

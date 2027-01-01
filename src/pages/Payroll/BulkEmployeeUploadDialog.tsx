@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import * as XLSX from "xlsx";
-import { ArrowDownTrayIcon, ArrowUpTrayIcon, CheckCircleIcon, ExclamationTriangleIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, ArrowUpTrayIcon, CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { importApi, ImportProblem, ImportResult, ImportType } from "../../dataImport/importApi";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./hrmsUi";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // The employees import in common-service (docs/BULK-EMPLOYEE-UPLOAD-DESIGN.md)
 const EMPLOYEES: ImportType = {
@@ -118,15 +119,10 @@ const BulkEmployeeUploadDialog: React.FC<{ open: boolean; onClose: () => void; o
   const ready = !!result && result.problemCount === 0 && !result.imported;
 
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true"
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true"
       aria-label={t("Bulk add employees")}>
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-[#191919]">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-gray-800">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("Bulk add employees")}</h3>
-          <button type="button" onClick={close} aria-label={t("Close")} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-[#222222]">
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
+      <div data-overlay-panel className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-[#191919]">
+        <DrawerHeader title={t("Bulk add employees")} onClose={close} />
 
         <div className="space-y-4 overflow-y-auto px-5 py-4 text-sm text-slate-700 dark:text-gray-300">
           <ol className="space-y-3">

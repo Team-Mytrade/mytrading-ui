@@ -1,7 +1,6 @@
 import { createPortal } from "react-dom";
-import { XMarkIcon } from "@heroicons/react/24/outline";
-import { t } from "../i18n/i18n";
 import { isArabic } from "./messagesApi";
+import { DrawerHeader } from "../components/common/DrawerParts";
 
 export const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:opacity-60 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -27,15 +26,9 @@ export function MessageFrame({ id, title, subtitle, wide, onClose, children, foo
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby={id}
         className={`flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900 ${wide ? "max-w-4xl" : "max-w-xl"}`}>
-        <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <div className="min-w-0">
-            <h3 id={id} className="text-base font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
-            {subtitle && <p className="truncate text-xs text-gray-500"><bdi>{subtitle}</bdi></p>}
-          </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">{footer}</div>}
+        <DrawerHeader id={id} title={title} subtitle={subtitle && <bdi>{subtitle}</bdi>} onClose={onClose} />
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">{footer}</div>}
       </div>
     </div>,
     document.body

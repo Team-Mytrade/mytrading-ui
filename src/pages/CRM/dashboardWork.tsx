@@ -38,7 +38,7 @@ const ROWS = "divide-y divide-slate-100 dark:divide-gray-800";
 const MORE = "block py-2 text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-400";
 const SHOWN = 8;
 
-const Badge = ({ look, children }: { look: Look; children: React.ReactNode }) => (
+export const Badge = ({ look, children }: { look: Look; children: React.ReactNode }) => (
   <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${LOOK[look]}`}>{children}</span>
 );
 
@@ -200,10 +200,10 @@ export function WorkList({ my, className }: { my: MyDay; className?: string }) {
 const None = ({ children }: { children: React.ReactNode }) => <p className="py-3 text-sm text-slate-500 dark:text-gray-400">{children}</p>;
 
 /** operations: opportunities from operations waiting for a decision; it leads the alerts. */
-export function AlertsPanel({ my, operations }: { my: MyDay; operations: { waiting: number; foundToday: number; value: string | null } | null }) {
+export function AlertsPanel({ my, operations, className }: { my: MyDay; operations: { waiting: number; foundToday: number; value: string | null } | null; className?: string }) {
   const { items, unread } = my.alerts;
   return (
-    <Panel title="New alerts" icon={Bell} bodyClass="px-4 py-1" action={unread > 0 && <Badge look="new">{unread}</Badge>}>
+    <Panel title="New alerts" icon={Bell} className={className} bodyClass="px-4 py-1" action={unread > 0 && <Badge look="new">{unread}</Badge>}>
       <ul className={ROWS}>
         {operations && (
           <li>
@@ -225,7 +225,8 @@ export function AlertsPanel({ my, operations }: { my: MyDay; operations: { waiti
             <button type="button" onClick={() => my.openAlert(item)} title={item.message ?? undefined} className="flex w-full items-center gap-2 py-2 text-start hover:underline" data-alert>
               <span className="min-w-0 flex-1">
                 <span className={TITLE}>{item.title}</span>
-                <span className={SMALL}>{[formatDateTime(item.raisedAt), item.message].filter(Boolean).join(" · ")}</span>
+                {/* Nothing to point at on a phone: two lines of the message instead */}
+                <span className={`${SMALL} max-lg:line-clamp-2 max-lg:whitespace-normal`}>{[formatDateTime(item.raisedAt), item.message].filter(Boolean).join(" · ")}</span>
               </span>
               {item.priority === "HIGH" && <Badge look="late">{t("High priority")}</Badge>}
             </button>
@@ -294,7 +295,7 @@ function ClosingDeals({ my }: { my: MyDay }) {
 }
 
 /** New leads and deals about to close share a card, one at a time. It starts on the deals when one is late or no lead is new. */
-export function LeadsAndDealsPanel({ my }: { my: MyDay }) {
+export function LeadsAndDealsPanel({ my, className = "" }: { my: MyDay; className?: string }) {
   const [picked, setPicked] = useState<"leads" | "deals" | null>(null);
   const leads = my.day?.newLeads.total ?? 0, deals = my.day?.deals.total ?? 0;
   const late = !!my.day?.deals.rows.some((d) => d.late);
@@ -309,7 +310,7 @@ export function LeadsAndDealsPanel({ my }: { my: MyDay }) {
     </button>
   );
   return (
-    <section className={`overflow-hidden ${DASH_CARD}`} aria-label={`${t("New leads")}, ${t("Closing soon")}`}>
+    <section className={`overflow-hidden ${DASH_CARD} ${className}`} aria-label={`${t("New leads")}, ${t("Closing soon")}`}>
       <div className="flex flex-none items-center gap-1.5 border-b border-[var(--page-line)] px-3 py-2 dark:border-[#363636]">
         {tab("leads", UserPlus, t("New leads"), t("New leads"), leads, "new")}
         {tab("deals", CalendarClock, t("Closing soon"), t("Deals closing within 7 days"), deals, late ? "late" : "plain")}

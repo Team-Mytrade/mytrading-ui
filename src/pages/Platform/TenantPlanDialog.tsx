@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { X } from "lucide-react";
 import { ToasterService } from "../../Services/ToasterService";
 import { TenantAccess, errorText } from "../../access/accessApi";
 import { CompanyPlan, Plan, aiText, employeesText, limitText, planPrice, plansApi, storageText } from "../../platform/plansApi";
@@ -7,6 +6,7 @@ import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import TenantSubscriptionPanel from "./TenantSubscriptionPanel";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const INPUT =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 dark:border-gray-700 dark:bg-[#222222] dark:text-white";
@@ -67,10 +67,7 @@ export default function TenantPlanDialog({ tenant, plans, current, onClose, onSa
   return (
     <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div data-overlay-panel className={`${CARD} max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto p-5`} role="dialog" aria-labelledby="tenant-plan-title">
-        <div className="flex items-center justify-between">
-          <h3 id="tenant-plan-title" className="text-sm font-semibold text-slate-900 dark:text-white">{t("Plan of")} {tenant.tenantName}</h3>
-          <button type="button" aria-label={t("Close")} onClick={onClose} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-        </div>
+        <DrawerHeader id="tenant-plan-title" title={<>{t("Plan of")} {tenant.tenantName}</>} onClose={onClose} />
         <div>
           <label className={LABEL} htmlFor="tenant-plan">{t("Plan")}</label>
           <select id="tenant-plan" className={INPUT} value={planId} onChange={(e) => setPlanId(e.target.value ? Number(e.target.value) : "")}>

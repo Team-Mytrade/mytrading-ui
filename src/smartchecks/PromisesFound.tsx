@@ -4,6 +4,7 @@ import { companyCurrency, formatDate, formatDateTime, formatMoney } from "../com
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pages/Payroll/hrmsUi";
 import { ToasterService } from "../Services/ToasterService";
 import { st } from "./smartCheckWords";
+import PromisesToRead, { type PromiseReading, type Unread } from "./PromisesToRead";
 
 /**
  * Collections → promises to pay found in messages and call notes (ar.promises) that nobody has logged yet. Log opens the
@@ -13,9 +14,9 @@ import { st } from "./smartCheckWords";
 
 interface Row {
   id: number; customerId: number; customerName: string | null; type: string; by: string | null; saidAt: string; sentence: string;
-  day: string; about: boolean; passed: boolean; amount: number | null; otherCurrency: boolean;
+  day: string | null; about: boolean; passed: boolean; amount: number | null; otherCurrency: boolean; ai?: boolean; warnings?: string[];
 }
-interface View { on: boolean; chatsRead: boolean; more: boolean; promises: Row[] }
+interface View { on: boolean; chatsRead: boolean; more: boolean; promises: Row[]; toRead?: Unread[] }
 
 const API = "/v1/api/crm/communications";
 const HIDDEN = "promisesFound.hidden";
@@ -24,7 +25,25 @@ const INPUT =
 const LABEL = "mb-1 block text-xs font-semibold text-slate-600 dark:text-gray-300";
 const TYPES: Record<string, string> = { CALL: "Call", MEETING: "Meeting", EMAIL: "Email", WHATSAPP: "WhatsApp" };
 
-const keyOf = (r: Row) => `${r.id}|${r.saidAt}`;
+const keyOf = (r: Row) => `${r.ai ? "ai|" : ""}${r.id}|${r.saidAt}`;
+const AI_READ = "promisesFound.ai";
+// What was read with AI stays for this browser session: a reload doesn't spend another AI use
+const readAi = (): Row[] => {
+  try {
+    const kept: unknown = JSON.parse(sessionStorage.getItem(AI_READ) ?? "[]");
+    return Array.isArray(kept) ? (kept as Row[]).filter((r) => r && typeof r.id === "number" && r.ai) : [];
+  } catch {
+    return [];
+  }
+};
+const keepAi = (rows: Row[]) => {
+  try {
+    sessionStorage.setItem(AI_READ, JSON.stringify(rows.slice(-50)));
+  } catch {
+    // Kept until the page is opened again
+  }
+};
+
 const readHidden = (): string[] => {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(HIDDEN) ?? "[]");
@@ -40,6 +59,10 @@ export default function PromisesFound({ refresh, canLog, owed, onLogged }: { ref
   const [hidden, setHidden] = useState(readHidden);
   const [draft, setDraft] = useState<{ key: string; amount: string; date: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiReady, setAiReady] = useState(false);
+  // Promises read with AI, shown with the others until logged
+  const [aiRows, setAiRowsNow] = useState<Row[]>(readAi);
+  const setAiRows = (next: (rows: Row[]) => Row[]) => setAiRowsNow((rows) => { const n = next(rows); keepAi(n); return n; });
 
   useEffect(() => {
     let current = true;
@@ -47,9 +70,23 @@ export default function PromisesFound({ refresh, canLog, owed, onLogged }: { ref
     return () => { current = false; };
   }, [refresh]);
 
+  useEffect(() => {
+    let current = true;
+    if (canLog) axios.get<{ ready: boolean }>(`${API}/payment-promises/ai`).then((r) => { if (current) setAiReady(r.data.ready); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [canLog]);
+
   if (!view?.on) return null;
-  const rows = view.promises.filter((r) => !hidden.includes(keyOf(r)));
-  if (rows.length === 0 && view.chatsRead) return null;
+  // Only while that message still waits: once a promise is logged from it, it is gone
+  const rows = [...view.promises, ...aiRows.filter((a) => (view.toRead ?? []).some((u) => u.id === a.id))]
+    .filter((r) => !hidden.includes(keyOf(r)));
+  const toRead = aiReady && canLog ? (view.toRead ?? []).filter((u) => !aiRows.some((a) => a.id === u.id)) : [];
+  if (rows.length === 0 && view.chatsRead && toRead.length === 0) return null;
+
+  const fromAi = (u: Unread, r: PromiseReading) => setAiRows((a) => [...a.filter((x) => x.id !== u.id), {
+    id: u.id, customerId: u.customerId, customerName: u.customerName, type: u.type, by: r.by, saidAt: r.saidAt ?? u.saidAt, sentence: r.quote ?? u.words,
+    day: r.day, about: false, passed: r.passed, amount: r.amount, otherCurrency: r.otherCurrency, ai: true, warnings: r.warnings,
+  }]);
 
   const hide = (r: Row) => {
     // The newest 200 are enough: the server looks two weeks back
@@ -77,6 +114,7 @@ export default function PromisesFound({ refresh, canLog, owed, onLogged }: { ref
       }, { params: { customerId: r.customerId } });
       ToasterService.success(st("Promise logged"));
       setDraft(null);
+      setAiRows((a) => a.filter((x) => keyOf(x) !== keyOf(r)));
       onLogged();
     } catch (err) {
       const said = axios.isAxiosError(err) ? err.response?.data?.error ?? err.response?.data?.message : null;
@@ -107,11 +145,12 @@ export default function PromisesFound({ refresh, canLog, owed, onLogged }: { ref
                   <p className="text-sm font-semibold text-slate-800 dark:text-white">{r.customerName ?? `#${r.customerId}`}</p>
                   <p className="break-words text-sm text-slate-700 dark:text-gray-200"><bdi>“{r.sentence}”</bdi></p>
                   <p className="text-xs text-slate-500 dark:text-gray-400">
-                    {[r.by, st(TYPES[r.type] ?? "Note"), formatDateTime(r.saidAt)].filter(Boolean).join(" · ")}
+                    {[r.by, st(TYPES[r.type] ?? "Note"), formatDateTime(r.saidAt), r.ai ? st("Read by AI: check it") : null].filter(Boolean).join(" · ")}
                   </p>
+                  {r.warnings?.map((w) => <p key={w} className="text-xs text-amber-700 dark:text-amber-300"><bdi>{w}</bdi></p>)}
                 </div>
                 <div className="text-end text-sm text-slate-700 dark:text-gray-200">
-                  <span className="font-semibold">{r.about ? st("About {date}", { date: formatDate(r.day) }) : formatDate(r.day)}</span>
+                  <span className="font-semibold">{!r.day ? st("No day given") : r.about ? st("About {date}", { date: formatDate(r.day) }) : formatDate(r.day)}</span>
                   {r.passed && <span className="block text-xs text-rose-600 dark:text-rose-400">{st("That day has passed")}</span>}
                   <span className="block text-xs text-slate-500 dark:text-gray-400">
                     {r.amount != null ? <bdi dir="ltr">{formatMoney(r.amount, companyCurrency())}</bdi> : r.otherCurrency ? st("In another currency") : st("No amount written")}
@@ -121,7 +160,7 @@ export default function PromisesFound({ refresh, canLog, owed, onLogged }: { ref
                   <div className="flex flex-wrap gap-2">
                     {canLog && (
                       <button type="button" className={PRIMARY_BUTTON} disabled={busy}
-                        onClick={() => setDraft({ key: keyOf(r), amount: r.amount != null ? String(r.amount) : "", date: r.day })}>{st("Log it")}</button>
+                        onClick={() => setDraft({ key: keyOf(r), amount: r.amount != null ? String(r.amount) : "", date: r.day ?? "" })}>{st("Log it")}</button>
                     )}
                     <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => hide(r)}>{st("Not a promise")}</button>
                   </div>
@@ -148,6 +187,7 @@ export default function PromisesFound({ refresh, canLog, owed, onLogged }: { ref
           );
         })}
       </ul>
+      {toRead.length > 0 && <PromisesToRead rows={toRead} onPromise={fromAi} />}
     </section>
   );
 }

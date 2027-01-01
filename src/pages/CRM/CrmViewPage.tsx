@@ -485,7 +485,7 @@ export default function CrmViewPage() {
       <PageBreadcrumb pageTitle={requestFrom ?? "CRM"} />
 
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="w-full pb-4 space-y-6">
           {/* Header with Gradient */}
           <div className="mb-6 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 p-4 text-white shadow-lg sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

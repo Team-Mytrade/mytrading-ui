@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import axios from "axios";
 import { ToasterService } from "../../Services/ToasterService";
 import { errorText } from "../../access/accessApi";
-import { CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
 import { tv } from "./portalShared";
 import { customerLabel, type CustomerRef } from "./portalCustomers";
 import { useTextMatch } from "../../names/arabicNames";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const API = "/v1/api/user/portal-accounts";
 const MAX_CUSTOMERS = 50;
@@ -40,10 +41,10 @@ function Dialog({ title, wide, busy, onClose, children }: { title: string; wide?
     return () => window.removeEventListener("keydown", close);
   }, [busy, onClose]);
   return (
-    <div data-overlay className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => { if (!busy) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => { if (!busy) onClose(); }}>
+      <div data-overlay-panel role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92vh] w-full ${wide ? "max-w-5xl" : "max-w-lg"} flex-col gap-3 rounded-t-2xl bg-white p-5 dark:bg-[#181818] sm:rounded-2xl`}>
-        <h2 className={CARD_TITLE}>{title}</h2>
+        <DrawerHeader title={title} onClose={onClose} closeDisabled={busy} />
         {children}
       </div>
     </div>

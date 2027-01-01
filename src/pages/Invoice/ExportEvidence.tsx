@@ -9,6 +9,7 @@ import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, ROW_ICON_BUTTON, ROW_ICON_
 import { INVOICE_API, apiError, dateLabel, money, todayInput } from "./invoiceShared";
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const API = `${INVOICE_API}/export-evidence`;
 const INPUT =
@@ -163,7 +164,7 @@ export default function ExportEvidence() {
       {editing && (
         <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t("Proof of exit for {number}", { number: editing.invoiceNumber })}>
           <div data-overlay-panel className={`${CARD} w-full max-w-md space-y-3 p-4`}>
-            <h2 className={CARD_TITLE}>{t("Proof of exit for {number}", { number: editing.invoiceNumber })}</h2>
+            <DrawerHeader title={t("Proof of exit for {number}", { number: editing.invoiceNumber })} onClose={() => setEditing(null)} closeDisabled={busy} />
             <div>
               <label className={LABEL} htmlFor="ee-type">{t("Document")}</label>
               <select id="ee-type" className={INPUT} value={form.documentType} onChange={(e) => setForm({ ...form, documentType: e.target.value })}>

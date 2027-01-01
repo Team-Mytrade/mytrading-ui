@@ -108,6 +108,18 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        title: "See what each quote would cost in your store",
+        steps: [
+          "Switch on Expected landed cost under Company → Smart checks (a company administrator does this).",
+          "Open a request with quotes and click Show beside Expected cost in your store, above the Comparison. It appears when a vendor quotes in another currency or has shipped to you before.",
+          "Each quote is shown with freight, insurance, customs duty and clearing added. The mode and Incoterm come from the vendor's last shipment, the charges from your earlier shipments, and the duty from your duty rates.",
+          "For a vendor who never shipped to you, choose the Mode and Incoterm. If you have a freight quote, type it: it is for everything that vendor quoted.",
+          "Cheapest in your store marks the best quote for each item. When the lowest price isn't the cheapest, it says how much more it would cost. A quote whose freight isn't known is shown but not compared.",
+          "Pick the cheapest in your store ticks them in the Comparison; you still award them yourself. For example, a cable at AED 36.73 from abroad may cost AED 42.63 in your store, more than one bought here at AED 38.",
+          "It is an estimate, and what you choose or type is not saved.",
+        ],
+      },
+      {
         title: "Award and order",
         steps: [
           "Open the request: the Comparison shows every quote, with the best marked.",
@@ -441,8 +453,19 @@ export const PURCHASE_TOPICS: HelpTopic[] = [
           "An administrator switches on Expected landed cost under Company → Smart checks. Open the shipment: the line Expected landed cost shows the total and how far it is above the vendor's price; click Show for the rest.",
           "It uses the shipment's own mode and Incoterm, and what is already known: charges recorded on it, the cargo insurance taken, and its customs entry.",
           "Freight, insurance and clearing come from what is already recorded, else from your own earlier shipments; click Show the shipments to see which. With fewer than three to go by, nothing is filled in: type the amount, or click Use to take the earlier percentage.",
-          "Type a freight quote over the amount to see the cost with it, in your currency or the order's. Nothing typed here is saved, and no stock value, account, order or price changes.",
+          "Type a freight quote over the amount to see the cost with it, in your currency or the order's. No stock value, account, order or price changes.",
         ],
+      },
+      {
+        title: "Compare the expected cost with the real one",
+        steps: [
+          "Open Expected landed cost on the shipment, type the freight quote if you have one, and click Keep this estimate. It is kept with its date and your name; without keeping it, what you typed is gone when you leave.",
+          "The kept quote is used until a bill is recorded, on the shipment and on its orders. Keep this one instead replaces it; Remove it takes it away.",
+          "Post the freight, insurance, clearing and duty as landed costs as the bills come in. The card shows each beside what you expected, and what is still to come. Drafts don't count.",
+          "Once the goods are received and every cost is in, it shows the difference in all and for one unit of each item. Example: 392 expected for a roll of cable, 405 really.",
+          "The estimate can't be changed once a cost is posted or the goods are received. A cost you expected but never had, such as insurance, stays under Still to come.",
+        ],
+        who: "Whoever may change shipments",
       },
       { title: "Add its costs", steps: ["Use Add freight, duty… to put the shipment's charges on its goods as a landed cost."] },
     ],

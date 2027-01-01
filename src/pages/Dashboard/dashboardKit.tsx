@@ -397,7 +397,7 @@ export function DashboardLayout({ failed = [], links, kpis, panelClass = "lg:gri
   children: ReactNode;
 }) {
   return (
-    <div className="dash-layout mx-auto flex w-full max-w-7xl flex-col gap-3 px-1 pb-2 pt-1">
+    <div className="dash-layout flex w-full flex-col gap-3 px-1 pb-2 pt-1">
       <LoadNotice failed={failed} />
       {branchView ? <BranchViewPicker className="w-full max-w-xs flex-none" /> : <NoBranchView />}
       {links}

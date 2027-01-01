@@ -25,6 +25,7 @@ import QuotationShareDialog from "../../components/quotation/QuotationShareDialo
 import { AddButton } from "../../components/common/AddButton";
 import DynamicPopup from "../../components/common/Popup";
 import Dragger from "../../components/common/Dragger";
+import { DrawerFields, DrawerSection, RecordLine } from "../../components/common/DrawerParts";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
@@ -57,12 +58,14 @@ import QuotationItemsEditor, {
   unitSize,
 } from "./QuotationItemsEditor";
 import { numberProblem } from "../Purchase/lineNumbers";
+import { statusBadge } from "../Purchase/configs/status";
 import { formatAmount, formatDate, companyCurrency } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 import { DealCreditNote } from "../CRM/dealCredit";
 import { PriceApprovalInfo, quoteCheckApi } from "../../sales/quoteCheckApi";
 import { lineAt, useLineCheck } from "../../components/quoting/LineInsight";
+import NextCosts from "../../smartchecks/NextCosts";
 import WinPrice from "../../smartchecks/WinPrice";
 import PriceApprovalPanel, { priceCleared } from "../../components/quoting/PriceApprovalPanel";
 import { brandShade } from "../../company/brand";
@@ -745,10 +748,6 @@ const quotationCards: StatsCardOption<Quotation>[] = [
   { key: "ACCEPTED", label: "Accepted", match: (row) => getQuotationStatus(row.status) === "ACCEPTED", tone: "green" },
   { key: "REJECTED", label: "Rejected", match: (row) => getQuotationStatus(row.status) === "REJECTED", tone: "red" },
 ];
-
-/** Section heading inside the drawer (same look as the other create / edit drawers). */
-const sectionTitle =
-  "col-span-full mt-2 mb-1 border-b border-slate-100 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-gray-800 dark:text-gray-400";
 
 /** A saved line as an editable line. The discount comes back as the line's effective %. */
 const toLine = (item: QuotationItem): QuotationLine => ({
@@ -1908,18 +1907,16 @@ const Quotations: React.FC = () => {
       <Dragger
         isOpen={showForm}
         title={t(editingId ? "Edit Quotation" : "Add Quotation")}
-        subtitle={editingId ? `${t("Draft")} ${form.quoteNumber || ""}`.trim() : "Prepare a price quote for a customer."}
+        subtitle={editingId ? <RecordLine code={form.quoteNumber} name={form.customerName} status={statusBadge("DRAFT")} /> : "Prepare a price quote for a customer."}
         onClose={closeForm}
         onSubmit={handleSubmit}
         submitLabel={t(editingId ? "Update" : "Create")}
         submitting={submitting}
         wide
       >
-        {/* Three columns on the wide drawer, one on phones; items, addresses and notes take the full width */}
-        <div className="grid grid-cols-1 gap-x-4 md:grid-cols-3">
-          <h3 className={sectionTitle}>{t("Quotation Details")}</h3>
+        <DrawerSection title={t("Quotation Details")}><DrawerFields columns={3}>
           {form.dealId && (
-            <p className="col-span-full -mt-1 mb-2 text-xs text-cyan-700 dark:text-cyan-300">
+            <p className="col-span-full -mt-1 text-xs text-cyan-700 dark:text-cyan-300">
               {t("Made from CRM deal #")}{form.dealId}: {t("accepting this quotation marks the deal as Won.")}
             </p>
           )}
@@ -1927,7 +1924,7 @@ const Quotations: React.FC = () => {
           {editingId && approvalInfo?.id === editingId && (
             <PriceApprovalPanel quotation={approvalInfo} onDecided={() => reloadApproval(editingId)} />
           )}
-          <div className="mb-5 md:col-span-2">
+          <div className="md:col-span-2">
             <SearchableSelect
               label={t("Customer")}
               required
@@ -1997,9 +1994,9 @@ const Quotations: React.FC = () => {
               maxLength={200}
             />
           </div>
+        </DrawerFields></DrawerSection>
 
-          <h3 className={sectionTitle}>{t("Items")}</h3>
-          <div className="mb-5 md:col-span-3">
+        <DrawerSection title={t("Items")}>
             <QuotationItemsEditor
               currency={form.currencyCode}
               customerId={form.customerId ? Number(form.customerId) : null}
@@ -2026,6 +2023,7 @@ const Quotations: React.FC = () => {
             )}
             <WinPrice quotationId={editingId} customerId={form.customerId ? Number(form.customerId) : null} currency={form.currencyCode || null} lines={lines}
               onUse={(index, unitPrice) => setLines((prev) => prev.map((l, i) => (i === index ? { ...l, unitPrice, priceAuto: false } : l)))} />
+            <NextCosts check={lineCheck} currency={form.currencyCode || null} date={checkBody.date} names={lines.map((l) => [l.productCode, l.productName].filter(Boolean).join(" · "))} />
             {lineCheck?.needsApproval && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100" data-needs-approval>
                 {t("These prices need a sales approver: saving asks for approval, and the quotation can't be sent until it is given.")}
@@ -2045,9 +2043,9 @@ const Quotations: React.FC = () => {
                 {lineCheck.marginFloorPercent != null && <> · {t("company floor {percent}%", { percent: String(lineCheck.marginFloorPercent) })}</>}
               </p>
             )}
-          </div>
+        </DrawerSection>
 
-          <h3 className={sectionTitle}>{t("Terms & Delivery")}</h3>
+        <DrawerSection title={t("Terms & Delivery")}><DrawerFields columns={3}>
           <FloatingInput label={t("Payment Terms")} name="paymentTerms" value={form.paymentTerms} onChange={handleChange} maxLength={100} />
           <FloatingInput
             label={t("Credit Days")}
@@ -2063,21 +2061,23 @@ const Quotations: React.FC = () => {
           <FloatingInput label={t("Shipping Method")} name="shippingMethod" value={form.shippingMethod} onChange={handleChange} maxLength={100} />
           <FloatingInput label={t("Customer Reference (PO / enquiry no.)")} name="customerReference" value={form.customerReference} onChange={handleChange} maxLength={100} />
           <FloatingDatePicker label={t("Customer Reference Date")} name="customerReferenceDate" value={form.customerReferenceDate} onChange={handleChange} />
+        </DrawerFields></DrawerSection>
 
-          <h3 className={sectionTitle}>{t("Addresses")}</h3>
-          <div className="col-span-full grid grid-cols-1 gap-x-6 md:grid-cols-2">
+        <DrawerSection title={t("Addresses")}>
+          <DrawerFields>
             {addressColumn("billing")}
             {addressColumn("shipping")}
-          </div>
+          </DrawerFields>
+        </DrawerSection>
 
-          <h3 className={sectionTitle}>{t("Notes")}</h3>
-          <div className="col-span-full grid grid-cols-1 gap-x-4 md:grid-cols-2">
+        <DrawerSection title={t("Notes")}>
+          <DrawerFields>
             <FloatingTextarea label={t("Customer Notes (on the quotation)")} name="customerNotes" value={form.customerNotes} onChange={handleChange} rows={3} />
             <FloatingTextarea label={t("Terms and Conditions")} name="termsAndConditions" value={form.termsAndConditions} onChange={handleChange} rows={3} />
             <FloatingTextarea label={t("Remarks")} name="remarks" value={form.remarks} onChange={handleChange} rows={3} />
             <FloatingTextarea label={t("Internal Notes (not shown to the customer)")} name="internalNotes" value={form.internalNotes} onChange={handleChange} rows={3} />
-          </div>
-        </div>
+          </DrawerFields>
+        </DrawerSection>
       </Dragger>
 
       <DynamicPopup

@@ -36,6 +36,7 @@ import { t } from "../../i18n/i18n";
 
 import { stampCompany } from "../../company/pdfStamp";
 import { brandShade } from "../../company/brand";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // API endpoints
 const COMPENSATION_API_URL = "/v1/api/payroll/employee";
 
@@ -723,21 +724,11 @@ const EmployeeCompensationPage: React.FC = () => {
                             className="bg-white dark:bg-[#191919] rounded-xl shadow-xl w-full max-w-md mx-auto border border-gray-200 dark:border-transparent"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <div data-overlay-header className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-transparent">
-                                <div className="flex items-center gap-2">
-                                    <InformationCircleIcon className="h-6 w-6 text-amber-600 dark:text-gray-400" />
-                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t("Important Disclaimer")}</h3>
-                                </div>
-                                <button
-                                    onClick={() => {
-                                        setShowDisclaimerModal(false);
-                                        setPendingSubmit(null);
-                                    }}
-                                    className="text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200 transition-colors cursor-pointer"
-                                >
-                                    <XMarkIcon className="h-5 w-5" />
-                                </button>
-                            </div>
+                            <DrawerHeader
+                              title={t("Important Disclaimer")}
+                              icon={<InformationCircleIcon />}
+                              onClose={() => { setShowDisclaimerModal(false); setPendingSubmit(null); }}
+                            />
 
                             <div className="p-5">
                                 <div className="space-y-4">

@@ -194,20 +194,13 @@ export const navItems: NavItem[] = [
   {
     icon: <LayoutDashboard className="w-5 h-5" />,
     name: "Dashboard",
-    path: "/",
-  },
-  {
-    // Questions answered from the reports (7.2.3); each report checks the asker's own rights
-    icon: <Sparkles className="w-5 h-5" />,
-    name: "Ask MyTrade",
-    path: "/ask",
-  },
-  {
-    // Everything waiting for this person's decision (9.1.3 step 3)
-    icon: <ClipboardCheck className="w-5 h-5" />,
-    name: "Approvals",
-    path: "/approvals",
-    permission: "SALES:APPROVE|PURCHASE:APPROVE|INVOICE:APPROVE|INVENTORY:APPROVE|ATTENDANCE:APPROVE",
+    subItems: [
+      { name: "Command Center", path: "/", icon: LayoutDashboard },
+      // Everything waiting for this person's decision (9.1.3 step 3)
+      { name: "Approvals", path: "/approvals", permission: "SALES:APPROVE|PURCHASE:APPROVE|INVOICE:APPROVE|INVENTORY:APPROVE|ATTENDANCE:APPROVE", icon: ClipboardCheck },
+      // Questions answered from the reports (7.2.3); each report checks the asker's own rights
+      { name: "Ask MyTrade", path: "/ask", icon: Sparkles },
+    ],
   },
 
   {
@@ -538,6 +531,7 @@ export const navItems: NavItem[] = [
       { name: "My add-ons", path: "/my-add-ons", permission: "USERS:ADMIN", icon: Blocks, section: "Company", partnerOnly: true },
   { name: "Risk & fraud", path: "/risk-findings", permission: "USERS:ADMIN", icon: History, section: "Company" },
       { name: "Smart checks", path: "/smart-checks", permission: "USERS:ADMIN", icon: UserCheck, section: "Company" },
+      { name: "Rules that shorten steps", path: "/short-paths", permission: "USERS:ADMIN", icon: UserCheck, section: "Company" },
       { name: "Privacy requests", path: "/privacy-requests", permission: "USERS:ADMIN", icon: UserX, section: "Company" },
       { name: "Compliance updates", path: "/compliance-updates", permission: "USERS:ADMIN|INVOICE:APPROVE|HRM:APPROVE", icon: ScrollText, section: "Company" },
       { name: "System health", path: "/system-health", permission: "USERS:ADMIN", icon: HeartPulse, section: "Company" },

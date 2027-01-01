@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { FileText, Loader2, RefreshCw, X } from "lucide-react";
+import { FileText, Loader2, RefreshCw } from "lucide-react";
 import { formatDateTime } from "../../company/format";
 import { language, t } from "../../i18n/i18n";
 import { apiError } from "./crmShared";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // AI summary of a lead, deal or customer (backlog 8.6.6 step 1): one click asks the CRM, which sends the record and its
 // timeline to the AI and brings back where things stand, key facts, open points and risks, in the screens' language.
@@ -49,15 +50,9 @@ function SummaryPanel({ kind, id, name, onClose }: { kind: SummaryKind; id: numb
     );
 
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div data-ai-summary className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
-            <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white"><FileText className="h-4 w-4 text-cyan-600" />{t("AI summary")}</h3>
-            {name && <p className="text-xs text-slate-500">{name}</p>}
-          </div>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"><X className="h-4 w-4" /></button>
-        </div>
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
+      <div data-overlay-panel data-ai-summary className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
+        <DrawerHeader title={t("AI summary")} subtitle={name} icon={<FileText />} onClose={onClose} />
         {busy && <p className="flex items-center gap-2 py-8 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />{t("Reading the record and its history…")}</p>}
         {error && !busy && <p data-ai-summary-error className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
         {s && !busy && (

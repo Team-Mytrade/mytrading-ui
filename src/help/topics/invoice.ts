@@ -287,6 +287,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "Switch on Payment promises in messages under Company → Smart checks (a company administrator does this). Promises found in messages then shows above Who to call first, when there are any. You also need the right to see the CRM.",
           "Read the sentence, then click Log it. Check the Amount and Will pay by, and click Log the promise. Reminders then wait as for any promise.",
           "Click Not a promise to hide one on this device.",
+          "Under About paying, in words the rules can't read, click Read with AI on a message the rules couldn't make sense of (\"the transfer goes out after the weekend\"). A promise the AI finds joins the list, marked Read by AI, with the customer's own words: check the day and amount, then Log it. It counts as one AI use and needs AI switched on in Company Settings and the right to create in CRM. Only the customer's words are sent, without e-mail addresses, account or phone numbers, never their name; words the customer didn't write, a day that doesn't fit or an amount not in the message are left out.",
         ],
       },
       {
@@ -294,6 +295,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
         steps: [
           "Switch on Short payment reasons under Company → Smart checks (a company administrator does this). Invoices paid short then shows below Who to call first, when there are any.",
           "Each invoice shows the open amount and what the reason may be, and why: for example the payment's note, or the price of 2 of an item. Check with the customer.",
+          "When the payment's note is in other words than the rules know, click Read the payment's note with AI (shown when AI is set up). It shows the reason, the note's own words it relied on, and any amount or item the note names; Use this reason fills the reason for you to check and save. Only the note and the invoice's figures are sent, never the customer, the invoice number, e-mails or account numbers; each reading is one AI use.",
           "Click Give the reason, choose it and add details. Save and tell sends the invoice's sales person a bell alert; Save only just keeps the reason.",
           "The invoice stays open: record the rest of the payment, or make a credit note on Invoices. It then leaves the list.",
           "Click Show on Short payments by reason for the last 12 months: how often each reason came up, how much was short, and what of it was paid, credited, written off or is still open, in the company's currency. Below are the customers who paid short more than once. Click a reason or a customer's invoices to see the latest. Only invoices with a confirmed reason count.",
@@ -715,6 +717,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "A line naming a customer or vendor (an invoice or bill number, or their name): click Record receipt or Record payment to record it by bank transfer and match it.",
           "A bank line not in the books yet (charges, interest): Post it to the books. Tick Do this every time to save a bank rule, so Auto-match posts lines like it from then on.",
           "With the smart check Bank line coding on, a line like ones you posted before shows the account they went to: Post to <code> opens Post with that account, Post to <code> every time also saves a bank rule with the words those lines share.",
+          "It also learns who pays under another name: a line that names nobody shows Lines like it were from <customer> (or paid to <vendor>). Check that it is theirs, then click Record receipt or Record payment: it is recorded on the documents shown, oldest first, and matched.",
         ],
       },
       {
@@ -761,6 +764,7 @@ export const INVOICE_TOPICS: HelpTopic[] = [
       "When you match by hand and the bank paid a little less, post the difference to Card fees (card receipts, up to 3%) or Bank charges (up to 2%).",
       "A bank rule posts lines whose text has all its words, in any order, with an amount in its range; Auto-match applies the rules to lines nothing in the books matches, the rule with the most words first. Rules can't post to receivables, payables, inventory or other accounts kept by documents.",
       "Bank line coding suggests an account when at least 2 lines like it in the last 12 months went there, and at least two thirds of them. Lines are alike when they go the same way and share two words, or one long word when a line has only one; numbers, dates, months and words every transfer has (TRF, NEFT, REF...) don't count. It reads lines posted from the statement or matched to a journal entry made by hand; never accounts kept by documents.",
+      "It suggests a customer or vendor the same way, from the receipts and payments lines like it were matched to: at least 2, and two thirds of all matched lines like it. Words on the lines of three or more customers (or vendors) don't count. Only for a line that names nobody and has nothing near it in the books, and only when they have an open invoice or bill in the account's currency.",
       "A line naming an open invoice's or bill's number, or the customer's or vendor's name, is offered as a receipt or payment: the named documents first, then their other open ones oldest due first, the rest as their credit or an advance. Only documents in the bank account's currency count.",
       "Recording from a line needs the right to record receipts or vendor payments. A payment over the approval limit, or one tax would be deducted from, is recorded on Vendor Payments and then matched here.",
       "Receipts from bank lines works for all accounts, on money in imported after it was switched on that Auto-match left open. It leaves a line to a person when it names no invoice number or invoices of several customers, when the amount differs at all, when the money may already be in the books, or when an invoice is with a finance partner.",
@@ -2086,11 +2090,8 @@ export const INVOICE_TOPICS: HelpTopic[] = [
           "An administrator switches on Budget overrun under Company → Smart checks.",
           "Running ahead of budget, above the list, shows each budget running this month with the expense accounts ahead of plan so far, already above this month's plan, or spent with no plan.",
           "Open an account for the pace to the year's end, the month furthest over and the largest postings; click an entry number to open it in Journal Entries.",
-<<<<<<< Updated upstream
-=======
           "Income behind plan, under the same budget, lists the income accounts short of the plan so far, where the finished months were short too: open one for the same time last year and what each month left needs to reach the year's plan. The box is then called Against the budget so far. The bell doesn't ring for income.",
           "Once a day, the cost centre's owner (without one, finance approvers) is told in the bell when spend passes the plan to the end of this month. It is told once, and closes when spend is back within the plan.",
->>>>>>> Stashed changes
         ],
       },
       {
@@ -2392,10 +2393,10 @@ export const INVOICE_TOPICS: HelpTopic[] = [
     summary: "Parts of the business you want a profit and loss for, such as a branch, a project or a department.",
     who: SETUP_WHO("Add and change cost centres"),
     tasks: [
-      { title: "Add one", who: "Finance Manager", steps: ["Click New cost centre: Code, Name and Description; tick Active. Save."] },
+      { title: "Add one", who: "Finance Manager", steps: ["Click New cost centre: Code, Name and Description; choose the Owner who is told when its budget is overspent; tick Active. Save."] },
       { title: "Use it", steps: ["Choose it on journal lines and bills, then read the profit and loss per cost centre in Financial Statements."] },
     ],
-    rules: ["Only income and expense lines carry a cost centre.", "Inactive cost centres can't be chosen on new postings."],
+    rules: ["Only income and expense lines carry a cost centre.", "Inactive cost centres can't be chosen on new postings.", "The owner needs access to Budgets to open the alert. When they leave the company, finance approvers are told instead."],
     related: [
       { route: "/financialStatements", label: "Financial Statements" },
       { route: "/budgets", label: "Budgets" },

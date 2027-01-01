@@ -1,6 +1,5 @@
 import React from "react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
-import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../common/DrawerParts";
 
 /** Pieces shared by the screens made for a phone (backlog 9.1.3 step 3): Approvals and Rep Mode. */
 
@@ -20,12 +19,7 @@ export const Sheet: React.FC<{ title: string; onClose: () => void; children: Rea
     <div data-overlay-panel
       className="max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-5 pb-8 text-slate-800 shadow-xl dark:bg-gray-900 dark:text-gray-100 sm:rounded-2xl sm:pb-5"
       onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-gray-800" aria-label={t("Close")}>
-          <XMarkIcon className="h-5 w-5" />
-        </button>
-      </div>
+      <DrawerHeader title={title} onClose={onClose} />
       <div className="mt-2">{children}</div>
     </div>
   </div>

@@ -132,7 +132,7 @@ export function WarrantyTermsSettings() {
   const hasGeneral = rows.some((r) => !r.productId);
 
   return (
-    <section data-warranty-settings className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+    <section data-warranty-settings className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Warranty terms")}</h2>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {t("How many months your warranty runs from the invoice date, for all products or for one. A serial with its own warranty dates in inventory uses those instead. A ticket with a serial number shows whether it is in warranty.")}

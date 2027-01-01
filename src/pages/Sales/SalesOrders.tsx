@@ -63,6 +63,7 @@ import DirectOrderItems, { CatalogueProduct, directWords, priceKey } from "./Dir
 import { taxRateFromCode } from "../Purchase/LineItemsEditor";
 import CustomerStandingWarning from "../Invoice/CustomerStandingWarning";
 import CreditGradeWarning from "../Invoice/CreditGradeWarning";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 type Address = {
   id: number;
   customerId: number;
@@ -1721,10 +1722,13 @@ const SalesOrders: React.FC = () => {
     [customerOrders]
   );
 
+  // Widths that fit each column's values: together (997px) the list fits a 1366px screen without scrolling sideways,
+  // and wider screens share the extra room in the same proportions
   const columns: ColumnDef<SalesOrder>[] = [
     {
       key: "orderNumber",
       label: "Order",
+      minWidth: 160,
       sortable: true,
       render: (order) => (
         <div>
@@ -1753,6 +1757,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "customerId",
       label: "Customer",
+      minWidth: 170,
       sortable: true,
       render: (order) => {
         const customer = customers.find((item) => Number(item.id) === Number(order.customerId));
@@ -1785,6 +1790,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "salesChannelId",
       label: "Channel",
+      minWidth: 110,
       sortable: true,
       render: (order) => {
         const channel = salesChannels.find(
@@ -1816,6 +1822,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "orderDate",
       label: "Order Date",
+      minWidth: 110,
       sortable: true,
       render: (order) => (
         <span className="text-sm text-slate-700 dark:text-slate-300">
@@ -1826,6 +1833,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "status",
       label: "Status",
+      minWidth: 125,
       sortable: true,
       render: (order) => (
         <div className="flex flex-col items-start gap-1">
@@ -1859,6 +1867,7 @@ const SalesOrders: React.FC = () => {
     {
       key: "grandTotal",
       label: "Grand Total",
+      minWidth: 110,
       sortable: true,
       render: (order) => (
         <span className="font-semibold text-slate-900 dark:text-white">
@@ -1869,12 +1878,15 @@ const SalesOrders: React.FC = () => {
     {
       key: "paid",
       label: "Paid",
+      minWidth: 80,
       sortable: true,
       render: (order) => t(order.paid ? "Yes" : "No"),
     },
     {
       key: "actions",
       compactActions: true,
+      // Two icons and the "more" button with its count
+      minWidth: 132,
       label: "Actions",
       sortable: false,
       headerClassName: "text-right",
@@ -2832,13 +2844,7 @@ const SalesOrders: React.FC = () => {
           onClick={() => setProofOrder(null)}>
           <div data-overlay-panel role="dialog" aria-modal="true" aria-label={tp("Proof of delivery")}
             className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{tp("Proof of delivery")}</h2>
-                <p className="text-sm text-gray-500">{proofOrder.orderNumber}</p>
-              </div>
-              <button type="button" onClick={() => setProofOrder(null)} className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100">{tp("Close")}</button>
-            </div>
+            <DrawerHeader title={tp("Proof of delivery")} subtitle={proofOrder.orderNumber} onClose={() => setProofOrder(null)} />
             <ProofOfDelivery query={{ salesOrderId: proofOrder.id }} showEmpty />
           </div>
         </div>
@@ -2903,7 +2909,11 @@ const SalesOrders: React.FC = () => {
           title={t("Release credit hold")}
           subtitle={`${releasingOrder.orderNumber} ${t("would go over the customer's available credit by")} ${money(releasingOrder.creditShortfall)}. ${t("Releasing lets the order be confirmed; it is recorded with your reason.")}`}
           submitLabel={t("Release hold")}
-          note={<div className="space-y-2"><ApprovalAdvice kind="credit" id={releasingOrder.id} /><CreditHoldAdvice id={releasingOrder.id} /></div>}
+          note={<div className="space-y-2"><ApprovalAdvice kind="credit" id={releasingOrder.id} /><CreditHoldAdvice<SalesOrder> id={releasingOrder.id} onSplit={(order, rest) => {
+            if (rest) upsertOrder(rest);
+            upsertOrder(order);
+            setReleasingOrder(null);
+          }} /></div>}
           onSubmit={releaseCredit}
           onClose={() => setReleasingOrder(null)}
         />

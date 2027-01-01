@@ -24,6 +24,7 @@ import HijriMonthCaption from "../../components/common/HijriMonthCaption";
 import { t } from "../../i18n/i18n";
 
 import { stampCompany } from "../../company/pdfStamp";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // GET /v1/api/attendance/records/my-calendar/{employeeId}: one entry per day of the month, already resolved
 // by the server into holidays, weekly offs, approved leave and absence
 interface MyCalendarResponseModel {
@@ -458,20 +459,12 @@ const AttendanceTrackingPage: React.FC = () => {
         return (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setSelectedDayRecord(null)}>
           <div data-overlay-panel onClick={(e) => e.stopPropagation()} className="bg-white dark:bg-[#191919] text-slate-900 dark:text-white rounded-2xl shadow-xl border border-slate-200 dark:border-transparent w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150">
-            <div data-overlay-header className="p-4 bg-cyan-600 dark:bg-[#222222] text-white flex items-center justify-between border-b border-transparent dark:border-[#2a2a2a]">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-white dark:text-gray-300" />
-                <div>
-                  <h3 className="text-xs font-bold text-white dark:text-gray-200 uppercase">{t("Attendance Details")}</h3>
-                  <span className="text-[11px] text-cyan-100 dark:text-gray-400 block">
-                    {new Date(`${selectedDayRecord.date}T00:00:00`).toLocaleDateString(dateLocale("en-IN"), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {employeeName}
-                  </span>
-                </div>
-              </div>
-              <button type="button" onClick={() => setSelectedDayRecord(null)} className="p-1 text-white/80 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-[#2a2a2a] rounded-lg cursor-pointer">
-                <X className="w-4.5 h-4.5" />
-              </button>
-            </div>
+            <DrawerHeader
+              title={t("Attendance Details")}
+              subtitle={<>{new Date(`${selectedDayRecord.date}T00:00:00`).toLocaleDateString(dateLocale("en-IN"), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {employeeName}</>}
+              icon={<Calendar />}
+              onClose={() => setSelectedDayRecord(null)}
+            />
 
             <div className="p-5 space-y-4 text-xs">
               <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-[#222222] rounded-xl border border-slate-200 dark:border-transparent">

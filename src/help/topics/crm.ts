@@ -30,7 +30,7 @@ export const CRM_TOPICS: HelpTopic[] = [
       "Red means late or urgent, amber due today, green done or won. Everything else keeps your company's colour or grey.",
       "My work today, the alerts, new leads and closing deals are only your own, also for a manager. The pipeline and the charts cover the CRM records you may see.",
       "Do these first appears with the smart check Better next steps on.",
-      "My day shows the same work on one phone screen.",
+      "My day shows the same work on a page made for the phone too.",
     ],
     related: [
       { route: "/crm-phone", label: "My day" },
@@ -446,7 +446,7 @@ export const CRM_TOPICS: HelpTopic[] = [
     route: "/crm-phone",
     module: "CRM",
     title: "My day",
-    summary: "Your own day on one phone screen: new alerts, today's visits, tasks due or late, new leads and deals about to close.",
+    summary: "Your own day on one page, on the phone or at your desk: new alerts, today's visits, tasks due or late, new leads and deals about to close.",
     who: CRM_WHO,
     tasks: [
       {
@@ -460,7 +460,7 @@ export const CRM_TOPICS: HelpTopic[] = [
           "With the smart check Day plan for each rep on, Suggested route for today lists up to eight stops in route order from your last check-in, each with its reason; tap Plan to add one to today's visits.",
           "With the smart check Better next steps on, Do these first lists your five most important steps across your leads, deals and customers; Show more gives up to 20. Late tasks stay in their own list below.",
           "With the smart check Meeting brief on, the clipboard button beside a visit, or beside a call or meeting with a customer or lead, opens what to know before you go.",
-          "The round arrow at the top reads everything again; coming back to the page after a minute does too.",
+          "The four figures at the top count what is late, due today, new and closing soon. Refresh reads everything again; coming back to the page after a minute does too.",
         ],
       },
       {
@@ -1191,6 +1191,7 @@ export const CRM_TOPICS: HelpTopic[] = [
         steps: [
           "Match the BOQ lines to our products, save, and open the Pricing tab.",
           "Click Fill empty costs: each line takes the lowest of its average stock cost, last purchase price and valid vendor quotes, in the tender's currency. Or choose one source, or type a cost.",
+          "With the smart check Expected landed cost on, a purchase price or quote from abroad is also offered in your store, with freight and duty: AED 36.73 may become AED 42.63. Fill empty costs then compares those. If a line has the price alone, it says so; click Use that. When a vendor's freight isn't known, type the cost with it included.",
           "With the smart check Prices from earlier tenders on, lines still without a cost can take the cost of the same product, the same description or a similar one in your earlier tenders (and its markup from tenders you won): click Use these for lines still empty, check and save.",
           "Set the overheads (a percentage of cost, a fixed amount shared over the lines, or both) and the markup. A line can have its own markup, and a price you type wins over both.",
           "Check the bid, profit and margin at the top, then click Save the prices.",

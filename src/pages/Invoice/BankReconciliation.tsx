@@ -6,7 +6,7 @@ import BankRulesDialog from "./BankRulesDialog";
 import BankFeedPanel from "./BankFeedPanel";
 import AutoReceipt, { autoReceiptLabel } from "./AutoReceipt";
 import BankPayoutsDialog, { payoutDays } from "./BankPayoutsDialog";
-import { LineCoding, LineCodingHint, useBankCoding } from "./bankLineCoding";
+import { LineCoding, LineCodingHint, LinePartyHint, useBankCoding } from "./bankLineCoding";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import StatsCard from "../../components/common/Statscard";
@@ -225,6 +225,8 @@ const BankReconciliation: React.FC = () => {
     run(async () => {
       await axios.post(`${BANK_API}/${id}/statement-lines/${line.id}/${party.kind === "RECEIPT" ? "receipt" : "payment"}`, {
         partyId: party.partyId,
+        // The line doesn't name them, so the documents shown are the ones to pay
+        ...(party.matchedBy === "LEARNED" ? { allocations: party.allocations.map((a) => ({ documentId: a.documentId, amount: a.amount })) } : {}),
       });
       return t(party.kind === "RECEIPT" ? "Receipt from {name} recorded and matched" : "Payment to {name} recorded and matched", { name: party.partyName });
     }, t(party.kind === "RECEIPT" ? "Could not record the receipt" : "Could not record the payment"));
@@ -491,9 +493,14 @@ const BankReconciliation: React.FC = () => {
                                 )}
                               </span>
                             )}
-                            {!line.hint.rule && coding.get(line.id) && (
-                              <LineCodingHint coding={coding.get(line.id)!} currency={currency} canPost={canCreate} busy={busy}
+                            {!line.hint.rule && coding.accounts.get(line.id) && (
+                              <LineCodingHint coding={coding.accounts.get(line.id)!} currency={currency} canPost={canCreate} busy={busy}
                                 onPost={(c, everyTime) => postLike(line, c, everyTime)} />
+                            )}
+                            {/* Not when the books or a payout may already have the money */}
+                            {!line.hint.rule && !line.hint.parties?.length && ["NOTHING", "FAR"].includes(line.hint.reason) && coding.parties.get(line.id) && (
+                              <LinePartyHint found={coding.parties.get(line.id)!} label={partyLabel(coding.parties.get(line.id)!.party)} canRecord={canCreate} busy={busy}
+                                onRecord={() => recordParty(line, coding.parties.get(line.id)!.party)} />
                             )}
                             {(line.hint.parties?.length ?? 0) > 0 && (
                               <span className="mt-1 flex flex-wrap gap-1.5">

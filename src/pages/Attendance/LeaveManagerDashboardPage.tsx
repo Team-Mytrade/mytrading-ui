@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import Chart from 'react-apexcharts';
 import {
-  BarChart3, Calendar, Users, Clock, RotateCw, Plus, X, CheckCircle2, ArrowRight, PieChart, Briefcase, Gift,
+  BarChart3, Calendar, Users, Clock, RotateCw, Plus, CheckCircle2, ArrowRight, PieChart, Briefcase, Gift,
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { TOOL_BUTTON } from '../Payroll/hrmsUi';
@@ -20,6 +20,7 @@ import { formatDate, liveMonthNames } from "../../company/format";
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 interface ManagerDashboardModel {
   totalEmployees?: number;
   activeEmployees?: number;
@@ -427,15 +428,7 @@ const LeaveManagerDashboardPage: React.FC = () => {
       {isAdjustmentModalOpen && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-2xl shadow-xl border border-gray-200 dark:border-[#303030] w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 text-slate-900 dark:text-white">
-            <div className="p-4 bg-cyan-600 !text-white flex items-center justify-between">
-              <h3 className="text-sm font-bold flex items-center gap-2 !text-white">
-                <Plus className="w-4 h-4" />
-                <span>{t("Adjust Leave Balance")}</span>
-              </h3>
-              <button type="button" onClick={() => setIsAdjustmentModalOpen(false)} className="p-1 rounded-lg !text-white hover:bg-white/15 transition-colors cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <DrawerHeader title={t("Adjust Leave Balance")} icon={<Plus />} onClose={() => setIsAdjustmentModalOpen(false)} />
 
             <form onSubmit={handlePostAdjustment} className="p-5 space-y-4">
               <div>

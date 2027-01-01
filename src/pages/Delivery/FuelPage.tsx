@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { Link, useSearchParams } from "react-router";
-import { CameraIcon, CheckIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CameraIcon, CheckIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import { AddButton } from "../../components/common/AddButton";
@@ -19,11 +19,8 @@ import { useAuthImage } from "./proofOfDelivery";
 import Co2Factors from "./Co2Factors";
 import { FUEL_API, FuelBoard, FuelEntry, FuelUnit, VehicleFuel, companyNow, doubts, fuelError, fuelForm, fuelTypeLabel, newReference, tf, typedNumber,
   unitLabel } from "./fuelShared";
-<<<<<<< Updated upstream
-=======
 import { DrawerHeader } from "../../components/common/DrawerParts";
 import LoadProblem from "../../components/common/LoadProblem";
->>>>>>> Stashed changes
 
 /**
  * Vehicle fuel (LEAD-17 step 1): what each vehicle was filled with, entered here or by drivers in Driver Mode, what it really
@@ -304,10 +301,7 @@ const Dialog = ({ title, onClose, children }: { title: string; onClose: () => vo
   <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black bg-opacity-50 p-4 backdrop-blur-sm sm:items-center">
     <div data-overlay-panel role="dialog" aria-modal="true" aria-label={title}
       className="mx-auto max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl dark:bg-[#191919]">
-      <div data-overlay-header className="flex items-center justify-between border-b border-gray-100 p-5 dark:border-gray-800">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
-        <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><XIcon className="h-5 w-5" /></button>
-      </div>
+      <DrawerHeader title={title} onClose={onClose} />
       <div className="p-5">{children}</div>
     </div>
   </div>, document.body);

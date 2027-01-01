@@ -227,6 +227,7 @@ const MonitoringPage = lazy(() => import("./pages/Platform/MonitoringPage"));
 const AdoptionPage = lazy(() => import("./pages/company/AdoptionPage"));
 const RiskFindingsPage = lazy(() => import("./pages/company/RiskFindingsPage"));
 const SmartChecksPage = lazy(() => import("./smartchecks/SmartChecksPage"));
+const ShortPathsPage = lazy(() => import("./shortpaths/ShortPathsPage"));
 const SyncPage = lazy(() => import("./pages/Sync/SyncPage"));
 const CompanyGroupsPage = lazy(() => import("./pages/Platform/CompanyGroupsPage"));
 const PartnersPage = lazy(() => import("./pages/Platform/PartnersPage"));
@@ -409,7 +410,6 @@ export default function AppRouter() {
         <Route element={<DriverLayout />}>
           <Route path="/driver" element={<DriverMode />} />
           <Route path="/sales-rep" element={<RepMode />} />
-          <Route path="/crm-phone" element={<MyDayPage />} />
           <Route path="/purchase-service/receive" element={<ReceiveGoods />} />
           <Route path="/site-moves" element={<SiteMoves />} />
           <Route path="/van-collect" element={<VanCollect />} />
@@ -418,6 +418,7 @@ export default function AppRouter() {
         <Route element={<AppLayout />}>
           <Route index element={<Home />} />
 
+          <Route path="/crm-phone" element={<MyDayPage />} />
           <Route path="/customer-management" element={<Customers />} />
           <Route path="/customer-management/:id" element={<Customers />} />
           <Route path="/opportunities" element={<Deals />} />
@@ -461,6 +462,7 @@ export default function AppRouter() {
           <Route path="/my-add-ons" element={<MyAddOnsPage />} />
           <Route path="/risk-findings" element={<RiskFindingsPage />} />
           <Route path="/smart-checks" element={<SmartChecksPage />} />
+          <Route path="/short-paths" element={<ShortPathsPage />} />
           <Route path="/sync" element={<SyncPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
           <Route path="/data-location" element={<DataLocationPage />} />

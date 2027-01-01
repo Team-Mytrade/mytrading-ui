@@ -12,6 +12,7 @@ import { useAttendanceSetupRights } from "../../access/useAttendanceSetupRights"
 import { apiError, ATTENDANCE_API } from "./attendanceApi";
 import { t } from "../../i18n/i18n";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 type Category = "SICK" | "CASUAL" | "PAID" | "UNPAID" | "OTHER";
 
@@ -184,9 +185,7 @@ const LeaveTypePage: React.FC = () => {
       {editing && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setEditing(null)}>
           <div data-overlay-panel className="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl dark:bg-[#191919]" onClick={(e) => e.stopPropagation()}>
-            <div className="border-b border-gray-100 px-5 py-3 dark:border-[#2a2a2a]">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-white">{t(editing.id ? "Edit leave type" : "Add leave type")}</h3>
-            </div>
+            <DrawerHeader title={t(editing.id ? "Edit leave type" : "Add leave type")} onClose={() => setEditing(null)} />
             <div className="grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-2">
               <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                 {t("Code")} *

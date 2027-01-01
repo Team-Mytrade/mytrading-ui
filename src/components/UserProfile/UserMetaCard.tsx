@@ -18,6 +18,7 @@ import {
 } from "@heroicons/react/24/outline";
 import Cropper from "../common/SimpleImageCropper";
 import { getCroppedImg } from "../../utils/cropImage";
+import { DrawerHeader } from "../common/DrawerParts";
 
 interface UserData {
     userId: string;
@@ -157,22 +158,7 @@ const CropModal = ({
     return (
         <div data-overlay data-overlay-dim className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/90 backdrop-blur-sm">
             <div data-overlay-panel className="relative w-full max-w-2xl bg-white dark:bg-gray-900 rounded-xl shadow-2xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-gray-800 dark:to-gray-800">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                                <PencilIcon className="h-5 w-5 text-cyan-600" />
-                            </div>
-                            <div>
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Crop Profile Image</h3>
-                                <p className="text-sm text-gray-500">Adjust the image to fit perfectly</p>
-                            </div>
-                        </div>
-                        <button onClick={onClose} className="text-gray-400 hover:text-gray-500">
-                            <XMarkIcon className="h-6 w-6" />
-                        </button>
-                    </div>
-                </div>
+                <DrawerHeader title="Crop Profile Image" subtitle="Adjust the image to fit perfectly" icon={<PencilIcon />} onClose={onClose} />
 
                 <div className="relative h-96 w-full bg-black/5">
                     <Cropper
@@ -578,24 +564,9 @@ export default function UserMetaCard() {
             />
 
             {/* Social Media Edit Modal */}
-            <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[500px] m-4">
-                <div className="relative w-full bg-white rounded-xl shadow-xl overflow-hidden">
-                    <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-cyan-50 to-blue-50">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 bg-white rounded-lg shadow-sm">
-                                    <LinkIcon className="h-5 w-5 text-cyan-600" />
-                                </div>
-                                <div>
-                                    <h3 className="text-lg font-semibold text-gray-900">Edit Social Links</h3>
-                                    <p className="text-sm text-gray-500">Update your social media profiles</p>
-                                </div>
-                            </div>
-                            <button onClick={closeModal} className="text-gray-400 hover:text-gray-500">
-                                <XMarkIcon className="h-6 w-6" />
-                            </button>
-                        </div>
-                    </div>
+            <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[500px] m-4"
+                header={<DrawerHeader title="Edit Social Links" subtitle="Update your social media profiles" icon={<LinkIcon />} onClose={closeModal} />}>
+                <div className="relative w-full overflow-hidden rounded-b-[17px]">
 
                     <div className="p-6">
                         <div className="space-y-4">

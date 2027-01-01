@@ -54,7 +54,7 @@ export default function Decision({ queue, card, onClose, onDone }: { queue: Appr
           {card.details.map((line, i) => <li key={i} className="break-words py-2">{line}</li>)}
         </ul>
       )}
-      {queue.advice && !card.mine && <div className="mt-3 space-y-3"><ApprovalAdvice kind={queue.advice} id={card.id} />{queue.advice === "leave" && <LeaveCover id={card.id} />}{queue.advice === "credit" && <CreditHoldAdvice id={card.id} />}</div>}
+      {queue.advice && !card.mine && <div className="mt-3 space-y-3"><ApprovalAdvice kind={queue.advice} id={card.id} about={card.amount ? [card.amount, ...card.details] : card.details} />{queue.advice === "leave" && <LeaveCover id={card.id} />}{queue.advice === "credit" && <CreditHoldAdvice id={card.id} onSplit={onDone} />}</div>}
       {card.countList != null && !card.mine && <div className="mt-3"><CountExplain listId={card.countList} itemId={card.id} version="approvals" /></div>}
       {problem && <div className="mt-3"><Notice tone="red">{problem}</Notice></div>}
       {card.mine ? (

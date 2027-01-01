@@ -3,7 +3,7 @@ import { currentClock, SlaDetail, SlaPill, TicketSla, useTicketSla } from "./tic
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { PencilSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ReusableTable, { ColumnDef } from "../../components/common/Table";
@@ -31,6 +31,7 @@ import PartsForecast, { TicketParts } from "../../smartchecks/PartsForecast";
 import TicketArticles from "../Support/TicketArticles";
 import TicketRules, { ticketRulesLabel } from "./TicketRules";
 import WarrantyRule, { Claim, ClaimDecision, claimEventWords, hasClaim, warrantyRuleLabel } from "./WarrantyRule";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // CRM → Service tickets (backlog 8.5.7): complaints, repairs and questions after the sale. Staff open them (step 1), or
 // they come from a mailbox that opens tickets, from an email or WhatsApp conversation, or from the customer portal
@@ -103,12 +104,9 @@ function Dialog({ title, onClose, children, footer, wide }: { title: string; onC
     <div data-overlay-dim data-overlay className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-overlay-panel role="dialog" aria-modal="true" aria-labelledby="ticket-dialog-title"
         className={`flex max-h-[calc(100dvh-2rem)] w-full ${wide ? "max-w-3xl" : "max-w-2xl"} flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900`}>
-        <div data-overlay-header className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 id="ticket-dialog-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={t("Close")}><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">{footer}</div>}
+        <DrawerHeader id="ticket-dialog-title" title={title} onClose={onClose} />
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">{footer}</div>}
       </div>
     </div>,
     document.body

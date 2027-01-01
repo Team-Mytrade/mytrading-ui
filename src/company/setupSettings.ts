@@ -16,6 +16,7 @@ const SETTINGS: SetupSetting[] = [
   { route: "/customFields", title: "Custom fields", what: "The company's own fields on customers, products, quotations, orders, invoices and projects, for facts there is no field for yet." },
   { route: "/api-keys", title: "API keys", what: "Keys that let a web shop, Shopify or Power BI read and write the company's data." },
   { route: "/smart-checks", title: "Smart checks", what: "Checks that point at what is worth a second look before confirming, closing or approving; all off until switched on." },
+  { route: "/short-paths", title: "Rules that shorten steps", what: "Every rule that takes a step off a flow, whether it is on, on trial or off, what it did and what waits to be looked at." },
   // Money
   { route: "/paymentTerms", title: "Payment Terms", what: "How long customers have to pay and the company has to pay vendors, such as NET 30; sets the due dates." },
   { route: "/customer-management", title: "Customers", what: "Each customer's credit limit, payment terms and price list. A credit limit holds orders of a customer who owes too much." },

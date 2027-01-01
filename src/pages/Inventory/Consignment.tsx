@@ -9,6 +9,7 @@ import { usePermissions } from "../../access/usePermissions";
 import { companyCurrency, formatDate, formatMoney } from "../../company/format";
 import { CARD, CARD_TITLE, PAGE_BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 const API = "/v1/api/inventory/consignment";
 const INPUT =
@@ -245,7 +246,7 @@ function ActionDialog({ action, busy, customers, vendors, products, product, own
   return (
     <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t(title[action.kind], { party: site?.partyName ?? "" })}>
       <div data-overlay-panel className={`${CARD} w-full max-w-md space-y-3 p-4`}>
-        <h2 className={CARD_TITLE}>{t(title[action.kind], { party: site?.partyName ?? "" })}</h2>
+        <DrawerHeader title={t(title[action.kind], { party: site?.partyName ?? "" })} onClose={onCancel} closeDisabled={busy} />
         {action.kind === "site" ? (
           <>
             <div><label className={LABEL} htmlFor="cs-party">{t(action.type === "CUSTOMER_SITE" ? "Customer" : "Vendor")}</label>

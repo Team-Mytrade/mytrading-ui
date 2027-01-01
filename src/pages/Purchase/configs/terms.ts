@@ -3,6 +3,7 @@ import { PURCHASE } from "./shared";
 
 export const termsConfig: PurchaseResourceConfig = {
   title: "Terms and Conditions",
+  record: { name: "title" },
   formSubtitle: "Terms that can be attached to a purchase order.",
   description: "Maintain the terms and conditions used on purchase orders.",
   endpoint: `${PURCHASE}/terms`,

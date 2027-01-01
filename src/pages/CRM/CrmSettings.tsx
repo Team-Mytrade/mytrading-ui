@@ -320,8 +320,9 @@ export default function CrmSettings() {
       <PageMeta title={t("CRM Settings")} description="Your company's CRM rules" />
       <PageBreadcrumb pageTitle="CRM Settings" />
 
-      <div className="w-full max-w-none space-y-4 px-3 py-4">
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+      {/* The cards run in two columns on a wide screen; each keeps together */}
+      <div className="w-full max-w-none gap-4 px-3 py-4 xl:columns-2 [&>*]:mb-4">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="mb-4 flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               <EyeIcon className="h-5 w-5" />
@@ -374,7 +375,7 @@ export default function CrmSettings() {
           </div>
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="mb-4 flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               <BellAlertIcon className="h-5 w-5" />
@@ -412,7 +413,7 @@ export default function CrmSettings() {
           {!idleValid && <p className="mt-1 text-xs text-rose-600">{t("Enter 0 to 365 days")}</p>}
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="mb-4 flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               <BanknotesIcon className="h-5 w-5" />
@@ -463,7 +464,7 @@ export default function CrmSettings() {
           {!creditDaysValid && <p className="mt-1 text-xs text-rose-600">{t("Enter 0 to 365 days")}</p>}
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Hold stock for deals at Negotiation")}</h2>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
             {t("Deal and quotation lines always show free stock per warehouse, goods coming from purchase orders and shipments, and the date the quantity can be promised. Switched on, a deal that reaches Negotiation also reserves what is free, so nobody else sells it; it is given back when the deal is lost, won (its sales order reserves for itself) or moves back.")}
@@ -480,7 +481,7 @@ export default function CrmSettings() {
           </label>
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Weekly activity targets")}</h2>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
             {t("What each sales person should do in a week. Report Center → Activity by Sales Person shows everyone against these, for the length of the period chosen. 0 = no target.")}
@@ -512,7 +513,7 @@ export default function CrmSettings() {
           {targetProblem && <p className="mt-1 text-xs text-rose-600">{t("Enter whole numbers from 0 to 1000")}</p>}
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Document reminders")}</h2>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
             {t("How many days before a lead's, deal's or customer's document expires (a trade licence, a VAT certificate…) its people get a bell reminder, and again once it has expired. Leave empty for no reminders.")}
@@ -538,7 +539,7 @@ export default function CrmSettings() {
           {documentDaysProblem && <p className="mt-1 text-xs text-rose-600">{t("Up to 5 numbers of days, each from 1 to 365, separated by commas")}</p>}
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="mb-4 flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               <ListBulletIcon className="h-5 w-5" />
@@ -570,7 +571,7 @@ export default function CrmSettings() {
           </div>
         </section>
 
-        <section className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <section className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="mb-4 flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
               <ChartBarIcon className="h-5 w-5" />

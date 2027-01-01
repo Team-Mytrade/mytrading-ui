@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { 
   FileText, Edit2, Trash2, CheckCircle2, 
-  X, Users, Layers, AlertCircle, Eye, Calendar
+  Users, Layers, AlertCircle, Eye, Calendar
 } from 'lucide-react';
 import PageBreadcrumb from '../../components/common/PageBreadCrumb';
 import { AddButton } from '../../components/common/AddButton';
@@ -18,6 +18,7 @@ import { LEAVE_POLICY_TEMPLATES, LeavePolicyTemplate, policyFromTemplate } from 
 
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const LEAVE_POLICY_ENDPOINT = '/v1/api/attendance/leave-policies';
 const ASSIGN_POLICY_ENDPOINT = '/v1/api/attendance/employee-leave-balances/assign-policy';
 
@@ -605,17 +606,11 @@ const LeavePolicyPage: React.FC = () => {
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
             <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-xl max-w-3xl w-full p-5 shadow-2xl border border-gray-100 dark:border-[#303030] text-gray-900 dark:text-white">
               
-              <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#303030] mb-4">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                    {editingPolicy ? `Edit Leave Policy #${editingPolicy.id}` : t("Create Leave Policy")}
-                  </h3>
-                </div>
-                <button type="button" onClick={() => { setIsModalOpen(false); setEditingPolicy(null); }} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={editingPolicy ? `Edit Leave Policy #${editingPolicy.id}` : t("Create Leave Policy")}
+                icon={<FileText />}
+                onClose={() => { setIsModalOpen(false); setEditingPolicy(null); }}
+              />
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 {!editingPolicy && (
@@ -902,17 +897,7 @@ const LeavePolicyPage: React.FC = () => {
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
             <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:border-[#303030] text-gray-900 dark:text-white">
               
-              <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#303030] mb-4">
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                    {t("Assign Policy")} ({assigningPolicy.policyCode})
-                  </h3>
-                </div>
-                <button type="button" onClick={() => setAssigningPolicy(null)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <DrawerHeader title={<>{t("Assign Policy")} ({assigningPolicy.policyCode})</>} icon={<Users />} onClose={() => setAssigningPolicy(null)} />
 
               <div className="space-y-4">
                 <div className="bg-[rgb(var(--brand-50,224_247_250))] dark:bg-cyan-950/30 p-3 rounded-lg border border-[rgb(var(--brand-100,178_235_242))] dark:border-cyan-800/60 text-xs">
@@ -991,17 +976,7 @@ const LeavePolicyPage: React.FC = () => {
             onClick={(e) => { if (e.target === e.currentTarget) setViewingPolicy(null); }}
           >
             <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-xl max-w-lg w-full p-5 shadow-2xl border border-gray-100 dark:border-[#303030] text-gray-900 dark:text-white">
-              <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#303030] mb-4">
-                <div className="flex items-center gap-2">
-                  <Eye className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                    {viewingPolicy.policyName} ({viewingPolicy.policyCode})
-                  </h3>
-                </div>
-                <button type="button" onClick={() => setViewingPolicy(null)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label={t("Close")}>
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <DrawerHeader title={<>{viewingPolicy.policyName} ({viewingPolicy.policyCode})</>} icon={<Eye />} onClose={() => setViewingPolicy(null)} />
 
               <dl className="grid grid-cols-2 gap-3 text-xs mb-4">
                 <div>

@@ -151,7 +151,7 @@ export default function CrmPipelines() {
   };
 
   return (
-    <section data-pipelines className="max-w-5xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+    <section data-pipelines className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Pipelines")}</h2>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {t("Your own sales pipelines and stages. Each stage stands for one of the fixed stages, which reports, credit checks and stock holds go by.")}

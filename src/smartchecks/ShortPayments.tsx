@@ -4,12 +4,10 @@ import { formatDate, formatMoney, formatNumber } from "../company/format";
 import { CARD, CARD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pages/Payroll/hrmsUi";
 import { ToasterService } from "../Services/ToasterService";
 import { DisputeBox, useDisputeOn } from "./DisputeSummary";
+import { t } from "../i18n/i18n";
 import { st } from "./smartCheckWords";
-<<<<<<< Updated upstream
-=======
 import ShortPaymentReport from "./ShortPaymentReport";
 import ShortPaymentNoteAi, { type NoteRead, useNoteAi } from "./ShortPaymentNoteAi";
->>>>>>> Stashed changes
 
 /**
  * Collections → invoices paid a little short (ar.short-payment-reasons), with what the reason may be. A person confirms the
@@ -22,6 +20,7 @@ interface Given { reason: Reason; note: string | null; by: string | null; at: st
 interface Row {
   invoiceId: number; invoiceNumber: string; customerId: number; customerName: string | null; currency: string; total: number; left: number;
   paidOn: string; receiptNumber: string; salesPerson: string | null; canTell: boolean; suggested: Reason | null; clues: Clue[]; given: Given | null;
+  noteToRead?: boolean;
 }
 interface View { on: boolean; more: boolean; rows: Row[] }
 
@@ -54,11 +53,8 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
   const [summaryFor, setSummaryFor] = useState<number | null>(null);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
-<<<<<<< Updated upstream
-=======
   const [saved, setSaved] = useState(0);
   const noteAi = useNoteAi();
->>>>>>> Stashed changes
 
   useEffect(() => {
     let current = true;
@@ -120,7 +116,7 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
                       </span>
                     </p>
                   ) : r.clues.length === 0 ? (
-                    <p className="mt-1 text-sm text-slate-700 dark:text-gray-200">{st("Nothing points to a reason: ask the customer.")}</p>
+                    <p className="mt-1 text-sm text-slate-700 dark:text-gray-200">{r.noteToRead ? t("The payment's note gives no reason in words the rules know: read it, or ask the customer.") : st("Nothing points to a reason: ask the customer.")}</p>
                   ) : (
                     <ul className="mt-1 text-sm text-slate-700 dark:text-gray-200">
                       {r.clues.map((c) => (
@@ -144,6 +140,10 @@ export default function ShortPayments({ refresh, canGive }: { refresh: unknown; 
                 )}
               </div>
               {summaryFor === r.invoiceId && <DisputeBox invoiceId={r.invoiceId} onClose={() => setSummaryFor(null)} />}
+              {noteAi && canGive && !r.given && r.noteToRead && (
+                <ShortPaymentNoteAi invoiceId={r.invoiceId} currency={r.currency} reasonName={(k) => st(REASONS[k as Reason])}
+                  onUse={(read: NoteRead) => setDraft({ id: r.invoiceId, reason: (read.reason ?? "") as Reason | "", note: read.quote ?? "" })} />
+              )}
               {open && draft && (
                 <div className="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-[#222222]">
                   <div className="grid gap-3 md:grid-cols-2">

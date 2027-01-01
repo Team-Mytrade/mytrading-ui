@@ -65,7 +65,7 @@ export default function CrmSla() {
   const changed = JSON.stringify(rows) !== JSON.stringify(data.policies.map(rowOf));
 
   return (
-    <section data-sla-settings className="max-w-3xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+    <section data-sla-settings className="break-inside-avoid rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t("Service levels")}</h2>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {t("How soon a ticket gets its first answer and is resolved, by priority. A category can have its own. The person working on a ticket is alerted when time runs short, and the CRM admins too when it runs out. With none, tickets have no service level.")}

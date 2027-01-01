@@ -5,7 +5,6 @@ import axios from "axios";
 import {
   PencilSquareIcon,
   TrashIcon,
-  XMarkIcon,
   TruckIcon,
   PhoneIcon,
   UserIcon,
@@ -28,6 +27,7 @@ import { COUNTRIES, CountryOption } from "../../data/countries";
 import { usePermissions } from "../../access/usePermissions";
 
 import { t } from "../../i18n/i18n";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Transporter {
@@ -565,27 +565,12 @@ useEffect(() => {
             >
               <div data-overlay-panel className="bg-white rounded-2xl shadow-xl w-full max-w-2xl mx-auto max-h-[calc(100vh-2rem)] overflow-y-auto animate-slide-up">
                 {/* Header */}
-                <div data-overlay-header className="flex items-center justify-between gap-4 border-b border-gray-100 bg-gradient-to-r from-cyan-50/60 to-blue-50/40 px-6 py-5">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-sm">
-                      <TruckIcon className="h-5 w-5 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        {t(form.id ? "Edit Transporter" : "Create New Transporter")}
-                      </h3>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        {t(form.id ? "Update this transporter's details" : "Add a new transporter or carrier")}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={resetForm}
-                    className="flex-shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-white/70 hover:text-gray-600"
-                  >
-                    <XMarkIcon className="h-5 w-5" />
-                  </button>
-                </div>
+                <DrawerHeader
+                  title={t(form.id ? "Edit Transporter" : "Create New Transporter")}
+                  subtitle={t(form.id ? "Update this transporter's details" : "Add a new transporter or carrier")}
+                  icon={<TruckIcon />}
+                  onClose={resetForm}
+                />
 
                 <form onSubmit={handleSubmit} className="max-h-[75vh] overflow-y-auto px-6 py-5">
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

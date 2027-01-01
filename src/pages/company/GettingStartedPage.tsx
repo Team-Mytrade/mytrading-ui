@@ -132,7 +132,7 @@ export default function GettingStartedPage() {
         )}
       />
       <div className={PAGE_BODY}>
-        <div className="mx-auto max-w-3xl space-y-4">
+        <div className="space-y-4">
           <section className={`${CARD} p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -168,7 +168,7 @@ export default function GettingStartedPage() {
             )}
           </section>
 
-          <ol className="space-y-3">{SETUP_STEPS.map(stepCard)}</ol>
+          <ol className="grid gap-3 xl:grid-cols-2">{SETUP_STEPS.map(stepCard)}</ol>
 
           {setup && <SetupAssistant key={setup.tenantId} tenantId={setup.tenantId} country={company?.country ?? null} edition={industry?.industry ?? null} />}
 

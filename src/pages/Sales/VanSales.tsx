@@ -3,14 +3,11 @@ import React, { useCallback, useContext, useEffect, useMemo, useState } from "re
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { useSearchParams } from "react-router-dom";
-<<<<<<< Updated upstream
-import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
-=======
 import { ArrowPathIcon, TrashIcon } from "@heroicons/react/24/outline";
->>>>>>> Stashed changes
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import Dragger from "../../components/common/Dragger";
+import { DrawerHeader, DrawerFields, DrawerSection, RecordLine } from "../../components/common/DrawerParts";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { AddButton } from "../../components/common/AddButton";
@@ -22,6 +19,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { formatDate, formatDateTime, formatMoney } from "../../company/format";
 import { t } from "../../i18n/i18n";
 import { apiError } from "../../utils/apiError";
+import { StatusPill } from "../Purchase/resource/cells";
 import { vanMessage } from "../../sales/vanText";
 import VanSettlementTab from "../../sales/VanSettlement";
 import VanLoadPlan from "../../smartchecks/VanLoadPlan";
@@ -84,14 +82,11 @@ const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
   return createPortal(
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-          <h3 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h3>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"><XMarkIcon className="h-5 w-5" /></button>
-        </div>
-        <div className="space-y-4 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">{footer}</div>}
+    <div data-overlay data-overlay-dim className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
+      <div data-overlay-panel className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
+        <DrawerHeader title={title} onClose={onClose} />
+        <div className="space-y-4 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -127,6 +122,7 @@ export default function VanSales() {
   const [people, setPeople] = useState<Person[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [vanDraft, setVanDraft] = useState<VanDraft | null>(null);
+  const editedVan = vans.find((v) => v.id === vanDraft?.id);
   const [loadDraft, setLoadDraft] = useState<LoadDraft | null>(null);
   const [openLoad, setOpenLoad] = useState<Load | null>(null);
   const [openVan, setOpenVan] = useState<{ van: Van; stock: StockLine[] | null; unavailable: boolean } | null>(null);
@@ -584,9 +580,10 @@ export default function VanSales() {
 
       {vanDraft && (
         <Dragger isOpen title={vanDraft.id ? "Edit van" : "New van"} onClose={() => setVanDraft(null)}
+          subtitle={editedVan ? <RecordLine code={editedVan.code} name={editedVan.name} status={<StatusPill active={editedVan.active} />} /> : "Add a van that sells on the road."}
           onSubmit={(event) => { event.preventDefault(); void saveVan(); }} submitLabel="Save" submitting={busy}>
-          <p className="mb-4 text-xs text-slate-500">{t("A van sells through a Point of Sale till whose warehouse is the van. Set that till up first, then choose it here.")}</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <DrawerSection title={t("Van")} hint={t("A van sells through a Point of Sale till whose warehouse is the van. Set that till up first, then choose it here.")}>
+          <DrawerFields>
             <label className="block"><span className={LABEL}>{t("Code")}</span>
               <input className={INPUT} maxLength={30} value={vanDraft.code} onChange={(e) => setVanDraft({ ...vanDraft, code: e.target.value })} data-van-code /></label>
             <label className="block"><span className={LABEL}>{t("Name")}</span>
@@ -610,8 +607,9 @@ export default function VanSales() {
               </select></label>
             <label className="block"><span className={LABEL}>{t("Vehicle number")}</span>
               <input className={INPUT} maxLength={30} value={vanDraft.vehicleNumber} onChange={(e) => setVanDraft({ ...vanDraft, vehicleNumber: e.target.value })} /></label>
-          </div>
-          <label className="my-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={vanDraft.active} onChange={(e) => setVanDraft({ ...vanDraft, active: e.target.checked })} />{t("Active")}</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={vanDraft.active} onChange={(e) => setVanDraft({ ...vanDraft, active: e.target.checked })} />{t("Active")}</label>
+          </DrawerFields>
+          </DrawerSection>
         </Dragger>
       )}
     </>

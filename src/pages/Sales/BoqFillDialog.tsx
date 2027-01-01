@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { AlertTriangle, FileSpreadsheet, X } from "lucide-react";
+import { AlertTriangle, FileSpreadsheet } from "lucide-react";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../Payroll/hrmsUi";
 import { formatMoney, formatNumber } from "../../company/format";
 import { ToasterService } from "../../Services/ToasterService";
@@ -12,6 +12,7 @@ import { candidates, planFill, withChosenColumns, type QuotedItem } from "../../
 import { BoqFillError, canBeFilled, columnLetter, fillWorkbook, type Filled, type FillProblem } from "../../sales/boqExcel";
 import { readUnits } from "../CRM/tenderUnits";
 import type { BoqView } from "./BoqSections";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 
 // The client's own Excel filled in with a quotation's rates (docs/BOQ-READING-DESIGN.md §12). The file is chosen again, since
 // it is never kept; it is opened and filled in the browser. What is filled and what isn't is shown before the download.
@@ -133,14 +134,14 @@ export default function BoqFillDialog({ quotationId, mostRows, onClose }: { quot
   };
 
   return (
-    <div data-overlay data-fill-dialog role="dialog" aria-modal="true" aria-label={say("Fill in the client's Excel")} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-3" onClick={onClose}>
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl bg-white text-sm text-slate-700 shadow-xl dark:bg-[#191919] dark:text-gray-200" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-gray-800">
-          <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-          <h2 className="me-auto font-semibold text-slate-900 dark:text-white">{say("Fill in the client's Excel")} <span className="font-normal text-slate-500">{quotation?.quoteNumber}</span></h2>
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"><X className="h-4 w-4" /></button>
-        </div>
-        <div className="space-y-3 overflow-y-auto p-4">
+    <div data-overlay-dim data-overlay data-fill-dialog role="dialog" aria-modal="true" aria-label={say("Fill in the client's Excel")} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-3" onClick={onClose}>
+      <div data-overlay-panel className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl bg-white text-sm text-slate-700 shadow-xl dark:bg-[#191919] dark:text-gray-200" onClick={(e) => e.stopPropagation()}>
+        <DrawerHeader
+          title={<>{say("Fill in the client's Excel")} <span className="font-normal text-slate-500">{quotation?.quoteNumber}</span></>}
+          icon={<FileSpreadsheet />}
+          onClose={onClose}
+        />
+        <div className="space-y-3 overflow-y-auto p-5">
           <p className="text-xs text-slate-500">{say("Choose the Excel file the client sent. This quotation's rates go into it, in the client's units, after line discounts and before tax. Nothing else in the file is changed, and the file isn't kept.")}</p>
           <input type="file" accept=".xlsx,.xlsm" disabled={!quotation || busy} aria-label={say("The client's Excel file")} onChange={(e) => choose(e.target.files?.[0])} className="block w-full text-xs" />
           {busy && <p className="text-xs text-slate-500">{say("Reading the file…")}</p>}
@@ -210,7 +211,7 @@ export default function BoqFillDialog({ quotationId, mostRows, onClose }: { quot
             )}
           </>)}
         </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-4 py-3 dark:border-gray-800">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-5 py-3 dark:border-gray-800">
           <button type="button" className={SECONDARY_BUTTON} onClick={onClose}>{t("Close")}</button>
           <button type="button" data-fill-download className={PRIMARY_BUTTON} disabled={!filled || filled.written === 0} onClick={download}>{say("Download the filled file")}</button>
         </div>

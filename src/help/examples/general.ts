@@ -152,6 +152,15 @@ export const GENERAL_EXAMPLES: Record<string, HelpExample> = {
     ],
     result: "The clerk sees the warning in the confirm window, goes back and corrects the quantity before any stock is reserved.",
   },
+  "short-paths": {
+    story: "After a month on trial, the finance manager wants to know which rules can be switched on and whether anything waits for a second look.",
+    data: [
+      { label: "Small requisitions approved", value: "Try · would have done 42 · left to a person 6" },
+      { label: "Invoice on dispatch", value: "On · done 118 · to look at 3" },
+      { label: "Leave approved", value: "Can't be read (the attendance service is down)" },
+    ],
+    result: "She opens Invoice on dispatch to look at the three picked invoices, and switches small requisitions on from their own page.",
+  },
   "risk-findings": {
     story: "On Saturday night someone changes Gulf Steel's bank account; on Tuesday a vendor payment of AED 48,000 goes to it.",
     data: [

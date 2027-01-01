@@ -14,6 +14,7 @@ import { companyDisplayName } from "../../company/companyApi";
 import { companyCurrency, formatDate, formatMoney, todayIso } from "../../company/format";
 import VendorSuggestion from "../../smartchecks/VendorSuggestion";
 import NegotiationBrief from "../../smartchecks/NegotiationBrief";
+import LandedQuotes from "../../smartchecks/LandedQuotes";
 import { currencies } from "../../company/regional";
 import { RFQ_BASE, Rfq, RfqVendor, rfqApi } from "../../purchase/rfqApi";
 import { VendorRecord } from "./purchaseOrderPdf";
@@ -589,6 +590,11 @@ export default function RfqPage() {
             <NegotiationBrief rfqId={shown.id} version={shown.vendors.reduce((n, v) => n + v.linesQuoted + (v.quotedTotal ?? 0), 0)} />
 
             <VendorScorecards rfqId={shown.id} vendors={shown.vendors} />
+
+            {quotedVendors.length > 0 && (
+              <LandedQuotes rfqId={shown.id} lines={shown.lines} version={JSON.stringify(quotedVendors.map((v) => [v.id, v.currency, shown.lines.map((l) => l.offers.find((o) => o.rfqVendorId === v.id)?.unitPrice)]))}
+                onPick={open && canCreate ? (picks) => setAwards((now) => ({ ...now, ...picks })) : undefined} />
+            )}
 
             <div className={`${CARD} overflow-hidden`}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-gray-800">

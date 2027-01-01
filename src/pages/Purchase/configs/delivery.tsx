@@ -7,7 +7,7 @@ import { statusBadge, statusLabel } from "./status";
 export const deliveryConfig: PurchaseResourceConfig = {
   title: "Deliveries",
   singular: "Delivery",
-  editSubtitle: "Change the order or date of this delivery.",
+  record: { code: "purchaseOrder.poNumber", party: "vendorName" },
   description: "Manage purchase deliveries by vendor, order, and delivery date.",
   formSubtitle: "Track delivery of a purchase order.",
   endpoint: `${PURCHASE}/deliveries`,

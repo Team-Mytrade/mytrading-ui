@@ -15,6 +15,7 @@ import { apiError } from "./attendanceApi";
 import { t } from "../../i18n/i18n";
 import SubmitButton from "../../components/common/SubmitButton";
 import { askConfirm } from "../../Services/dialogs";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 const ATTENDANCE_POLICY_URL = '/v1/api/attendance/attendance-policies';
 const ASSIGNMENT_API_URL = '/v1/api/attendance/employee-attendance-policy-assignments';
 
@@ -738,17 +739,7 @@ const AttendancePolicyPage: React.FC = () => {
       {isAssignModalOpen && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                  {t("Assign Attendance Policy")}
-                </h3>
-              </div>
-              <button type="button" onClick={() => setIsAssignModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader title={t("Assign Attendance Policy")} icon={<UserCheck />} onClose={() => setIsAssignModalOpen(false)} />
 
             <form onSubmit={handleAssignPolicySubmit} className="space-y-3.5 text-xs">
               
@@ -830,17 +821,7 @@ const AttendancePolicyPage: React.FC = () => {
       {isModalOpen && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-xl max-w-xl w-full p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">
-                  {t(editingPolicy ? 'Edit Attendance Policy' : 'Create Attendance Policy')}
-                </h3>
-              </div>
-              <button type="button" onClick={() => setIsModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader title={t(editingPolicy ? 'Edit Attendance Policy' : 'Create Attendance Policy')} icon={<Clock />} onClose={() => setIsModalOpen(false)} />
 
             <form onSubmit={handleSubmit} className="space-y-4">
               
@@ -1015,18 +996,7 @@ const AttendancePolicyPage: React.FC = () => {
       {viewingPolicy && (
         <div data-overlay-dim data-overlay className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div data-overlay-panel className="bg-white dark:bg-[#191919] rounded-xl max-w-md w-full p-5 shadow-2xl border border-gray-100 dark:!border-transparent space-y-4 text-slate-900 dark:text-white">
-            <div data-overlay-header className="flex items-center justify-between pb-3 border-b border-gray-100 dark:!border-transparent">
-              <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase">{viewingPolicy.policyName}</h3>
-                  <span className="text-[11px] font-mono text-gray-500 dark:text-gray-400">{t("ID: #")}{viewingPolicy.id || 1}</span>
-                </div>
-              </div>
-              <button type="button" onClick={() => setViewingPolicy(null)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <DrawerHeader title={viewingPolicy.policyName} subtitle={<>{t("ID: #")}{viewingPolicy.id || 1}</>} icon={<Clock />} onClose={() => setViewingPolicy(null)} />
 
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2 bg-gray-50 dark:bg-[#222222] p-3 rounded-lg border border-gray-200/70 dark:!border-transparent font-mono">

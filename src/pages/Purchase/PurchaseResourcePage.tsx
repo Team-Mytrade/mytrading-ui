@@ -5,9 +5,9 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { usePermissions } from "../../access/usePermissions";
 import { AddButton } from "../../components/common/AddButton";
-import { ICON_BUTTON_CLASS } from "../../components/common/CloseButton";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import Dragger from "../../components/common/Dragger";
+import { DrawerEditButton, DrawerFields, DrawerSection, RecordLine } from "../../components/common/DrawerParts";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import DynamicPopup from "../../components/common/Popup";
@@ -17,17 +17,30 @@ import CustomFieldsPanel from "../../customfields/CustomFieldsPanel";
 import { t } from "../../i18n/i18n";
 import { ToasterService } from "../../Services/ToasterService";
 import { apiError } from "../../utils/apiError";
+import { statusBadge } from "./configs/status";
 import FormField from "./resource/FormField";
-import { ActiveSelect, StatusActions } from "./resource/cells";
+import { ActiveSelect, StatusActions, StatusPill } from "./resource/cells";
 import { tableColumns } from "./resource/tableColumns";
 import type { PurchaseRecord, PurchaseResourceConfig, ResourceColumn, StatusActionField } from "./resource/types";
 import { useResourceData } from "./resource/useResourceData";
 import { loadFullRecord, useResourceForm } from "./resource/useResourceForm";
-import { deleteErrorMessage, emptyFormFor, getValue } from "./resource/values";
+import { columnValue, deleteErrorMessage, emptyFormFor, getValue } from "./resource/values";
 
 type PendingChange = { row: PurchaseRecord; field: StatusActionField; button: StatusActionField["buttons"][number] };
 
 const ROW_ICON = "rounded-lg p-2 text-gray-400 transition-colors";
+
+/** Which record a drawer is about, as the list shows it. */
+const describeRecord = (config: PurchaseResourceConfig, row: PurchaseRecord) => {
+  const shown = (key?: string) => key && columnValue(row, config.columns.find((column) => column.key === key) ?? { key, label: "" });
+  const hasActive = config.columns.some((column) => column.key === "active");
+  return {
+    code: shown(config.record.code),
+    name: shown(config.record.name),
+    party: shown(config.record.party),
+    status: hasActive ? <StatusPill active={Boolean(row.active)} /> : row.status && statusBadge(row.status),
+  };
+};
 
 /** A list with its form, details drawer and actions, described by a config. */
 export default function PurchaseResourcePage({ config }: { config: PurchaseResourceConfig }) {
@@ -39,6 +52,7 @@ export default function PurchaseResourcePage({ config }: { config: PurchaseResou
   const [busyRow, setBusyRow] = useState<PurchaseRecord["id"] | null>(null);
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
   const [deleteRow, setDeleteRow] = useState<PurchaseRecord | null>(null);
+  const editing = editingRow && describeRecord(config, editingRow);
   const deleting = useRef(false);
 
   const canEdit = (row: PurchaseRecord) => can("UPDATE") && (config.canEditRow?.(row) ?? true);
@@ -177,19 +191,21 @@ export default function PurchaseResourcePage({ config }: { config: PurchaseResou
             searchFields={config.searchFields}
             hiddenDetailKeys={config.hiddenDetailKeys}
             detailLabels={config.detailLabels}
-            rowDetailsTitle={config.detailsTitle ?? `${itemName} — ${t("Details")}`}
-            rowDetailsSubtitle={config.detailsSubtitle && t(config.detailsSubtitle)}
+            rowDetailsTitle={(row) => {
+              const { code, name } = describeRecord(config, row);
+              return String(name || code || itemName);
+            }}
+            rowDetailsSubtitle={(row) => {
+              const { code, name, party, status } = describeRecord(config, row);
+              return <RecordLine code={name && code} name={[itemName, party].filter(Boolean).join(" · ")} status={status} />;
+            }}
             rowDetailsExtra={config.customRecord || config.detailsExtra ? (row) => (
               <>
                 {config.detailsExtra?.(row)}
                 {config.customRecord && <CustomFieldsPanel record={config.customRecord} id={row.id as number} />}
               </>
             ) : undefined}
-            rowDetailsActions={(row) => canEdit(row) && (
-              <button type="button" onClick={() => void openEdit(row)} className={ICON_BUTTON_CLASS} title={t("Edit")} aria-label={t("Edit this record")}>
-                <PencilSquareIcon className="h-5 w-5" aria-hidden="true" />
-              </button>
-            )}
+            rowDetailsActions={(row) => canEdit(row) && <DrawerEditButton onClick={() => void openEdit(row)} />}
             suspendRowDetails={resourceForm.isOpen}
           />
         </div>
@@ -200,7 +216,7 @@ export default function PurchaseResourcePage({ config }: { config: PurchaseResou
         <Dragger
           isOpen={resourceForm.isOpen}
           title={`${t(editingRow ? "Edit" : "Add")} ${itemName}`}
-          subtitle={(editingRow && config.editSubtitle) || config.formSubtitle}
+          subtitle={editing ? <RecordLine code={editing.code} name={editing.name || editing.party} status={editing.status} /> : config.formSubtitle}
           onClose={resourceForm.requestClose}
           onSubmit={resourceForm.submit}
           submitLabel={t(editingRow ? "Update" : "Create")}
@@ -296,30 +312,23 @@ function FormBody({ config, options, resourceForm }: FormBodyProps) {
     </div>
   );
 
-  return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      {sections.map((section) => (
-        <div key={section.label} className="contents">
-          {usesSections && (
-            <h3 className="col-span-full mt-2 border-b border-slate-100 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-gray-800 dark:text-gray-400">
-              {t(section.label)}
-            </h3>
-          )}
-          {section.fields.map((field) => (
-            <FormField
-              key={field.name}
-              field={field}
-              form={form}
-              options={options}
-              readOnly={Boolean(editingRow && field.readOnlyOnEdit)}
-              error={resourceForm.errorOf(field.name)}
-              onChange={(value) => resourceForm.setField(field, value)}
-              onTouched={() => resourceForm.touch(field.name)}
-            />
-          ))}
-          {section.label === extrasSection && extrasNode}
-        </div>
-      ))}
-    </div>
-  );
+  return sections.map((section) => (
+    <DrawerSection key={section.label} title={usesSections && t(section.label)}>
+      <DrawerFields>
+        {section.fields.map((field) => (
+          <FormField
+            key={field.name}
+            field={field}
+            form={form}
+            options={options}
+            readOnly={Boolean(editingRow && field.readOnlyOnEdit)}
+            error={resourceForm.errorOf(field.name)}
+            onChange={(value) => resourceForm.setField(field, value)}
+            onTouched={() => resourceForm.touch(field.name)}
+          />
+        ))}
+        {section.label === extrasSection && extrasNode}
+      </DrawerFields>
+    </DrawerSection>
+  ));
 }

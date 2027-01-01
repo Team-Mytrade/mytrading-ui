@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { DrawerSection } from "../../components/common/DrawerParts";
 import { formatMoney, formatNumber } from "../../company/format";
 import { t } from "../../i18n/i18n";
 
@@ -91,15 +92,8 @@ export default function RequisitionItems({ row: record }: { row: object }) {
   const requester = Number(row.userId) || 0;
   const count = Array.isArray(row.items) ? row.items.length : 0;
   return (
-    <section className="record-detail-dashboard__section">
-      <div className="record-detail-dashboard__section-heading">
-        <div>
-          {requester > 0 && <p>{t("Requester")}: <RequesterName id={requester} /></p>}
-          <h3>{t("Items")}</h3>
-        </div>
-        <span>{count}</span>
-      </div>
+    <DrawerSection title={t("Items")} hint={requester > 0 && <>{t("Requester")}: <RequesterName id={requester} /></>} aside={count}>
       <RequisitionItemsTable items={row.items} />
-    </section>
+    </DrawerSection>
   );
 }

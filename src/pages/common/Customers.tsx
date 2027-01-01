@@ -7,7 +7,6 @@ import {
   LinkIcon,
   PlusIcon,
   MagnifyingGlassIcon,
-  XMarkIcon,
   BuildingOfficeIcon,
   EnvelopeIcon,
   PhoneIcon,
@@ -38,6 +37,7 @@ import { NoteView, readNote } from "../CRM/noteText";
 import { t } from "../../i18n/i18n";
 import { PAYMENT_MODE_OPTIONS } from "./customerProfile";
 import { useTextMatch } from "../../names/arabicNames";
+import { DrawerHeader } from "../../components/common/DrawerParts";
 // Enums
 enum CustomerStatus {
   LEAD = "LEAD",
@@ -643,15 +643,11 @@ const Customers: React.FC = () => {
         {showSegmentModal && (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black bg-opacity-50 backdrop-blur-sm p-4 sm:items-center">
             <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-md mx-auto max-h-[calc(100vh-2rem)] overflow-y-auto animate-slide-up">
-              <div data-overlay-header className="flex items-center justify-between p-5 border-b border-gray-100">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">{t("Add to Segment")}</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">{t("Select a segment for")} {selectedCustomer?.customerName}</p>
-                </div>
-                <button onClick={() => setShowSegmentModal(false)} className="text-gray-400 hover:text-gray-600">
-                  <XMarkIcon className="h-5 w-5" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={t("Add to Segment")}
+                subtitle={<>{t("Select a segment for")} {selectedCustomer?.customerName}</>}
+                onClose={() => setShowSegmentModal(false)}
+              />
               <div className="p-5">
                 <div className="space-y-2 max-h-60 overflow-y-auto mb-4">
                   {segments.length > 0 ? (
@@ -688,15 +684,11 @@ const Customers: React.FC = () => {
         {showCommModal && (
           <div data-overlay-dim data-overlay className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black bg-opacity-50 backdrop-blur-sm p-4 sm:items-center">
             <div data-overlay-panel className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-auto max-h-[calc(100vh-2rem)] overflow-y-auto animate-slide-up">
-              <div data-overlay-header className="flex items-center justify-between p-5 border-b border-gray-100">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">{t("Record Communication")}</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">{t("Add communication history for")} {selectedCustomer?.customerName}</p>
-                </div>
-                <button onClick={() => setShowCommModal(false)} className="text-gray-400 hover:text-gray-600">
-                  <XMarkIcon className="h-5 w-5" />
-                </button>
-              </div>
+              <DrawerHeader
+                title={t("Record Communication")}
+                subtitle={<>{t("Add communication history for")} {selectedCustomer?.customerName}</>}
+                onClose={() => setShowCommModal(false)}
+              />
               <form onSubmit={handleSubmitComm} className="p-5 space-y-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <select

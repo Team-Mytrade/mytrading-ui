@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router";
-import { AlertTriangle, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Sparkles } from "lucide-react";
 import { canAccessPath, hasPermission, pageDenied } from "../access/access";
 import { DirectoryUser, useUserDirectory } from "../access/useUserDirectory";
 import { formatDateTime } from "../company/format";
@@ -15,6 +15,7 @@ import { vt } from "./dictation";
 import { canReadAloud, useReadAloud } from "./readAloud";
 import { confirmationOf } from "./spokenConfirm";
 import { matchNames, NameMatch, sureMatch } from "./spokenNames";
+import { DrawerHeader } from "../components/common/DrawerParts";
 
 const API = "/v1/api/invoice/ask/command";
 const QUIET = { quiet: true } as object;
@@ -184,19 +185,15 @@ export default function VoiceCommandBox({ onClose }: { onClose: () => void }) {
   const heardPerson = draft?.personNames[0];
 
   return (
-    <div data-overlay className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-slate-900/45 p-3 sm:items-center"
+    <div data-overlay-dim data-overlay className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-slate-900/45 p-3 sm:items-center"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label={ct("Say what you want to do")}
+      <div data-overlay-panel ref={box} role="dialog" aria-modal="true" aria-label={ct("Say what you want to do")}
         className="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl dark:bg-[#272727]">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">{ct("Say what you want to do")}</h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
-              {ct("Add a task, note a call or visit, start a quotation or ask a question. You check the draft and save it yourself.")}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} aria-label={ct("Close")} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-gray-800"><X className="h-4 w-4" /></button>
-        </div>
+        <DrawerHeader
+          title={ct("Say what you want to do")}
+          subtitle={ct("Add a task, note a call or visit, start a quotation or ask a question. You check the draft and save it yourself.")}
+          onClose={onClose}
+        />
 
         <textarea autoFocus rows={3} maxLength={MAX} dir="auto" value={text} disabled={busy} aria-label={ct("What you want to do")}
           placeholder={ct("e.g. Remind Ravi to call Al Noor tomorrow at 10 about the late payment")}

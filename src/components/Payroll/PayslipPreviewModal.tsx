@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Download, FileText, Building, Calendar, User, CreditCard } from 'lucide-react';
+import { Download, FileText, Building, Calendar, User, CreditCard } from 'lucide-react';
 import { useCompany } from '../../company/companyApi';
 import { formatMoney, companyCurrency } from "../../company/format";
 import { amountInWords, isContribution } from "../../utils/amountInWords";
+import { DrawerHeader } from "../common/DrawerParts";
 
 interface PayslipPreviewModalProps {
     isOpen: boolean;
@@ -60,40 +61,18 @@ const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                     className="bg-white dark:bg-[#191919] rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]"
                 >
                     {/* Header */}
-                    <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-[#222222]">
-                        <div className="flex items-center gap-3">
-                            {logo ? (
-                                <img src={logo.dataUrl} alt="" className="h-10 max-w-[120px] object-contain" />
-                            ) : (
-                                <div className="p-2 bg-cyan-100 text-cyan-600 rounded-lg">
-                                    <FileText size={20} />
-                                </div>
-                            )}
-                            <div>
-                                <h3 className="text-lg font-bold text-gray-900 dark:text-white">{company?.legalName || company?.companyName || "Payslip Preview"}</h3>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Payslip for the month of {month}</p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            {onDownload && (
-                                <button 
-                                    onClick={onDownload}
-                                    className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-cyan-700 dark:text-cyan-300 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors"
-                                >
-                                    <Download size={16} />
-                                    Download
-                                </button>
-                            )}
-                            <button 
-                                onClick={onClose}
-                                aria-label="Close"
-                                title="Close (Esc)"
-                                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
-                            >
-                                <X size={20} />
+                    <DrawerHeader
+                        title={company?.legalName || company?.companyName || "Payslip Preview"}
+                        subtitle={`Payslip for the month of ${month}`}
+                        icon={logo ? <img src={logo.dataUrl} alt="" className="h-10 max-w-[120px] object-contain" /> : <FileText />}
+                        actions={onDownload && (
+                            <button type="button" onClick={onDownload} aria-label="Download">
+                                <Download aria-hidden="true" />
+                                <span>Download</span>
                             </button>
-                        </div>
-                    </div>
+                        )}
+                        onClose={onClose}
+                    />
 
                     {/* Content */}
                     <div className="p-6 overflow-y-auto flex-1 bg-white dark:bg-[#191919]">
