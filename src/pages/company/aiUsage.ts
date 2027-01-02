@@ -23,7 +23,7 @@ export const aiWords = pathWords({
   "Purchase": "المشتريات",
   "CRM": "إدارة علاقات العملاء",
   "Payroll": "الرواتب",
-  "Products and names": "المنتجات والأسماء",
+  "Questions, products and names": "الأسئلة والمنتجات والأسماء",
   "Other": "أخرى",
   "No AI uses yet this month.": "لا استخدامات للذكاء الاصطناعي هذا الشهر بعد.",
   "Could not load the tokens by service.": "تعذّر تحميل الرموز حسب الخدمة.",
@@ -54,7 +54,7 @@ export const aiWords = pathWords({
 export interface ServiceTotal { service: string; uses: number; failed: number; inputTokens: number; outputTokens: number }
 
 export const SERVICE_NAMES: Record<string, string> = {
-  INVOICE: "Finance", SALES: "Sales", PURCHASE: "Purchase", CRM: "CRM", PAYROLL: "Payroll", COMMON: "Products and names",
+  INVOICE: "Finance", SALES: "Sales", PURCHASE: "Purchase", CRM: "CRM", PAYROLL: "Payroll", COMMON: "Questions, products and names",
 };
 /** From this share of the allowance on, a warning. */
 export const WARN_AT = 80;

@@ -17,7 +17,7 @@ import { confirmationOf } from "./spokenConfirm";
 import { matchNames, NameMatch, sureMatch } from "./spokenNames";
 import { DrawerHeader } from "../components/common/DrawerParts";
 
-const API = "/v1/api/invoice/ask/command";
+const API = "/v1/api/common/ask/command";
 const QUIET = { quiet: true } as object;
 const MAX = 1000;
 

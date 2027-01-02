@@ -1,6 +1,6 @@
 /** A spoken sentence as a draft (backlog 10.19 LEAD-28 step 2), and its hand-over to Tasks & Activities. */
 
-/** What POST /v1/api/invoice/ask/command gives; nothing is saved by it. */
+/** What POST /v1/api/common/ask/command gives; nothing is saved by it. */
 export interface CommandDraft {
   kind: "TASK" | "LOG" | "QUOTE" | "QUESTION" | "UNCLEAR";
   text: string;
