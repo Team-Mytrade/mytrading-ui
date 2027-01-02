@@ -1,5 +1,6 @@
 import React, { FormEvent, useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import { parseReorderLevel } from "./reorderLevel";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   AdjustmentsHorizontalIcon,
@@ -353,8 +354,8 @@ const InventoryStockManager: React.FC = () => {
   const saveReorder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!reorderStock) return;
-    const value = reorderValue.trim();
-    if (value !== "" && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
+    const level = parseReorderLevel(reorderValue);
+    if (level === undefined) {
       ToasterService.error("Invalid reorder level", "Enter a whole number of zero or more, or leave it empty.");
       return;
     }
@@ -363,10 +364,10 @@ const InventoryStockManager: React.FC = () => {
       const response = await axios.put<StockRecord>(
         `${STOCK_LEVELS_API_URL}/${reorderStock.id}/reorder-level`,
         null,
-        { headers, params: value === "" ? {} : { level: Number(value) } }
+        { headers, params: level === null ? {} : { level } }
       );
       setStocks((current) => current.map((s) => (s.id === reorderStock.id ? { ...s, ...response.data } : s)));
-      ToasterService.success(value === "" ? "Reorder level removed" : "Reorder level saved");
+      ToasterService.success(level === null ? "Reorder level removed" : "Reorder level saved");
       setReorderStock(null);
     } catch (error) {
       ToasterService.error("Failed to save the reorder level", getErrorMessage(error, "Please try again."));
@@ -707,8 +708,8 @@ const InventoryStockManager: React.FC = () => {
             key="reorderLevel"
             label={t("Reorder level (empty = no alert)")}
             name="reorderLevel"
-            type="number"
-            min={0}
+            type="text"
+            inputMode="numeric"
             value={reorderValue}
             onChange={(e) => setReorderValue(e.target.value)}
           />,
