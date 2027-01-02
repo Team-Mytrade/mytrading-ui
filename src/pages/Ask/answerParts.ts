@@ -1,5 +1,5 @@
 /**
- * An Ask MyTrade answer in its standard parts. The AI marks each line (AskService.SYSTEM in invoice-service): no mark = the
+ * An Ask MyTrade answer in its standard parts. The AI marks each line (AskService.SYSTEM in common-service): no mark = the
  * answer itself, "= Name: figure", "| a | b |" a row of the details table (the first names the columns), "- " another detail, "> " the next step, "! " what limits the answer. An answer without
  * the marks (an older server) still reads: its first lines are the answer, bullets are details, the rest stays as text.
  */

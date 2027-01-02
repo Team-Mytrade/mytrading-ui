@@ -21,7 +21,7 @@ import AnswerCard from "./AnswerCard";
 import { usedReports, type AnsweredTurn, type SavedAnswer, type Source } from "./answerParts";
 import { addTurn, clearChats, lastAt, readChats, removeChat, type Chat } from "./askHistory";
 
-const API = "/v1/api/invoice/ask";
+const API = "/v1/api/common/ask";
 // The chat open in this tab, so coming back from a report finds it again
 const OPEN_KEY = "mytrade-ask-open";
 

@@ -14,7 +14,7 @@ interface Report<T> { title: string; period: Period; columns: Column<T>[]; rows:
 interface Note { headline: string; points: string[]; caution: string; unknownNumbers: string[]; partial: boolean; model: string; usedThisMonth: number; monthlyLimit: number | null }
 interface Status { configured: boolean; enabled: boolean }
 
-const ASK = "/v1/api/invoice/ask";
+const ASK = "/v1/api/common/ask";
 const MOST_ROWS = 60;
 const buttonClass =
   "inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";

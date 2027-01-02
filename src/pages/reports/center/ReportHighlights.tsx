@@ -14,7 +14,7 @@ type Kind = "HIGH" | "LOW" | "UP" | "DOWN";
 interface Mark { row: number; column: number; kind: Kind; value: number; normal: number | null; changePercent: number | null }
 interface View { on: boolean; table: "SERIES" | "DOCUMENTS" | "COMPARED" | "NONE"; rows: number; partial: boolean; marks: Mark[] }
 
-const API = "/v1/api/invoice/ask/report-highlights";
+const API = "/v1/api/common/ask/report-highlights";
 const MOST_ROWS = 2000;
 // When the check is off, the pages stop asking for a minute
 let offUntil = 0;

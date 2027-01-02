@@ -15,7 +15,7 @@ interface Note { code: "AI" | "NO_SOURCE" | "FILTER_LEFT_OUT" | "NOT_A_NUMBER" |
 interface Answer { title: string; design: Design | null; notes: Note[]; model: string; usedThisMonth: number; monthlyLimit: number | null }
 interface Status { configured: boolean; enabled: boolean; message: string | null }
 
-const ASK = "/v1/api/invoice/ask";
+const ASK = "/v1/api/common/ask";
 const LABEL = "mb-1 block text-xs font-medium text-slate-600 dark:text-gray-300";
 
 const noteText = (n: Note): string => {

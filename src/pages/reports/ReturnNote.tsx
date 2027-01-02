@@ -30,7 +30,7 @@ const LINK = "font-semibold text-amber-900 underline-offset-2 hover:underline da
 
 /** Not shown when AI can't be used. Give it a key, so that a note never stands below another return's findings. */
 export default function ReturnNote({ asked }: { asked: ReturnAsked }) {
-  const ai = useCheck<{ configured: boolean; enabled: boolean }>("/v1/api/invoice/ask/status");
+  const ai = useCheck<{ configured: boolean; enabled: boolean }>("/v1/api/common/ask/status");
   const [note, setNote] = useState<Note | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
